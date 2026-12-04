@@ -67,9 +67,9 @@ jobs:
 
       # Cache the final gomobile outputs, not just Go's module/build cache.
       # The key is tied to the exact myssh source commit and Go dependency inputs.
-      - name: Cache myssh AAR artifacts
+      - name: Restore myssh AAR cache
         id: myssh-aar-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             core/libs/myssh.release.aar
@@ -187,6 +187,20 @@ jobs:
           test -s myssh-classes.jar
           test -s myssh.release-slim.aar
           test -s myssh.debug-slim.aar
+
+      # Save immediately after all five AAR outputs have been produced. Later
+      # verification/build steps are independent and must not gate cache saving.
+      - name: Save myssh AAR cache
+        if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            core/libs/myssh.release.aar
+            core/libs/myssh.debug.aar
+            core/libs/myssh-classes.jar
+            core/libs/myssh.release-slim.aar
+            core/libs/myssh.debug-slim.aar
+          key: myssh-aar-${{ runner.os }}-ndk-30.0.14904198-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v1
 
       - name: Verify JNI patches from a clean checkout
         run: ./gradlew :core:applyJniPatches --stacktrace --no-daemon
