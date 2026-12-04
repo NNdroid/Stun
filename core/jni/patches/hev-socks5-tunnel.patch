@@ -359,27 +359,11 @@ index 6639837..e922d04 100644
  
  static void
 diff --git a/src/hev-socks5-session-tcp.c b/src/hev-socks5-session-tcp.c
-index 7a6a528..94e7a6c 100644
+index 45eda1f..0000000 100644
 --- a/src/hev-socks5-session-tcp.c
 +++ b/src/hev-socks5-session-tcp.c
-@@ -7,6 +7,7 @@
-  ============================================================================
-  */
- 
-+#include <arpa/inet.h>
- #include <errno.h>
- #include <string.h>
- 
-@@ -21,6 +22,7 @@
- 
- #include "hev-utils.h"
- #include "hev-config.h"
-+#include "hev-domain-sniff.h"
- #include "hev-logger.h"
- #include "hev-config-const.h"
- #include "hev-socks5-tunnel.h"
-@@ -259,6 +261,97 @@ tcp_splice_active (HevSocks5Session *base, int size, int *res_f, int *res_b)
-     return -1;
+@@ -1,5 +1,95 @@
+     return 0;
  }
  
 +static uint16_t
@@ -472,10 +456,9 @@ index 7a6a528..94e7a6c 100644
 +            hev_task_sleep (10);
 +    }
 +}
-+
+ 
  static void
  hev_socks5_session_tcp_splice (HevSocks5Session *base)
- {
 diff --git a/src/hev-socks5-session-tcp.h b/src/hev-socks5-session-tcp.h
 index 12ad520..b03c158 100644
 --- a/src/hev-socks5-session-tcp.h
