@@ -103,6 +103,35 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      # Android native builds need the pinned NDK even when myssh AARs are restored
+      # from cache and all Go/gomobile build steps are skipped.
+      - name: Set up Android NDK
+        run: |
+          set -euo pipefail
+          NDK_VERSION=30.0.14904198
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found at $SDKMANAGER"
+            exit 1
+          fi
+
+          # Accept SDK licenses on every fresh runner, including cache-hit builds.
+          ( set +o pipefail; yes | "$SDKMANAGER" --licenses > /dev/null )
+
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION/toolchains" ]; then
+            echo "Installing Android NDK $NDK_VERSION..."
+            ( set +o pipefail; yes | "$SDKMANAGER" "ndk;$NDK_VERSION" > /dev/null )
+          fi
+
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -d "$ANDROID_NDK_HOME/toolchains" ]; then
+            echo "::error::$ANDROID_NDK_HOME has no toolchains/ — NDK installation is incomplete"
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+          echo "Using Android NDK: $ANDROID_NDK_HOME"
+
       - name: Set up gomobile
         if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
         run: |
@@ -110,29 +139,8 @@ jobs:
           # 而不是悄悄按空串走；顺带让这个块能用普通 bash 在本地复现。
           set -euo pipefail
 
-          # NDK 钉死 30.0.14904198，与 core/build.gradle.kts 的 ndkVersion 同源：
-          # gomobile 的产物（AAR/classes.jar）和 gradle 的 native 构建必须出自同一
-          # 个 NDK，toolchain 错位的问题只会在运行期暴露。不取「已装的最高版本」——
-          # runner 镜像预装哪个 NDK 会随时间漂移，选出来的是什么没法复现。
-          NDK_VERSION=30.0.14904198
-          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
-            echo "NDK $NDK_VERSION not preinstalled, installing via sdkmanager..."
-            # `yes` feeds the license prompt. With pipefail on, `yes` raises
-            # SIGPIPE (141) the instant sdkmanager exits and closes the pipe,
-            # which would abort the build even on a successful install. Disable
-            # pipefail for this command only, so a real sdkmanager failure still
-            # fails the step but the benign broken-pipe signal does not.
-            ( set +o pipefail; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null )
-          fi
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          # 选中不等于可用：NDK r19 之前没有 toolchains/，gomobile 会报出
-          # 一堆与真实原因无关的错误，这里提前失败并说清是哪一步。
-          if [ ! -d "$ANDROID_NDK_HOME/toolchains" ]; then
-            echo "::error::$ANDROID_NDK_HOME has no toolchains/ — is it a real NDK?"
-            exit 1
-          fi
-          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
-          echo "Using Android NDK: $ANDROID_NDK_HOME"
+          # NDK installation and license acceptance are handled by the unconditional
+          # "Set up Android NDK" step; this step only installs gomobile tooling.
 
           # gomobile/gobind 必须与 core/jni/myssh/go.mod 里的 x/mobile 同版本：
           # 它们产出的 AAR 布局参与 core 的 compileOnly(classes.jar)，
