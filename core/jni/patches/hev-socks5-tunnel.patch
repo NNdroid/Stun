@@ -377,10 +377,9 @@ index 45eda1f..0000000 100644
  #include "hev-logger.h"
  #include "hev-config-const.h"
  #include "hev-socks5-tunnel.h"
-@@ -273,6 +276,91 @@
+@@ -273,5 +276,90 @@
      return 0;
  }
- 
 +static uint16_t
 +hev_socks5_session_tcp_port (HevSocks5SessionTCP *self)
 +{
