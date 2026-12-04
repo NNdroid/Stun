@@ -32,6 +32,7 @@ import java.util.Locale
 import kotlin.concurrent.thread
 import kotlin.math.log10
 import kotlin.math.pow
+import org.json.JSONObject
 
 @SuppressLint("VpnServicePolicy")
 class MyVpnService : VpnService() {
@@ -122,6 +123,7 @@ class MyVpnService : VpnService() {
         // 显式断开要作废排队中的重连意图（断开后用户又快速点过连接的情况）
         pendingStart = false
         reconnectTrigger?.complete(Unit)
+        StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
         serviceScope.launch {
             stopVpnService()
         }
@@ -265,7 +267,8 @@ class MyVpnService : VpnService() {
         AppBootstrap.awaitAssets(this)
 
         var currentBackoff = INITIAL_RECONNECT_DELAY
-        while (!userRequestedStop) {
+        var fatalFailure = false
+        while (!userRequestedStop && !fatalFailure) {
             try {
                 val profile = ProfileManager.getSelectedProfile(this)
                 currentProfileName = profile.name
@@ -277,7 +280,12 @@ class MyVpnService : VpnService() {
                 // -2：配置 JSON 本身坏了，中止；-3：Geo 规则文件损坏，Go 侧已保留上一份
                 // 分流表、全部流量照走代理——继续启动但必须留痕，否则用户只看到「直连分流
                 // 消失了」却找不到原因（Go 侧只有日志，UI 上没有对应提示）。
-                if (cfgStatus == -2L) throw RuntimeException("Global config parse failed: $cfgStatus")
+                if (cfgStatus == -2L) {
+                    fatalFailure = true
+                    val message = "Global config parse failed: $cfgStatus"
+                    StunRepository.engineError.postValue(message)
+                    throw RuntimeException(message)
+                }
                 if (cfgStatus != 0L) {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
@@ -288,7 +296,10 @@ class MyVpnService : VpnService() {
 
                 val sshStatus = StunRepository.proxy.start(VpnConfigBuilder.buildMySshConfig(this, profile, SOCKS_PORT, DNS_PORT))
                 if (sshStatus != 0L) {
-                    throw RuntimeException("SSH Core start failed")
+                    fatalFailure = true
+                    val message = readEngineFailureMessage("SSH Core start failed (status=$sshStatus)")
+                    StunRepository.engineError.postValue(message)
+                    throw RuntimeException(message)
                 }
 
                 vpnInterface = createVpnInterface(profile)
@@ -305,16 +316,26 @@ class MyVpnService : VpnService() {
                 BackgroundExemptions.applyViaShizuku(packageName)
 
                 StunRepository.proxy.wgWait()
+                if (isEngineInErrorState()) {
+                    fatalFailure = true
+                    val message = readEngineFailureMessage("Go engine stopped after a terminal error")
+                    StunRepository.engineError.postValue(message)
+                    StunLogger.e(TAG, "Go engine entered terminal error state: $message")
+                }
 
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Main Loop Interrupted", e)
             } finally {
                 cleanupNativeResources()
-                val nextState = if (userRequestedStop) VpnState.DISCONNECTED else VpnState.RECONNECTING
+                val nextState = when {
+                    userRequestedStop -> VpnState.DISCONNECTED
+                    fatalFailure -> VpnState.ERROR
+                    else -> VpnState.RECONNECTING
+                }
                 StunRepository.vpnState.postValue(nextState)
             }
 
-            if (!userRequestedStop) {
+            if (!userRequestedStop && !fatalFailure) {
                 reconnectTrigger = CompletableDeferred()
                 withTimeoutOrNull(currentBackoff) {
                     reconnectTrigger?.await()
@@ -322,7 +343,19 @@ class MyVpnService : VpnService() {
                 currentBackoff = (currentBackoff * 2).coerceAtMost(MAX_RECONNECT_DELAY)
             }
         }
-        StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
+        if (!fatalFailure) {
+            StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
+        }
+    }
+
+    private fun isEngineInErrorState(): Boolean =
+        runCatching { JSONObject(StunRepository.proxy.getState()).optString("state") == "error" }
+            .getOrDefault(false)
+
+    private fun readEngineFailureMessage(fallback: String): String {
+        val errorJson = runCatching { StunRepository.proxy.getLastError() }.getOrNull()
+        return runCatching { JSONObject(errorJson).optString("message").takeIf { it.isNotBlank() } }
+            .getOrNull() ?: fallback
     }
 
     private fun createVpnInterface(profile: Profile): ParcelFileDescriptor? {
