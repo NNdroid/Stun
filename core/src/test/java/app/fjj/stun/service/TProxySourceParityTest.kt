@@ -281,7 +281,7 @@ class TProxySourceParityTest {
 
     @Test
     fun teardownDoesNotRideOnGlobalScope() {
-        val stop = functionBody(tproxyService, "private fun stopTProxy()")
+        val stop = functionBody(tproxyService, "private fun stopTProxy(finalState: VpnState = VpnState.DISCONNECTED)")
         assertFalse("stopTProxy 不该用 GlobalScope（无归属、无法等待）", stop.contains("GlobalScope"))
         assertFalse("NonCancellable 放在 launch context 里是空操作", stop.contains("NonCancellable"))
         assertTrue("收尾必须走 teardownScope", stop.contains("teardownScope.launch"))
@@ -290,7 +290,7 @@ class TProxySourceParityTest {
 
     @Test
     fun teardownStopsEveryLayerItStarted() {
-        val stop = functionBody(tproxyService, "private fun stopTProxy()")
+        val stop = functionBody(tproxyService, "private fun stopTProxy(finalState: VpnState = VpnState.DISCONNECTED)")
         for (step in listOf("stopTrafficMonitor()", "stopWatchdog()", "applyRules(enabled = false)", "stopCoreEngine()")) {
             assertTrue("收尾漏了 $step", stop.contains(step))
         }
@@ -316,7 +316,7 @@ class TProxySourceParityTest {
         assertFalse("tproxy 不该再内联 appops 复位命令", revert.contains("appops"))
         assertFalse("appops 不能复位成 ignore", revert.contains("ignore"))
 
-        val stop = functionBody(tproxyService, "private fun stopTProxy()")
+        val stop = functionBody(tproxyService, "private fun stopTProxy(finalState: VpnState = VpnState.DISCONNECTED)")
         assertTrue("stopTProxy 必须调用撤销", stop.contains("revertBackgroundOptimizations()"))
     }
 
