@@ -73,11 +73,14 @@ class JniPatchContractTest {
         // 只看 patch 新增的**代码行**：注释里会解释「为什么不用 MSG_DONTWAIT」，
         // 那正是要保留的说明，不能因为提到它就判定在用。
         assertFalse(
-            "tproxy must not busy-poll with MSG_DONTWAIT: the fd is not in the event loop yet",
-            tproxy.lineSequence().any { raw ->
-                if (!raw.startsWith("+")) return@any false
+            "tproxy TCP must not busy-poll with MSG_DONTWAIT: the fd is not in the event loop yet",
+            tproxyTcp.lineSequence().any { raw ->
+                if (!raw.startsWith("+") || raw.startsWith("+++")) return@any false
                 val body = raw.substring(1).trimStart()
-                !body.startsWith("*") && !body.startsWith("//") && "MSG_DONTWAIT" in body
+                // MSG_DONTWAIT is mentioned in explanatory C comments and remains
+                // valid in the separate UDP send path; neither is a TCP busy-poll.
+                !body.startsWith("*") && !body.startsWith("//") &&
+                    !body.startsWith("/*") && "MSG_DONTWAIT" in body
             },
         )
     }
