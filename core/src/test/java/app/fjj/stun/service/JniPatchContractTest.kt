@@ -49,17 +49,26 @@ class JniPatchContractTest {
         )
 
         val tproxy = patch("hev-socks5-tproxy")
+        // The patch also changes UDP address handling, where rewriting a SOCKS
+        // destination is valid. Restrict this TCP/IP_TRANSPARENT contract to the
+        // TCP diff section, and inspect added code rather than removed context.
+        val tproxyTcp = tproxy.substringAfter(
+            "diff --git a/src/hev-socks5-session-tcp.c",
+        ).substringBefore("\ndiff --git ")
         assertTrue(
-            "tproxy must reconnect to the recovered domain",
-            tproxy.contains("hev_socks5_session_tcp_reconnect"),
+            "tproxy TCP must reconnect to the recovered domain",
+            tproxyTcp.contains("hev_socks5_session_tcp_reconnect"),
         )
         assertTrue(
-            "tproxy must wait for the first packet on the event loop, not poll",
-            tproxy.contains("hev_task_io_socket_recv") && tproxy.contains("MSG_PEEK"),
+            "tproxy TCP must wait for the first packet on the event loop, not poll",
+            tproxyTcp.contains("hev_task_io_socket_recv") && tproxyTcp.contains("MSG_PEEK"),
         )
         assertFalse(
-            "tproxy must not rewrite base.addr: the socket is already bound by IP_TRANSPARENT",
-            tproxy.contains("hev_socks5_addr_from_name"),
+            "tproxy TCP must not rewrite base.addr: the socket is already bound by IP_TRANSPARENT",
+            tproxyTcp.lineSequence().any { raw ->
+                raw.startsWith("+") && !raw.startsWith("+++") &&
+                    "hev_socks5_addr_from_name" in raw
+            },
         )
         // 只看 patch 新增的**代码行**：注释里会解释「为什么不用 MSG_DONTWAIT」，
         // 那正是要保留的说明，不能因为提到它就判定在用。
