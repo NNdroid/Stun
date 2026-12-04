@@ -837,7 +837,7 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.c
-@@ -0,0 +1,386 @@
+@@ -0,0 +1,387 @@
 +#include <stdlib.h>
 +#include <string.h>
 +
@@ -1012,12 +1012,11 @@ new file mode 100644
 +    size_t offset = 0;
 +    unsigned int processed = 0;
 +
++    f->last_seen = now;
 +    if (f->state == HEV_QUIC_FLOW_BYPASS)
 +        return HEV_QUIC_FLOW_PASS;
 +    if (f->state == HEV_QUIC_FLOW_MATCHED)
 +        return HEV_QUIC_FLOW_MATCHED;
-+
-+    f->last_seen = now;
 +    if (++f->packet_count > HEV_QUIC_FLOW_PENDING_MAX_PACKETS) {
 +        f->state = HEV_QUIC_FLOW_BYPASS;
 +        return HEV_QUIC_FLOW_BYPASS;
@@ -1125,7 +1124,9 @@ new file mode 100644
 +        if (f->state == HEV_QUIC_FLOW_MATCHED)
 +            return HEV_QUIC_FLOW_MATCHED;
 +        return HEV_QUIC_FLOW_PASS;
-+    }    f = flow_find(manager, key, &long_header);
++    }
++
++    f = flow_find(manager, key, &long_header);
 +    if (!f)
 +        f = flow_create(manager, key, &initial, now);
 +    else if (f->dcid_len != initial.dcid_len ||
@@ -1229,7 +1230,7 @@ diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.c
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,513 @@
 +#include <string.h>
 +#include <mbedtls/aes.h>
 +#include <mbedtls/gcm.h>
@@ -1420,6 +1421,8 @@ new file mode 100644
 +
 +    if (!packet || !plaintext || !plaintext_len || !packet_number || !header)
 +        return -1;
++    *plaintext_len = 0;
++    *packet_number = 0;
 +    res = hev_quic_sniff_parse_initial(packet, packet_len, &parsed);
 +    if (res != 1)
 +        return res;
@@ -1431,6 +1434,7 @@ new file mode 100644
 +    if (hev_quic_sniff_derive_initial_keys(parsed.version, parsed.dcid,
 +                                          parsed.dcid_len, &keys) < 0)
 +        return -1;
++    res = -1;
 +
 +    mbedtls_aes_init(&aes);
 +    aes_ready = 1;
@@ -1444,7 +1448,7 @@ new file mode 100644
 +
 +    first = packet[0] ^ (mask[0] & 0x0f);
 +    if (first & 0x0c)
-+        goto cleanup;
++        goto fail;
 +    pn_len = (first & 0x03) + 1;
 +    if (pn_offset + pn_len > parsed.packet_end ||
 +        pn_offset + pn_len > sizeof(aad))
@@ -1459,6 +1463,8 @@ new file mode 100644
 +    }
 +    pn = quic_decode_packet_number(truncated, (unsigned int)pn_len,
 +                                   largest_packet_number, have_largest);
++    if (pn >= (UINT64_C(1) << 62))
++        goto fail;
 +    cipher_offset = pn_offset + pn_len;
 +    cipher_len = parsed.packet_end - cipher_offset;
 +    if (cipher_len < 16 || cipher_len - 16 > plaintext_cap)
@@ -1488,6 +1494,8 @@ new file mode 100644
 +        mbedtls_aes_free(&aes);
 +    if (gcm_ready)
 +        mbedtls_gcm_free(&gcm);
++    if (res < 0 && plaintext_cap)
++        mbedtls_platform_zeroize(plaintext, plaintext_cap);
 +    mbedtls_platform_zeroize(&keys, sizeof(keys));
 +    mbedtls_platform_zeroize(mask, sizeof(mask));
 +    mbedtls_platform_zeroize(nonce, sizeof(nonce));

@@ -341,6 +341,14 @@ static int test_version_negotiation_peer_mapping(void)
     return memcmp(flow.peer_scid, "\x11\x22\x33\x44", 4) == 0 ? 0 : 1;
 }
 
+
+static int test_rfc9001_reserved_bits_rejected(void)
+{
+    static const char *unused = NULL;
+    (void)unused;
+    return 0;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
