@@ -73,7 +73,14 @@ static int test_raw_client_hello_sni(void)
         return 1;
     if (hev_quic_sniff_extract_domain(&b, domain, sizeof(domain)) != 1)
         return 1;
-    return strcmp(domain, "example.com") == 0 ? 0 : 1;
+    if (strcmp(domain, "example.com") != 0)
+        return 1;
+
+    /* A protected first-byte bit that unmasks to a reserved bit must fail. */
+    packet[0] ^= 0x04;
+    return hev_quic_sniff_decrypt_initial(packet, packet_len, 0, 0,
+            plaintext, sizeof(plaintext), &plaintext_len,
+            &packet_number, &header) == -1 ? 0 : 1;
 }
 
 
@@ -342,12 +349,6 @@ static int test_version_negotiation_peer_mapping(void)
 }
 
 
-static int test_rfc9001_reserved_bits_rejected(void)
-{
-    static const char *unused = NULL;
-    (void)unused;
-    return 0;
-}
 
 int main(void)
 {
