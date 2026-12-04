@@ -858,13 +858,13 @@ new file mode 100644
 +{
 +    size_t pos = 5;
 +
-+    if (!p || !h || len < 7 || !(p[0] & 0x80) || !(p[0] & 0x40))
++    if (!p || !h || len < 7 || !(p[0] & 0x80))
 +        return -1;
 +    memset(h, 0, sizeof(*h));
 +    h->version = ((uint32_t)p[1] << 24) | ((uint32_t)p[2] << 16) |
 +                 ((uint32_t)p[3] << 8) | p[4];
-+    if (h->version == 0)
-+        return 0;
++    if (h->version != 0 && !(p[0] & 0x40))
++        return -1;
 +    h->dcid_len = p[pos++];
 +    if (h->dcid_len > HEV_QUIC_CID_MAX ||
 +        pos + h->dcid_len + 1 > len)
