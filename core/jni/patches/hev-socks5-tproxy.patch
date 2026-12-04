@@ -636,7 +636,7 @@ index 9101c2a..7ff980c 100644
 diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 --- a/src/hev-socks5-session-udp.h
 +++ b/src/hev-socks5-session-udp.h
-@@ -1,61 +1,63 @@
+@@ -1,61 +1,64 @@
 -/*
 - ============================================================================
 - Name        : hev-socks5-session-udp.h
@@ -761,6 +761,8 @@ diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 +int hev_socks5_session_udp_send (HevSocks5SessionUDP *self, void *data,
 +                                 size_t len, struct sockaddr *addr);
 +
++#endif /* __HEV_SOCKS5_SESSION_UDP_H__ */
+
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c

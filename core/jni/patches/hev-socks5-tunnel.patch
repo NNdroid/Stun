@@ -655,7 +655,7 @@ diff --git a/src/hev-quic-sniff.h b/src/hev-quic-sniff.h
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.h
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,79 @@
 +#ifndef HEV_QUIC_SNIFF_H
 +#define HEV_QUIC_SNIFF_H
 +
@@ -734,12 +734,13 @@ new file mode 100644
 +int hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
 +                                  char *domain, size_t domain_cap);
 +
++#endif /* HEV_QUIC_SNIFF_H */
 
 diff --git a/src/hev-quic-flow.h b/src/hev-quic-flow.h
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.h
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,85 @@
 +#ifndef HEV_QUIC_FLOW_H
 +#define HEV_QUIC_FLOW_H
 +
@@ -824,6 +825,7 @@ new file mode 100644
 +                                           uint32_t now);
 +int hev_quic_flow_has_pending(const HevQuicFlowManager *manager);
 +
++#endif /* HEV_QUIC_FLOW_H */
 
 diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
@@ -1845,7 +1847,7 @@ diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
-@@ -1,617 +1,767 @@
+@@ -1,617 +1,768 @@
 -/*
 - ============================================================================
 - Name        : hev-socks5-session-udp.c
@@ -2476,6 +2478,7 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +#include <string.h>
 +
 +#include <lwip/udp.h>
++#include <lwip/inet.h>
 +
 +#include <hev-task.h>
 +#include <hev-task-io.h>
