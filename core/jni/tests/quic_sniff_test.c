@@ -121,12 +121,63 @@ static int test_flow_manager_non_quic_passthrough(void)
     return 0;
 }
 
+
+static int test_flow_short_header_and_peer_cid(void)
+{
+    HevQuicFlowManager manager = {0};
+    HevQuicFlow flow = {0};
+    HevQuicFlow *found = NULL;
+    HevQuicFlowKey key = {0};
+    const uint8_t client_packet[] = {0x40,0x11,0x22,0x33,0x44,0x01};
+    const uint8_t peer_packet[] = {0x40,0xaa,0xbb,0xcc,0xdd,0x02};
+    flow.key = key;
+    flow.state = HEV_QUIC_FLOW_MATCHED;
+    flow.client_scid_len = 4;
+    flow.client_scid[0] = 0xaa;
+    flow.client_scid[1] = 0xbb;
+    flow.client_scid[2] = 0xcc;
+    flow.client_scid[3] = 0xdd;
+    flow.peer_scid_len = 4;
+    flow.peer_scid[0] = 0x11;
+    flow.peer_scid[1] = 0x22;
+    flow.peer_scid[2] = 0x33;
+    flow.peer_scid[3] = 0x44;
+    manager.head = &flow;
+    manager.count = 1;
+
+    if (hev_quic_flow_process_client(&manager, &key, client_packet,
+            sizeof(client_packet), 100, &found) != HEV_QUIC_FLOW_MATCHED ||
+        found != &flow)
+        return 1;
+    found = hev_quic_flow_observe_peer(&manager, peer_packet,
+                                       sizeof(peer_packet), 101);
+    return found == &flow ? 0 : 1;
+}
+
+static int test_flow_pending_timeout(void)
+{
+    HevQuicFlowManager manager = {0};
+    HevQuicFlow flow = {0};
+    flow.state = HEV_QUIC_FLOW_PENDING;
+    flow.created_at = 100;
+    manager.head = &flow;
+    manager.count = 1;
+    if (hev_quic_flow_manager_expire(&manager, 100 +
+            HEV_QUIC_FLOW_PENDING_TIMEOUT_MS - 1) != 0)
+        return 1;
+    if (hev_quic_flow_manager_expire(&manager, 100 +
+            HEV_QUIC_FLOW_PENDING_TIMEOUT_MS) != 1)
+        return 1;
+    return flow.state == HEV_QUIC_FLOW_BYPASS ? 0 : 1;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
         test_crypto_reassembly() || test_conflicting_overlap() ||
         test_raw_client_hello_sni() || test_initial_keys_rfc9001() ||
-        test_flow_manager_non_quic_passthrough()) {
+        test_flow_manager_non_quic_passthrough() ||
+        test_flow_short_header_and_peer_cid() || test_flow_pending_timeout()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;
     }

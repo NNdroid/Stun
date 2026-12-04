@@ -134,7 +134,7 @@ diff --git a/Android.mk b/Android.mk
 +ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
 +LOCAL_CFLAGS += -mfpu=neon
 +endif
-+LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system hev-quic hev-quic
++LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system hev-quic
 +LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
 +include $(BUILD_SHARED_LIBRARY)
 +
@@ -828,7 +828,7 @@ new file mode 100644
 diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 --- a/src/hev-quic-flow.c
 +++ b/src/hev-quic-flow.c
-@@ -1,360 +1,369 @@
+@@ -1,369 +1,370 @@
 -#include <stdlib.h>
 -#include <string.h>
 -
@@ -942,8 +942,17 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 -
 -    if (m->count >= HEV_QUIC_FLOW_MAX) {
 -        HevQuicFlow **pp = &m->head;
--        while (*pp && (*pp)->state != HEV_QUIC_FLOW_BYPASS)
+-        while (*pp && !((*pp)->pending_head == NULL &&
+-               (*pp)->state == HEV_QUIC_FLOW_BYPASS))
 -            pp = &(*pp)->next;
+-        if (!*pp) {
+-            pp = &m->head;
+-            while (*pp && !((*pp)->pending_head == NULL &&
+-                   (*pp)->state == HEV_QUIC_FLOW_MATCHED &&
+-                   (uint32_t)(now - (*pp)->last_seen) >=
+-                       HEV_QUIC_FLOW_IDLE_TIMEOUT_MS))
+-                pp = &(*pp)->next;
+-        }
 -        if (!*pp)
 -            return NULL;
 -        f = *pp;
@@ -1249,11 +1258,12 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 +    for (f = m->head; f; f = f->next) {
 +        if (!key_equal(&f->key, key))
 +            continue;
-+        if ((h->dcid_len == f->dcid_len &&
++        if ((h->dcid_len && h->dcid_len == f->dcid_len &&
 +             memcmp(h->dcid, f->dcid, h->dcid_len) == 0) ||
-+            (h->scid_len == f->client_scid_len &&
++            (h->scid_len && h->scid_len == f->client_scid_len &&
 +             memcmp(h->scid, f->client_scid, h->scid_len) == 0) ||
-+            (h->dcid_len == f->peer_scid_len && f->peer_scid_len &&
++            (h->dcid_len && h->dcid_len == f->peer_scid_len &&
++             f->peer_scid_len &&
 +             memcmp(h->dcid, f->peer_scid, h->dcid_len) == 0))
 +            return f;
 +    }
