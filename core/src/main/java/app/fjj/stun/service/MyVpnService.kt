@@ -290,6 +290,9 @@ class MyVpnService : VpnService() {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
 
+                // A VPN tunnel must fail closed if the protector is absent: otherwise
+                // the XHTTP SDK's own dialer can be routed back into this TUN.
+                myssh.Myssh.setProtectorRequired(true)
                 myssh.Myssh.registerProtector { fd: Int ->
                     this@MyVpnService.protect(fd)
                 }
@@ -484,14 +487,17 @@ class MyVpnService : VpnService() {
         StunRepository.clearRateHistory()
         try { myssh.Myssh.registerTrafficCallback(null) } catch (_: Exception) {}
         try { myssh.Myssh.registerSysInfoCallback(null) } catch (_: Exception) {}
+        // Stop the Go engine before releasing its protector. cleanup can be
+        // called concurrently from stopVpnService and the session-loop finally.
+        try { StunRepository.proxy.stop() } catch (_: Exception) {}
         try { myssh.Myssh.registerProtector(null) } catch (_: Exception) {}
+        try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
         try { TTunnelService.TTunnelStopService() } catch (_: Exception) {}
         try {
             vpnInterface?.close()
             vpnInterface = null
         } catch (_: Exception) {}
 
-        try { StunRepository.proxy.stop() } catch (_: Exception) {}
     }
 
     private fun stopVpnService() {
