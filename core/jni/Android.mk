@@ -1,13 +1,15 @@
-LOCAL_PATH := $(call my-dir)
+JNI_ROOT := $(call my-dir)
+LOCAL_PATH := $(JNI_ROOT)
 
-include $(LOCAL_PATH)/mbedtls-android.mk
-include $(LOCAL_PATH)/quic-android.mk
+include $(JNI_ROOT)/mbedtls-android.mk
+include $(JNI_ROOT)/quic-android.mk
 
-# Included Android.mk files may overwrite LOCAL_PATH. Restore the root JNI
-# directory before discovering child modules; otherwise all-subdir-makefiles
-# searches from the last dependency directory and silently finds no targets.
-LOCAL_PATH := $(call my-dir)
+# Include the executable modules explicitly. ndk-build's
+# all-subdir-makefiles() does not reliably discover modules below a Git
+# submodule in every standalone NDK invocation (NDK_PROJECT_PATH=null).
+# Explicit includes also make the expected APP_MODULES deterministic.
+LOCAL_PATH := $(JNI_ROOT)
+include $(JNI_ROOT)/hev-socks5-tproxy/Android.mk
 
-# Include local-native-lib bridge and native executable modules (including
-# the hev-socks5-tproxy git submodule and the local sockmark helper).
-include $(call all-subdir-makefiles)
+LOCAL_PATH := $(JNI_ROOT)
+include $(JNI_ROOT)/sockmark/Android.mk
