@@ -21,7 +21,7 @@ static int test_v2_initial_type(void)
 
 static int test_non_initial_bypass(void)
 {
-    uint8_t p[64] = {0xc1,0,0,0,1,0,0,0,25};
+    uint8_t p[64] = {0xd1,0,0,0,1,0,0,0,25};
     HevQuicInitialHeader h;
     return hev_quic_sniff_parse_initial(p, sizeof(p), &h) == 0 ? 0 : 1;
 }

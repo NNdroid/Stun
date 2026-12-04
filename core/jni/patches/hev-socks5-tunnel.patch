@@ -641,12 +641,13 @@ new file mode 100644
 +    uint64_t token_len, payload_len;
 +    uint8_t type;
 +
-+    if (!packet || !header || packet_len < 7)
++    if (!packet || !header)
++        return -1;
++    if (packet_len == 0 || !(packet[0] & 0x80) || !(packet[0] & 0x40))
++        return 0;
++    if (packet_len < 7)
 +        return -1;
 +    memset(header, 0, sizeof(*header));
-+
-+    if (!(packet[0] & 0x80) || !(packet[0] & 0x40))
-+        return 0;
 +
 +    header->wire_version = read_be32(packet + 1);
 +    if (header->wire_version == 0x00000001) {
