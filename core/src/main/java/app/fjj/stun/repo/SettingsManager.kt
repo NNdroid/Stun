@@ -1,6 +1,9 @@
 package app.fjj.stun.repo
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.io.File
@@ -565,11 +568,56 @@ object SettingsManager {
     fun markWebConsoleEverStarted(context: Context) = getPrefs(context).edit { putBoolean(KEY_WEB_CONSOLE_EVER_STARTED, true) }
 
     /** Whether the TV should attempt to restore the Web console service after BOOT_COMPLETED. */
+    private fun webConsoleBootReceiver(context: Context) =
+        ComponentName(context, "app.fjj.stun.tv.BootAutoStartReceiver")
+
+    /** True only in the TV APK, where the boot receiver is actually packaged. */
+    fun isWebConsoleBootAutoStartAvailable(context: Context): Boolean = runCatching {
+        context.packageManager.getReceiverInfo(
+            webConsoleBootReceiver(context),
+            PackageManager.MATCH_DISABLED_COMPONENTS
+        )
+    }.isSuccess
+
     fun isWebConsoleBootAutoStartEnabled(context: Context): Boolean =
         devicePrefs(context).getBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, false)
 
-    fun saveWebConsoleBootAutoStartEnabled(context: Context, enabled: Boolean) =
-        devicePrefs(context).edit { putBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, enabled) }
+    /** Persist the opt-in and enable/disable the manifest receiver as one guarded operation. */
+    fun saveWebConsoleBootAutoStartEnabled(context: Context, enabled: Boolean): Boolean {
+        if (!isWebConsoleBootAutoStartAvailable(context)) return false
+        val prefs = devicePrefs(context)
+        val previous = prefs.getBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, false)
+        if (!prefs.edit().putBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, enabled).commit()) return false
+        return try {
+            context.packageManager.setComponentEnabledSetting(
+                webConsoleBootReceiver(context),
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            true
+        } catch (t: Throwable) {
+            prefs.edit().putBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, previous).commit()
+            Log.e(TAG, "Failed to update Web console boot receiver state", t)
+            false
+        }
+    }
+
+    /** Reconcile persisted intent with PackageManager after app upgrades or settings restore. */
+    fun syncWebConsoleBootAutoStartReceiver(context: Context) {
+        if (!isWebConsoleBootAutoStartAvailable(context)) return
+        val enabled = isWebConsoleBootAutoStartEnabled(context)
+        try {
+            context.packageManager.setComponentEnabledSetting(
+                webConsoleBootReceiver(context),
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to synchronize Web console boot receiver state", t)
+        }
+    }
 
     // 远程控制保活：要不要挂前台保活服务把进程顶在 foreground 优先级，
     // 让 WebUI / 蓝牙 / 局域网远控在界面关闭、进程被回收后仍然可连。

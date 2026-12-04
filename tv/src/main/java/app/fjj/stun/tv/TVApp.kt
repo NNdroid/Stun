@@ -55,6 +55,8 @@ class TVApp : Application(), Configuration.Provider {
         // **不会**重建 Activity ⇒ 进程死过一次，手机远控就再也没回来过（"关掉 App 就没有了"）。
         // MCP 是否启动由 WebUI「启用 MCP 智能体服务」开关控制（与手机端 StunApp 同一语义）。
         RemoteControlHost.enableLanSync()
+        // Keep the package-manager receiver state aligned with the persisted opt-in.
+        SettingsManager.syncWebConsoleBootAutoStartReceiver(this)
 
         // 远端查状态的**状态源**同样必须在进程级注册：监听面已经是进程级基础设施了，但状态源
         // 先前挂的是 `MainActivity::buildTvStatus`（一个捕获了 Activity 的 bound method reference），

@@ -6375,6 +6375,8 @@ function renderKeepAliveStatus(st) {
   const mSwitch = document.getElementById('switch-ka-magisk');
   const sSwitch = document.getElementById('switch-ka-shizuku');
   const bSwitch = document.getElementById('switch-ka-boot-autostart');
+  const bRow = document.getElementById('ka-boot-autostart-row');
+  if (bRow) bRow.style.display = st.bootAutoStartAvailable ? 'flex' : 'none';
   // 程序性回填 .checked 不会触发 onchange，所以这里覆盖不会反过来发请求。
   if (fSwitch) fSwitch.checked = !!st.foregroundEnabled;
   if (mSwitch) mSwitch.checked = !!st.magiskEnabled;

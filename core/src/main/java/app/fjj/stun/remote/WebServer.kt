@@ -1288,7 +1288,16 @@ object WebServer {
                 if (!call.checkToken(appContext)) return@post
                 val body = runCatching { call.receive<Map<String, Any>>() }.getOrNull()
                 val enabled = body?.get("enabled") as? Boolean ?: false
-                SettingsManager.saveWebConsoleBootAutoStartEnabled(appContext, enabled)
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsManager.saveWebConsoleBootAutoStartEnabled(appContext, enabled)
+                }
+                if (!saved) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        keepAlivePayload(KeepAliveManager.Outcome.Failed("generic"), appContext)
+                    )
+                    return@post
+                }
                 StunLogger.i(TAG, "Web console boot auto-start ${if (enabled) "enabled" else "disabled"}")
                 call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
             }

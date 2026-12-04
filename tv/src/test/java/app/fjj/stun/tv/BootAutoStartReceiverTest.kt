@@ -22,7 +22,12 @@ class BootAutoStartReceiverTest {
         assertTrue(manifest.contains("android.permission.RECEIVE_BOOT_COMPLETED"))
         assertTrue(manifest.contains("android:name=\".BootAutoStartReceiver\""))
         assertTrue(manifest.contains("android.intent.action.BOOT_COMPLETED"))
+        assertTrue("receiver must be opt-in and disabled in the manifest", manifest.contains("android:enabled=\"false\""))
         assertFalse(manifest.contains("android:directBootAware=\"true\""))
+        val settings = source("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
+        assertTrue(settings.contains("PackageManager.MATCH_DISABLED_COMPONENTS"))
+        assertTrue(settings.contains("COMPONENT_ENABLED_STATE_ENABLED"))
+        assertTrue(settings.contains("COMPONENT_ENABLED_STATE_DISABLED"))
     }
 
     @Test

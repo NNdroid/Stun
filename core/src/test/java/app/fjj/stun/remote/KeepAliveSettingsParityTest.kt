@@ -165,6 +165,16 @@ class KeepAliveSettingsParityTest {
     }
 
     @Test
+    fun `boot auto-start row is shown only when the TV receiver is packaged`() {
+        assertTrue(
+            "boot auto-start must be hidden on non-TV variants",
+            appJs.contains("st.bootAutoStartAvailable ? 'flex' : 'none'"),
+        )
+        assertTrue("boot auto-start checkbox must reflect persisted intent", appJs.contains("st.bootAutoStartEnabled"))
+        assertTrue("boot auto-start state must distinguish an uninitialized console", appJs.contains("st.webConsoleEverStarted"))
+    }
+
+    @Test
     fun `状态行不得在 applyI18n 里被写死`() {
         val js = appJs
         val bind = js.substringAfter("// Keep-alive Card (Magisk service.d / Shizuku)")

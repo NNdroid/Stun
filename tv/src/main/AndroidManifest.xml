@@ -39,7 +39,7 @@
         <!-- Runs after user unlock; restores only the background Web console service, never an Activity. -->
         <receiver
             android:name=".BootAutoStartReceiver"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
