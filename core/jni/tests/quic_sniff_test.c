@@ -128,8 +128,8 @@ static int test_flow_short_header_and_peer_cid(void)
     HevQuicFlow flow = {0};
     HevQuicFlow *found = NULL;
     HevQuicFlowKey key = {0};
-    const uint8_t client_packet[] = {0x40,0x11,0x22,0x33,0x44,0x01};
-    const uint8_t peer_packet[] = {0x40,0xaa,0xbb,0xcc,0xdd,0x02};
+    const uint8_t client_packet[22] = {0x40,0x11,0x22,0x33,0x44,0x01};
+    const uint8_t peer_packet[22] = {0x40,0xaa,0xbb,0xcc,0xdd,0x02};
     flow.key = key;
     flow.state = HEV_QUIC_FLOW_MATCHED;
     flow.client_scid_len = 4;
