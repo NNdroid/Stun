@@ -1,6 +1,7 @@
 package app.fjj.stun.tv
 
 import android.app.Application
+import androidx.work.Configuration
 import android.os.Process
 import app.fjj.stun.remote.BluetoothSyncManager
 import app.fjj.stun.remote.RemoteControlHost
@@ -16,7 +17,12 @@ import app.fjj.stun.util.LocaleHelper
 import com.google.android.material.color.DynamicColors
 import myssh.LogReceiver
 
-class TVApp : Application() {
+class TVApp : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
+            .build()
+
     private var goLogReceiver: LogReceiver? = null
 
     override fun onCreate() {

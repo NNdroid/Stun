@@ -22,6 +22,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun">
 
+        <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+
         <!-- 同 car：依赖图里 zxing-android-embedded 的 AAR manifest 声明了这个全屏扫码
              Activity，而 manifest 组件声明是 R8 keep 根 —— 不删它，那 ~143 个 zxing /
              journeyapps 类就被整个钉在 dex 里，删不删 proguard 规则都一样。

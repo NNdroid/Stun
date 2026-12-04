@@ -55,3 +55,9 @@
     public static int w(...);
     public static int e(...);
 }
+# ─── WorkManager / Room reflection under AGP 9 R8 full mode ───
+# WorkManager opens its generated Room database implementation reflectively.
+# Keep the generated no-arg constructor so optimized Release builds cannot strip it.
+-keep class androidx.work.impl.WorkDatabase_Impl {
+    public <init>();
+}

@@ -1,6 +1,7 @@
 package app.fjj.stun.car
 
 import android.app.Application
+import androidx.work.Configuration
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
@@ -9,7 +10,12 @@ import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
 import myssh.LogReceiver
 
-class CarApp : Application() {
+class CarApp : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
+            .build()
+
     private var goLogReceiver: LogReceiver? = null
 
     override fun onCreate() {

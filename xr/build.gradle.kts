@@ -202,6 +202,9 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.livedata.ktx)
 
+    // Application implements Configuration.Provider for on-demand WorkManager initialization.
+    implementation(libs.androidx.work.runtime.ktx)
+
     debugImplementation(libs.debugoverlay)
     debugImplementation(libs.debugoverlay.okhttp)
     debugImplementation(libs.debugoverlay.timber)

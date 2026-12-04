@@ -1,6 +1,7 @@
 package app.fjj.stun
 
 import android.app.Application
+import androidx.work.Configuration
 import android.content.Context
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
@@ -8,7 +9,12 @@ import app.fjj.stun.repo.StunRepository
 import kotlinx.coroutines.launch
 import myssh.LogReceiver
 
-class StunApp : Application() {
+class StunApp : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
+            .build()
+
     private companion object {
         const val TAG = "StunApp"
     }

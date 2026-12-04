@@ -27,6 +27,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun">
 
+        <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />

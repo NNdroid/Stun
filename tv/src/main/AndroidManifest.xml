@@ -35,6 +35,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun.TV">
 
+        <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+
         <!-- 同 car/wear/xr：zxing-android-embedded 的 AAR manifest 声明了这个全屏扫码
              Activity，manifest 组件声明是 R8 keep 根。本模块只用到 BarcodeEncoder（生成
              二维码图，MainActivity.kt:191），源码 0 处引用扫码；TV 端通常没有摄像头。
