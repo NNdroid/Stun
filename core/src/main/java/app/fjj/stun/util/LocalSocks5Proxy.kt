@@ -23,9 +23,9 @@ internal object LocalSocks5Proxy {
     }
 
     private fun installAuthenticator(context: Context, port: Int) {
-        if (installed) return
+        if (!SettingsManager.isSocks5AuthEnabled(context) || installed) return
         synchronized(lock) {
-            if (installed) return
+            if (!SettingsManager.isSocks5AuthEnabled(context) || installed) return
             Authenticator.setDefault(object : Authenticator() {
                 override fun getPasswordAuthentication(): PasswordAuthentication? {
                     val host = requestingHost ?: return null
