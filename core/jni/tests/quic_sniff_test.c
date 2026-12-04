@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "hev-quic-sniff.h"
+#include "hev-quic-flow.h"
 
 static int test_v1_header(void)
 {
@@ -101,11 +102,31 @@ static int test_initial_keys_rfc9001(void)
            memcmp(keys.hp, expected_hp, sizeof(expected_hp));
 }
 
+
+static int test_flow_manager_non_quic_passthrough(void)
+{
+    HevQuicFlowManager manager;
+    HevQuicFlowKey key = {0};
+    HevQuicFlow *flow = NULL;
+    const uint8_t packet[] = {0x40,0x01,0x02,0x03};
+    HevQuicFlowState state;
+    hev_quic_flow_manager_init(&manager);
+    state = hev_quic_flow_process_client(&manager, &key, packet,
+                                         sizeof(packet), 100, &flow);
+    if (state != HEV_QUIC_FLOW_PASS || flow != NULL || manager.count != 0) {
+        hev_quic_flow_manager_destroy(&manager);
+        return 1;
+    }
+    hev_quic_flow_manager_destroy(&manager);
+    return 0;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
         test_crypto_reassembly() || test_conflicting_overlap() ||
-        test_raw_client_hello_sni() || test_initial_keys_rfc9001()) {
+        test_raw_client_hello_sni() || test_initial_keys_rfc9001() ||
+        test_flow_manager_non_quic_passthrough()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;
     }
