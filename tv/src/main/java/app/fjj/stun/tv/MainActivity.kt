@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.remote.BluetoothSyncManager
+import app.fjj.stun.remote.RemoteControlHost
 import app.fjj.stun.remote.RemoteSyncManager
 import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.remote.WebServer
@@ -135,9 +136,10 @@ class MainActivity : FragmentActivity() {
             }
         })
 
-        // 同步服务（局域网 + 蓝牙）已由 TVApp 按持久化标志在进程级启动过；这里只把按钮/状态
-        // 文案对齐到真实状态，并顺手补一遍（全部幂等）—— 覆盖「Activity 重建但进程没死」的场景。
+        // Start remote-control listeners only for an interactive launch. The boot receiver is the
+        // separate opt-in path for starting the background Web console after device boot.
         toggleSyncServer(SettingsManager.isRemoteSyncEnabled(this))
+        RemoteControlHost.startAll(this)
 
         // 上一次进程崩溃过就弹日志（TV 上看不到 logcat）
         CrashHandler.showCrashDialogIfAny(this)

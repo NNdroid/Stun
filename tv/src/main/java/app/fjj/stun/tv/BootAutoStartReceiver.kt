@@ -31,8 +31,9 @@ class BootAutoStartReceiver : BroadcastReceiver() {
                     StunLogger.i(TAG, "Boot completed; Web console has not been initialized yet")
                     return@launch
                 }
-                val result = RemoteControlHost.restoreAll(app)
-                StunLogger.i(TAG, "Boot auto-start attempt completed: $result")
+                val started = RemoteControlHost.startAll(app)
+                val restored = RemoteControlHost.restoreAll(app)
+                StunLogger.i(TAG, "Boot auto-start attempt completed: start=$started, restore=$restored")
             } catch (t: Throwable) {
                 StunLogger.e(TAG, "Boot auto-start attempt failed", t)
             } finally {

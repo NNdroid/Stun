@@ -34,7 +34,12 @@ class BootAutoStartReceiverTest {
     fun receiverRestoresServicesWithoutLaunchingAnActivity() {
         val receiver = source("tv/src/main/java/app/fjj/stun/tv/BootAutoStartReceiver.kt")
         assertTrue(receiver.contains("SettingsManager.isWebConsoleBootAutoStartEnabled"))
+        assertTrue(receiver.contains("RemoteControlHost.startAll(app)"))
         assertTrue(receiver.contains("RemoteControlHost.restoreAll(app)"))
+        val app = source("tv/src/main/java/app/fjj/stun/tv/TVApp.kt")
+        assertFalse("Application startup must not start listeners when USER_UNLOCKED wakes the process", app.contains("RemoteControlHost.startAll(this)"))
+        val activity = source("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
+        assertTrue("manually opening the TV app must still start remote listeners", activity.contains("RemoteControlHost.startAll(this)"))
         assertFalse(receiver.contains("startActivity("))
         assertFalse(receiver.contains("CATEGORY_LEANBACK_LAUNCHER"))
     }
