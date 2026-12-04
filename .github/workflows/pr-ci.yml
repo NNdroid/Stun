@@ -175,6 +175,7 @@ jobs:
         run: |
           cc -Wall -Wextra -Werror \
             -Icore/jni/hev-socks5-tunnel/src \
+            core/jni/hev-socks5-tunnel/src/hev-domain-sniff.c \
             core/jni/hev-socks5-tunnel/src/hev-quic-sniff.c \
             core/jni/tests/quic_sniff_test.c \
             -o /tmp/quic-sniff-test

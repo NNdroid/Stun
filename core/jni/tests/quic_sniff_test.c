@@ -55,6 +55,26 @@ static int test_conflicting_overlap(void)
     return hev_quic_sniff_crypto_insert(&b, 1, conflict, sizeof(conflict)) < 0 ? 0 : 1;
 }
 
+
+static int test_raw_client_hello_sni(void)
+{
+    static const uint8_t hello[] = {
+        0x01,0x00,0x00,0x3f, 0x03,0x03,
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0x00, 0x00,0x02,0x13,0x01, 0x01,0x00, 0x00,0x14,
+        0x00,0x00,0x00,0x10,0x00,0x0e,0x00,0x00,0x0b,
+        'e','x','a','m','p','l','e','.','c','o','m'
+    };
+    HevQuicCryptoBuffer b = {0};
+    char domain[256] = {0};
+    if (hev_quic_sniff_crypto_insert(&b, 0, hello, sizeof(hello)) < 0)
+        return 1;
+    if (hev_quic_sniff_extract_domain(&b, domain, sizeof(domain)) != 1)
+        return 1;
+    return strcmp(domain, "example.com") == 0 ? 0 : 1;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
