@@ -178,12 +178,13 @@ jobs:
           mkdir -p /tmp/quic-obj /tmp/quic-mbedtls-obj
           cc -Wall -Wextra -Werror -I$JNI/mbedtls/include -I$JNI/hev-socks5-tunnel/src -c $JNI/hev-socks5-tunnel/src/hev-domain-sniff.c -o /tmp/quic-obj/domain.o
           cc -Wall -Wextra -Werror -I$JNI/mbedtls/include -I$JNI/hev-socks5-tunnel/src -c $JNI/hev-socks5-tunnel/src/hev-quic-sniff.c -o /tmp/quic-obj/quic.o
+          cc -Wall -Wextra -Werror -I$JNI/mbedtls/include -I$JNI/hev-socks5-tunnel/src -c $JNI/hev-socks5-tunnel/src/hev-quic-flow.c -o /tmp/quic-obj/flow.o
           cc -Wall -Wextra -Werror -I$JNI/mbedtls/include -I$JNI/hev-socks5-tunnel/src -c $JNI/tests/quic_sniff_test.c -o /tmp/quic-obj/test.o
           for src in $JNI/mbedtls/library/*.c; do
             obj=/tmp/quic-mbedtls-obj/$(basename "${src%.c}").o
             cc -w -I$JNI/mbedtls/include -c "$src" -o "$obj"
           done
-          cc /tmp/quic-obj/domain.o /tmp/quic-obj/quic.o /tmp/quic-obj/test.o /tmp/quic-mbedtls-obj/*.o -o /tmp/quic-sniff-test
+          cc /tmp/quic-obj/domain.o /tmp/quic-obj/quic.o /tmp/quic-obj/flow.o /tmp/quic-obj/test.o /tmp/quic-mbedtls-obj/*.o -o /tmp/quic-sniff-test
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
