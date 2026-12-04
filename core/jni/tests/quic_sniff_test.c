@@ -75,11 +75,37 @@ static int test_raw_client_hello_sni(void)
     return strcmp(domain, "example.com") == 0 ? 0 : 1;
 }
 
+
+static int test_initial_keys_rfc9001(void)
+{
+    static const uint8_t dcid[8] = {
+        0x83,0x94,0xc8,0xf0,0x3e,0x51,0x57,0x08
+    };
+    static const uint8_t expected_key[16] = {
+        0x1f,0x36,0x96,0x13,0xdd,0x76,0xd5,0x46,
+        0x77,0x30,0xef,0xcb,0xe3,0xb1,0xa2,0x2d
+    };
+    static const uint8_t expected_iv[12] = {
+        0xfa,0x04,0x4b,0x2f,0x42,0xa3,0xfd,0x3b,0x46,0xfb,0x25,0x5c
+    };
+    static const uint8_t expected_hp[16] = {
+        0x9f,0x50,0x44,0x9e,0x04,0xa0,0xe8,0x10,
+        0x28,0x3a,0x1e,0x99,0x33,0xad,0xed,0xd2
+    };
+    HevQuicInitialKeys keys;
+    if (hev_quic_sniff_derive_initial_keys(HEV_QUIC_VERSION_1,
+            dcid, sizeof(dcid), &keys) < 0)
+        return 1;
+    return memcmp(keys.key, expected_key, sizeof(expected_key)) ||
+           memcmp(keys.iv, expected_iv, sizeof(expected_iv)) ||
+           memcmp(keys.hp, expected_hp, sizeof(expected_hp));
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
         test_crypto_reassembly() || test_conflicting_overlap() ||
-        test_raw_client_hello_sni()) {
+        test_raw_client_hello_sni() || test_initial_keys_rfc9001()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;
     }
