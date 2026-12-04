@@ -40,8 +40,7 @@ object StunHttpClient {
     fun openConnection(url: String): java.net.URLConnection {
         val uri = URI(url)
         val proxy = tunnelProxySelector.select(uri).firstOrNull() ?: Proxy.NO_PROXY
-        return if (proxy == Proxy.NO_PROXY) java.net.URL(url).openConnection()
-        else java.net.URL(url).openConnection(proxy)
+        return java.net.URL(url).openConnection(proxy)
     }
 
     private val tunnelProxySelector = object : ProxySelector() {
