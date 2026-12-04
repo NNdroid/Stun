@@ -458,7 +458,7 @@ class MyTransparentProxyService : Service() {
                 // 撤销后台豁免：deviceidle 白名单是**跨重启留存**的，不撤的话用户断开一次之后
                 // 本 App 就永久留在系统白名单里（卸载都不一定清得掉），既耗电也是隐私。
                 revertBackgroundOptimizations()
-                StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
+                StunRepository.vpnState.postValue(finalState)
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
