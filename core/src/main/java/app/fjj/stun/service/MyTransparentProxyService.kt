@@ -20,6 +20,7 @@ import myssh.TrafficCallback
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONObject
 
 /**
  * a root-based transparent proxy.
@@ -175,7 +176,7 @@ class MyTransparentProxyService : Service() {
             if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
                 StunLogger.e(TAG, "Root permission required but not granted. Stopping service.")
                 isRunning.set(false)
-                StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
+                StunRepository.vpnState.postValue(finalState)
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
@@ -240,6 +241,13 @@ class MyTransparentProxyService : Service() {
 
                 StunRepository.proxy.wgWait()
                 StunLogger.i(TAG, "wgWait() returned gracefully.")
+                if (isEngineInErrorState()) {
+                    val message = readEngineFailureMessage("Go engine stopped after a terminal error")
+                    StunRepository.engineError.postValue(message)
+                    StunLogger.e(TAG, "Go engine entered terminal error state: $message")
+                    stopTProxy(VpnState.ERROR)
+                    return@launch
+                }
 
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Critical Failure during start sequence: ${e.message}", e)
@@ -427,7 +435,7 @@ class MyTransparentProxyService : Service() {
         }
     }
 
-    private fun stopTProxy() {
+    private fun stopTProxy(finalState: VpnState = VpnState.DISCONNECTED) {
         if (!isRunning.compareAndSet(true, false)) {
             StunLogger.w(TAG, "Service is not running, ignoring stop request.")
             return
@@ -457,6 +465,16 @@ class MyTransparentProxyService : Service() {
                 }
             }
         }
+    }
+
+    private fun isEngineInErrorState(): Boolean =
+        runCatching { JSONObject(StunRepository.proxy.getState()).optString("state") == "error" }
+            .getOrDefault(false)
+
+    private fun readEngineFailureMessage(fallback: String): String {
+        val errorJson = runCatching { StunRepository.proxy.getLastError() }.getOrNull()
+        return runCatching { JSONObject(errorJson).optString("message").takeIf { it.isNotBlank() } }
+            .getOrNull() ?: fallback
     }
 
     private fun optimizeSystemForBackground() {
