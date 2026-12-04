@@ -9,6 +9,7 @@ import java.net.URL
 import java.security.MessageDigest
 import app.fjj.stun.backup.SettingsBackupCodec
 import app.fjj.stun.util.KeystoreUtils
+import app.fjj.stun.util.StunHttpClient
 import kotlin.concurrent.thread
 
 object SettingsManager {
@@ -814,7 +815,7 @@ object SettingsManager {
         onProgress: ((Long, Long) -> Unit)? = null,
     ): Long {
         if (urlStr.isBlank()) return 0L
-        val connection = URL(urlStr).openConnection()
+        val connection = StunHttpClient.openConnection(urlStr)
         connection.connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
         connection.readTimeout = DOWNLOAD_READ_TIMEOUT_MS
         connection.useCaches = false
@@ -967,7 +968,7 @@ object SettingsManager {
     internal fun fetchExpectedSha256(sumUrl: String): String {
         if (sumUrl.isBlank()) return ""
         return try {
-            val connection = URL(sumUrl).openConnection()
+            val connection = StunHttpClient.openConnection(sumUrl)
             connection.connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
             connection.readTimeout = DOWNLOAD_READ_TIMEOUT_MS
             connection.useCaches = false
