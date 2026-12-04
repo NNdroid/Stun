@@ -34,7 +34,7 @@ index 4750901..e09fecf 100644
  LOCAL_CFLAGS += -mfpu=neon
  endif
 -LOCAL_STATIC_LIBRARIES := yaml lwip hev-task-system
-+LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system
++LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system mbedcrypto
  LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
  include $(BUILD_SHARED_LIBRARY)
  
@@ -541,7 +541,7 @@ diff --git a/src/hev-quic-sniff.h b/src/hev-quic-sniff.h
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.h
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,78 @@
 +#ifndef HEV_QUIC_SNIFF_H
 +#define HEV_QUIC_SNIFF_H
 +
@@ -569,6 +569,12 @@ new file mode 100644
 +} HevQuicInitialHeader;
 +
 +typedef struct {
++    uint8_t key[16];
++    uint8_t iv[12];
++    uint8_t hp[16];
++} HevQuicInitialKeys;
++
++typedef struct {
 +    uint8_t data[HEV_QUIC_CRYPTO_MAX];
 +    uint8_t present[HEV_QUIC_CRYPTO_MAX / 8];
 +    size_t contiguous;
@@ -578,6 +584,23 @@ new file mode 100644
 +/* 1 = supported Initial, 0 = not QUIC/unsupported/non-Initial, -1 = truncated or malformed. */
 +int hev_quic_sniff_parse_initial(const uint8_t *packet, size_t packet_len,
 +                                 HevQuicInitialHeader *header);
++
++/* Derive RFC 9001/9369 client Initial keys from the destination connection ID. */
++int hev_quic_sniff_derive_initial_keys(HevQuicVersion version,
++                                       const uint8_t *dcid, size_t dcid_len,
++                                       HevQuicInitialKeys *keys);
++
++/* Authenticate and decrypt the first Initial packet in a datagram.
++ * largest_packet_number/have_largest reconstruct truncated packet numbers.
++ * Returns 1 on success, 0 for non-Initial, and -1 on malformed/auth failure.
++ */
++int hev_quic_sniff_decrypt_initial(const uint8_t *packet, size_t packet_len,
++                                   uint64_t largest_packet_number,
++                                   int have_largest,
++                                   uint8_t *plaintext, size_t plaintext_cap,
++                                   size_t *plaintext_len,
++                                   uint64_t *packet_number,
++                                   HevQuicInitialHeader *header);
 +
 +/* Parse decrypted Initial payload frames and collect CRYPTO frame bytes. */
 +int hev_quic_sniff_parse_frames(const uint8_t *payload, size_t payload_len,
@@ -597,13 +620,17 @@ new file mode 100644
 +int hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
 +                                  char *domain, size_t domain_cap);
 +
-+#endif
+
 diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.c
-@@ -0,0 +1,270 @@
+@@ -0,0 +1,505 @@
 +#include <string.h>
++#include <mbedtls/aes.h>
++#include <mbedtls/gcm.h>
++#include <mbedtls/md.h>
++#include <mbedtls/platform_util.h>
 +#include "hev-quic-sniff.h"
 +#include "hev-domain-sniff.h"
 +
@@ -631,6 +658,235 @@ new file mode 100644
 +    *used = n;
 +    *value = v;
 +    return 0;
++}
++
++
++#include <limits.h>
++#include <mbedtls/aes.h>
++#include <mbedtls/gcm.h>
++#include <mbedtls/md.h>
++#include <mbedtls/platform_util.h>
++
++static const unsigned char quic_v1_salt[20] = {
++    0x38,0x76,0x2c,0xf7,0xf5,0x59,0x34,0xb3,0x4d,0x17,
++    0x9a,0xe6,0xa4,0xc8,0x0c,0xad,0xcc,0xbb,0x7f,0x0a
++};
++static const unsigned char quic_v2_salt[20] = {
++    0x0d,0xed,0xe3,0xde,0xf7,0x00,0xa6,0xdb,0x81,0x93,
++    0x81,0xbe,0x6e,0x26,0x9d,0xcb,0xf9,0xbd,0x2e,0xd9
++};
++
++static int
++quic_hmac_sha256(const unsigned char *key, size_t key_len,
++                 const unsigned char *input, size_t input_len,
++                 unsigned char output[32])
++{
++    const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
++    if (!md)
++        return -1;
++    return mbedtls_md_hmac(md, key, key_len, input, input_len, output);
++}
++
++static int
++quic_hkdf_expand_label(const unsigned char secret[32], const char *label,
++                       unsigned char *output, size_t output_len)
++{
++    static const unsigned char prefix[] = "tls13 ";
++    unsigned char info[2 + 1 + sizeof(prefix) - 1 + 32 + 1];
++    unsigned char block[32 + sizeof(info) + 1];
++    unsigned char previous[32];
++    size_t label_len = strlen(label), info_len, done = 0, previous_len = 0;
++    unsigned int counter = 1;
++
++    if (label_len + sizeof(prefix) - 1 > 255 || output_len > 255 * 32)
++        return -1;
++
++    info[0] = (unsigned char)(output_len >> 8);
++    info[1] = (unsigned char)output_len;
++    info[2] = (unsigned char)(sizeof(prefix) - 1 + label_len);
++    memcpy(info + 3, prefix, sizeof(prefix) - 1);
++    memcpy(info + 3 + sizeof(prefix) - 1, label, label_len);
++    info[3 + sizeof(prefix) - 1 + label_len] = 0;
++    info_len = 4 + sizeof(prefix) - 1 + label_len;
++
++    while (done < output_len) {
++        size_t n;
++        if (previous_len)
++            memcpy(block, previous, previous_len);
++        memcpy(block + previous_len, info, info_len);
++        block[previous_len + info_len] = (unsigned char)counter++;
++        if (quic_hmac_sha256(secret, 32, block,
++                             previous_len + info_len + 1, previous) < 0)
++            return -1;
++        previous_len = sizeof(previous);
++        n = output_len - done;
++        if (n > sizeof(previous))
++            n = sizeof(previous);
++        memcpy(output + done, previous, n);
++        done += n;
++    }
++
++    mbedtls_platform_zeroize(info, sizeof(info));
++    mbedtls_platform_zeroize(block, sizeof(block));
++    mbedtls_platform_zeroize(previous, sizeof(previous));
++    return 0;
++}
++
++int
++hev_quic_sniff_derive_initial_keys(HevQuicVersion version,
++                                   const uint8_t *dcid, size_t dcid_len,
++                                   HevQuicInitialKeys *keys)
++{
++    const unsigned char *salt;
++    unsigned char initial_secret[32], client_secret[32];
++    int res = -1;
++
++    if (!dcid || dcid_len == 0 || dcid_len > HEV_QUIC_CID_MAX || !keys)
++        return -1;
++    if (version == HEV_QUIC_VERSION_1)
++        salt = quic_v1_salt;
++    else if (version == HEV_QUIC_VERSION_2)
++        salt = quic_v2_salt;
++    else
++        return -1;
++
++    if (quic_hmac_sha256(salt, 20, dcid, dcid_len, initial_secret) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(initial_secret, "client in",
++                               client_secret, sizeof(client_secret)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic key" : "quicv2 key",
++            keys->key, sizeof(keys->key)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic iv" : "quicv2 iv",
++            keys->iv, sizeof(keys->iv)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic hp" : "quicv2 hp",
++            keys->hp, sizeof(keys->hp)) < 0)
++        goto exit;
++    res = 0;
++exit:
++    mbedtls_platform_zeroize(initial_secret, sizeof(initial_secret));
++    mbedtls_platform_zeroize(client_secret, sizeof(client_secret));
++    if (res < 0)
++        mbedtls_platform_zeroize(keys, sizeof(*keys));
++    return res;
++}
++
++static uint64_t
++quic_decode_packet_number(uint64_t truncated, unsigned int pn_len,
++                          uint64_t largest, int have_largest)
++{
++    uint64_t expected, window, half, mask, candidate;
++
++    if (!have_largest)
++        return truncated;
++    expected = largest + 1;
++    window = (uint64_t)1 << (pn_len * 8);
++    half = window / 2;
++    mask = window - 1;
++    candidate = (expected & ~mask) | truncated;
++    if (candidate + half <= expected && candidate < ((uint64_t)1 << 62) - window)
++        candidate += window;
++    else if (candidate > expected + half && candidate >= window)
++        candidate -= window;
++    return candidate;
++}
++
++int
++hev_quic_sniff_decrypt_initial(const uint8_t *packet, size_t packet_len,
++                               uint64_t largest_packet_number, int have_largest,
++                               uint8_t *plaintext, size_t plaintext_cap,
++                               size_t *plaintext_len, uint64_t *packet_number,
++                               HevQuicInitialHeader *header)
++{
++    HevQuicInitialHeader parsed;
++    HevQuicInitialKeys keys;
++    mbedtls_aes_context aes;
++    mbedtls_gcm_context gcm;
++    unsigned char mask[16], nonce[12], aad[1024];
++    unsigned char first;
++    size_t pn_len, pn_offset, cipher_offset, cipher_len, aad_len;
++    uint64_t truncated = 0, pn;
++    unsigned int i;
++    int res, aes_ready = 0, gcm_ready = 0;
++
++    if (!packet || !plaintext || !plaintext_len || !packet_number || !header)
++        return -1;
++    res = hev_quic_sniff_parse_initial(packet, packet_len, &parsed);
++    if (res != 1)
++        return res;
++
++    pn_offset = parsed.pn_offset;
++    if (pn_offset + 4 + sizeof(mask) > parsed.packet_end ||
++        pn_offset > sizeof(aad) - 4)
++        return -1;
++    if (hev_quic_sniff_derive_initial_keys(parsed.version, parsed.dcid,
++                                          parsed.dcid_len, &keys) < 0)
++        return -1;
++
++    mbedtls_aes_init(&aes);
++    aes_ready = 1;
++    mbedtls_gcm_init(&gcm);
++    gcm_ready = 1;
++
++    if (mbedtls_aes_setkey_enc(&aes, keys.hp, 128) != 0 ||
++        mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT,
++                              packet + pn_offset + 4, mask) != 0)
++        goto fail;
++
++    first = packet[0] ^ (mask[0] & 0x0f);
++    pn_len = (first & 0x03) + 1;
++    if (pn_offset + pn_len > parsed.packet_end ||
++        pn_offset + pn_len > sizeof(aad))
++        goto fail;
++
++    aad_len = pn_offset + pn_len;
++    memcpy(aad, packet, aad_len);
++    aad[0] = first;
++    for (i = 0; i < pn_len; i++) {
++        aad[pn_offset + i] ^= mask[i + 1];
++        truncated = (truncated << 8) | aad[pn_offset + i];
++    }
++    pn = quic_decode_packet_number(truncated, (unsigned int)pn_len,
++                                   largest_packet_number, have_largest);
++    cipher_offset = pn_offset + pn_len;
++    cipher_len = parsed.packet_end - cipher_offset;
++    if (cipher_len < 16 || cipher_len - 16 > plaintext_cap)
++        goto fail;
++
++    memcpy(nonce, keys.iv, sizeof(nonce));
++    for (i = 0; i < 8; i++)
++        nonce[sizeof(nonce) - 1 - i] ^= (unsigned char)(pn >> (i * 8));
++
++    if (mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, keys.key, 128) != 0)
++        goto fail;
++    if (mbedtls_gcm_auth_decrypt(&gcm, cipher_len - 16, nonce, sizeof(nonce),
++            aad, aad_len, packet + parsed.packet_end - 16, 16,
++            packet + cipher_offset, plaintext) != 0)
++        goto fail;
++
++    *plaintext_len = cipher_len - 16;
++    *packet_number = pn;
++    *header = parsed;
++    res = 1;
++    goto cleanup;
++
++fail:
++    res = -1;
++cleanup:
++    if (aes_ready)
++        mbedtls_aes_free(&aes);
++    if (gcm_ready)
++        mbedtls_gcm_free(&gcm);
++    mbedtls_platform_zeroize(&keys, sizeof(keys));
++    mbedtls_platform_zeroize(mask, sizeof(mask));
++    mbedtls_platform_zeroize(nonce, sizeof(nonce));
++    mbedtls_platform_zeroize(aad, sizeof(aad));
++    return res;
 +}
 +
 +int
