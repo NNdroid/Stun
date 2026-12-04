@@ -3,6 +3,8 @@ package app.fjj.stun.util
 import android.content.Context
 import android.os.SystemClock
 import app.fjj.stun.repo.SettingsManager
+import app.fjj.stun.repo.StunRepository
+import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.TProxyPorts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -157,7 +159,8 @@ class ExitIpProbe(
         /**
          * VPN 与 TPROXY 都将 App UID 排除在底层透明路由之外，避免 Android 9 等设备上
          * protect(fd) 失效时形成 VPN 回环。因此出口探测必须显式连接 myssh 的本地 SOCKS5。
-         * SOCKS 不可用时回退直连：隧道未建立/已停止时，本地出口才是唯一可用结果。
+         * 只有隧道未连接时才直连；CONNECTED 状态下 SOCKS 不可用必须返回失败，不能回退
+         * 到运营商出口，否则 UI 会把物理网络 IP 误报成代理出口。
          */
         fun contextAwareFetch(context: Context): (String) -> String? {
             val port = if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
@@ -166,7 +169,13 @@ class ExitIpProbe(
                 TProxyPorts.VPN.SOCKS
             }
             val socks = LocalSocks5Proxy.create(context, port)
-            return { url -> readResponse(url, socks) ?: readResponse(url) }
+            return { url ->
+                if (StunRepository.vpnState.value == VpnState.CONNECTED) {
+                    readResponse(url, socks)
+                } else {
+                    readResponse(url)
+                }
+            }
         }
 
         /** `ip` / `country_code` / `city` JSON, as served by ipwho.is and api.ip.sb. */
