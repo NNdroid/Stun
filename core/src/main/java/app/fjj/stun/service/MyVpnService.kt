@@ -386,12 +386,19 @@ class MyVpnService : VpnService() {
                 builder.addAllowedApplication("android")
                 StunLogger.w(TAG, "App allow-list contained only this app; keeping VPN closed to third-party apps")
             } else {
+                var added = 0
                 allowed.forEach { app ->
                     try {
                         builder.addAllowedApplication(app)
+                        added++
                     } catch (e: Exception) {
                         StunLogger.w(TAG, "Failed to allow app $app: ${e.message}")
                     }
+                }
+                if (added == 0) {
+                    // 所有白名单项都无效时也不能让 Builder 回到“默认全允许”。
+                    builder.addAllowedApplication("android")
+                    StunLogger.w(TAG, "No valid app allow-list entries; keeping VPN closed to third-party apps")
                 }
             }
             return
