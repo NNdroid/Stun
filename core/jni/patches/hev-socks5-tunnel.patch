@@ -377,7 +377,6 @@ index 45eda1f..0000000 100644
  #include "hev-logger.h"
  #include "hev-config-const.h"
  #include "hev-socks5-tunnel.h"
-
 @@ -273,6 +276,91 @@
      return 0;
  }
