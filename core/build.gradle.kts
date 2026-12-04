@@ -320,21 +320,52 @@ val downloadRulesDat = tasks.register("downloadRulesDat") {
      * 两个文件就都取自同一提交树，必然一致。取不到返回空串（不视为失败，回退 @release）。
      */
     val resolveReleaseSha: () -> String = {
-        try {
-            val connection = URI("https://api.github.com/repos/Loyalsoldier/v2ray-rules-dat/commits?sha=release&per_page=1")
-                .toURL().openConnection()
+        fun readCommitSha(url: String): String {
+            val connection = URI(url).toURL().openConnection()
             connection.connectTimeout = 15_000
             connection.readTimeout = 15_000
             connection.useCaches = false
-            // GitHub API 不带 UA 会直接 403。
             connection.setRequestProperty("User-Agent", "Stun-Gradle-build")
             connection.setRequestProperty("Accept", "application/vnd.github+json")
-            val text = connection.inputStream.bufferedReader().use { it.readText() }
-            // 响应形如 [{"sha":"<commit>",...}]，首个 "sha" 字段就是 release 分支 HEAD。
-            Regex("\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"").find(text)?.groupValues?.get(1) ?: ""
-        } catch (e: Exception) {
-            ""
+            val body = connection.getInputStream().bufferedReader().use { it.readText() }
+            return Regex("\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"")
+                .find(body)?.groupValues?.get(1).orEmpty()
         }
+
+        // Resolve the moving release branch to an immutable commit before asking
+        // jsDelivr for either the payload or its checksum. Never mix @release
+        // requests: CDN cache rollover can pair a new file with an old digest.
+        val apiUrls = listOf(
+            "https://api.github.com/repos/Loyalsoldier/v2ray-rules-dat/git/ref/heads/release",
+            "https://api.github.com/repos/Loyalsoldier/v2ray-rules-dat/commits?sha=release&per_page=1"
+        )
+        var resolved = ""
+        for (url in apiUrls) {
+            try {
+                val candidate = readCommitSha(url)
+                if (candidate.matches(Regex("[0-9a-f]{40}"))) {
+                    resolved = candidate
+                    break
+                }
+            } catch (_: Exception) {
+                // Try the next authoritative GitHub endpoint.
+            }
+        }
+        if (resolved.isBlank()) {
+            try {
+                val connection = URI("https://github.com/Loyalsoldier/v2ray-rules-dat/commits/release.atom")
+                    .toURL().openConnection()
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 15_000
+                connection.useCaches = false
+                connection.setRequestProperty("User-Agent", "Stun-Gradle-build")
+                val atom = connection.getInputStream().bufferedReader().use { it.readText() }
+                resolved = Regex("Commit/([0-9a-f]{40})").find(atom)?.groupValues?.get(1).orEmpty()
+            } catch (_: Exception) {
+                // The caller decides whether a verified local copy can be reused.
+            }
+        }
+        resolved
     }
 
     /** 取 url 对应 .sha256sum 里公布的摘要，取不到返回空串（不视为失败）。 */
@@ -411,9 +442,19 @@ val downloadRulesDat = tasks.register("downloadRulesDat") {
         if (!outputDir.exists()) outputDir.mkdirs()
         // 先把移动的 @release 固化成不可变 commit：sidecar 与载荷都从这个 ref 取，两者必然来自
         // 同一提交树，不会出现「新载荷 + 旧摘要」的错配。
-        val ref = resolveReleaseSha().ifBlank { "release" }
-        if (ref == "release") {
-            println("downloadRulesDat: GitHub release SHA 解析失败，回退 @release（滚动期间仍可能错配）")
+        val ref = resolveReleaseSha()
+        if (ref.isBlank()) {
+            filesToDownload.forEach { name ->
+                val outputFile = File(outputDir, name)
+                if (!outputFile.exists() || outputFile.length() <= 0L) {
+                    throw GradleException(
+                        "Cannot resolve an immutable release commit for $name and no verified local copy exists. " +
+                            "Refusing to download from the moving @release ref."
+                    )
+                }
+                println("$name: release commit lookup unavailable; keeping existing local copy (${outputFile.length()} bytes)")
+            }
+            return@doLast
         }
         filesToDownload.forEach { name ->
             val url = "https://cdn.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@$ref/$name"
