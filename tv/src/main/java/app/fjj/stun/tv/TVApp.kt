@@ -28,6 +28,8 @@ class TVApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
+
         LocaleHelper.applyLocale(this)
 
         initLogger()

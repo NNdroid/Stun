@@ -29,6 +29,8 @@ class StunApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        startupStep("动态 SOCKS5 HTTP 路由") { app.fjj.stun.util.StunHttpClient.initialize(this@StunApp) }
+
         // 每一步都独立、且**失败也要继续**：某个可选能力起不来不该拖垮整个 App。
         // 但从前这里是 14 个 `catch (_: Throwable) {}`，出了问题一点痕迹都没有 ——
         // 最典型的就是 Keystore：init 失败后 aead 恒为 null，之后 22 处加解密全部抛

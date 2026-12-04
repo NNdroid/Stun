@@ -123,19 +123,41 @@ jobs:
           go install "golang.org/x/mobile/cmd/gobind@$XMOBILES"
           gomobile init
 
-      - name: Build myssh compile classes
+      - name: Build myssh AARs
         working-directory: core/jni/myssh
         run: |
           set -euo pipefail
           mkdir -p ../../libs
           VERSION="v1.0.$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)"
+
+          echo "Building release myssh AAR..."
           LDFLAGS="-s -w -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
-          gomobile bind -target=android -androidapi 28 -ldflags="$LDFLAGS" -trimpath -o ../../libs/myssh.ci.aar .
-          rm -rf /tmp/myssh-ci-aar
-          mkdir -p /tmp/myssh-ci-aar
-          unzip -q ../../libs/myssh.ci.aar classes.jar -d /tmp/myssh-ci-aar
-          cp /tmp/myssh-ci-aar/classes.jar ../../libs/myssh-classes.jar
-          test -s ../../libs/myssh-classes.jar
+          gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -trimpath -o "../../libs/myssh.release.aar" .
+
+          echo "Building debug myssh AAR..."
+          LDFLAGS="-X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=true'"
+          gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -o "../../libs/myssh.debug.aar" .
+
+      - name: Extract myssh classes.jar & build slim AARs
+        working-directory: core/libs
+        run: |
+          set -euo pipefail
+          for VARIANT in release debug; do
+            AAR="myssh.${VARIANT}.aar"
+            WORK="work_${VARIANT}"
+            unzip -o -q "$AAR" -d "$WORK"
+            if [ "$VARIANT" = "release" ]; then
+              cp "$WORK/classes.jar" myssh-classes.jar
+            fi
+            rm "$WORK/classes.jar"
+            (cd "$WORK" && zip -q -r "../myssh.${VARIANT}-slim.aar" .)
+            rm -rf "$WORK"
+          done
+          echo "Slim artifacts ready:"
+          ls -la myssh-classes.jar myssh.release-slim.aar myssh.debug-slim.aar
+          test -s myssh-classes.jar
+          test -s myssh.release-slim.aar
+          test -s myssh.debug-slim.aar
 
       - name: Verify JNI patches from a clean checkout
         run: ./gradlew :core:applyJniPatches --stacktrace --no-daemon

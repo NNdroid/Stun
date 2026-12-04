@@ -21,6 +21,8 @@ class XRApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
+
         // Guard every step like the phone app (StunApp) does: KeystoreUtils.init throws
         // RuntimeException on keystore failures and native lib load throws UnsatisfiedLinkError
         // (an Error, not an Exception) — unguarded, either one crashes the app before the

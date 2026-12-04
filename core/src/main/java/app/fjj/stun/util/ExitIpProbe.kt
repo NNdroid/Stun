@@ -3,15 +3,14 @@ package app.fjj.stun.util
 import android.content.Context
 import android.os.SystemClock
 import app.fjj.stun.repo.SettingsManager
+import app.fjj.stun.repo.StunRepository
+import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.TProxyPorts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
-import java.net.Authenticator
 import java.net.HttpURLConnection
-import java.net.InetSocketAddress
-import java.net.PasswordAuthentication
 import java.net.Proxy
 import java.net.URL
 import java.util.Locale
@@ -158,53 +157,24 @@ class ExitIpProbe(
         }
 
         /**
-         * 按当前运行模式选择探测通道。**tproxy 模式必须显式走本地 SOCKS5**：
-         *
-         * App 自身流量被 uid 自旁路放行（`DEFAULT_BYPASS_APPS_LIST` 里的 App 自己 —— 防回环的
-         * 最后防线，见 tproxy.sh 内注释），直连出去的探测只会拿到**本地**出口地址。
-         * 要查询隧道远端出口，必须显式连本地 SOCKS5（myssh 引擎入口；127.0.0.1 回环流量
-         * 不会被 TPROXY 抓走），由隧道把请求送达远端再回来 —— 拿到的才是真实出口。
-         *
-         * SOCKS 探测失败（隧道没起/引擎刚停）时逐次退回直连 —— 隧道不在时「本地出口」
-         * 本来就是事实。非 tproxy 模式（VPN）：探测流量天然经 VPN 出隧道，保持直连。
+         * VPN 与 TPROXY 都将 App UID 排除在底层透明路由之外，避免 Android 9 等设备上
+         * protect(fd) 失效时形成 VPN 回环。因此出口探测必须显式连接 myssh 的本地 SOCKS5。
+         * 只有隧道未连接时才直连；CONNECTED 状态下 SOCKS 不可用必须返回失败，不能回退
+         * 到运营商出口，否则 UI 会把物理网络 IP 误报成代理出口。
          */
         fun contextAwareFetch(context: Context): (String) -> String? {
-            if (SettingsManager.getServiceMode(context) != SettingsManager.SERVICE_MODE_TPROXY) {
-                return ::readResponse
+            val port = if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
+                TProxyPorts.TProxy.SOCKS
+            } else {
+                TProxyPorts.VPN.SOCKS
             }
-            val socks = Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", TProxyPorts.SOCKS))
-            if (SettingsManager.isSocks5AuthEnabled(context)) installSocks5Authenticator(context.applicationContext)
-            return { url -> readResponse(url, socks) ?: readResponse(url) }
-        }
-
-        private var socksAuthInstalled = false
-
-        /**
-         * 本地 SOCKS5 的 RFC 1929 认证应答器。JDK 的 SOCKS 实现在服务端要求认证时，
-         * 凭据只能来自 [Authenticator.setDefault] 注册的**全局** Authenticator ——
-         * 没有它，tproxy 模式的出口探测会被 myssh 的 RFC 1929 拒之门外，探测逐次
-         * 回落直连，UI 显示的「出口 IP」就成了真实本地 IP。
-         *
-         * 刻意做成**常驻**而不是探测前装/探测后卸：装/卸是进程级竞态（并发探测互相踩），
-         * 且凭据在应答时**动态读取** SettingsManager —— 用户重生成/改写后下一次探测
-         * 立即用新值。只应答「回环地址 + SOCKS 端口」的请求，不影响 App 其它 HTTP 认证；
-         * 服务端关闭认证（MethodNone）时 JDK 根本不会来问，装着也无副作用。
-         */
-        private fun installSocks5Authenticator(appContext: Context) {
-            synchronized(this) {
-                if (socksAuthInstalled) return
-                Authenticator.setDefault(object : Authenticator() {
-                    override fun getPasswordAuthentication(): PasswordAuthentication? {
-                        val host = requestingHost ?: return null
-                        val loopback = host == "127.0.0.1" || host == "localhost" || host == "::1"
-                        if (!loopback || requestingPort != TProxyPorts.SOCKS) return null
-                        return PasswordAuthentication(
-                            SettingsManager.getSocks5AuthUser(appContext),
-                            SettingsManager.getSocks5AuthPass(appContext).toCharArray()
-                        )
-                    }
-                })
-                socksAuthInstalled = true
+            val socks = LocalSocks5Proxy.create(context, port)
+            return { url ->
+                if (StunRepository.vpnState.value == VpnState.CONNECTED) {
+                    readResponse(url, socks)
+                } else {
+                    readResponse(url)
+                }
             }
         }
 

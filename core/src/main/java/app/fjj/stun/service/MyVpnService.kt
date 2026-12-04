@@ -367,8 +367,8 @@ class MyVpnService : VpnService() {
     }
 
     private fun applyAppFiltering(builder: Builder, profile: Profile) {
-        // 与 tproxy 模式共用 [AppFilterResolver]：override 语义（profile 自带 vs 全局）只在这里
-        // 定义一次，两种模式不可能再各写一份而悄悄漂移。
+        // App 自身始终绕过 TUN，避免 protect(fd) 失效或 Go 侧漏保护时形成 VPN 回环。
+        // 白名单与黑名单互斥：黑名单模式直接追加自身；白名单模式则绝不把自身加入允许列表。
         val filter = AppFilterResolver.resolve(
             overrideEnabled = profile.appFilterOverride,
             profileFilterApps = profile.filterApps,
@@ -376,14 +376,48 @@ class MyVpnService : VpnService() {
             globalFilterApps = SettingsManager.getFilterApps(this),
             globalFilterMode = SettingsManager.getFilterMode(this),
         )
-        if (filter.isEmpty) return
 
-        filter.packages.forEach { app ->
-            try {
-                if (filter.isAllowList) builder.addAllowedApplication(app)
-                else builder.addDisallowedApplication(app)
-            } catch (e: Exception) {
-                StunLogger.w(TAG, "Failed to filter app: $app")
+        if (filter.isAllowList && !filter.isEmpty) {
+            val allowed = filter.packages.filterNot { it == packageName }
+            if (allowed.isEmpty()) {
+                // Android Builder 不允许同时配置 allowed 与 disallowed 列表，也没有“空白名单”
+                // API。系统包 android 是设备上必然存在的包；仅允许它可保持“白名单中只有自身”
+                // 的语义（没有任何普通 App 被送入 VPN），同时确保 Stun 自身不会进入 TUN。
+                builder.addAllowedApplication("android")
+                StunLogger.w(TAG, "App allow-list contained only this app; keeping VPN closed to third-party apps")
+            } else {
+                var added = 0
+                allowed.forEach { app ->
+                    try {
+                        builder.addAllowedApplication(app)
+                        added++
+                    } catch (e: Exception) {
+                        StunLogger.w(TAG, "Failed to allow app $app: ${e.message}")
+                    }
+                }
+                if (added == 0) {
+                    // 所有白名单项都无效时也不能让 Builder 回到“默认全允许”。
+                    builder.addAllowedApplication("android")
+                    StunLogger.w(TAG, "No valid app allow-list entries; keeping VPN closed to third-party apps")
+                }
+            }
+            return
+        }
+
+        // 空过滤列表在原有语义中代表“不筛选”，但 Stun 自身仍必须排除。
+        try {
+            builder.addDisallowedApplication(packageName)
+        } catch (e: Exception) {
+            StunLogger.e(TAG, "Failed to exclude own package from VPN: $packageName", e)
+        }
+
+        if (!filter.isEmpty) {
+            filter.packages.filterNot { it == packageName }.forEach { app ->
+                try {
+                    builder.addDisallowedApplication(app)
+                } catch (e: Exception) {
+                    StunLogger.w(TAG, "Failed to block app $app: ${e.message}")
+                }
             }
         }
     }
