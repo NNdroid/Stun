@@ -56,7 +56,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Compute myssh cache identity
+        id: myssh-cache-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit=$(git -C core/jni/myssh rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "go-mod=$(sha256sum core/jni/myssh/go.mod | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "go-sum=$(sha256sum core/jni/myssh/go.sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      # Cache the final gomobile outputs, not just Go's module/build cache.
+      # The key is tied to the exact myssh source commit and Go dependency inputs.
+      - name: Cache myssh AAR artifacts
+        id: myssh-aar-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            core/libs/myssh.release.aar
+            core/libs/myssh.debug.aar
+            core/libs/myssh-classes.jar
+            core/libs/myssh.release-slim.aar
+            core/libs/myssh.debug-slim.aar
+          key: myssh-aar-${{ runner.os }}-ndk-30.0.14904198-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v1
+
       - name: Set up Go
+        if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version-file: core/jni/myssh/go.mod
@@ -80,6 +104,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Set up gomobile
+        if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
         run: |
           # 与 release.yml 同名步骤保持一致：补 -u，引用了不存在的变量直接报错，
           # 而不是悄悄按空串走；顺带让这个块能用普通 bash 在本地复现。
@@ -124,11 +149,14 @@ jobs:
           gomobile init
 
       - name: Build myssh AARs
+        if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
         working-directory: core/jni/myssh
         run: |
           set -euo pipefail
           mkdir -p ../../libs
-          VERSION="v1.0.$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)"
+          # Use a commit-derived version so a cached AAR is reproducible across days.
+          COMMIT_DATE="$(git show -s --format=%cs HEAD | tr -d '-')"
+          VERSION="v1.0.$COMMIT_DATE-$(git rev-parse --short=7 HEAD)"
 
           echo "Building release myssh AAR..."
           LDFLAGS="-s -w -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
@@ -139,6 +167,7 @@ jobs:
           gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -o "../../libs/myssh.debug.aar" .
 
       - name: Extract myssh classes.jar & build slim AARs
+        if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
         working-directory: core/libs
         run: |
           set -euo pipefail
