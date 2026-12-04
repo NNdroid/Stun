@@ -317,7 +317,7 @@ val downloadRulesDat = tasks.register("downloadRulesDat") {
      * 为什么要这一步：jsDelivr 的 `@release` 是**移动引用**，geosite.dat 与其 .sha256sum 是
      * 两个独立的 CDN 缓存对象；上游更新时 CDN 会在一段时间内把「新载荷 + 旧摘要」（或反过来）
      * 配在一起，导致 sha256 校验误报失败（即使文件本身没坏）。先把 ref 固化成不可变 commit，
-     * 两个文件就都取自同一提交树，必然一致。取不到返回空串（不视为失败，回退 @release）。
+     * 两个文件就都取自同一提交树，必然一致。取不到返回空串；调用方仅在已有本地规则文件时复用，否则构建失败，绝不回退移动引用。
      */
     val resolveReleaseSha: () -> String = {
         fun readCommitSha(url: String): String {
