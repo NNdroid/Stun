@@ -40,13 +40,13 @@ index 4750901..e09fecf 100644
  
 diff --git a/src/hev-domain-sniff.c b/src/hev-domain-sniff.c
 new file mode 100644
-index 0000000..3555de2
 --- /dev/null
 +++ b/src/hev-domain-sniff.c
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,293 @@
 +#include <arpa/inet.h>
 +#include <ctype.h>
 +#include <stdint.h>
++#include <stdlib.h>
 +#include <string.h>
 +
 +#include "hev-domain-sniff.h"
@@ -279,6 +279,32 @@ index 0000000..3555de2
 +}
 +
 +int
++hev_domain_sniff_tls_handshake (const uint8_t *handshake, size_t len,
++                                char *domain, size_t domain_len)
++{
++    unsigned char *record;
++    int res;
++
++    /* QUIC CRYPTO carries a TLS Handshake message without a TLS record. */
++    if (!handshake || len < 4 || len > 8192 || handshake[0] != 0x01 ||
++        !domain || domain_len == 0)
++        return 0;
++
++    record = malloc (len + 5);
++    if (!record)
++        return 0;
++    record[0] = 0x16;
++    record[1] = 0x03;
++    record[2] = 0x03;
++    record[3] = (unsigned char)(len >> 8);
++    record[4] = (unsigned char)len;
++    memcpy (record + 5, handshake, len);
++    res = sniff_tls (record, len + 5, domain, domain_len);
++    free (record);
++    return res;
++}
++
++int
 +hev_domain_sniff (const unsigned char *buf, size_t len, char *domain,
 +                  size_t domain_len)
 +{
@@ -312,14 +338,14 @@ index 0000000..3555de2
 +}
 diff --git a/src/hev-domain-sniff.h b/src/hev-domain-sniff.h
 new file mode 100644
-index 0000000..9b03fb9
 --- /dev/null
 +++ b/src/hev-domain-sniff.h
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,18 @@
 +#ifndef __HEV_DOMAIN_SNIFF_H__
 +#define __HEV_DOMAIN_SNIFF_H__
 +
 +#include <stddef.h>
++#include <stdint.h>
 +
 +/*
 + * Returns 1 when a trustworthy domain was recovered, 0 when the payload is
@@ -328,6 +354,9 @@ index 0000000..9b03fb9
 + */
 +int hev_domain_sniff (const unsigned char *buf, size_t len, char *domain,
 +                      size_t domain_len);
++
++int hev_domain_sniff_tls_handshake (const uint8_t *handshake, size_t len,
++                                    char *domain, size_t domain_len);
 +
 +#endif /* __HEV_DOMAIN_SNIFF_H__ */
 diff --git a/src/hev-jni.c b/src/hev-jni.c
@@ -512,7 +541,7 @@ diff --git a/src/hev-quic-sniff.h b/src/hev-quic-sniff.h
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.h
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,56 @@
 +#ifndef HEV_QUIC_SNIFF_H
 +#define HEV_QUIC_SNIFF_H
 +
@@ -564,14 +593,19 @@ new file mode 100644
 +
 +void hev_quic_sniff_crypto_reset(HevQuicCryptoBuffer *crypto);
 +
++/* Extract SNI from a fully reassembled TLS ClientHello handshake. */
++int hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
++                                  char *domain, size_t domain_cap);
++
 +#endif
 diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.c
-@@ -0,0 +1,254 @@
+@@ -0,0 +1,270 @@
 +#include <string.h>
 +#include "hev-quic-sniff.h"
++#include "hev-domain-sniff.h"
 +
 +static uint32_t
 +read_be32(const uint8_t *p)
@@ -816,6 +850,21 @@ new file mode 100644
 +    *handshake = crypto->data;
 +    *handshake_len = len + 4;
 +    return 1;
++}
++
++int
++hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
++                              char *domain, size_t domain_cap)
++{
++    const uint8_t *handshake;
++    size_t handshake_len;
++    int res;
++
++    res = hev_quic_sniff_client_hello(crypto, &handshake, &handshake_len);
++    if (res != 1)
++        return res;
++    return hev_domain_sniff_tls_handshake(handshake, handshake_len,
++                                          domain, domain_cap);
 +}
 +
 +void
