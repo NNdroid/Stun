@@ -290,6 +290,57 @@ static int test_retry_does_not_replace_peer_cid(void)
     return memcmp(flow.peer_scid, "\x11\x22\x33\x44", 4) == 0 ? 0 : 1;
 }
 
+
+static int test_pending_flow_buffers_zero_rtt(void)
+{
+    HevQuicFlowManager manager = {0};
+    HevQuicFlow flow = {0};
+    HevQuicFlow *found = NULL;
+    HevQuicFlowKey key = {0};
+    const uint8_t packet[] = {
+        0xd0,0x00,0x00,0x00,0x01, 4,0x01,0x02,0x03,0x04, 0
+    };
+    flow.key = key;
+    flow.state = HEV_QUIC_FLOW_PENDING;
+    flow.dcid_len = 4;
+    memcpy(flow.dcid, packet + 6, 4);
+    flow.client_scid_len = 4;
+    flow.client_scid[0] = 5;
+    flow.client_scid[1] = 6;
+    flow.client_scid[2] = 7;
+    flow.client_scid[3] = 8;
+    manager.head = &flow;
+    manager.count = 1;
+    return hev_quic_flow_process_client(&manager, &key, packet,
+            sizeof(packet), 300, &found) == HEV_QUIC_FLOW_PENDING &&
+            found == &flow && flow.last_seen == 300 ? 0 : 1;
+}
+
+static int test_version_negotiation_peer_mapping(void)
+{
+    HevQuicFlowManager manager = {0};
+    HevQuicFlow flow = {0};
+    uint8_t packet[] = {
+        0x80,0,0,0,0, 4,0xaa,0xbb,0xcc,0xdd, 4,0x55,0x66,0x77,0x88,
+        0,0,0,1
+    };
+    HevQuicFlow *found;
+    flow.state = HEV_QUIC_FLOW_MATCHED;
+    flow.client_scid_len = 4;
+    memcpy(flow.client_scid, packet + 6, 4);
+    flow.peer_scid_len = 4;
+    flow.peer_scid[0] = 0x11;
+    flow.peer_scid[1] = 0x22;
+    flow.peer_scid[2] = 0x33;
+    flow.peer_scid[3] = 0x44;
+    manager.head = &flow;
+    manager.count = 1;
+    found = hev_quic_flow_observe_peer(&manager, packet, sizeof(packet), 400);
+    if (found != &flow)
+        return 1;
+    return memcmp(flow.peer_scid, "\x11\x22\x33\x44", 4) == 0 ? 0 : 1;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
@@ -298,6 +349,8 @@ int main(void)
         test_flow_manager_non_quic_passthrough() ||
         test_flow_short_header_and_peer_cid() || test_flow_pending_timeout() ||
         test_retry_does_not_replace_peer_cid() ||
+        test_pending_flow_buffers_zero_rtt() ||
+        test_version_negotiation_peer_mapping() ||
         test_rfc9001_client_initial_decrypt()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;

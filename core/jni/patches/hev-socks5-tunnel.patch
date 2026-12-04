@@ -156,7 +156,7 @@ diff --git a/src/hev-domain-sniff.c b/src/hev-domain-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-domain-sniff.c
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,298 @@
 +#include <arpa/inet.h>
 +#include <ctype.h>
 +#include <stdint.h>
@@ -397,11 +397,16 @@ new file mode 100644
 +                                char *domain, size_t domain_len)
 +{
 +    unsigned char *record;
++    size_t body_len;
 +    int res;
 +
 +    /* QUIC CRYPTO carries a TLS Handshake message without a TLS record. */
 +    if (!handshake || len < 4 || len > 8192 || handshake[0] != 0x01 ||
 +        !domain || domain_len == 0)
++        return 0;
++    body_len = ((size_t)handshake[1] << 16) |
++               ((size_t)handshake[2] << 8) | handshake[3];
++    if (body_len + 4 != len)
 +        return 0;
 +
 +    record = malloc (len + 5);
@@ -450,6 +455,7 @@ new file mode 100644
 +    /* 两条路都判定完成（不是 TLS/HTTP，或域名不可信）⇒ 保持原 IP。 */
 +    return 0;
 +}
+
 diff --git a/src/hev-domain-sniff.h b/src/hev-domain-sniff.h
 new file mode 100644
 --- /dev/null
@@ -831,7 +837,7 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.c
-@@ -0,0 +1,380 @@
+@@ -0,0 +1,386 @@
 +#include <stdlib.h>
 +#include <string.h>
 +
@@ -1017,7 +1023,7 @@ new file mode 100644
 +        return HEV_QUIC_FLOW_BYPASS;
 +    }
 +
-+    while (offset < packet_len && processed < 4) {
++    while (offset < packet_len && processed < 8) {
 +        HevQuicInitialHeader h;
 +        uint8_t plaintext[4096];
 +        size_t plaintext_len = 0;
@@ -1105,15 +1111,21 @@ new file mode 100644
 +    parsed = hev_quic_sniff_parse_initial(packet, packet_len, &initial);
 +    if (parsed != 1) {
 +        f = flow_find(manager, key, &long_header);
-+        if (!f || f->state != HEV_QUIC_FLOW_MATCHED)
++        if (!f)
 +            return HEV_QUIC_FLOW_PASS;
 +        f->last_seen = now;
 +        if (flow)
 +            *flow = f;
-+        return HEV_QUIC_FLOW_MATCHED;
-+    }
-+
-+    f = flow_find(manager, key, &long_header);
++        if (parsed < 0 && f->state == HEV_QUIC_FLOW_PENDING) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            return HEV_QUIC_FLOW_BYPASS;
++        }
++        if (f->state == HEV_QUIC_FLOW_PENDING)
++            return HEV_QUIC_FLOW_PENDING;
++        if (f->state == HEV_QUIC_FLOW_MATCHED)
++            return HEV_QUIC_FLOW_MATCHED;
++        return HEV_QUIC_FLOW_PASS;
++    }    f = flow_find(manager, key, &long_header);
 +    if (!f)
 +        f = flow_create(manager, key, &initial, now);
 +    else if (f->dcid_len != initial.dcid_len ||
@@ -1217,7 +1229,7 @@ diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.c
-@@ -0,0 +1,504 @@
+@@ -0,0 +1,506 @@
 +#include <string.h>
 +#include <mbedtls/aes.h>
 +#include <mbedtls/gcm.h>
@@ -1431,6 +1443,8 @@ new file mode 100644
 +        goto fail;
 +
 +    first = packet[0] ^ (mask[0] & 0x0f);
++    if (first & 0x0c)
++        goto cleanup;
 +    pn_len = (first & 0x03) + 1;
 +    if (pn_offset + pn_len > parsed.packet_end ||
 +        pn_offset + pn_len > sizeof(aad))
