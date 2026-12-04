@@ -382,7 +382,6 @@ index 45eda1f..0000000 100644
      return 0;
  }
  
-
 +static uint16_t
 +hev_socks5_session_tcp_port (HevSocks5SessionTCP *self)
 +{
