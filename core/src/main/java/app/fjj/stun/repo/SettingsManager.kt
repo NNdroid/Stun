@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
-import java.net.URL
 import java.security.MessageDigest
 import app.fjj.stun.backup.SettingsBackupCodec
 import app.fjj.stun.util.KeystoreUtils
