@@ -1282,6 +1282,26 @@ object WebServer {
                 call.respond(HttpStatusCode.OK, bundle)
             }
 
+            // This stores a boot-time intent only. It never launches an Activity or changes the
+            // currently running Web console; the TV receiver applies it after BOOT_COMPLETED.
+            post("/api/keepalive/boot-autostart") {
+                if (!call.checkToken(appContext)) return@post
+                val body = runCatching { call.receive<Map<String, Any>>() }.getOrNull()
+                val enabled = body?.get("enabled") as? Boolean ?: false
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsManager.saveWebConsoleBootAutoStartEnabled(appContext, enabled)
+                }
+                if (!saved) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        keepAlivePayload(KeepAliveManager.Outcome.Failed("generic"), appContext)
+                    )
+                    return@post
+                }
+                StunLogger.i(TAG, "Web console boot auto-start ${if (enabled) "enabled" else "disabled"}")
+                call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
+            }
+
             post("/api/keepalive/magisk") {
                 if (!call.checkToken(appContext)) return@post
                 val enabled = (runCatching { call.receive<Map<String, Any>>() }.getOrNull()

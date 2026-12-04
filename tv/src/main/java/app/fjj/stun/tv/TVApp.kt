@@ -49,23 +49,21 @@ class TVApp : Application(), Configuration.Provider {
         // 服务侧会 awaitAssets），实现只此一处。
         AppBootstrap.start(this)
 
-        // 远程控制监听面（蓝牙 / 局域网同步 / MCP）统一交给 RemoteControlHost 在进程级启动：
-        // 进程被系统回收后 Application.onCreate 一定重跑 ⇒ 监听面随之回来。
-        // 之前局域网同步只在 MainActivity.onCreate 里起，而 WorkManager / Service 唤活进程
-        // **不会**重建 Activity ⇒ 进程死过一次，手机远控就再也没回来过（"关掉 App 就没有了"）。
-        // MCP 是否启动由 WebUI「启用 MCP 智能体服务」开关控制（与手机端 StunApp 同一语义）。
+        // Declare the TV remote-control role at process level, but do not start listeners here.
+        // UserUnlockedReceiver also wakes Application during boot recovery; starting listeners from
+        // onCreate would bypass the opt-in boot-start setting. MainActivity starts them for an
+        // interactive launch, while BootAutoStartReceiver does so only when the user opted in.
         RemoteControlHost.enableLanSync()
+        SettingsManager.syncWebConsoleBootAutoStartReceiver(this)
 
-        // 远端查状态的**状态源**同样必须在进程级注册：监听面已经是进程级基础设施了，但状态源
-        // 先前挂的是 `MainActivity::buildTvStatus`（一个捕获了 Activity 的 bound method reference），
+        // The remote status provider must remain process-scoped so Service/Worker recovery does not
+        // depend on an Activity instance. Previously it captured MainActivity and was cleared on destroy.
         // 界面一销毁就被 `clearRemoteCallbacks()` 置 null。于是手机能连上、也能拿到 status:"ok"，
         // 内容却是兜底的 profileCount=0 / profiles 缺省 —— 表现成「只有打开了 App 才看得到节点」，
         // 附带把整个已销毁的 Activity 连同 ViewBinding 钉在进程级静态字段上（真泄漏）。
         val tvStatusProvider: () -> app.fjj.stun.remote.TvStatusResponse = { TvStatusSource.build(this) }
         RemoteSyncManager.tvStatusProvider = tvStatusProvider
         BluetoothSyncManager.tvStatusProvider = tvStatusProvider
-
-        RemoteControlHost.startAll(this)
 
         // GeoData auto-update check 由 AppBootstrap 在部署完成后负责（它的前提是文件已就位）。
     }

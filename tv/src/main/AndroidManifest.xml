@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Shizuku 保活（WebUI「保活与后台」）。没有这条权限，Shizuku 13+ 的 API_V23 绑定会被拒。 -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
@@ -34,6 +35,16 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun.TV">
+
+        <!-- Runs after user unlock; restores only the background Web console service, never an Activity. -->
+        <receiver
+            android:name=".BootAutoStartReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
         <provider

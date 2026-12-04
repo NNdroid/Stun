@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.remote.BluetoothSyncManager
+import app.fjj.stun.remote.RemoteControlHost
 import app.fjj.stun.remote.RemoteSyncManager
 import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.remote.WebServer
@@ -119,6 +120,7 @@ class MainActivity : FragmentActivity() {
         // 明文凭据迁移已挪到 AppBootstrap（覆盖 phone/tv/car/wear/xr 全部入口），这里不再重复触发。
 
         setupUI()
+        setupBootAutoStartControl()
         setupRemoteCallbacks()
         observeData()
         checkPreviousCrash()
@@ -134,9 +136,10 @@ class MainActivity : FragmentActivity() {
             }
         })
 
-        // 同步服务（局域网 + 蓝牙）已由 TVApp 按持久化标志在进程级启动过；这里只把按钮/状态
-        // 文案对齐到真实状态，并顺手补一遍（全部幂等）—— 覆盖「Activity 重建但进程没死」的场景。
+        // Start remote-control listeners only for an interactive launch. The boot receiver is the
+        // separate opt-in path for starting the background Web console after device boot.
         toggleSyncServer(SettingsManager.isRemoteSyncEnabled(this))
+        RemoteControlHost.startAll(this)
 
         // 上一次进程崩溃过就弹日志（TV 上看不到 logcat）
         CrashHandler.showCrashDialogIfAny(this)
@@ -157,6 +160,35 @@ class MainActivity : FragmentActivity() {
             setContentView(R.layout.activity_main)
             binding = ActivityMainBinding.bind(findViewById(R.id.main))
         }
+    }
+
+    // ── Web console boot auto-start ───────────────────────────────
+    /** Configures the next-boot background service attempt; this never launches an Activity. */
+    private fun setupBootAutoStartControl() {
+        binding.btnBootAutoStart.setOnClickListener {
+            val enabled = !SettingsManager.isWebConsoleBootAutoStartEnabled(this)
+            if (!SettingsManager.saveWebConsoleBootAutoStartEnabled(this, enabled)) {
+                Toast.makeText(this, getString(CoreR.string.tv_boot_autostart_failed), Toast.LENGTH_SHORT).show()
+                updateBootAutoStartControl()
+                return@setOnClickListener
+            }
+            StunLogger.i("MainActivity", "Web console boot auto-start ${if (enabled) "enabled" else "disabled"}")
+            updateBootAutoStartControl()
+            Toast.makeText(
+                this,
+                getString(if (enabled) CoreR.string.tv_boot_autostart_enabled else CoreR.string.tv_boot_autostart_disabled),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        updateBootAutoStartControl()
+    }
+
+    private fun updateBootAutoStartControl() {
+        val enabled = SettingsManager.isWebConsoleBootAutoStartEnabled(this)
+        binding.btnBootAutoStart.text = getString(
+            if (enabled) CoreR.string.tv_boot_autostart_on else CoreR.string.tv_boot_autostart_off
+        )
+        binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -350,7 +382,7 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete
+            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -856,6 +888,7 @@ class MainActivity : FragmentActivity() {
      */
     override fun onResume() {
         super.onResume()
+        updateBootAutoStartControl()
         if (!SettingsManager.isRemoteSyncEnabled(this)) return
         // prompt=false：只静默尝试，不在每次切回前台时弹权限框。真要授权走同步开关
         // （toggleSyncServer → startBluetoothSyncServer）或系统设置。

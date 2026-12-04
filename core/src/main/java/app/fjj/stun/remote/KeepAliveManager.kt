@@ -264,6 +264,9 @@ object KeepAliveManager {
             // 只在开关已开时才起 root shell 核实脚本是否还在；没开过就别去打扰用户设备。
             "magiskInstalled" to if (magiskOn) isServiceDInstalled() else false,
             "shizukuEnabled" to SettingsManager.isShizukuKeepAliveEnabled(app),
+            "bootAutoStartAvailable" to SettingsManager.isWebConsoleBootAutoStartAvailable(app),
+            "bootAutoStartEnabled" to SettingsManager.isWebConsoleBootAutoStartEnabled(app),
+            "webConsoleEverStarted" to SettingsManager.isWebConsoleEverStarted(app),
             "shizukuState" to ShizukuUtils.state().name,
             "hasRoot" to hasRoot(),
             // 各监听面的「意图 / 现状」：开关开了但通道没起来（蓝牙权限被拒等）也能被看见。

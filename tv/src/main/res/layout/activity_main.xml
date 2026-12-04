@@ -400,7 +400,41 @@
                 app:iconTint="?attr/colorOnSurfaceVariant"
                 android:foreground="@drawable/tv_focus_ring"
                 android:nextFocusUp="@id/btnTestLatency"
+                android:nextFocusDown="@id/btnBootAutoStart"
                 android:nextFocusRight="@id/rvProfiles" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/bootAutoStartLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical"
+            app:layout_constraintTop_toBottomOf="@id/bottomSyncLayout"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBootAutoStart"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:gravity="start|center_vertical"
+                android:text="@string/tv_boot_autostart_off"
+                android:textColor="@color/tv_text_primary"
+                android:textSize="13sp"
+                android:foreground="@drawable/tv_focus_ring"
+                android:nextFocusUp="@id/btnToggleSync"
+                android:nextFocusRight="@id/rvProfiles" />
+
+            <TextView
+                android:id="@+id/tvBootAutoStartHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="@string/tv_boot_autostart_hint"
+                android:textColor="@color/tv_text_secondary"
+                android:textSize="10sp" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

@@ -755,4 +755,10 @@
     <string name="menu_desc_import">Importer des nœuds depuis un fichier</string>
     <string name="menu_desc_export">Exporter la configuration actuelle</string>
     <string name="menu_desc_settings">Paramètres et préférences de l\'application</string>
+    <string name="tv_boot_autostart_on">Démarrage auto de la console Web : OUI</string>
+    <string name="tv_boot_autostart_off">Démarrage auto de la console Web : NON</string>
+    <string name="tv_boot_autostart_hint">Après le démarrage et le déverrouillage, le service de la console Web sera lancé en arrière-plan. L’interface de l’application ne sera pas ouverte.</string>
+    <string name="tv_boot_autostart_enabled">Démarrage automatique activé</string>
+    <string name="tv_boot_autostart_disabled">Démarrage automatique désactivé</string>
+    <string name="tv_boot_autostart_failed">Impossible de mettre à jour le démarrage automatique</string>
 </resources>

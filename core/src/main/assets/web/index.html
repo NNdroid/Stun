@@ -555,6 +555,14 @@
           </div>
           <input type="checkbox" id="switch-ka-shizuku" style="width:20px;height:20px;cursor:pointer" onchange="onKeepAliveToggle('shizuku', this)">
         </div>
+        <div id="ka-boot-autostart-row" class="form-group" style="display:none; grid-column: 1 / -1; flex-direction:row; align-items:center; justify-content:space-between; gap:16px">
+          <div>
+            <div id="t-label-ka-boot-autostart" style="font-size:0.92rem;font-weight:700">Boot auto-start</div>
+            <div id="t-desc-ka-boot-autostart" class="setting-desc">After boot and user unlock, attempt to restore the Web console service in the background. The Stun TV app screen will not open.</div>
+            <div id="t-state-ka-boot-autostart" class="setting-desc" style="margin-top:4px"></div>
+          </div>
+          <input type="checkbox" id="switch-ka-boot-autostart" style="width:20px;height:20px;cursor:pointer" onchange="onKeepAliveToggle('boot-autostart', this)">
+        </div>
       </div>
     </div>
   </section>

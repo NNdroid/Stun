@@ -768,4 +768,10 @@
     <string name="menu_desc_import">从文件导入节点配置</string>
     <string name="menu_desc_export">导出当前节点配置</string>
     <string name="menu_desc_settings">应用设置与偏好</string>
+    <string name="tv_boot_autostart_on">WebUI 开机后台自启：开</string>
+    <string name="tv_boot_autostart_off">WebUI 开机后台自启：关</string>
+    <string name="tv_boot_autostart_hint">设备开机并完成用户解锁后，尝试在后台启动 Web 控制台服务，不会自动打开应用界面。</string>
+    <string name="tv_boot_autostart_enabled">已启用开机后台自启</string>
+    <string name="tv_boot_autostart_disabled">已关闭开机后台自启</string>
+    <string name="tv_boot_autostart_failed">开机自启设置更新失败</string>
 </resources>
