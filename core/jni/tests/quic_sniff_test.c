@@ -78,7 +78,8 @@ static int test_raw_client_hello_sni(void)
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
-        test_crypto_reassembly() || test_conflicting_overlap()) {
+        test_crypto_reassembly() || test_conflicting_overlap() ||
+        test_raw_client_hello_sni()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;
     }
