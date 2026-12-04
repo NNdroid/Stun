@@ -251,7 +251,13 @@ class MyTransparentProxyService : Service() {
 
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Critical Failure during start sequence: ${e.message}", e)
-                stopTProxy()
+                if (isEngineInErrorState()) {
+                    val message = readEngineFailureMessage(e.message ?: "Go engine failed to start")
+                    StunRepository.engineError.postValue(message)
+                    stopTProxy(VpnState.ERROR)
+                } else {
+                    stopTProxy()
+                }
             }
         }
     }
