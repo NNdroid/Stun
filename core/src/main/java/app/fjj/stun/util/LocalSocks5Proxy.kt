@@ -2,6 +2,7 @@ package app.fjj.stun.util
 
 import android.content.Context
 import app.fjj.stun.repo.SettingsManager
+import app.fjj.stun.service.TProxyPorts
 import java.net.Authenticator
 import java.net.InetSocketAddress
 import java.net.PasswordAuthentication
@@ -30,7 +31,7 @@ internal object LocalSocks5Proxy {
                 override fun getPasswordAuthentication(): PasswordAuthentication? {
                     val host = requestingHost ?: return null
                     val loopback = host == "127.0.0.1" || host == "localhost" || host == "::1"
-                    if (!loopback || requestingPort != port ||
+                    if (!loopback || (requestingPort != TProxyPorts.VPN.SOCKS && requestingPort != TProxyPorts.TProxy.SOCKS) ||
                         !SettingsManager.isSocks5AuthEnabled(context)
                     ) return null
                     return PasswordAuthentication(
