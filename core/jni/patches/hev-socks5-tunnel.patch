@@ -917,7 +917,7 @@ new file mode 100644
 +    HevQuicFlow *f;
 +    for (f = m->head; f; f = f->next) {
 +        if (!key_equal(&f->key, key) || f->state != HEV_QUIC_FLOW_MATCHED ||
-+            !f->peer_scid_len || packet_len < 1 + f->peer_scid_len + 17)
++            !f->peer_scid_len || packet_len < (size_t)1 + f->peer_scid_len + 17)
 +            continue;
 +        if (memcmp(packet + 1, f->peer_scid, f->peer_scid_len) == 0)
 +            return f;
@@ -1164,7 +1164,7 @@ new file mode 100644
 +            return NULL;
 +        for (f = manager->head; f; f = f->next) {
 +            if (f->state != HEV_QUIC_FLOW_MATCHED || !f->client_scid_len ||
-+                packet_len < 1 + f->client_scid_len + 17)
++                packet_len < (size_t)1 + f->client_scid_len + 17)
 +                continue;
 +            if (memcmp(packet + 1, f->client_scid, f->client_scid_len) == 0) {
 +                f->last_seen = now;
@@ -1221,10 +1221,12 @@ new file mode 100644
 +    const HevQuicFlow *f;
 +    if (!manager)
 +        return 0;
-+    for (f = manager->head; f; f = f->next)
++    for (f = manager->head; f; f = f->next) {
 +        if (f->state == HEV_QUIC_FLOW_PENDING)
 +            return 1;
++    }
 +    return 0;
++}
 
 diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
