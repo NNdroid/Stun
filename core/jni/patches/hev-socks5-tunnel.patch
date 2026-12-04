@@ -625,7 +625,7 @@ diff --git a/src/hev-quic-flow.h b/src/hev-quic-flow.h
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.h
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,84 @@
 +#ifndef HEV_QUIC_FLOW_H
 +#define HEV_QUIC_FLOW_H
 +
@@ -701,22 +701,21 @@ new file mode 100644
 + * subsequent client Short Header packets. key uses the original client->server
 + * tuple orientation.
 + */
-+void hev_quic_flow_observe_peer(HevQuicFlowManager *manager,
-+                                const HevQuicFlowKey *key,
-+                                const uint8_t *packet, size_t packet_len,
-+                                uint32_t now);
++HevQuicFlow *hev_quic_flow_observe_peer(HevQuicFlowManager *manager,
++                                        const uint8_t *packet,
++                                        size_t packet_len, uint32_t now);
 +
 +/* Pending flows expire to BYPASS; callers must flush their queued datagrams. */
 +unsigned int hev_quic_flow_manager_expire(HevQuicFlowManager *manager,
 +                                           uint32_t now);
 +int hev_quic_flow_has_pending(const HevQuicFlowManager *manager);
 +
-+#endif
+
 diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.c
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,360 @@
 +#include <stdlib.h>
 +#include <string.h>
 +
@@ -1007,9 +1006,8 @@ new file mode 100644
 +    return flow_process_initial(f, packet, packet_len, now);
 +}
 +
-+void
++HevQuicFlow *
 +hev_quic_flow_observe_peer(HevQuicFlowManager *manager,
-+                           const HevQuicFlowKey *key,
 +                           const uint8_t *packet, size_t packet_len,
 +                           uint32_t now)
 +{
@@ -1017,23 +1015,37 @@ new file mode 100644
 +    HevQuicFlow *f;
 +    int res;
 +
-+    if (!manager || !key || !packet)
-+        return;
++    if (!manager || !packet || packet_len == 0)
++        return NULL;
++
++    if (!(packet[0] & 0x80)) {
++        for (f = manager->head; f; f = f->next) {
++            if (f->state != HEV_QUIC_FLOW_MATCHED || !f->client_scid_len ||
++                packet_len < 1 + f->client_scid_len)
++                continue;
++            if (memcmp(packet + 1, f->client_scid, f->client_scid_len) == 0) {
++                f->last_seen = now;
++                return f;
++            }
++        }
++        return NULL;
++    }
++
 +    res = parse_long_header(packet, packet_len, &h);
-+    if (res != 1)
-+        return;
++    if (res != 1 || h.dcid_len == 0)
++        return NULL;
 +
 +    for (f = manager->head; f; f = f->next) {
-+        if (!key_equal(&f->key, key) || f->state != HEV_QUIC_FLOW_MATCHED)
++        if (f->state != HEV_QUIC_FLOW_MATCHED ||
++            f->client_scid_len != h.dcid_len ||
++            memcmp(f->client_scid, h.dcid, h.dcid_len) != 0)
 +            continue;
-+        if (h.dcid_len == f->client_scid_len &&
-+            memcmp(h.dcid, f->client_scid, h.dcid_len) == 0) {
-+            f->peer_scid_len = h.scid_len;
-+            memcpy(f->peer_scid, h.scid, h.scid_len);
-+            f->last_seen = now;
-+            return;
-+        }
++        f->peer_scid_len = h.scid_len;
++        memcpy(f->peer_scid, h.scid, h.scid_len);
++        f->last_seen = now;
++        return f;
 +    }
++    return NULL;
 +}
 +
 +unsigned int
@@ -1064,7 +1076,7 @@ new file mode 100644
 +        if (f->state == HEV_QUIC_FLOW_PENDING)
 +            return 1;
 +    return 0;
-+}
+
 diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
