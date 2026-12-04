@@ -33,6 +33,17 @@ object StunHttpClient {
         appContext = context.applicationContext
     }
 
+    /**
+     * URLConnection companion for the GeoIP/GeoSite downloader. It uses the same live routing
+     * decision as OkHttp, so sidecar and payload downloads cannot silently bypass the tunnel.
+     */
+    fun openConnection(url: String): java.net.URLConnection {
+        val uri = URI(url)
+        val proxy = tunnelProxySelector.select(uri).firstOrNull() ?: Proxy.NO_PROXY
+        return if (proxy == Proxy.NO_PROXY) java.net.URL(url).openConnection()
+        else java.net.URL(url).openConnection(proxy)
+    }
+
     private val tunnelProxySelector = object : ProxySelector() {
         override fun select(uri: URI?): List<Proxy> {
             val target = uri ?: return listOf(Proxy.NO_PROXY)
