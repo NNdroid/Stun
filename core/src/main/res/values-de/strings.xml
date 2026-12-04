@@ -774,4 +774,5 @@
     <string name="tv_boot_autostart_hint">Nach dem Start und Entsperren wird versucht, den Web-Konsolendienst im Hintergrund zu starten. Die App-Oberfläche wird nicht geöffnet.</string>
     <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
     <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
+    <string name="tv_boot_autostart_failed">Boot-Autostart konnte nicht aktualisiert werden</string>
 </resources>

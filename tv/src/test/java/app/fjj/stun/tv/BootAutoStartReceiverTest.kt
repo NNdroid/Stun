@@ -43,7 +43,7 @@ class BootAutoStartReceiverTest {
     fun nativeBootAutoStartStringsExistInEveryAppLocale() {
         val required = listOf(
             "tv_boot_autostart_on", "tv_boot_autostart_off", "tv_boot_autostart_hint",
-            "tv_boot_autostart_enabled", "tv_boot_autostart_disabled"
+            "tv_boot_autostart_enabled", "tv_boot_autostart_disabled", "tv_boot_autostart_failed"
         )
         val locales = listOf("values", "values-zh-rCN", "values-zh-rTW", "values-de", "values-fr", "values-ja")
         locales.forEach { locale ->

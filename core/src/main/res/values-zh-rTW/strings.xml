@@ -774,4 +774,5 @@
     <string name="tv_boot_autostart_hint">裝置開機並完成使用者解鎖後，嘗試在背景啟動 Web 控制台服務，不會自動開啟應用介面。</string>
     <string name="tv_boot_autostart_enabled">已啟用開機背景自啟</string>
     <string name="tv_boot_autostart_disabled">已關閉開機背景自啟</string>
+    <string name="tv_boot_autostart_failed">開機自啟設定更新失敗</string>
 </resources>

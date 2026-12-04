@@ -166,7 +166,7 @@ class MainActivity : FragmentActivity() {
         binding.btnBootAutoStart.setOnClickListener {
             val enabled = !SettingsManager.isWebConsoleBootAutoStartEnabled(this)
             if (!SettingsManager.saveWebConsoleBootAutoStartEnabled(this, enabled)) {
-                Toast.makeText(this, getString(CoreR.string.settings_save_failed), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(CoreR.string.tv_boot_autostart_failed), Toast.LENGTH_SHORT).show()
                 updateBootAutoStartControl()
                 return@setOnClickListener
             }

@@ -760,4 +760,5 @@
     <string name="tv_boot_autostart_hint">Après le démarrage et le déverrouillage, le service de la console Web sera lancé en arrière-plan. L’interface de l’application ne sera pas ouverte.</string>
     <string name="tv_boot_autostart_enabled">Démarrage automatique activé</string>
     <string name="tv_boot_autostart_disabled">Démarrage automatique désactivé</string>
+    <string name="tv_boot_autostart_failed">Impossible de mettre à jour le démarrage automatique</string>
 </resources>
