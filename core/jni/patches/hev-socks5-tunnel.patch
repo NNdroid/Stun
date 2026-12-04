@@ -508,3 +508,319 @@ index 74f0c10..7a85e42 100644
      hev_task_wakeup (task_lwip_timer);
  
      return ERR_OK;
+diff --git a/src/hev-quic-sniff.h b/src/hev-quic-sniff.h
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-sniff.h
+@@ -0,0 +1,52 @@
++#ifndef HEV_QUIC_SNIFF_H
++#define HEV_QUIC_SNIFF_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++#define HEV_QUIC_CRYPTO_MAX 8192
++#define HEV_QUIC_CID_MAX 20
++
++typedef enum {
++    HEV_QUIC_VERSION_NONE = 0,
++    HEV_QUIC_VERSION_1 = 1,
++    HEV_QUIC_VERSION_2 = 2
++} HevQuicVersion;
++
++typedef struct {
++    HevQuicVersion version;
++    uint32_t wire_version;
++    uint8_t dcid[HEV_QUIC_CID_MAX];
++    uint8_t dcid_len;
++    uint8_t scid[HEV_QUIC_CID_MAX];
++    uint8_t scid_len;
++    size_t pn_offset;
++    size_t packet_end;
++} HevQuicInitialHeader;
++
++typedef struct {
++    uint8_t data[HEV_QUIC_CRYPTO_MAX];
++    uint8_t present[HEV_QUIC_CRYPTO_MAX / 8];
++    size_t contiguous;
++    size_t highest_offset;
++} HevQuicCryptoBuffer;
++
++/* 1 = supported Initial, 0 = not QUIC/unsupported/non-Initial, -1 = truncated or malformed. */
++int hev_quic_sniff_parse_initial(const uint8_t *packet, size_t packet_len,
++                                 HevQuicInitialHeader *header);
++
++/* Parse decrypted Initial payload frames and collect CRYPTO frame bytes. */
++int hev_quic_sniff_parse_frames(const uint8_t *payload, size_t payload_len,
++                                HevQuicCryptoBuffer *crypto);
++
++/* Insert a CRYPTO fragment; conflicting overlaps and out-of-range data fail closed. */
++int hev_quic_sniff_crypto_insert(HevQuicCryptoBuffer *crypto, uint64_t offset,
++                                 const uint8_t *data, size_t len);
++
++/* 1 = complete TLS ClientHello at offset zero, 0 = more data needed, -1 = invalid. */
++int hev_quic_sniff_client_hello(const HevQuicCryptoBuffer *crypto,
++                                const uint8_t **handshake, size_t *handshake_len);
++
++void hev_quic_sniff_crypto_reset(HevQuicCryptoBuffer *crypto);
++
++#endif
+diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-sniff.c
+@@ -0,0 +1,254 @@
++#include <string.h>
++#include "hev-quic-sniff.h"
++
++static uint32_t
++read_be32(const uint8_t *p)
++{
++    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
++           ((uint32_t)p[2] << 8) | p[3];
++}
++
++static int
++read_varint(const uint8_t *p, size_t len, size_t *used, uint64_t *value)
++{
++    size_t n, i;
++    uint64_t v;
++
++    if (!p || !used || !value || len == 0)
++        return -1;
++    n = (size_t)1 << (p[0] >> 6);
++    if (len < n)
++        return -1;
++    v = p[0] & 0x3f;
++    for (i = 1; i < n; i++)
++        v = (v << 8) | p[i];
++    *used = n;
++    *value = v;
++    return 0;
++}
++
++int
++hev_quic_sniff_parse_initial(const uint8_t *packet, size_t packet_len,
++                             HevQuicInitialHeader *header)
++{
++    size_t pos, used;
++    uint64_t token_len, payload_len;
++    uint8_t type;
++
++    if (!packet || !header || packet_len < 7)
++        return -1;
++    memset(header, 0, sizeof(*header));
++
++    if (!(packet[0] & 0x80) || !(packet[0] & 0x40))
++        return 0;
++
++    header->wire_version = read_be32(packet + 1);
++    if (header->wire_version == 0x00000001) {
++        header->version = HEV_QUIC_VERSION_1;
++        type = (packet[0] >> 4) & 0x03;
++        if (type != 0)
++            return 0;
++    } else if (header->wire_version == 0x6b3343cf) {
++        header->version = HEV_QUIC_VERSION_2;
++        type = (packet[0] >> 4) & 0x03;
++        if (type != 1)
++            return 0;
++    } else {
++        return 0;
++    }
++
++    pos = 5;
++    header->dcid_len = packet[pos++];
++    if (header->dcid_len > HEV_QUIC_CID_MAX ||
++        pos + header->dcid_len + 1 > packet_len)
++        return -1;
++    memcpy(header->dcid, packet + pos, header->dcid_len);
++    pos += header->dcid_len;
++
++    header->scid_len = packet[pos++];
++    if (header->scid_len > HEV_QUIC_CID_MAX ||
++        pos + header->scid_len > packet_len)
++        return -1;
++    memcpy(header->scid, packet + pos, header->scid_len);
++    pos += header->scid_len;
++
++    if (read_varint(packet + pos, packet_len - pos, &used, &token_len) < 0)
++        return -1;
++    pos += used;
++    if (token_len > packet_len - pos)
++        return -1;
++    pos += (size_t)token_len;
++
++    if (read_varint(packet + pos, packet_len - pos, &used, &payload_len) < 0)
++        return -1;
++    pos += used;
++    if (payload_len > packet_len - pos)
++        return -1;
++
++    header->pn_offset = pos;
++    header->packet_end = pos + (size_t)payload_len;
++
++    /* RFC 9001/9369 HP sample starts four bytes after PN offset. */
++    if (payload_len < 4 + 16)
++        return -1;
++    return 1;
++}
++
++int
++hev_quic_sniff_crypto_insert(HevQuicCryptoBuffer *crypto, uint64_t offset,
++                             const uint8_t *data, size_t len)
++{
++    size_t i, end;
++
++    if (!crypto || (!data && len) || offset > HEV_QUIC_CRYPTO_MAX ||
++        len > HEV_QUIC_CRYPTO_MAX - (size_t)offset)
++        return -1;
++    end = (size_t)offset + len;
++
++    for (i = 0; i < len; i++) {
++        size_t at = (size_t)offset + i;
++        uint8_t mask = (uint8_t)(1u << (at & 7));
++        uint8_t *slot = &crypto->present[at >> 3];
++        if ((*slot & mask) && crypto->data[at] != data[i])
++            return -1;
++    }
++
++    for (i = 0; i < len; i++) {
++        size_t at = (size_t)offset + i;
++        uint8_t mask = (uint8_t)(1u << (at & 7));
++        crypto->data[at] = data[i];
++        crypto->present[at >> 3] |= mask;
++    }
++
++    if (end > crypto->highest_offset)
++        crypto->highest_offset = end;
++    while (crypto->contiguous < crypto->highest_offset) {
++        size_t at = crypto->contiguous;
++        if (!(crypto->present[at >> 3] & (uint8_t)(1u << (at & 7))))
++            break;
++        crypto->contiguous++;
++    }
++    return 0;
++}
++
++static int
++skip_ack(const uint8_t *p, size_t len, size_t *pos, int ecn)
++{
++    uint64_t v, ranges, i;
++    size_t used;
++
++    /* largest acknowledged, ACK delay, range count, first ACK range */
++    for (i = 0; i < 4; i++) {
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++        if (i == 2)
++            ranges = v;
++    }
++    if (ranges > len)
++        return -1;
++    for (i = 0; i < ranges; i++) {
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++    }
++    if (ecn) {
++        for (i = 0; i < 3; i++) {
++            if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++                return -1;
++            *pos += used;
++        }
++    }
++    return 0;
++}
++
++int
++hev_quic_sniff_parse_frames(const uint8_t *payload, size_t payload_len,
++                            HevQuicCryptoBuffer *crypto)
++{
++    size_t pos = 0, used;
++    uint64_t type, offset, frame_len, v;
++
++    if (!payload || !crypto)
++        return -1;
++    while (pos < payload_len) {
++        if (read_varint(payload + pos, payload_len - pos, &used, &type) < 0)
++            return -1;
++        pos += used;
++
++        if (type == 0) /* PADDING */
++            continue;
++        if (type == 1) /* PING */
++            continue;
++        if (type == 2 || type == 3) { /* ACK / ACK_ECN */
++            if (skip_ack(payload, payload_len, &pos, type == 3) < 0)
++                return -1;
++            continue;
++        }
++        if (type == 6) { /* CRYPTO */
++            if (read_varint(payload + pos, payload_len - pos, &used, &offset) < 0)
++                return -1;
++            pos += used;
++            if (read_varint(payload + pos, payload_len - pos, &used, &frame_len) < 0)
++                return -1;
++            pos += used;
++            if (frame_len > payload_len - pos)
++                return -1;
++            if (hev_quic_sniff_crypto_insert(crypto, offset, payload + pos,
++                                             (size_t)frame_len) < 0)
++                return -1;
++            pos += (size_t)frame_len;
++            continue;
++        }
++        if (type == 0x1c || type == 0x1d) { /* CONNECTION_CLOSE */
++            unsigned int fields = type == 0x1c ? 3 : 2;
++            unsigned int i;
++            for (i = 0; i < fields; i++) {
++                if (read_varint(payload + pos, payload_len - pos, &used, &v) < 0)
++                    return -1;
++                pos += used;
++            }
++            frame_len = v;
++            if (frame_len > payload_len - pos)
++                return -1;
++            pos += (size_t)frame_len;
++            continue;
++        }
++        /* Unknown frame types are not safe to skip without knowing their layout. */
++        return 0;
++    }
++    return 1;
++}
++
++int
++hev_quic_sniff_client_hello(const HevQuicCryptoBuffer *crypto,
++                            const uint8_t **handshake, size_t *handshake_len)
++{
++    size_t len;
++
++    if (!crypto || !handshake || !handshake_len)
++        return -1;
++    if (crypto->contiguous < 4)
++        return 0;
++    if (crypto->data[0] != 0x01)
++        return -1;
++    len = ((size_t)crypto->data[1] << 16) |
++          ((size_t)crypto->data[2] << 8) | crypto->data[3];
++    if (len > HEV_QUIC_CRYPTO_MAX - 4)
++        return -1;
++    if (crypto->contiguous < len + 4)
++        return 0;
++    *handshake = crypto->data;
++    *handshake_len = len + 4;
++    return 1;
++}
++
++void
++hev_quic_sniff_crypto_reset(HevQuicCryptoBuffer *crypto)
++{
++    if (crypto)
++        memset(crypto, 0, sizeof(*crypto));
++}

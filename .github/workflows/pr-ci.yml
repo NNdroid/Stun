@@ -171,6 +171,15 @@ jobs:
             -o /tmp/domain-sniff-test
           /tmp/domain-sniff-test
 
+      - name: Test QUIC Initial parser and CRYPTO reassembly
+        run: |
+          cc -Wall -Wextra -Werror \
+            -Icore/jni/hev-socks5-tunnel/src \
+            core/jni/hev-socks5-tunnel/src/hev-quic-sniff.c \
+            core/jni/tests/quic_sniff_test.c \
+            -o /tmp/quic-sniff-test
+          /tmp/quic-sniff-test
+
       - name: Unit tests and native debug build
         run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug --stacktrace --no-daemon
 
