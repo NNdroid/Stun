@@ -67,7 +67,7 @@ object StunHttpClient {
         }
     }
 
-    private fun isLocalOrPrivateHost(host: String): Boolean {
+    internal fun isLocalOrPrivateHost(host: String): Boolean {
         if (host == "localhost" || host.endsWith(".localhost") ||
             host.endsWith(".local") || host.endsWith(".lan") ||
             host.endsWith(".home.arpa") || host.endsWith(".internal")
