@@ -837,7 +837,7 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.c
-@@ -0,0 +1,387 @@
+@@ -0,0 +1,389 @@
 +#include <stdlib.h>
 +#include <string.h>
 +
