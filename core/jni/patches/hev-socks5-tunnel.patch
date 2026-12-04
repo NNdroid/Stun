@@ -829,7 +829,7 @@ diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-flow.c
-@@ -0,0 +1,374 @@
+@@ -0,0 +1,380 @@
 +#include <stdlib.h>
 +#include <string.h>
 +
@@ -1165,11 +1165,17 @@ new file mode 100644
 +
 +    for (f = manager->head; f; f = f->next) {
 +        if (f->state != HEV_QUIC_FLOW_MATCHED ||
-+            f->client_scid_len != h.dcid_len ||
++            !f->client_scid_len || f->client_scid_len != h.dcid_len ||
 +            memcmp(f->client_scid, h.dcid, h.dcid_len) != 0)
 +            continue;
-+        f->peer_scid_len = h.scid_len;
-+        memcpy(f->peer_scid, h.scid, h.scid_len);
++        /* Retry is not authenticated here; do not let an unauthenticated
++         * Retry SCID replace the CID learned from a server Initial.
++         */
++        if ((h.version == 0x00000001 && (h.type == 0 || h.type == 2)) ||
++            (h.version == 0x6b3343cf && (h.type == 1 || h.type == 3))) {
++            f->peer_scid_len = h.scid_len;
++            memcpy(f->peer_scid, h.scid, h.scid_len);
++        }
 +        f->last_seen = now;
 +        return f;
 +    }

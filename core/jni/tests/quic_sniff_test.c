@@ -263,6 +263,33 @@ static int test_rfc9001_client_initial_decrypt(void)
     return strcmp(domain, "example.com") == 0 ? 0 : 1;
 }
 
+
+static int test_retry_does_not_replace_peer_cid(void)
+{
+    HevQuicFlowManager manager = {0};
+    HevQuicFlow flow = {0};
+    uint8_t retry[] = {
+        0xf0,0x00,0x00,0x00,0x01, 4,0xaa,0xbb,0xcc,0xdd,
+        4,0x55,0x66,0x77,0x88
+    };
+    HevQuicFlow *found;
+    flow.state = HEV_QUIC_FLOW_MATCHED;
+    flow.client_scid_len = 4;
+    memcpy(flow.client_scid, retry + 6, 4);
+    flow.peer_scid_len = 4;
+    flow.peer_scid[0] = 0x11;
+    flow.peer_scid[1] = 0x22;
+    flow.peer_scid[2] = 0x33;
+    flow.peer_scid[3] = 0x44;
+    manager.head = &flow;
+    manager.count = 1;
+
+    found = hev_quic_flow_observe_peer(&manager, retry, sizeof(retry), 200);
+    if (found != &flow)
+        return 1;
+    return memcmp(flow.peer_scid, "\x11\x22\x33\x44", 4) == 0 ? 0 : 1;
+}
+
 int main(void)
 {
     if (test_v1_header() || test_v2_initial_type() || test_non_initial_bypass() ||
@@ -270,6 +297,7 @@ int main(void)
         test_raw_client_hello_sni() || test_initial_keys_rfc9001() ||
         test_flow_manager_non_quic_passthrough() ||
         test_flow_short_header_and_peer_cid() || test_flow_pending_timeout() ||
+        test_retry_does_not_replace_peer_cid() ||
         test_rfc9001_client_initial_decrypt()) {
         fprintf(stderr, "QUIC parser/reassembly tests failed\n");
         return 1;
