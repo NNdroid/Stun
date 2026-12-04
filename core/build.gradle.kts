@@ -291,6 +291,18 @@ listOf("Debug", "Release").forEach { variant ->
             }
 
             if (missing.isNotEmpty()) {
+                println("Native CXX output directory: ${cxxDir.absolutePath}")
+                println("Native CXX output directory exists: ${cxxDir.exists()}")
+                if (cxxDir.exists()) {
+                    cxxDir.walkTopDown()
+                        .filter { it.isFile && (it.name.contains("tproxy", ignoreCase = true) ||
+                            it.name.contains("sockmark", ignoreCase = true)) }
+                        .forEach { println("Native candidate: ${it.absolutePath}") }
+                    println("Native CXX ABI directories:")
+                    cxxDir.walkTopDown()
+                        .filter { it.isDirectory && it.name in abis }
+                        .forEach { println("  ${it.absolutePath}") }
+                }
                 throw GradleException(
                     "Missing native executables for $variantName: ${missing.joinToString()}. " +
                         "Refusing to package an APK/AAR that would fail at runtime."
