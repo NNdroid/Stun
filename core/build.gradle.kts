@@ -603,10 +603,11 @@ listOf("Debug", "Release").forEach { variant ->
     val variantName = variant
     val jniDir = layout.projectDirectory.dir("jni").asFile
     val outputRoot = layout.buildDirectory.dir("intermediates/nativeExecutables/$variantName")
-    val ndkBuildFile = File(
-        android.ndkDirectory,
+    // CI exports ANDROID_NDK_HOME explicitly; avoid AGP-internal DSL properties
+    // so this task remains compatible with the project's AGP version.
+    val ndkHome = providers.environmentVariable("ANDROID_NDK_HOME").orNull
+    val ndkBuildName =
         if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "ndk-build.cmd" else "ndk-build"
-    )
     tasks.register("buildTProxyExecutables$variantName") {
         group = "build"
         description = "Builds root-executed TProxy and sockmark binaries for all Android ABIs"
@@ -622,6 +623,11 @@ listOf("Debug", "Release").forEach { variant ->
             objDir.mkdirs()
             libDir.mkdirs()
 
+            val configuredNdkHome = ndkHome
+                ?: throw GradleException(
+                    "ANDROID_NDK_HOME is not set. Configure the Android NDK path before building TProxy executables."
+                )
+            val ndkBuildFile = File(configuredNdkHome, ndkBuildName)
             if (!ndkBuildFile.isFile) {
                 throw GradleException("Android ndk-build not found: ${ndkBuildFile.absolutePath}")
             }
