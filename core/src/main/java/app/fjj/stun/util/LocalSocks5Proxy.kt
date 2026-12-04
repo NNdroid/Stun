@@ -19,11 +19,11 @@ internal object LocalSocks5Proxy {
     @Volatile private var installed = false
 
     fun create(context: Context, port: Int): Proxy {
-        installAuthenticator(context.applicationContext, port)
+        installAuthenticator(context.applicationContext)
         return Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", port))
     }
 
-    private fun installAuthenticator(context: Context, port: Int) {
+    private fun installAuthenticator(context: Context) {
         if (!SettingsManager.isSocks5AuthEnabled(context) || installed) return
         synchronized(lock) {
             if (!SettingsManager.isSocks5AuthEnabled(context) || installed) return
