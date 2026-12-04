@@ -250,7 +250,12 @@ object StunRepository {
                         engineError.postValue(null) // 连通后清空历史错误提示
                     }
                     "reconnecting" -> vpnState.postValue(VpnState.RECONNECTING)
-                    "stopped" -> vpnState.postValue(VpnState.DISCONNECTED)
+                    "error" -> vpnState.postValue(VpnState.ERROR)
+                    // Stop follows terminal cleanup too. Do not erase the visible ERROR
+                    // state after the engine has already reported why it stopped.
+                    "stopped" -> if (vpnState.value != VpnState.ERROR) {
+                        vpnState.postValue(VpnState.DISCONNECTED)
+                    }
                 }
             }
 
