@@ -734,6 +734,11 @@ object SettingsManager {
     }
 
     fun checkAndUpdateGeoData(context: Context) {
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+            StunLogger.i(TAG, "Skipping GeoData WorkManager scheduling until ACTION_USER_UNLOCKED")
+            return
+        }
+
         val geositeFile = File(getGeositeCachePath(context))
         val geoipFile = File(getGeoipCachePath(context))
 
