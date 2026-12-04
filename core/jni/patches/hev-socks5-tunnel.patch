@@ -362,7 +362,7 @@ diff --git a/src/hev-socks5-session-tcp.c b/src/hev-socks5-session-tcp.c
 index 45eda1f..0000000 100644
 --- a/src/hev-socks5-session-tcp.c
 +++ b/src/hev-socks5-session-tcp.c
-@@ -8,6 +8,8 @@
+@@ -8,5 +8,7 @@
   */
  
 +#include <arpa/inet.h>
@@ -370,7 +370,7 @@ index 45eda1f..0000000 100644
  #include <errno.h>
  #include <string.h>
  
-@@ -22,6 +24,7 @@
+@@ -22,5 +24,6 @@
  #include "hev-utils.h"
  #include "hev-config.h"
 +#include "hev-domain-sniff.h"
