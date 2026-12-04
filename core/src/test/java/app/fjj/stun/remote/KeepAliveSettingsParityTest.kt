@@ -44,6 +44,8 @@ class KeepAliveSettingsParityTest {
         "label_ka_foreground", "desc_ka_foreground",
         "label_ka_magisk", "desc_ka_magisk",
         "label_ka_shizuku", "desc_ka_shizuku",
+        "label_ka_boot_autostart", "desc_ka_boot_autostart",
+        "ka_boot_autostart_active", "ka_boot_autostart_pending", "ka_boot_autostart_off",
         "ka_enabled", "ka_disabled",
         "ka_fail_generic", "ka_fail_no_root", "ka_fail_script_write_failed",
         "ka_fail_shizuku_not_running", "ka_fail_shizuku_no_permission",
@@ -115,7 +117,7 @@ class KeepAliveSettingsParityTest {
         val htmlKaIds = Regex("""id="(t-[a-z0-9-]*ka-[a-z0-9-]+)"""")
             .findAll(indexHtml).map { it.groupValues[1] }.toSet()
         assertTrue("index.html 里没找到保活卡片的节点", htmlKaIds.isNotEmpty())
-        val stateIds = setOf("t-state-ka-foreground", "t-state-ka-magisk", "t-state-ka-shizuku")
+        val stateIds = setOf("t-state-ka-foreground", "t-state-ka-magisk", "t-state-ka-shizuku", "t-state-ka-boot-autostart")
         val unbound = htmlKaIds - bound - stateIds
         assertTrue(
             "这些保活节点既没被 applyI18n 绑定、也不是 renderKeepAliveStatus 接管的状态行: $unbound",
@@ -124,8 +126,8 @@ class KeepAliveSettingsParityTest {
     }
 
     @Test
-    fun `两个开关的 checkbox 存在且各自绑定 onchange`() {
-        for (id in listOf("switch-ka-foreground", "switch-ka-magisk", "switch-ka-shizuku")) {
+    fun `保活开关的 checkbox 存在且各自绑定 onchange`() {
+        for (id in listOf("switch-ka-foreground", "switch-ka-magisk", "switch-ka-shizuku", "switch-ka-boot-autostart")) {
             assertTrue("index.html 缺少开关 $id", indexHtml.contains("id=\"$id\""))
             val line = indexHtml.lineSequence().firstOrNull { it.contains("id=\"$id\"") } ?: ""
             assertTrue(

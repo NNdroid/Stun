@@ -499,6 +499,11 @@ label_tunnel_tls: '🔒 TLS 加密',
     desc_ka_magisk: '向 /data/adb/service.d 写入保活脚本：开机自动拉起 Stun，进程被杀后自动重启，控制台随时可访问。需要 root。',
     label_ka_shizuku: 'Shizuku 保活（免 root）',
     desc_ka_shizuku: '每 15 分钟巡检一次：进程被回收就重新拉起控制台，并借 Shizuku 反复确认电池白名单，避免 Doze 掐掉后台。需 Shizuku 正在运行。',
+    label_ka_boot_autostart: '系统开机后台启动 WebUI',
+    desc_ka_boot_autostart: '设备开机并完成用户解锁后，尝试在后台恢复 Web 控制台服务；不会打开 Stun TV 应用界面。是否成功仍受设备自启动策略限制。',
+    ka_boot_autostart_active: '● 已启用；下次开机将尝试在后台启动 Web 控制台',
+    ka_boot_autostart_pending: '● 已启用；首次启动 Web 控制台后生效',
+    ka_boot_autostart_off: '○ 已关闭',
     ka_enabled: '保活已开启',
     ka_disabled: '保活已关闭',
     ka_fail_generic: '操作失败，设备状态未改变',
@@ -1001,6 +1006,11 @@ label_tunnel_tls: '🔒 TLS 加密',
     desc_ka_magisk: '向 /data/adb/service.d 寫入保活腳本：開機自動拉起 Stun，進程被殺後自動重啟，主控台隨時可存取。需要 root。',
     label_ka_shizuku: 'Shizuku 保活（免 root）',
     desc_ka_shizuku: '每 15 分鐘巡檢一次：進程被回收就重新拉起主控台，並藉 Shizuku 反覆確認電池白名單，避免 Doze 掐掉背景。需 Shizuku 正在執行。',
+    label_ka_boot_autostart: '系統開機背景啟動 WebUI',
+    desc_ka_boot_autostart: '裝置開機並完成使用者解鎖後，嘗試在背景恢復 Web 控制台服務；不會開啟 Stun TV 應用介面。是否成功仍受裝置自啟動策略限制。',
+    ka_boot_autostart_active: '● 已啟用；下次開機將嘗試在背景啟動 Web 控制台',
+    ka_boot_autostart_pending: '● 已啟用；首次啟動 Web 控制台後生效',
+    ka_boot_autostart_off: '○ 已關閉',
     ka_enabled: '保活已開啟',
     ka_disabled: '保活已關閉',
     ka_fail_generic: '操作失敗，裝置狀態未改變',
@@ -1505,6 +1515,11 @@ label_tunnel_tls: '🔒 TLS encryption',
     desc_ka_magisk: 'Writes a keep-alive script into /data/adb/service.d: launches Stun at boot and restarts it if the process is killed, so the console stays reachable. Requires root.',
     label_ka_shizuku: 'Shizuku keep-alive (no root)',
     desc_ka_shizuku: 'Checks every 15 minutes: brings the console back if the process was reclaimed, and re-asserts the battery whitelist through Shizuku so Doze cannot throttle it. Requires Shizuku running.',
+    label_ka_boot_autostart: 'Start Web console in background on boot',
+    desc_ka_boot_autostart: 'After the device boots and the user unlocks it, attempt to restore the Web console service in the background. The Stun TV app screen will not open. Device auto-start policies may still block it.',
+    ka_boot_autostart_active: '● Enabled; the Web console will be attempted in the background after the next boot',
+    ka_boot_autostart_pending: '● Enabled; takes effect after the Web console has been started once',
+    ka_boot_autostart_off: '○ Disabled',
     ka_enabled: 'Keep-alive enabled',
     ka_disabled: 'Keep-alive disabled',
     ka_fail_generic: 'Operation failed; device state unchanged',
@@ -2007,6 +2022,11 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     desc_ka_magisk: '/data/adb/service.d に自動復旧スクリプトを書き込み、起動時に Stun を自動で立ち上げます。プロセスが終了しても再起動するため、コンソールにいつでもアクセスできます。root 権限が必要です。',
     label_ka_shizuku: 'Shizuku による自動復旧（root 不要）',
     desc_ka_shizuku: '15 分ごとに確認し、プロセスが回収された場合はコンソールを再起動します。Shizuku 経由でバッテリー除外を毎回再適用するため、Doze に扼止されません。Shizuku の起動が必要です。',
+    label_ka_boot_autostart: '起動時に Web コンソールをバックグラウンドで開始',
+    desc_ka_boot_autostart: '端末の起動とユーザーのロック解除後、Web コンソールサービスのバックグラウンドでの復元を試みます。Stun TV のアプリ画面は開きません。端末の自動起動制限により失敗する場合があります。',
+    ka_boot_autostart_active: '● 有効：次回起動時に Web コンソールをバックグラウンドで開始します',
+    ka_boot_autostart_pending: '● 有効：Web コンソールを一度起動すると有効になります',
+    ka_boot_autostart_off: '○ 無効',
     ka_enabled: '自動復旧を有効にしました',
     ka_disabled: '自動復旧を無効にしました',
     ka_fail_generic: '操作に失敗しました。デバイスの状態は変更されていません',
@@ -2511,6 +2531,11 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     desc_ka_magisk: 'Schreibt ein Keep-alive-Skript nach /data/adb/service.d: Startet Stun beim Booten und startet es neu, wenn der Prozess beendet wird – die Konsole bleibt so erreichbar. Erfordert root.',
     label_ka_shizuku: 'Shizuku Keep-alive (ohne root)',
     desc_ka_shizuku: 'Prüft alle 15 Minuten: Startet die Konsole neu, wenn der Prozess beendet wurde, und setzt über Shizuku die Batterie-Ausnahmeliste erneut, damit Doze sie nicht drosselt. Erfordert laufendes Shizuku.',
+    label_ka_boot_autostart: 'Web-Konsole beim Start im Hintergrund starten',
+    desc_ka_boot_autostart: 'Nach dem Gerätestart und dem Entsperren wird versucht, den Web-Konsolendienst im Hintergrund wiederherzustellen. Die Stun-TV-App-Oberfläche wird nicht geöffnet. Gerätebeschränkungen für Autostarts können dies verhindern.',
+    ka_boot_autostart_active: '● Aktiviert; die Web-Konsole wird beim nächsten Start im Hintergrund gestartet',
+    ka_boot_autostart_pending: '● Aktiviert; wird wirksam, sobald die Web-Konsole einmal gestartet wurde',
+    ka_boot_autostart_off: '○ Deaktiviert',
     ka_enabled: 'Keep-alive aktiviert',
     ka_disabled: 'Keep-alive deaktiviert',
     ka_fail_generic: 'Vorgang fehlgeschlagen, Gerätezustand unverändert',
@@ -3015,6 +3040,11 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     desc_ka_magisk: "Écrit un script de maintien dans /data/adb/service.d : lance Stun au démarrage et le relance si le processus est tué, afin que la console reste toujours accessible. Nécessite root.",
     label_ka_shizuku: 'Maintien via Shizuku (sans root)',
     desc_ka_shizuku: "Vérifie toutes les 15 minutes : relance la console si le processus a été tué et réaffirme via Shizuku la liste d'exemption de batterie pour éviter que Doze ne la bride. Nécessite Shizuku en cours d'exécution.",
+    label_ka_boot_autostart: 'Démarrer la console Web en arrière-plan au démarrage',
+    desc_ka_boot_autostart: 'Après le démarrage de l’appareil et le déverrouillage, le service de la console Web sera relancé en arrière-plan. L’interface de Stun TV ne sera pas ouverte. Les restrictions de démarrage automatique de l’appareil peuvent bloquer cette tentative.',
+    ka_boot_autostart_active: '● Activé ; la console Web sera relancée en arrière-plan au prochain démarrage',
+    ka_boot_autostart_pending: '● Activé ; prend effet après un premier démarrage de la console Web',
+    ka_boot_autostart_off: '○ Désactivé',
     ka_enabled: 'Maintien activé',
     ka_disabled: 'Maintien désactivé',
     ka_fail_generic: "Échec de l'opération, état de l'appareil inchangé",
@@ -3530,7 +3560,9 @@ function applyI18n() {
    't-label-ka-magisk|label_ka_magisk',
    't-desc-ka-magisk|desc_ka_magisk',
    't-label-ka-shizuku|label_ka_shizuku',
-   't-desc-ka-shizuku|desc_ka_shizuku'].forEach(pair => {
+   't-desc-ka-shizuku|desc_ka_shizuku',
+   't-label-ka-boot-autostart|label_ka_boot_autostart',
+   't-desc-ka-boot-autostart|desc_ka_boot_autostart'].forEach(pair => {
     const [id, key] = pair.split('|');
     const el = document.getElementById(id);
     if (el) el.textContent = t(key);
@@ -6342,10 +6374,12 @@ function renderKeepAliveStatus(st) {
   const fSwitch = document.getElementById('switch-ka-foreground');
   const mSwitch = document.getElementById('switch-ka-magisk');
   const sSwitch = document.getElementById('switch-ka-shizuku');
+  const bSwitch = document.getElementById('switch-ka-boot-autostart');
   // 程序性回填 .checked 不会触发 onchange，所以这里覆盖不会反过来发请求。
   if (fSwitch) fSwitch.checked = !!st.foregroundEnabled;
   if (mSwitch) mSwitch.checked = !!st.magiskEnabled;
   if (sSwitch) sSwitch.checked = !!st.shizukuEnabled;
+  if (bSwitch) bSwitch.checked = !!st.bootAutoStartEnabled;
 
   // 远程控制常驻：开关意图 + 当前到底有几个监听面真的在跑。
   // listeners 由服务端报「意图/现状」，能看出"开了但没起来"（典型：蓝牙权限被拒）。
@@ -6363,6 +6397,13 @@ function renderKeepAliveStatus(st) {
     else if (st.magiskEnabled) mState.textContent = t('ka_magisk_active');
     else if (!st.hasRoot) mState.textContent = t('ka_no_root');
     else mState.textContent = t('ka_magisk_off');
+  }
+
+  const bState = document.getElementById('t-state-ka-boot-autostart');
+  if (bState) {
+    bState.textContent = !st.bootAutoStartEnabled
+      ? t('ka_boot_autostart_off')
+      : (st.webConsoleEverStarted ? t('ka_boot_autostart_active') : t('ka_boot_autostart_pending'));
   }
 
   const sState = document.getElementById('t-state-ka-shizuku');

@@ -768,4 +768,9 @@
     <string name="menu_desc_import">ファイルからノード設定をインポート</string>
     <string name="menu_desc_export">現在のノード設定をエクスポート</string>
     <string name="menu_desc_settings">アプリの設定と環境</string>
+    <string name="tv_boot_autostart_on">起動時の Web コンソール自動開始：ON</string>
+    <string name="tv_boot_autostart_off">起動時の Web コンソール自動開始：OFF</string>
+    <string name="tv_boot_autostart_hint">端末の起動とロック解除後、Web コンソールサービスをバックグラウンドで開始します。アプリ画面は開きません。</string>
+    <string name="tv_boot_autostart_enabled">起動時の自動開始を有効にしました</string>
+    <string name="tv_boot_autostart_disabled">起動時の自動開始を無効にしました</string>
 </resources>

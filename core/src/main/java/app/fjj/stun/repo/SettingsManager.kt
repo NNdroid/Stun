@@ -90,6 +90,8 @@ object SettingsManager {
     // bind 完成」的空窗；若标记跟着运行态走，空窗里的一次误读就会让保活放弃把服务拉回来。
     // 粘滞标记表达的是这台设备的运维意图，而保活要的恰恰就是它。
     private const val KEY_WEB_CONSOLE_EVER_STARTED = "web_console_ever_started"
+    // TV boot policy is device-local and must never be restored from a cloud backup.
+    private const val KEY_WEB_CONSOLE_BOOT_AUTOSTART = "web_console_boot_autostart"
 
     // ── 远程控制监听面（本机角色，两个都是设备态）──
     // 刻意放进 [DEVICE_PREF_NAME] 而不是 `stun_settings`：后者全量参与 WebDAV 云备份
@@ -561,6 +563,13 @@ object SettingsManager {
 
     fun isWebConsoleEverStarted(context: Context): Boolean = getPrefs(context).getBoolean(KEY_WEB_CONSOLE_EVER_STARTED, false)
     fun markWebConsoleEverStarted(context: Context) = getPrefs(context).edit { putBoolean(KEY_WEB_CONSOLE_EVER_STARTED, true) }
+
+    /** Whether the TV should attempt to restore the Web console service after BOOT_COMPLETED. */
+    fun isWebConsoleBootAutoStartEnabled(context: Context): Boolean =
+        devicePrefs(context).getBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, false)
+
+    fun saveWebConsoleBootAutoStartEnabled(context: Context, enabled: Boolean) =
+        devicePrefs(context).edit { putBoolean(KEY_WEB_CONSOLE_BOOT_AUTOSTART, enabled) }
 
     // 远程控制保活：要不要挂前台保活服务把进程顶在 foreground 优先级，
     // 让 WebUI / 蓝牙 / 局域网远控在界面关闭、进程被回收后仍然可连。

@@ -766,4 +766,9 @@
     <string name="menu_desc_import">Import node configs from a file</string>
     <string name="menu_desc_export">Export current node configs</string>
     <string name="menu_desc_settings">App settings &amp; preferences</string>
+    <string name="tv_boot_autostart_on">WebUI boot auto-start: ON</string>
+    <string name="tv_boot_autostart_off">WebUI boot auto-start: OFF</string>
+    <string name="tv_boot_autostart_hint">After boot and user unlock, try to start the Web console service in the background. The app screen will not open.</string>
+    <string name="tv_boot_autostart_enabled">Boot auto-start enabled</string>
+    <string name="tv_boot_autostart_disabled">Boot auto-start disabled</string>
 </resources>

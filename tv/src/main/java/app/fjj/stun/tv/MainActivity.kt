@@ -119,6 +119,7 @@ class MainActivity : FragmentActivity() {
         // 明文凭据迁移已挪到 AppBootstrap（覆盖 phone/tv/car/wear/xr 全部入口），这里不再重复触发。
 
         setupUI()
+        setupBootAutoStartControl()
         setupRemoteCallbacks()
         observeData()
         checkPreviousCrash()
@@ -157,6 +158,31 @@ class MainActivity : FragmentActivity() {
             setContentView(R.layout.activity_main)
             binding = ActivityMainBinding.bind(findViewById(R.id.main))
         }
+    }
+
+    // ── Web console boot auto-start ───────────────────────────────
+    /** Configures the next-boot background service attempt; this never launches an Activity. */
+    private fun setupBootAutoStartControl() {
+        binding.btnBootAutoStart.setOnClickListener {
+            val enabled = !SettingsManager.isWebConsoleBootAutoStartEnabled(this)
+            SettingsManager.saveWebConsoleBootAutoStartEnabled(this, enabled)
+            StunLogger.i("MainActivity", "Web console boot auto-start ${if (enabled) "enabled" else "disabled"}")
+            updateBootAutoStartControl()
+            Toast.makeText(
+                this,
+                getString(if (enabled) CoreR.string.tv_boot_autostart_enabled else CoreR.string.tv_boot_autostart_disabled),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        updateBootAutoStartControl()
+    }
+
+    private fun updateBootAutoStartControl() {
+        val enabled = SettingsManager.isWebConsoleBootAutoStartEnabled(this)
+        binding.btnBootAutoStart.text = getString(
+            if (enabled) CoreR.string.tv_boot_autostart_on else CoreR.string.tv_boot_autostart_off
+        )
+        binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -350,7 +376,7 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete
+            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -856,6 +882,7 @@ class MainActivity : FragmentActivity() {
      */
     override fun onResume() {
         super.onResume()
+        updateBootAutoStartControl()
         if (!SettingsManager.isRemoteSyncEnabled(this)) return
         // prompt=false：只静默尝试，不在每次切回前台时弹权限框。真要授权走同步开关
         // （toggleSyncServer → startBluetoothSyncServer）或系统设置。

@@ -769,4 +769,9 @@
     <string name="menu_desc_import">Knotenkonfigurationen aus Datei importieren</string>
     <string name="menu_desc_export">Aktuelle Knoten exportieren</string>
     <string name="menu_desc_settings">App-Einstellungen &amp; Optionen</string>
+    <string name="tv_boot_autostart_on">Web-Konsole-Autostart beim Booten: EIN</string>
+    <string name="tv_boot_autostart_off">Web-Konsole-Autostart beim Booten: AUS</string>
+    <string name="tv_boot_autostart_hint">Nach dem Start und Entsperren wird versucht, den Web-Konsolendienst im Hintergrund zu starten. Die App-Oberfläche wird nicht geöffnet.</string>
+    <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
+    <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
 </resources>

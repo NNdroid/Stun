@@ -1,0 +1,49 @@
+package app.fjj.stun.tv
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class BootAutoStartReceiverTest {
+    private fun source(path: String): String {
+        var dir = File(System.getProperty("user.dir") ?: ".")
+        repeat(6) {
+            val candidate = File(dir, path)
+            if (candidate.isFile) return candidate.readText()
+            dir = dir.parentFile ?: return@repeat
+        }
+        error("Missing source file: $path")
+    }
+
+    @Test
+    fun manifestRegistersBootReceiverAfterUserUnlock() {
+        val manifest = source("tv/src/main/AndroidManifest.xml")
+        assertTrue(manifest.contains("android.permission.RECEIVE_BOOT_COMPLETED"))
+        assertTrue(manifest.contains("android:name=\".BootAutoStartReceiver\""))
+        assertTrue(manifest.contains("android.intent.action.BOOT_COMPLETED"))
+        assertFalse(manifest.contains("android:directBootAware=\"true\""))
+    }
+
+    @Test
+    fun receiverRestoresServicesWithoutLaunchingAnActivity() {
+        val receiver = source("tv/src/main/java/app/fjj/stun/tv/BootAutoStartReceiver.kt")
+        assertTrue(receiver.contains("SettingsManager.isWebConsoleBootAutoStartEnabled"))
+        assertTrue(receiver.contains("RemoteControlHost.restoreAll(app)"))
+        assertFalse(receiver.contains("startActivity("))
+        assertFalse(receiver.contains("CATEGORY_LEANBACK_LAUNCHER"))
+    }
+
+    @Test
+    fun nativeBootAutoStartStringsExistInEveryAppLocale() {
+        val required = listOf(
+            "tv_boot_autostart_on", "tv_boot_autostart_off", "tv_boot_autostart_hint",
+            "tv_boot_autostart_enabled", "tv_boot_autostart_disabled"
+        )
+        val locales = listOf("values", "values-zh-rCN", "values-zh-rTW", "values-de", "values-fr", "values-ja")
+        locales.forEach { locale ->
+            val xml = source("core/src/main/res/$locale/strings.xml")
+            required.forEach { key -> assertTrue("$locale is missing $key", xml.contains("name=\"$key\"")) }
+        }
+    }
+}
