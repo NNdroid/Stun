@@ -5,16 +5,16 @@
 
 static int test_v1_header(void)
 {
-    uint8_t p[64] = {0xc0,0,0,0,1,4,1,2,3,4,0,0,0,25};
+    uint8_t p[64] = {0xc0,0,0,0,1,4,1,2,3,4,0,0,25};
     HevQuicInitialHeader h;
     int r = hev_quic_sniff_parse_initial(p, sizeof(p), &h);
     return r == 1 && h.version == HEV_QUIC_VERSION_1 &&
-           h.dcid_len == 4 && h.scid_len == 0 && h.pn_offset == 14 ? 0 : 1;
+           h.dcid_len == 4 && h.scid_len == 0 && h.pn_offset == 13 ? 0 : 1;
 }
 
 static int test_v2_initial_type(void)
 {
-    uint8_t p[64] = {0xd0,0x6b,0x33,0x43,0xcf,0,0,0,0,25};
+    uint8_t p[64] = {0xd0,0x6b,0x33,0x43,0xcf,0,0,0,25};
     HevQuicInitialHeader h;
     return hev_quic_sniff_parse_initial(p, sizeof(p), &h) == 1 &&
            h.version == HEV_QUIC_VERSION_2 ? 0 : 1;
