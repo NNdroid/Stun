@@ -15,7 +15,7 @@ jobs:
   verify:
     name: JNI patches + Android debug build
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout recursively
@@ -194,4 +194,4 @@ jobs:
           ./gradlew \
             :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
             :wear:assembleDebug :xr:assembleDebug \
-            --stacktrace --no-daemon --parallel
+            --stacktrace --no-daemon --max-workers=2

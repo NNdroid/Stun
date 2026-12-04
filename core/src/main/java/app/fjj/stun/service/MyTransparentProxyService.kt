@@ -20,6 +20,7 @@ import myssh.TrafficCallback
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONObject
 
 /**
  * a root-based transparent proxy.
@@ -240,10 +241,23 @@ class MyTransparentProxyService : Service() {
 
                 StunRepository.proxy.wgWait()
                 StunLogger.i(TAG, "wgWait() returned gracefully.")
+                if (isEngineInErrorState()) {
+                    val message = readEngineFailureMessage("Go engine stopped after a terminal error")
+                    StunRepository.engineError.postValue(message)
+                    StunLogger.e(TAG, "Go engine entered terminal error state: $message")
+                    stopTProxy(VpnState.ERROR)
+                    return@launch
+                }
 
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Critical Failure during start sequence: ${e.message}", e)
-                stopTProxy()
+                if (isEngineInErrorState()) {
+                    val message = readEngineFailureMessage(e.message ?: "Go engine failed to start")
+                    StunRepository.engineError.postValue(message)
+                    stopTProxy(VpnState.ERROR)
+                } else {
+                    stopTProxy()
+                }
             }
         }
     }
@@ -427,7 +441,7 @@ class MyTransparentProxyService : Service() {
         }
     }
 
-    private fun stopTProxy() {
+    private fun stopTProxy(finalState: VpnState = VpnState.DISCONNECTED) {
         if (!isRunning.compareAndSet(true, false)) {
             StunLogger.w(TAG, "Service is not running, ignoring stop request.")
             return
@@ -450,13 +464,23 @@ class MyTransparentProxyService : Service() {
                 // 撤销后台豁免：deviceidle 白名单是**跨重启留存**的，不撤的话用户断开一次之后
                 // 本 App 就永久留在系统白名单里（卸载都不一定清得掉），既耗电也是隐私。
                 revertBackgroundOptimizations()
-                StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
+                StunRepository.vpnState.postValue(finalState)
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
             }
         }
+    }
+
+    private fun isEngineInErrorState(): Boolean =
+        runCatching { JSONObject(StunRepository.proxy.getState()).optString("state") == "error" }
+            .getOrDefault(false)
+
+    private fun readEngineFailureMessage(fallback: String): String {
+        val errorJson = runCatching { StunRepository.proxy.getLastError() }.getOrNull()
+        return runCatching { JSONObject(errorJson).optString("message").takeIf { it.isNotBlank() } }
+            .getOrNull() ?: fallback
     }
 
     private fun optimizeSystemForBackground() {
