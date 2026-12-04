@@ -2193,7 +2193,7 @@ diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
-@@ -1,617 +1,759 @@
+@@ -1,617 +1,767 @@
 -/*
 - ============================================================================
 - Name        : hev-socks5-session-udp.c
@@ -3020,7 +3020,8 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +                              unsigned int size, unsigned int num)
 +{
 +    HevSocks5UDPMsg msgv[num];
-+    int i, n, res, gso;
++    HevQuicFlow *flowv[num];
++    int i, j, n, res, gso;
 +
 +    for (i = 0; i < num; i++) {
 +        msgv[i].buf = buf + size * i;
@@ -3037,6 +3038,10 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +
 +    hev_socks5_session_udp_update (self, 1);
 +
++    for (i = 0; i < res; i++)
++        flowv[i] = hev_quic_flow_observe_peer (
++            &self->quic, msgv[i].buf, msgv[i].len, hev_time_ms ());
++
 +    gso = hev_tunnel_get_offload () & HEV_TUNNEL_OFFLOAD_UDP;
 +
 +    for (i = 0; i < res; i += n) {
@@ -3050,38 +3055,41 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +        if (!msgv[i].addr || msgv[i].len == 0)
 +            continue;
 +
-+        {
-+            HevQuicFlow *flow = hev_quic_flow_observe_peer (
-+                &self->quic, msgv[i].buf, msgv[i].len, hev_time_ms ());
-+            if (flow) {
-+                const uint8_t *dst = flow->key.dst_addr;
-+                if (dst[0] == 0 && dst[1] == 0 && dst[2] == 0 &&
-+                    dst[3] == 0 && dst[4] == 0 && dst[5] == 0 &&
-+                    dst[6] == 0 && dst[7] == 0 && dst[8] == 0 &&
-+                    dst[9] == 0 && dst[10] == 0xff && dst[11] == 0xff) {
-+                    ip_2_ip4 (&saddr)->addr = *(const uint32_t *)(dst + 12);
-+                    saddr.type = IPADDR_TYPE_V4;
-+                } else {
-+                    memcpy (ip_2_ip6 (&saddr)->addr, dst, 16);
-+                    saddr.type = IPADDR_TYPE_V6;
-+                }
-+                port = ntohs (flow->key.dst_port);
-+                n = 1;
-+            } else if (self->addr && self->port) {
-+                ip_2_ip4 (&saddr)->addr = self->addr;
++        if (flowv[i]) {
++            const uint8_t *dst = flowv[i]->key.dst_addr;
++            if (dst[0] == 0 && dst[1] == 0 && dst[2] == 0 &&
++                dst[3] == 0 && dst[4] == 0 && dst[5] == 0 &&
++                dst[6] == 0 && dst[7] == 0 && dst[8] == 0 &&
++                dst[9] == 0 && dst[10] == 0xff && dst[11] == 0xff) {
++                ip_2_ip4 (&saddr)->addr = *(const uint32_t *)(dst + 12);
 +                saddr.type = IPADDR_TYPE_V4;
-+                port = self->port;
 +            } else {
-+                ret = hev_socks5_addr_into_lwip (msgv[i].addr, &saddr, &port);
-+                if (ret < 0) {
-+                    LOG_D ("%p socks5 session udp fwd b addr", self);
-+                    return -1;
-+                }
++                memcpy (ip_2_ip6 (&saddr)->addr, dst, 16);
++                saddr.type = IPADDR_TYPE_V6;
++            }
++            port = ntohs (flowv[i]->key.dst_port);
++            n = 1;
++        } else if (self->addr && self->port) {
++            ip_2_ip4 (&saddr)->addr = self->addr;
++            saddr.type = IPADDR_TYPE_V4;
++            port = self->port;
++        } else {
++            ret = hev_socks5_addr_into_lwip (msgv[i].addr, &saddr, &port);
++            if (ret < 0) {
++                LOG_D ("%p socks5 session udp fwd b addr", self);
++                return -1;
 +            }
 +        }
 +
-+        if (gso)
++        if (gso && !flowv[i]) {
 +            n = hev_socks5_session_udp_gso_count (&msgv[i], res - i);
++            for (j = 1; j < n; j++) {
++                if (flowv[i + j]) {
++                    n = j;
++                    break;
++                }
++            }
++        }
 +
 +        if (n > 1)
 +            b = hev_socks5_session_udp_gso_buf (&msgv[i], n);
