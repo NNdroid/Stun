@@ -359,29 +359,27 @@ index 6639837..e922d04 100644
  
  static void
 diff --git a/src/hev-socks5-session-tcp.c b/src/hev-socks5-session-tcp.c
-index 7a6a528..94e7a6c 100644
+index 45eda1f..0000000 100644
 --- a/src/hev-socks5-session-tcp.c
 +++ b/src/hev-socks5-session-tcp.c
-@@ -7,6 +7,7 @@
-  ============================================================================
+@@ -8,5 +8,7 @@
   */
  
 +#include <arpa/inet.h>
++#include <stdint.h>
  #include <errno.h>
  #include <string.h>
  
-@@ -21,6 +22,7 @@
- 
+@@ -22,5 +24,6 @@
  #include "hev-utils.h"
  #include "hev-config.h"
 +#include "hev-domain-sniff.h"
  #include "hev-logger.h"
  #include "hev-config-const.h"
  #include "hev-socks5-tunnel.h"
-@@ -259,6 +261,97 @@ tcp_splice_active (HevSocks5Session *base, int size, int *res_f, int *res_b)
-     return -1;
+@@ -273,5 +276,90 @@
+     return 0;
  }
- 
 +static uint16_t
 +hev_socks5_session_tcp_port (HevSocks5SessionTCP *self)
 +{
@@ -436,12 +434,9 @@ index 7a6a528..94e7a6c 100644
 +    tries = port == 443 ? 8 : (port == 80 ? 4 : 1);
 +
 +    /*
-+     * 首包来自 self->queue（splice 消费前缓存下来的），不是 socket 缓冲区，
-+     * 所以这里不需要等 socket 可读；重试只是给「队列尚空、稍后才填充」留窗口。
-+     *
-+     * -1（头部没收全，需要更多字节）必须与 0（数据完整但不是 TLS/HTTP）区分：
-+     * 前者说明还该再读一轮，后者说明这个连接不用管了。混为一谈会让本该成功的
-+     * 嗅探提前退出，或让已经确定失败的连接空转完剩余重试。
++     * The first payload is buffered in self->queue before splice consumes it.
++     * Retry briefly only while the queue is empty or the protocol header is
++     * incomplete; a completed non-TLS/HTTP payload is left untouched.
 +     */
 +    for (i = 0; i < tries; i++) {
 +        size_t n = 0;
@@ -462,20 +457,17 @@ index 7a6a528..94e7a6c 100644
 +                hev_socks5_session_tcp_set_domain (self, domain, raw_port);
 +                return;
 +            }
-+            /* 0 = 判定完成（不是 TLS/HTTP，或域名不可信）⇒ 不再重试。 */
 +            if (res == 0)
 +                return;
-+            /* res < 0 ⇒ 头部未收全，队列里可能还有后续分段，继续读。 */
 +        }
 +
 +        if (i + 1 < tries)
 +            hev_task_sleep (10);
 +    }
 +}
-+
+ 
  static void
  hev_socks5_session_tcp_splice (HevSocks5Session *base)
- {
 diff --git a/src/hev-socks5-session-tcp.h b/src/hev-socks5-session-tcp.h
 index 12ad520..b03c158 100644
 --- a/src/hev-socks5-session-tcp.h
