@@ -176,7 +176,7 @@ class MyTransparentProxyService : Service() {
             if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
                 StunLogger.e(TAG, "Root permission required but not granted. Stopping service.")
                 isRunning.set(false)
-                StunRepository.vpnState.postValue(finalState)
+                StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
