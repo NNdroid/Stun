@@ -10,6 +10,10 @@ class GeoDataWorker(appContext: Context, workerParams: WorkerParameters) :
     Worker(appContext, workerParams) {
 
     override fun doWork(): Result {
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(applicationContext)) {
+            StunLogger.w("GeoDataWorker", "User storage is locked; retrying GeoData update after unlock")
+            return Result.retry()
+        }
         StunLogger.i("GeoDataWorker", "Starting scheduled GeoData update...")
         return try {
             SettingsManager.updateGeoDataSync(applicationContext)
@@ -27,6 +31,10 @@ class GeoDataWorker(appContext: Context, workerParams: WorkerParameters) :
         private const val MIN_PERIODIC_INTERVAL_SECONDS = 900L
 
         fun schedule(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i("GeoDataWorker", "Skipping periodic WorkManager scheduling until user unlock")
+                return
+            }
             val requested = SettingsManager.getUpdateInterval(context)
             if (requested <= 0) {
                 WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
@@ -67,6 +75,10 @@ class GeoDataWorker(appContext: Context, workerParams: WorkerParameters) :
         }
 
         fun runOnceNow(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i("GeoDataWorker", "Skipping one-time WorkManager enqueue until user unlock")
+                return
+            }
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
