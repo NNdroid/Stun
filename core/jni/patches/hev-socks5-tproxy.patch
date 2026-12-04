@@ -223,7 +223,7 @@ diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
-@@ -1,581 +1,471 @@
+@@ -1,471 +1,476 @@
 -/*
 - ============================================================================
 - Name        : hev-socks5-session-udp.c
@@ -256,6 +256,7 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -#include "hev-tsocks-cache.h"
 -
 -#include "hev-socks5-session-udp.h"
+-#include "hev-quic-flow.h"
 -
 -typedef struct _HevSocks5UDPFrame HevSocks5UDPFrame;
 -
@@ -264,6 +265,7 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -    HevListNode node;
 -    void *data;
 -    size_t len;
+-    HevSocks5UDPFrame *quic_next;
 -    HevSocks5Addr addr;
 -};
 -
@@ -367,246 +369,58 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -}
 -
 -static int
--hev_socks5_session_udp_sendmmsg_gso (int fd, struct mmsghdr *dmv,
--                                     struct iovec *iov, int n)
--{
--    union
--    {
--        char buf[CMSG_SPACE (sizeof (uint16_t))];
--        struct cmsghdr align;
--    } u[n];
--    struct mmsghdr mvec[n];
--    unsigned int segs[n];
--    int i, g, res;
--
--    /*
--     * Coalesce runs of equal sized datagrams into a single UDP GSO send, the
--     * kernel splits them into separate datagrams.
--     */
--    for (i = 0, g = 0; i < n; g++) {
--        size_t size = iov[i].iov_len;
--        size_t total = size;
--        int k;
--
--        for (k = 1; (i + k) < n && k < 64 && (int)size <= udp_gso_max_size;
--             k++) {
--            size_t s = iov[i + k].iov_len;
--            if ((s != size) || ((total + s) > 65000))
--                break;
--            total += s;
--        }
--
--        mvec[g] = dmv[i];
--        mvec[g].msg_hdr.msg_iov = &iov[i];
--        mvec[g].msg_hdr.msg_iovlen = k;
--        mvec[g].msg_hdr.msg_control = NULL;
--        mvec[g].msg_hdr.msg_controllen = 0;
--        if (k > 1) {
--            struct cmsghdr *cm;
--
--            mvec[g].msg_hdr.msg_control = u[g].buf;
--            mvec[g].msg_hdr.msg_controllen = sizeof (u[g].buf);
--            cm = CMSG_FIRSTHDR (&mvec[g].msg_hdr);
--            cm->cmsg_level = SOL_UDP;
--            cm->cmsg_type = UDP_SEGMENT;
--            cm->cmsg_len = CMSG_LEN (sizeof (uint16_t));
--            *(uint16_t *)CMSG_DATA (cm) = size;
--        }
--        segs[g] = k;
--        i += k;
--    }
--
--    /* The shared fd isn't in this task's poller, never wait on it. */
--    res = hev_task_io_socket_sendmmsg (fd, mvec, g, MSG_WAITALL | MSG_DONTWAIT,
--                                       NULL, NULL);
--    if (res <= 0) {
--        /* Segments larger than the path MTU are rejected, don't retry them. */
--        if (((errno == EINVAL) || (errno == EMSGSIZE)) && (segs[0] > 1)) {
--            size_t size = iov[0].iov_len;
--            if ((int)size <= udp_gso_max_size)
--                udp_gso_max_size = size - 1;
--        }
--        return res;
--    }
--
--    for (i = 0, n = 0; i < res; i++)
--        n += segs[i];
--
--    return n;
--}
--#endif /* __linux__ && UDP_SEGMENT */
--
--static int
--hev_socks5_session_udp_sendmmsg (int fd, struct mmsghdr *dmv, struct iovec *iov,
--                                 int n)
--{
--    int s = 0;
--
--#if defined(__linux__) && defined(UDP_SEGMENT)
--    if (udp_gso_max_size < 0)
--        udp_gso_max_size = hev_socks5_session_udp_gso_probe ();
--
--    while ((s < n) && udp_gso_max_size) {
--        int r;
--
--        r = hev_socks5_session_udp_sendmmsg_gso (fd, dmv + s, iov + s, n - s);
--        if (r <= 0)
--            break;
--
--        s += r;
--    }
--#endif /* __linux__ && UDP_SEGMENT */
--
--    /* Whatever GSO did not send, including the batch it refused, goes plain. */
--    if (s < n) {
--        int r;
--
--        r = hev_task_io_socket_sendmmsg (
--            fd, dmv + s, n - s, MSG_WAITALL | MSG_DONTWAIT, NULL, NULL);
--        if (r <= 0)
--            return s ? s : r;
--
--        s += r;
--    }
--
--    return s;
--}
--
--static int
--hev_socks5_session_udp_fwd_b (HevSocks5SessionUDP *self, unsigned int num)
--{
--    char buf[UDP_BUF_SIZE * num];
--    HevSocks5UDPMsg smv[num];
--    int i, res;
--    int s = 0;
--
--    for (i = 0; i < num; i++) {
--        smv[i].buf = buf + UDP_BUF_SIZE * i;
--        smv[i].len = UDP_BUF_SIZE;
--    }
--
--    res = hev_socks5_udp_recvmmsg (HEV_SOCKS5_UDP (self), smv, num, 1);
--    if (res <= 0) {
--        if (res == -1 && errno == EAGAIN)
--            return 0;
--        LOG_D ("%p socks5 session udp fwd b recv", self);
--        return -1;
--    }
--
--    hev_socks5_session_udp_update (self, 1);
--
--    while (s < res) {
--        struct sockaddr_in6 saddr;
--        struct mmsghdr dmv[res];
--        struct iovec iov[res];
--        HevTSock *ts;
--        int f, n, r, err;
--
--        for (i = s, n = 0; i < res; i++) {
--            if (!smv[i].addr || smv[i].len == 0)
--                break;
--
--            if (n > 0) {
--                r = hev_socks5_addr_len (smv[s].addr);
--                r = memcmp (smv[s].addr, smv[i].addr, r);
--                if (r)
--                    break;
--            }
--
--            dmv[n].msg_hdr.msg_name = &self->addr;
--            dmv[n].msg_hdr.msg_namelen = sizeof (self->addr);
--            dmv[n].msg_hdr.msg_controllen = 0;
--            dmv[n].msg_hdr.msg_iov = &iov[n];
--            dmv[n].msg_hdr.msg_iovlen = 1;
--            iov[n].iov_base = smv[i].buf;
--            iov[n].iov_len = smv[i].len;
--            n++;
--        }
--
--        if (n == 0) {
--            /* smv[s] itself is invalid (empty payload or no address) */
--            s++;
--            continue;
--        }
--
--        memset (&saddr, 0, sizeof (saddr));
--        r = hev_socks5_addr_into_sockaddr6 (smv[s].addr, &saddr, &f);
--        if (r < 0) {
--            LOG_D ("%p socks5 session udp fwd b addr", self);
--            return -1;
--        }
--
--        ts = hev_tsocks_cache_get ((struct sockaddr *)&saddr);
--        if (!ts) {
--            LOG_D ("%p socks5 session udp tsocks get", self);
--            return -1;
--        }
--
--        r = hev_socks5_session_udp_sendmmsg (ts->fd, dmv, iov, n);
--        err = errno;
--        hev_tsocks_cache_put (ts);
--        if (r <= 0) {
--            /* Send buffer full, drop the datagrams like any UDP hop. */
--            if (err == EAGAIN || err == EWOULDBLOCK) {
--                s += n;
--                continue;
--            }
--            LOG_D ("%p socks5 session udp fwd b send", self);
--            return -1;
--        }
--
--        s += n;
--    }
--
--    return 1;
--}
--
--HevSocks5SessionUDP *
--hev_socks5_session_udp_new (struct sockaddr *addr)
--{
--    HevSocks5SessionUDP *self;
--    int res;
--
--    self = hev_malloc0 (sizeof (HevSocks5SessionUDP));
--    if (!self)
--        return NULL;
--
--    res = hev_socks5_session_udp_construct (self, addr);
--    if (res < 0) {
--        hev_free (self);
--        return NULL;
--    }
--
--    LOG_D ("%p socks5 session udp new", self);
--
--    return self;
--}
--
--int
 -hev_socks5_session_udp_send (HevSocks5SessionUDP *self, void *data, size_t len,
 -                             struct sockaddr *addr)
 -{
 -    HevSocks5UDPFrame *frame;
 -    HevSocks5Addr saddr;
+-    struct sockaddr_in6 *dest = (struct sockaddr_in6 *)addr;
+-    HevQuicFlowKey key;
+-    HevQuicFlow *flow = NULL;
+-    HevQuicFlowState state;
 -    int alen;
 -
--    if (self->frames > UDP_POOL_SIZE)
+-    if (self->frames + self->pending_frames > UDP_POOL_SIZE)
 -        return -1;
 -
--    alen = hev_socks5_addr_from_sockaddr6 (&saddr, (struct sockaddr_in6 *)addr);
--    frame = hev_malloc (offsetof (HevSocks5UDPFrame, addr) + alen);
+-    alen = hev_socks5_addr_from_sockaddr6 (&saddr, dest);
+-    frame = hev_malloc0 (sizeof (*frame));
 -    if (!frame)
 -        return -1;
 -
 -    frame->len = len;
 -    frame->data = data;
--    memset (&frame->node, 0, sizeof (frame->node));
 -    memcpy (&frame->addr, &saddr, alen);
 -
--    self->frames++;
--    hev_list_add_tail (&self->frame_list, &frame->node);
--    hev_task_wakeup (self->task);
+-    memset (&key, 0, sizeof (key));
+-    memcpy (key.src_addr, &self->addr.sin6_addr, sizeof (key.src_addr));
+-    memcpy (key.dst_addr, &dest->sin6_addr, sizeof (key.dst_addr));
+-    key.src_port = self->addr.sin6_port;
+-    key.dst_port = dest->sin6_port;
 -
+-    state = hev_quic_flow_process_client (&self->quic, &key, data, len,
+-                                          hev_time_ms (), &flow);
+-    if (flow && flow->state == HEV_QUIC_FLOW_BYPASS)
+-        state = HEV_QUIC_FLOW_BYPASS;
+-
+-    if (flow && (state == HEV_QUIC_FLOW_PENDING ||
+-                 state == HEV_QUIC_FLOW_BYPASS ||
+-                 (state == HEV_QUIC_FLOW_MATCHED && flow->pending_head))) {
+-        quic_frame_pending (self, flow, frame);
+-        if (flow->pending_packets > HEV_QUIC_FLOW_PENDING_MAX_PACKETS ||
+-            flow->pending_bytes > HEV_QUIC_FLOW_PENDING_MAX_BYTES)
+-            flow->state = HEV_QUIC_FLOW_BYPASS;
+-        quic_flush_ready (self);
+-    } else {
+-        if (flow && state == HEV_QUIC_FLOW_MATCHED) {
+-            uint16_t port = hev_socks5_addr_get_port (&frame->addr);
+-            hev_socks5_addr_from_name (&frame->addr, flow->domain, port);
+-        }
+-        hev_list_add_tail (&self->frame_list, &frame->node);
+-        self->frames++;
+-    }
+-
+-    hev_task_wakeup (self->task);
 -    return 0;
 -}
 -
@@ -627,6 +441,57 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -    }
 -
 -    return port;
+-}
+-
+-static void
+-quic_frame_pending (HevSocks5SessionUDP *self, HevQuicFlow *flow,
+-                    HevSocks5UDPFrame *frame)
+-{
+-    frame->quic_next = NULL;
+-    if (flow->pending_tail)
+-        ((HevSocks5UDPFrame *)flow->pending_tail)->quic_next = frame;
+-    else
+-        flow->pending_head = frame;
+-    flow->pending_tail = frame;
+-    flow->pending_packets++;
+-    flow->pending_bytes += frame->len;
+-    self->pending_frames++;
+-}
+-
+-static void
+-quic_flow_flush (HevSocks5SessionUDP *self, HevQuicFlow *flow, int use_domain)
+-{
+-    HevSocks5UDPFrame *frame = flow->pending_head;
+-
+-    flow->pending_head = NULL;
+-    flow->pending_tail = NULL;
+-    flow->pending_packets = 0;
+-    flow->pending_bytes = 0;
+-
+-    while (frame) {
+-        HevSocks5UDPFrame *next = frame->quic_next;
+-        frame->quic_next = NULL;
+-        if (use_domain) {
+-            uint16_t port = hev_socks5_addr_get_port (&frame->addr);
+-            hev_socks5_addr_from_name (&frame->addr, flow->domain, port);
+-        }
+-        hev_list_add_tail (&self->frame_list, &frame->node);
+-        self->frames++;
+-        self->pending_frames--;
+-        frame = next;
+-    }
+-}
+-
+-static void
+-quic_flush_ready (HevSocks5SessionUDP *self)
+-{
+-    HevQuicFlow *flow;
+-    for (flow = self->quic.head; flow; flow = flow->next) {
+-        if (flow->pending_head &&
+-            flow->state != HEV_QUIC_FLOW_PENDING)
+-            quic_flow_flush (self, flow,
+-                             flow->state == HEV_QUIC_FLOW_MATCHED);
+-    }
 -}
 -
 -static int
@@ -673,6 +538,9 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -    for (;;) {
 -        HevTaskYieldType type;
 -
+-        hev_quic_flow_manager_expire (&self->quic, hev_time_ms ());
+-        quic_flush_ready (self);
+-
 -        if (res_f >= 0)
 -            res_f = hev_socks5_session_udp_fwd_f (self, num);
 -        if (res_b >= 0)
@@ -684,6 +552,13 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -            type = HEV_TASK_WAITIO;
 -        else
 -            break;
+-
+-        if (type == HEV_TASK_WAITIO && hev_quic_flow_has_pending (&self->quic)) {
+-            hev_task_sleep (50);
+-            res_f = 1;
+-            res_b = 1;
+-            continue;
+-        }
 -
 -        if (task_io_yielder (type, self))
 -            break;
@@ -731,6 +606,7 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -    HEV_OBJECT (self)->klass = HEV_SOCKS5_SESSION_UDP_TYPE;
 -
 -    memcpy (&self->addr, addr, sizeof (struct sockaddr_in6));
+-    hev_quic_flow_manager_init (&self->quic);
 -
 -    return 0;
 -}
@@ -751,6 +627,20 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 -        node = hev_list_node_next (node);
 -        hev_free (frame->data);
 -        hev_free (frame);
+-    }
+-
+-    {
+-        HevQuicFlow *flow;
+-        for (flow = self->quic.head; flow; flow = flow->next) {
+-            HevSocks5UDPFrame *frame = flow->pending_head;
+-            while (frame) {
+-                HevSocks5UDPFrame *next = frame->quic_next;
+-                hev_free (frame->data);
+-                hev_free (frame);
+-                frame = next;
+-            }
+-        }
+-        hev_quic_flow_manager_destroy (&self->quic);
 -    }
 -
 -    HEV_SOCKS5_CLIENT_UDP_TYPE->destruct (base);
@@ -849,6 +739,9 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +    HevSocks5UDPFrame *quic_next;
 +    HevSocks5Addr addr;
 +};
++
++static uint16_t hev_socks5_addr_get_port (const HevSocks5Addr *addr);
++
 +
 +static int
 +task_io_yielder (HevTaskYieldType type, void *data)
@@ -961,6 +854,8 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +    HevQuicFlowState state;
 +    int alen;
 +
++    hev_quic_flow_manager_expire (&self->quic, hev_time_ms ());
++    quic_flush_ready (self);
 +    if (self->frames + self->pending_frames > UDP_POOL_SIZE)
 +        return -1;
 +
