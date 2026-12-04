@@ -874,3 +874,4 @@ new file mode 100644
 +    if (crypto)
 +        memset(crypto, 0, sizeof(*crypto));
 +}
++}
