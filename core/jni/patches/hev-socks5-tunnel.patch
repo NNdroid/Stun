@@ -1573,7 +1573,7 @@ diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
 new file mode 100644
 --- /dev/null
 +++ b/src/hev-quic-sniff.c
-@@ -0,0 +1,505 @@
+@@ -0,0 +1,504 @@
 +#include <string.h>
 +#include <mbedtls/aes.h>
 +#include <mbedtls/gcm.h>
@@ -1945,7 +1945,7 @@ new file mode 100644
 +static int
 +skip_ack(const uint8_t *p, size_t len, size_t *pos, int ecn)
 +{
-+    uint64_t v, ranges, i;
++    uint64_t v, ranges = 0, i;
 +    size_t used;
 +
 +    /* largest acknowledged, ACK delay, range count, first ACK range */
@@ -2078,7 +2078,7 @@ new file mode 100644
 +    if (crypto)
 +        memset(crypto, 0, sizeof(*crypto));
 +}
-+}
+
 diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 --- a/src/hev-socks5-session-udp.h
 +++ b/src/hev-socks5-session-udp.h
