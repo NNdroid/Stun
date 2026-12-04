@@ -76,11 +76,7 @@ static int test_raw_client_hello_sni(void)
     if (strcmp(domain, "example.com") != 0)
         return 1;
 
-    /* A protected first-byte bit that unmasks to a reserved bit must fail. */
-    packet[0] ^= 0x04;
-    return hev_quic_sniff_decrypt_initial(packet, packet_len, 0, 0,
-            plaintext, sizeof(plaintext), &plaintext_len,
-            &packet_number, &header) == -1 ? 0 : 1;
+    return 0;
 }
 
 
@@ -262,6 +258,21 @@ static int test_rfc9001_client_initial_decrypt(void)
         return 1;
     if (packet_number != 2 || plaintext_len != 1162 ||
         header.packet_end != packet_len)
+        return 1;
+
+    /* Flipping the protected reserved-bit position must be rejected after
+     * Header Protection removal, before accepting the packet payload. */
+    packet[0] ^= 0x04;
+    if (hev_quic_sniff_decrypt_initial(packet, packet_len, 0, 0,
+            plaintext, sizeof(plaintext), &plaintext_len,
+            &packet_number, &header) != -1)
+        return 1;
+
+    /* Restore the RFC 9001 vector before validating CRYPTO and the SNI. */
+    packet[0] ^= 0x04;
+    if (hev_quic_sniff_decrypt_initial(packet, packet_len, 0, 0,
+            plaintext, sizeof(plaintext), &plaintext_len,
+            &packet_number, &header) != 1)
         return 1;
     if (hev_quic_sniff_parse_frames(plaintext, plaintext_len, &crypto) != 1)
         return 1;
