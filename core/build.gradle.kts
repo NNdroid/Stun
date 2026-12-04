@@ -268,15 +268,15 @@ listOf("Debug", "Release").forEach { variant ->
 
         // clean 后 merge*Assets 可能先于 ndk-build 被调度，此时 cxx 目录还不存在。
         // 显式依赖聚合任务，保证产物先编出来再拷。
-        dependsOn("buildNdkBuild$variantName")
+        dependsOn("buildTProxyExecutables$variantName")
 
         doLast {
-            val cxxDir = buildDirectory.dir("intermediates/cxx/$variantName").get().asFile
+            val nativeDir = buildDirectory.dir("intermediates/nativeExecutables/$variantName/lib").get().asFile
             val missing = mutableListOf<String>()
 
             abis.forEach { abi ->
                 executables.forEach { exeName ->
-                    val src = cxxDir.walkTopDown().firstOrNull {
+                    val src = nativeDir.walkTopDown().firstOrNull {
                         it.isFile && it.name == exeName && it.parentFile.name == abi
                     }
                     if (src == null) {
@@ -285,21 +285,21 @@ listOf("Debug", "Release").forEach { variant ->
                         val destDir = projectDirectory.dir("src/main/assets/bin/$abi").asFile
                         destDir.mkdirs()
                         src.copyTo(File(destDir, exeName), overwrite = true)
-                        println("Copied $abi/$exeName from cxx/$variantName")
+                        println("Copied $abi/$exeName from nativeExecutables/$variantName")
                     }
                 }
             }
 
             if (missing.isNotEmpty()) {
-                println("Native CXX output directory: ${cxxDir.absolutePath}")
-                println("Native CXX output directory exists: ${cxxDir.exists()}")
-                if (cxxDir.exists()) {
-                    cxxDir.walkTopDown()
+                println("Native executable output directory: ${nativeDir.absolutePath}")
+                println("Native executable output directory exists: ${nativeDir.exists()}")
+                if (nativeDir.exists()) {
+                    nativeDir.walkTopDown()
                         .filter { it.isFile && (it.name.contains("tproxy", ignoreCase = true) ||
                             it.name.contains("sockmark", ignoreCase = true)) }
                         .forEach { println("Native candidate: ${it.absolutePath}") }
-                    println("Native CXX ABI directories:")
-                    cxxDir.walkTopDown()
+                    println("Native executable ABI directories:")
+                    nativeDir.walkTopDown()
                         .filter { it.isDirectory && it.name in abis }
                         .forEach { println("  ${it.absolutePath}") }
                 }
@@ -590,6 +590,80 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.directories.add("src/main/jniLibs")
+        }
+    }
+}
+
+// Standalone NDK build for root-executed binaries. AGP's ndkBuild model only
+// schedules shared-library targets; BUILD_EXECUTABLE modules are therefore
+// visible in Android.mk but are not actually emitted by buildNdkBuild<Variant>.
+// Build the two executable modules explicitly, keeping them separate from the
+// .so packaging path used by the Android library plugin.
+listOf("Debug", "Release").forEach { variant ->
+    val variantName = variant
+    val jniDir = layout.projectDirectory.dir("jni").asFile
+    val outputRoot = layout.buildDirectory.dir("intermediates/nativeExecutables/$variantName")
+    val ndkBuildFile = File(
+        android.ndkDirectory,
+        if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "ndk-build.cmd" else "ndk-build"
+    )
+    tasks.register("buildTProxyExecutables$variantName") {
+        group = "build"
+        description = "Builds root-executed TProxy and sockmark binaries for all Android ABIs"
+        dependsOn(applyJniPatches)
+        outputs.dir(outputRoot)
+        outputs.upToDateWhen { false }
+
+        doLast {
+            val root = outputRoot.get().asFile
+            val objDir = File(root, "obj")
+            val libDir = File(root, "lib")
+            root.deleteRecursively()
+            objDir.mkdirs()
+            libDir.mkdirs()
+
+            if (!ndkBuildFile.isFile) {
+                throw GradleException("Android ndk-build not found: ${ndkBuildFile.absolutePath}")
+            }
+
+            val abis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            abis.forEach { abi ->
+                val args = listOf(
+                    ndkBuildFile.absolutePath,
+                    "NDK_PROJECT_PATH=null",
+                    "APP_BUILD_SCRIPT=${File(jniDir, "Android.mk").absolutePath}",
+                    "NDK_APPLICATION_MK=${File(jniDir, "Application.mk").absolutePath}",
+                    "APP_ABI=$abi",
+                    "APP_PLATFORM=android-28",
+                    "NDK_DEBUG=${if (variantName == "Debug") "1" else "0"}",
+                    "NDK_OUT=${objDir.absolutePath}",
+                    "NDK_LIBS_OUT=${libDir.absolutePath}",
+                    "APP_MODULES=hev-socks5-tproxy sockmark"
+                )
+                println("Building TProxy executables for $abi ($variantName)")
+                val process = ProcessBuilder(args)
+                    .directory(jniDir)
+                    .redirectErrorStream(true)
+                    .start()
+                val output = process.inputStream.bufferedReader().use { it.readText() }
+                val exitCode = process.waitFor()
+                if (output.isNotBlank()) println(output)
+                if (exitCode != 0) {
+                    throw GradleException("ndk-build failed for $abi ($variantName), exit=$exitCode")
+                }
+
+                listOf("hev-socks5-tproxy", "sockmark").forEach { name ->
+                    val binary = File(libDir, "$abi/$name")
+                    if (!binary.isFile || binary.length() == 0L) {
+                        val candidates = libDir.walkTopDown().filter { it.isFile }.map { it.absolutePath }.toList()
+                        throw GradleException(
+                            "ndk-build succeeded for $abi but did not emit $name at ${binary.absolutePath}. " +
+                                "Native outputs: ${candidates.joinToString()}"
+                        )
+                    }
+                    println("Built executable: ${binary.absolutePath} (${binary.length()} bytes)")
+                }
+            }
         }
     }
 }
