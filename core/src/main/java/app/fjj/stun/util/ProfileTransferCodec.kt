@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets
  * the actual image bytes rather than a sender-local file/hash reference.
  */
 object ProfileTransferCodec {
-    const val MAX_TRANSFER_JSON_BYTES = 8 * 1024 * 1024
+    const val MAX_TRANSFER_JSON_BYTES = 4 * 1024 * 1024
     const val MAX_PROFILE_COUNT = 500
     const val MAX_TOTAL_ICON_BYTES = 2 * 1024 * 1024
     private const val MAX_ENCODED_ICON_CHARS = ((ProfileIconManager.MAX_IMAGE_BYTES + 2) / 3) * 4
