@@ -460,12 +460,23 @@ class MainActivity : FragmentActivity() {
         binding.sidebarDimOverlay.alpha = 0f
         binding.sidebarDimOverlay.animate().alpha(1f).setDuration(300).start()
 
+        // Keep the drawer inside the available window width on phones in landscape,
+        // while retaining the TV-sized panel on larger displays.
+        val density = resources.displayMetrics.density
+        val windowWidth = window.decorView.width
+            .takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val availableWidth = (windowWidth - (24f * density).toInt()).coerceAtLeast(1)
+        val desiredWidth = (320f * density).toInt()
+        val sidebarWidth = minOf(desiredWidth, availableWidth)
+        binding.profileOptionsSidebar.layoutParams =
+            binding.profileOptionsSidebar.layoutParams.apply { width = sidebarWidth }
+
+        binding.profileOptionsSidebar.animate().cancel()
         binding.profileOptionsSidebar.visibility = View.VISIBLE
-        binding.profileOptionsSidebar.translationX =
-            binding.profileOptionsSidebar.width.toFloat().takeIf { it > 0 } ?: 1000f
+        binding.profileOptionsSidebar.translationX = sidebarWidth.toFloat()
         binding.profileOptionsSidebar.animate()
             .translationX(0f)
-            .setDuration(300)
+            .setDuration(250)
             .withEndAction { binding.btnOptionPing.requestFocus() }
             .start()
     }
@@ -477,9 +488,12 @@ class MainActivity : FragmentActivity() {
             binding.sidebarDimOverlay.visibility = View.GONE
         }.start()
 
+        binding.profileOptionsSidebar.animate().cancel()
         binding.profileOptionsSidebar.animate()
-            .translationX(binding.profileOptionsSidebar.width.toFloat())
-            .setDuration(250)
+            .translationX(binding.profileOptionsSidebar.width
+                .takeIf { it > 0 }?.toFloat()
+                ?: binding.profileOptionsSidebar.layoutParams.width.toFloat())
+            .setDuration(200)
             .withEndAction {
                 binding.profileOptionsSidebar.visibility = View.GONE
                 binding.rvProfiles.requestFocus()

@@ -4064,6 +4064,9 @@ async function toggleVpn() {
 
 // ── 连接跟踪 Conntrack 逻辑与分页 ──
 async function loadConntrack() {
+  // Avoid overlapping 2-second polls; late responses can otherwise overwrite newer snapshots.
+  if (loadConntrack.inFlight) return;
+  loadConntrack.inFlight = true;
   const tbody = document.getElementById('conns-table-body');
   try {
     const res = await fetch('/api/conntrack?token=' + token);
@@ -4082,6 +4085,8 @@ async function loadConntrack() {
     if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:24px">' + escapeHtml(t('conntrack_load_failed')) + '</td></tr>';
     const domains = document.getElementById('domain-ranking-list');
     if (domains) domains.textContent = t('conntrack_load_failed');
+  } finally {
+    loadConntrack.inFlight = false;
   }
 }
 
@@ -4143,6 +4148,70 @@ function gotoConnsLastPage() {
   renderConnections();
 }
 
+function connectionStableKey(connection, duplicateIndex = 0) {
+  const id = connection.id ?? connection.ID ?? connection.conn_id ?? connection.ConnID ??
+    connection.connection_id ?? connection.ConnectionID;
+  if (id !== undefined && id !== null && String(id) !== '') return 'id:' + String(id);
+  const protocol = String(connection.protocol || connection.Protocol || '').toLowerCase();
+  const target = String(connection.target_addr || connection.TargetAddr || '');
+  const proxy = String(connection.proxy_addr || connection.ProxyAddr || '');
+  const started = String(connection.start_time || connection.StartTime || '');
+  return [protocol, target, proxy, started, duplicateIndex].join('|');
+}
+
+function patchLiveConnectionRows(tbody, incomingRows) {
+  const existing = new Map(
+    Array.from(tbody.querySelectorAll('tr[data-connection-key]'))
+      .map(row => [row.dataset.connectionKey, row])
+  );
+  const ordered = [];
+
+  for (const nextRow of incomingRows) {
+    const key = nextRow.dataset.connectionKey;
+    const current = existing.get(key);
+    if (!current) {
+      ordered.push(nextRow);
+      continue;
+    }
+    existing.delete(key);
+
+    const staticMarkup = row => {
+      const clone = row.cloneNode(true);
+      clone.querySelectorAll('[data-live-value]').forEach(node => { node.textContent = ''; });
+      return clone.innerHTML;
+    };
+
+    if (staticMarkup(current) !== staticMarkup(nextRow)) {
+      current.replaceWith(nextRow);
+      ordered.push(nextRow);
+      continue;
+    }
+
+    // Update only changing counters/timers; preserve the row and all of its subtrees.
+    nextRow.querySelectorAll('[data-live-value]').forEach(nextValue => {
+      const name = nextValue.dataset.liveValue;
+      const currentValue = current.querySelector('[data-live-value="' + name + '"]');
+      if (currentValue && currentValue.textContent !== nextValue.textContent) {
+        currentValue.textContent = nextValue.textContent;
+      }
+    });
+    ordered.push(current);
+  }
+
+  // Move only rows whose order actually changed; unchanged rows remain attached.
+  let cursor = tbody.firstElementChild;
+  for (const row of ordered) {
+    if (row !== cursor) tbody.insertBefore(row, cursor);
+    cursor = row.nextElementSibling;
+  }
+  while (cursor) {
+    const next = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = next;
+  }
+  existing.forEach(row => row.remove());
+}
+
 function renderConnections() {
   const tbody = document.getElementById('conns-table-body');
   if (!tbody) return;
@@ -4184,16 +4253,25 @@ function renderConnections() {
   if (btnLast) btnLast.disabled = (connsCurrentPage >= totalPages);
 
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + escapeHtml(t('no_active_conns')) + '</td></tr>';
+    if (tbody.dataset.emptyState !== 'true') {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + escapeHtml(t('no_active_conns')) + '</td></tr>';
+      tbody.dataset.emptyState = 'true';
+    }
     return;
   }
 
   const startIdx = (connsCurrentPage - 1) * CONNS_PAGE_SIZE;
   const pageItems = filtered.slice(startIdx, startIdx + CONNS_PAGE_SIZE);
   const now = Math.floor(Date.now() / 1000);
+  const duplicateKeyCounts = new Map();
   const html = pageItems.map(c => {
+    const baseKey = connectionStableKey(c);
+    const duplicateIndex = duplicateKeyCounts.get(baseKey) || 0;
+    duplicateKeyCounts.set(baseKey, duplicateIndex + 1);
+    const stableKey = connectionStableKey(c, duplicateIndex);
     const rawTarget = String(c.target_addr || c.TargetAddr || '');
     const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
+    const route = String(c.route || c.Route || '').toLowerCase();
     const protocolBadge = protocol === 'tcp' || protocol === 'udp'
       ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
       : '';
@@ -4254,43 +4332,82 @@ function renderConnections() {
     }
 
     return `
-      <tr>
+      <tr data-connection-key="${escapeHtml(stableKey)}">
         <td>
           <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
           ${address}
           ${geoHtml}
         </td>
         <td><span style="color:var(--text-muted);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">🔀</span> ${proxy}</span></td>
-        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> ${formatBytes(wb)}</span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> ${formatBytes(rb)}</span></td>
-        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> ${durationStr}</span></td>
+        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> <span data-live-value="upload">${formatBytes(wb)}</span></span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> <span data-live-value="download">${formatBytes(rb)}</span></span></td>
+        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> <span data-live-value="duration">${durationStr.replace(/&lt;/g, '<').replace(/&gt;/g, '>')}</span></span></td>
       </tr>
     `;
   }).join('');
 
-  tbody.innerHTML = html;
+  const template = document.createElement('template');
+  template.innerHTML = html.trim();
+  patchLiveConnectionRows(tbody, Array.from(template.content.querySelectorAll('tr')));
+  tbody.dataset.emptyState = 'false';
 }
 
 function renderDomainActivity(domains) {
   const list = document.getElementById('domain-ranking-list');
   if (!list) return;
+
   if (!domains.length) {
-    list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + escapeHtml(t('no_domain_activity')) + '</div>';
+    if (list.dataset.emptyState !== 'true') {
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + escapeHtml(t('no_domain_activity')) + '</div>';
+      list.dataset.emptyState = 'true';
+    }
     return;
   }
 
-  const html = domains.map(d => {
-    const dom = escapeHtml(d.domain || d.Domain || '-');
-    const tx = d.tx_rate || d.TxRate || 0;
-    const rx = d.rx_rate || d.RxRate || 0;
-    return `
-      <div class="domain-rank-item">
-        <span class="domain-name">🌐 ${dom}</span>
-        <span class="domain-rates">↑ ${formatBytes(tx)}/s   ↓ ${formatBytes(rx)}/s</span>
-      </div>
-    `;
-  }).join('');
+  const existing = new Map(
+    Array.from(list.querySelectorAll('.domain-rank-item[data-domain-key]'))
+      .map(item => [item.dataset.domainKey, item])
+  );
+  const ordered = [];
 
-  list.innerHTML = html;
+  domains.forEach((domain, index) => {
+    const name = String(domain.domain || domain.Domain || '-');
+    const key = name;
+    const tx = domain.tx_rate || domain.TxRate || 0;
+    const rx = domain.rx_rate || domain.RxRate || 0;
+    let item = existing.get(key);
+
+    if (!item) {
+      item = document.createElement('div');
+      item.className = 'domain-rank-item';
+      item.dataset.domainKey = key;
+      const nameNode = document.createElement('span');
+      nameNode.className = 'domain-name';
+      nameNode.textContent = '🌐 ' + name;
+      const ratesNode = document.createElement('span');
+      ratesNode.className = 'domain-rates';
+      item.append(nameNode, ratesNode);
+    } else {
+      existing.delete(key);
+    }
+
+    const rates = '↑ ' + formatBytes(tx) + '/s   ↓ ' + formatBytes(rx) + '/s';
+    const ratesNode = item.querySelector('.domain-rates');
+    if (ratesNode && ratesNode.textContent !== rates) ratesNode.textContent = rates;
+    ordered.push(item);
+  });
+
+  let cursor = list.firstElementChild;
+  for (const item of ordered) {
+    if (item !== cursor) list.insertBefore(item, cursor);
+    cursor = item.nextElementSibling;
+  }
+  while (cursor) {
+    const next = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = next;
+  }
+  existing.forEach(item => item.remove());
+  list.dataset.emptyState = 'false';
 }
 
 async function loadProfiles() {
