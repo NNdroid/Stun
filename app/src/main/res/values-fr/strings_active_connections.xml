@@ -21,4 +21,11 @@
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">Total %1$s</string>
     <string name="active_connections_domain_source_note">Domaine : %1$s · fourni par l’application ou détecté par sniffing ; source exacte inconnue</string>
+    <string name="active_connections_geo_heading">Informations réseau et règles</string>
+    <string name="active_connections_location_unknown">📍 Localisation IP indisponible</string>
+    <string name="active_connections_location_db_missing">📍 Base GeoIP City non téléchargée</string>
+    <string name="active_connections_location_approximate">Localisation estimée par la base IP</string>
+    <string name="active_connections_geosite">Correspondances GeoSite</string>
+    <string name="active_connections_geoip">Correspondances GeoIP</string>
+    <string name="active_connections_geo_no_match">Aucune règle de routage configurée ne correspond à cette destination.</string>
 </resources>
