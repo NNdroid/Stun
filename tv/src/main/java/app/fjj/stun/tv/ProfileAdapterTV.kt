@@ -184,7 +184,9 @@ class ProfileAdapterTV(
         holder.tvFocusHint.visibility = if (hasFocus) View.VISIBLE else View.GONE
         holder.card.cardElevation = if (hasFocus) 12f else 3f
 
-        val scale = if (hasFocus) 1.06f else 1.0f
+        // The RecyclerView and right panel reserve horizontal padding for this subtle
+        // focus scale. Keep it modest so the focused node never gets cropped on TV.
+        val scale = if (hasFocus) 1.025f else 1.0f
         holder.card.animate().cancel()
         holder.card.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
     }

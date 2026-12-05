@@ -142,12 +142,12 @@ class KeepAliveSettingsParityTest {
     @Test
     fun `保活开关不得混进批量保存`() {
         val js = appJs
-        val fnStart = js.indexOf("async function saveAllSettings() {")
-        assertTrue("找不到 saveAllSettings", fnStart >= 0)
-        // 只取 payload 对象本身：往后再切一刀会把紧跟其后的 renderKeepAliveStatus
-        // （它合法地含有 magiskEnabled 等字段）也圈进来，断言就变得毫无意义。
-        val payloadStart = js.indexOf("const payload = {", fnStart)
-        assertTrue("saveAllSettings 里找不到 payload 对象", payloadStart >= 0)
+        // Payload construction is shared by the full-save action and scoped group saves.
+        // Keep-alive toggles must remain outside this common settings payload.
+        val fnStart = js.indexOf("function buildSettingsPayload() {")
+        assertTrue("找不到 buildSettingsPayload", fnStart >= 0)
+        val payloadStart = js.indexOf("return {", fnStart)
+        assertTrue("buildSettingsPayload 里找不到 payload 对象", payloadStart >= 0)
         val payloadEnd = js.indexOf("};", payloadStart)
         assertTrue("payload 对象没有闭合", payloadEnd > payloadStart)
         val payload = js.substring(payloadStart, payloadEnd)

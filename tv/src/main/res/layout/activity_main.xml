@@ -9,7 +9,9 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/tv_bg_gradient">
+    android:background="@drawable/tv_bg_gradient"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <!-- Left Side: App Branding & Status Dashboard -->
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -447,6 +449,8 @@
         android:paddingTop="48dp"
         android:paddingStart="36dp"
         android:paddingEnd="48dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/leftPanel">
 
@@ -501,7 +505,11 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="20dp"
+            android:clipChildren="false"
             android:clipToPadding="false"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="14dp"
             android:paddingBottom="120dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@id/listHeaderLayout"
