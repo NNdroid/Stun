@@ -275,63 +275,164 @@ jobs:
       - name: Verify final APK native libraries and runtime assets
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error::Runtime payload verification aborted (exit=$rc, line=${LINENO}, command=${BASH_COMMAND})"; exit "$rc"' ERR
+
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
+          MODULES=(app tv car wear xr)
+          REQUIRED_CORE_FILES=(
+            assets/scripts/tproxy.sh
+            assets/scripts/watchdog.sh
+          )
+          REQUIRED_CORE_PER_ABI=(
+            libhev-socks5-tunnel.so
+          )
+          REQUIRED_ASSETS_PER_ABI=(
+            hev-socks5-tproxy
+            sockmark
+          )
+
+          log() { printf '[verify-runtime] %s\n' "$*"; }
+          fail() {
+            echo "::error::$*"
+            return 1
+          }
+          has_entry() {
+            local wanted="$1"
+            local entries="$2"
+            grep -Fqx -- "$wanted" <<< "$entries"
+          }
+          dump_entries() {
+            local label="$1"
+            local entries="$2"
+            log "$label archive entries (sorted):"
+            if [[ -n "$entries" ]]; then
+              while IFS= read -r line; do
+                printf '  %s\n' "$line"
+              done < <(sort <<< "$entries")
+            else
+              printf '  <empty archive listing>\n'
+            fi
+          }
+          require_entry() {
+            local label="$1" archive="$2" wanted="$3" entries="$4"
+            if ! has_entry "$wanted" "$entries"; then
+              fail "$label: missing entry '$wanted' in '$archive'"
+              dump_entries "$label" "$entries"
+              return 1
+            fi
+            log "PASS $label: $wanted"
+          }
+
+          log "Starting archive verification"
+          log "Runner: ${RUNNER_OS:-unknown}/${RUNNER_ARCH:-unknown}"
+          log "Workspace: ${GITHUB_WORKSPACE:-unknown}"
+          log "Expected ABIs: ${ABIS[*]}"
+          log "Modules: ${MODULES[*]}"
+
           for variant in debug release; do
+            log "========== VARIANT: $variant =========="
             CORE_AAR="core/build/outputs/aar/core-$variant.aar"
             MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
+
             for archive in "$CORE_AAR" "$MYSSH_AAR"; do
+              if [[ ! -e "$archive" ]]; then
+                fail "Required archive does not exist: $archive"
+                find core/build/outputs/aar core/libs -maxdepth 2 -type f -printf '  %p (%s bytes)\n' 2>/dev/null || true
+                exit 1
+              fi
               if [[ ! -s "$archive" ]]; then
-                echo "::error::Required $variant archive is missing or empty: $archive"
-                ls -lah core/build/outputs/aar core/libs 2>/dev/null || true
+                fail "Required archive is empty: $archive"
                 exit 1
               fi
-              if ! unzip -tq "$archive" >/dev/null; then
-                echo "::error::Required $variant archive is not a valid ZIP: $archive"
+              log "Archive: $archive ($(stat -c '%s bytes' "$archive"))"
+              if ! unzip -tq "$archive"; then
+                fail "Archive is not a valid ZIP: $archive"
                 exit 1
               fi
+              log "ZIP integrity: PASS ($archive)"
             done
-            echo "Inspecting $variant AAR and APK runtime payloads"
+
             core_entries="$(unzip -Z1 "$CORE_AAR")"
             myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
+            core_count="$(awk 'END {print NR+0}' <<< "$core_entries")"
+            myssh_count="$(awk 'END {print NR+0}' <<< "$myssh_entries")"
+            log "$CORE_AAR entries: $core_count"
+            log "$MYSSH_AAR entries: $myssh_count"
+
+            core_native_count="$(grep -Ec '^jni/[^/]+/[^/]+\.so$' <<< "$core_entries" || true)"
+            core_asset_count="$(grep -Ec '^assets/' <<< "$core_entries" || true)"
+            myssh_native_count="$(grep -Ec '^jni/[^/]+/[^/]+\.so$' <<< "$myssh_entries" || true)"
+            log "Core AAR native libraries: $core_native_count; runtime assets: $core_asset_count"
+            log "myssh AAR native libraries: $myssh_native_count"
+
+            if (( myssh_native_count == 0 )); then
+              fail "No JNI shared libraries were found in $MYSSH_AAR"
+              dump_entries "myssh AAR" "$myssh_entries"
+              exit 1
+            fi
+
+            mapfile -t myssh_sos < <(
+              awk -F/ '/^jni\/[^/]+\/[^/]+\.so$/ { print $3 }' <<< "$myssh_entries" | sort -u
+            )
+            if (( ${#myssh_sos[@]} == 0 )); then
+              fail "JNI filename extraction returned zero libraries for $MYSSH_AAR"
+              dump_entries "myssh AAR" "$myssh_entries"
+              exit 1
+            fi
+            log "myssh shared-library names (${#myssh_sos[@]}): ${myssh_sos[*]}"
 
             for abi in "${ABIS[@]}"; do
-              for entry in \
-                "jni/$abi/libhev-socks5-tunnel.so" \
-                "assets/bin/$abi/hev-socks5-tproxy" \
-                "assets/bin/$abi/sockmark"; do
-                if ! grep -Fxq "$entry" <<< "$core_entries"; then
-                  echo "::error::Missing $entry in $CORE_AAR"
-                  grep -E '^(jni|assets)/' <<< "$core_entries" | sort || true
+              log "Checking core AAR ABI: $abi"
+              for filename in "${REQUIRED_CORE_PER_ABI[@]}"; do
+                require_entry "core AAR/$abi" "$CORE_AAR" "jni/$abi/$filename" "$core_entries"
+              done
+              for filename in "${REQUIRED_ASSETS_PER_ABI[@]}"; do
+                require_entry "core AAR/$abi" "$CORE_AAR" "assets/bin/$abi/$filename" "$core_entries"
+              done
+
+              abi_myssh_count="$(grep -Ec "^jni/$abi/[^/]+\.so$" <<< "$myssh_entries" || true)"
+              log "myssh AAR/$abi shared-library count: $abi_myssh_count"
+              if (( abi_myssh_count == 0 )); then
+                fail "No myssh JNI library found for ABI '$abi' in $MYSSH_AAR"
+                dump_entries "myssh AAR" "$myssh_entries"
+                exit 1
+              fi
+            done
+
+            for entry in "${REQUIRED_CORE_FILES[@]}"; do
+              require_entry "core AAR scripts" "$CORE_AAR" "$entry" "$core_entries"
+            done
+
+            for module in "${MODULES[@]}"; do
+              apk_dir="$module/build/outputs/apk/$variant"
+              log "Discovering APKs: module=$module variant=$variant path=$apk_dir"
+              if [[ ! -d "$apk_dir" ]]; then
+                fail "APK output directory does not exist: $apk_dir"
+                find "$module/build/outputs" -maxdepth 4 -type f -name '*.apk' -printf '  %p\n' 2>/dev/null || true
+                exit 1
+              fi
+              mapfile -t apks < <(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' -print | sort)
+              if (( ${#apks[@]} == 0 )); then
+                fail "No $variant APKs found for module '$module' in '$apk_dir'"
+                find "$module/build/outputs" -maxdepth 4 -type f -printf '  %p\n' 2>/dev/null || true
+                exit 1
+              fi
+              log "Found ${#apks[@]} APK(s) for $module/$variant"
+
+              for apk in "${apks[@]}"; do
+                name="$(basename "$apk")"
+                log "---- APK: $apk ($(stat -c '%s bytes' "$apk"))"
+                if ! unzip -tq "$apk"; then
+                  fail "APK ZIP integrity check failed: $apk"
                   exit 1
                 fi
-              done
-              if ! grep -Eq "^jni/$abi/[^/]+\\.so$" <<< "$myssh_entries"; then
-                echo "::error::No myssh JNI shared library for $abi in $MYSSH_AAR"
-                grep -E '^jni/' <<< "$myssh_entries" | sort || true
-                exit 1
-              fi
-            done
-            for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
-              if ! grep -Fxq "$entry" <<< "$core_entries"; then
-                echo "::error::Missing runtime script $entry in $CORE_AAR"
-                exit 1
-              fi
-            done
+                entries="$(unzip -Z1 "$apk")"
+                entry_count="$(awk 'END {print NR+0}' <<< "$entries")"
+                native_count="$(grep -Ec '^lib/[^/]+/[^/]+\.so$' <<< "$entries" || true)"
+                asset_count="$(grep -Ec '^assets/' <<< "$entries" || true)"
+                log "APK entries=$entry_count native_libraries=$native_count assets=$asset_count"
 
-            myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
-            test -n "$myssh_sos"
-
-            for module in app tv car wear xr; do
-              mapfile -t apks < <(find "$module/build/outputs/apk/$variant" -maxdepth 1 -type f -name '*.apk' | sort)
-              if [ "${#apks[@]}" -eq 0 ]; then
-                echo "::error::No $variant APKs found for $module"
-                exit 1
-              fi
-
-              for APK in "${apks[@]}"; do
-                name="$(basename "$APK")"
-                entries="$(unzip -Z1 "$APK")"
                 expected_abis=("${ABIS[@]}")
                 for abi in "${ABIS[@]}"; do
                   if [[ "$name" == *-"$abi"-* ]]; then
@@ -339,40 +440,29 @@ jobs:
                     break
                   fi
                 done
+                log "APK ABI expectation: ${expected_abis[*]}"
 
                 for abi in "${expected_abis[@]}"; do
-                  entry="lib/$abi/libhev-socks5-tunnel.so"
-                  if ! grep -Fxq "$entry" <<< "$entries"; then
-                    echo "::error::$module/$name is missing $entry"
-                    exit 1
-                  fi
-                  while IFS= read -r so; do
-                    [ -n "$so" ] || continue
-                    entry="lib/$abi/$so"
-                    if ! grep -Fxq "$entry" <<< "$entries"; then
-                      echo "::error::$module/$name is missing myssh library $entry"
-                      exit 1
-                    fi
-                  done <<< "$myssh_sos"
-                done
-
-                # Assets are not ABI-split; every APK must carry all ABI
-                # executable payloads for SUPPORTED_ABIS[0] runtime selection.
-                for abi in "${ABIS[@]}"; do
-                  for entry in "assets/bin/$abi/hev-socks5-tproxy" "assets/bin/$abi/sockmark"; do
-                    if ! grep -Fxq "$entry" <<< "$entries"; then
-                      echo "::error::$module/$name is missing $entry"
-                      exit 1
-                    fi
+                  require_entry "$module/$name" "$apk" "lib/$abi/libhev-socks5-tunnel.so" "$entries"
+                  for so in "${myssh_sos[@]}"; do
+                    require_entry "$module/$name" "$apk" "lib/$abi/$so" "$entries"
                   done
                 done
-                for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
-                  if ! grep -Fxq "$entry" <<< "$entries"; then
-                    echo "::error::$module/$name is missing runtime asset $entry"
-                    exit 1
-                  fi
+
+                # Runtime executable assets are intentionally not ABI-split in APKs.
+                for abi in "${ABIS[@]}"; do
+                  for filename in "${REQUIRED_ASSETS_PER_ABI[@]}"; do
+                    require_entry "$module/$name" "$apk" "assets/bin/$abi/$filename" "$entries"
+                  done
                 done
-                echo "Verified $variant native runtime payloads: $APK (ABIs: ${expected_abis[*]})"
+                for entry in "${REQUIRED_CORE_FILES[@]}"; do
+                  require_entry "$module/$name" "$apk" "$entry" "$entries"
+                done
+                log "PASS APK: $apk (ABIs: ${expected_abis[*]})"
               done
             done
+            log "PASS variant: $variant"
           done
+
+          log "========== SUMMARY =========="
+          log "PASS: debug and release AAR/APK native libraries and runtime assets verified"
