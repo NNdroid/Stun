@@ -158,23 +158,29 @@ object ProfileValidation {
     fun isValidEmoji(value: String): Boolean {
         if (value.isBlank() || value.length > 64) return false
         if (value.codePointCount(0, value.length) !in 1..16) return false
+        val hasKeycap = value.contains('\u20E3')
         var offset = 0
         var hasEmojiSymbol = false
         while (offset < value.length) {
             val codePoint = value.codePointAt(offset)
             if (Character.isISOControl(codePoint)) return false
-            if (codePoint in 0x1F000..0x1FAFF ||
+            val emojiSymbol = codePoint in 0x1F000..0x1FAFF ||
                 codePoint in 0x2600..0x27BF ||
                 codePoint in 0x2300..0x23FF ||
                 codePoint in 0x2B00..0x2BFF ||
                 codePoint == 0x00A9 || codePoint == 0x00AE ||
                 codePoint == 0x2122 || codePoint == 0x3030 ||
                 codePoint == 0x303D
-            ) hasEmojiSymbol = true
+            val sequenceControl = codePoint == 0x200D || codePoint == 0xFE0E ||
+                codePoint == 0xFE0F || codePoint == 0x20E3 ||
+                codePoint in 0xE0020..0xE007F
+            val keycapBase = hasKeycap &&
+                (codePoint in 0x30..0x39 || codePoint == '#'.code || codePoint == '*'.code)
+            if (!emojiSymbol && !sequenceControl && !keycapBase) return false
+            if (emojiSymbol) hasEmojiSymbol = true
             offset += Character.charCount(codePoint)
         }
-        return hasEmojiSymbol ||
-            (value.contains('\u20E3') && value.any { it.isDigit() || it == '#' || it == '*' })
+        return hasEmojiSymbol || hasKeycap
     }
 
     fun isValidIconHash(value: String): Boolean =
