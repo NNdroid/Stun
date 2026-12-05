@@ -64,6 +64,9 @@ object ShareCryptoUtils {
     // Encrypts plain text using the PIN and returns a Base64 encoded JSON string
     // [iterations] 缺省用历史值，保证二维码/同步载荷与旧版本互通；云备份显式传 [ITERATIONS_BACKUP]
     fun encrypt(plainText: String, pin: String, iterations: Int = ITERATIONS_LEGACY): String {
+        val raw = plainText.toByteArray(Charsets.UTF_8)
+        require(raw.size <= MAX_PLAINTEXT_BYTES) { "Share payload exceeds the 8 MiB plaintext limit" }
+
         val salt = ByteArray(SALT_LENGTH)
         secureRandom.nextBytes(salt)
 
@@ -78,8 +81,6 @@ object ShareCryptoUtils {
         cipher.init(Cipher.ENCRYPT_MODE, secretKey, parameterSpec)
         // 压缩明文以缩减二维码体积：含长私钥/httpPayload 的大节点 JSON 经 gzip 通常可压到 1/3~1/4，
         // 避免超出 QR 容量上限（纠错级 L 约 2953 字节）导致 "data too big"。仅当压缩后更小才启用。
-        val raw = plainText.toByteArray(Charsets.UTF_8)
-        require(raw.size <= MAX_PLAINTEXT_BYTES) { "Share payload exceeds the 8 MiB plaintext limit" }
         val compressed = gzip(raw)
         val useGzip = compressed.size < raw.size
         val dataToEncrypt = if (useGzip) compressed else raw
