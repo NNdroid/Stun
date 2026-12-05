@@ -30,6 +30,8 @@ data class ActiveConnection(
     val startedAtMillis: Long,
     val readBytes: Long,
     val writeBytes: Long,
+    /** Explicit transport from the engine; empty for older engine builds. */
+    val protocol: String = "",
     /** Individually verified matches from the currently configured routing tags. */
     val geoSiteTags: List<String> = emptyList(),
     val geoIpTags: List<String> = emptyList(),
@@ -140,6 +142,7 @@ object ActiveConnections {
         id = this["id"].asLongSafe() ?: 0L,
         targetAddr = this["target_addr"].asStringSafe(),
         targetHost = this["target_host"].asStringSafe(),
+        protocol = this["protocol"].asStringSafe().lowercase().takeIf { it == "tcp" || it == "udp" }.orEmpty(),
         proxyAddr = this["proxy_addr"].asStringSafe(),
         startedAtMillis = parseGoTime(this["start_time"].asStringSafe()),
         readBytes = this["read_bytes"].asLongSafe() ?: 0L,
