@@ -46,7 +46,7 @@ class ProfileIconManagerTest {
 
         assertEquals(first, second)
         assertEquals(64, first.length)
-        assertArrayEquals(bytes, ProfileIconManager.loadWebp(context, first))
+        assertArrayEquals(bytes, requireNotNull(ProfileIconManager.loadWebp(context, first)))
         assertNotNull(ProfileIconManager.loadBitmap(context, first))
         assertNull(ProfileIconManager.loadWebp(context, "../outside"))
         assertFalse(ProfileIconManager.isValidWebp("not-webp".toByteArray()))
