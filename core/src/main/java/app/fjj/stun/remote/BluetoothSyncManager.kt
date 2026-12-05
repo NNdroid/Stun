@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
@@ -364,7 +365,8 @@ object BluetoothSyncManager {
                     }
 
                     if (jsonStr != null) {
-                        val profile = Gson().fromJson(jsonStr, Profile::class.java)
+                        val profile = ProfileTransferCodec.decodeProfiles(context, jsonStr).singleOrNull()
+                            ?: throw IllegalArgumentException("Push payload must contain exactly one profile")
                         // 与 WebServer /api/push 同语义（见 resolvePushedProfileId）：保留 id 才能被
                         // 手机端「推送并启动」后续的 start_vpn 命中，也避免重复推送堆积重复条目。
                         profile.id = resolvePushedProfileId(
