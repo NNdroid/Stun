@@ -20,4 +20,5 @@
     <string name="active_connections_duration_format">接続時間 · %1$s</string>
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">合計 %1$s</string>
+    <string name="active_connections_domain_source_note">ドメイン: %1$s · アプリ要求または通信のスニッフィング由来。現在は出所を区別できません</string>
 </resources>
