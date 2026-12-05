@@ -235,6 +235,25 @@ private class ActiveConnectionAdapter :
 
         fun bind(connection: ActiveConnection) {
             val context = binding.root.context
+            when (connection.protocol) {
+                "tcp" -> {
+                    binding.tvConnectionProtocol.visibility = View.VISIBLE
+                    binding.tvConnectionProtocol.text = "TCP"
+                    binding.tvConnectionProtocol.setBackgroundResource(R.drawable.bg_protocol_tcp)
+                    binding.tvConnectionProtocol.setTextColor(
+                        MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnPrimaryContainer)
+                    )
+                }
+                "udp" -> {
+                    binding.tvConnectionProtocol.visibility = View.VISIBLE
+                    binding.tvConnectionProtocol.text = "UDP"
+                    binding.tvConnectionProtocol.setBackgroundResource(R.drawable.bg_protocol_udp)
+                    binding.tvConnectionProtocol.setTextColor(
+                        MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSecondaryContainer)
+                    )
+                }
+                else -> binding.tvConnectionProtocol.visibility = View.GONE
+            }
             binding.tvConnectionTarget.text = connection.host.ifBlank {
                 connection.targetAddr.ifBlank { context.getString(R.string.active_connections_unknown_target) }
             }
