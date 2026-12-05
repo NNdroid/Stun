@@ -241,6 +241,24 @@ jobs:
       - name: Unit tests and native debug build
         run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug --stacktrace --info --no-daemon
 
+      - name: Verify tunnel JNI library is packaged for every ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAR=core/build/outputs/aar/core-debug.aar
+          test -s "$AAR"
+          entries="$(unzip -Z1 "$AAR")"
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            entry="jni/$abi/libhev-socks5-tunnel.so"
+            if ! grep -Fxq "$entry" <<< "$entries"; then
+              echo "::error::Missing $entry in $AAR"
+              echo "JNI entries present:"
+              grep -E '^jni/' <<< "$entries" || true
+              exit 1
+            fi
+            echo "Verified packaged native library: $entry"
+          done
+
       # 下面的步骤都不会设置 CI_RUN_NUMBER，所以 build.gradle.kts 走的是本地分支。
       # 这一步唯一的目的：让 CI_RUN_NUMBER>0 那条分支真正执行一遍
       # （git tag --list 'v*' 算 versionCode、git rev-list --count HEAD 算提交数）。
