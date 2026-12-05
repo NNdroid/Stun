@@ -2,6 +2,7 @@ package app.fjj.stun.util
 
 import android.app.Application
 import android.content.Context
+import android.os.UserManager
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
@@ -68,6 +70,23 @@ class AppBootstrapTest {
         val elapsedMs = (System.nanoTime() - began) / 1_000_000
         // 部署（首启要解压 ~12.8MB）如果在调用线程上跑，这里会直接是几百 ms 起。
         assertTrue("start 必须立刻返回（重活在 IO 上），实测 ${elapsedMs}ms", elapsedMs < 500)
+    }
+
+    @Test
+    fun `Direct Boot locked state defers asset startup until unlock`() = runBlocking {
+        val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
+        val shadowUserManager = Shadows.shadowOf(userManager)
+        shadowUserManager.setUserUnlocked(false)
+        try {
+            AppBootstrap.start(context)
+            val failure = runCatching { AppBootstrap.awaitAssets(context) }.exceptionOrNull()
+            assertTrue("locked CE storage must prevent asset startup", failure is IllegalStateException)
+        } finally {
+            shadowUserManager.setUserUnlocked(true)
+        }
+
+        AppBootstrap.start(context)
+        withTimeout(30_000) { AppBootstrap.awaitAssets(context) }
     }
 
     @Test
