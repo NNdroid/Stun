@@ -777,4 +777,16 @@
     <string name="tv_boot_autostart_enabled">起動時の自動開始を有効にしました</string>
     <string name="tv_boot_autostart_disabled">起動時の自動開始を無効にしました</string>
     <string name="tv_boot_autostart_failed">起動時の自動開始設定を更新できませんでした</string>
+    <string name="profile_icon">ノードアイコン</string>
+    <string name="profile_icon_change">変更</string>
+    <string name="profile_icon_default">デフォルトアイコンを使用中</string>
+    <string name="profile_icon_emoji">絵文字を選択</string>
+    <string name="profile_icon_image">画像を選択</string>
+    <string name="profile_icon_use_default">デフォルトに戻す</string>
+    <string name="profile_icon_emoji_title">絵文字を選択</string>
+    <string name="profile_icon_emoji_hint">絵文字を入力</string>
+    <string name="profile_icon_invalid_emoji">有効な絵文字を入力してください。</string>
+    <string name="profile_icon_emoji_selected">絵文字：%1$s</string>
+    <string name="profile_icon_image_selected">カスタム画像アイコン</string>
+    <string name="profile_icon_import_failed">画像を読み込めませんでした：%1$s</string>
 </resources>
