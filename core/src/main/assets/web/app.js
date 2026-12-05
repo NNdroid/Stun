@@ -5711,9 +5711,9 @@ async function uploadEditProfileIcon(event) {
         if (!dataUrl.startsWith('data:image/webp;base64,')) {
           throw new Error('WebP encoding is not supported by this browser');
         }
-        if (dataUrl.length <= 90 * 1024) break;
+        if (dataUrl.length <= 87410) break;
       }
-      if (!dataUrl || dataUrl.length > 90 * 1024) {
+      if (!dataUrl || dataUrl.length > 87410) {
         throw new Error('compressed image exceeds 64 KiB');
       }
 
