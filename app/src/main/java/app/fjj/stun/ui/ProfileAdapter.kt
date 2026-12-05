@@ -323,8 +323,7 @@ class ProfileAdapter(
         ThemeColors.color(context, attrName, default)
 
     private fun getDelayColor(context: android.content.Context, delay: String): Int =
-        ContextCompat.getColor(
-            context,
+        context.getColor(
             when (LatencyQuality.classify(delay)) {
                 LatencyQuality.Level.GOOD -> CoreR.color.status_connected
                 LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
