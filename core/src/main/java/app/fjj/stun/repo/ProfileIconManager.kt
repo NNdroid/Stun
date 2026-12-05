@@ -16,6 +16,7 @@ import java.security.MessageDigest
  * The Room row stores only a SHA-256 reference. Image bytes never enter SQLite.
  */
 object ProfileIconManager {
+    const val PREFERRED_IMAGE_BYTES = 32 * 1024
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
@@ -155,19 +156,22 @@ object ProfileIconManager {
                 side
             )
             scaled = Bitmap.createScaledBitmap(cropped, 128, 128, true)
-            var encoded: ByteArray? = null
+            var preferred: ByteArray? = null
+            var fallback: ByteArray? = null
             for (quality in listOf(88, 82, 76, 70, 64, 58, 52, 46)) {
                 val output = ByteArrayOutputStream()
                 if (!scaled.compress(Bitmap.CompressFormat.WEBP, quality, output)) {
                     throw IllegalStateException("WebP encoding failed")
                 }
                 val candidate = output.toByteArray()
-                if (candidate.size <= MAX_IMAGE_BYTES) {
-                    encoded = candidate
+                if (candidate.size <= PREFERRED_IMAGE_BYTES) {
+                    preferred = candidate
                     break
                 }
+                if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
             }
-            val bytes = encoded ?: throw IllegalArgumentException("Compressed icon exceeds 64 KiB")
+            val bytes = preferred ?: fallback
+                ?: throw IllegalArgumentException("Compressed icon exceeds 64 KiB")
             return saveWebp(context, bytes)
         } finally {
             if (scaled !== cropped) scaled?.recycle()
