@@ -3,6 +3,7 @@
     <string name="nav_active_connections">Aktive Verbindungen</string>
     <string name="active_connections_title">Aktive Verbindungen</string>
     <string name="active_connections_status_connected">Datenverkehr wird live überwacht</string>
+    <string name="active_connections_status_reconnecting">Verbindung wird wiederhergestellt</string>
     <string name="active_connections_status_disconnected">Tunnel getrennt</string>
     <string name="active_connections_count">Aktiv</string>
     <string name="active_connections_download">Download</string>
