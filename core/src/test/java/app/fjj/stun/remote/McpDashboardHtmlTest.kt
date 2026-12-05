@@ -79,16 +79,16 @@ class McpDashboardHtmlTest {
         for (must in listOf("title", "security_title", "auth_none", "protocol_mode")) {
             assertTrue("STRINGS 应含基础键 $must，实际只有 ${keys.size} 条", must in keys)
         }
-        // 5 种语言（en/zh/ja/de/fr）
+        // 6 种语言（en/zh/ja/de/fr）
         assertTrue("STRINGS 应至少 40 条，实际 ${keys.size}", keys.size >= 40)
     }
 
-    /** 5 种语言都要有 `title` —— 少一种语言就是整页回退成 key。 */
+    /** 6 种语言都要有 `title` —— 少一种语言就是整页回退成 key。 */
     @Test
-    fun allFiveLanguagesPresent() {
+    fun allSixLanguagesPresent() {
         val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
         val body = src.substring(src.indexOf("private val STRINGS"))
-        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             assertTrue("STRINGS 缺语言 $lang", Regex("\"$lang\"\\s+to\\s+mapOf\\(").containsMatchIn(body))
         }
     }
@@ -98,7 +98,7 @@ class McpDashboardHtmlTest {
         assertTrue("MCP dashboard theme tooltip must use McpI18n", templateBody.contains("theme_toggle_title"))
         val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
         val body = src.substring(src.indexOf("private val STRINGS"))
-        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             val block = Regex("""(?s)"$lang"\s+to\s+mapOf\((.*?)\n\s*\)""")
                 .find(body)?.groupValues?.get(1)
             assertTrue("$lang is missing theme_toggle_title", block?.contains("\\"theme_toggle_title\\" to") == true)
@@ -136,7 +136,7 @@ class McpDashboardHtmlTest {
 
     /** 语言切换按钮：五种语言各一个 `?lang=xx` 链接，且当前语言有 active 标记。 */
     @Test
-    fun languageSwitcherCoversAllFiveAndMarksCurrent() {
+    fun languageSwitcherCoversAllSixAndMarksCurrent() {
         for (lang in listOf("en", "zh", "ja", "de", "fr")) {
             assertTrue("语言切换缺 ?lang=$lang",
                 templateBody.contains("""href="?lang=$lang""""))
