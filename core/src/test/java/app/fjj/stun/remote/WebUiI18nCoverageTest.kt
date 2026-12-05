@@ -118,6 +118,26 @@ class WebUiI18nCoverageTest {
     }
 
     @Test
+    fun `connection geo labels country flags ASN and attribution are localized`() {
+        val apply = applyI18nRegion()
+        assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\\"t-conntrack-geo-note\\""))
+        assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
+        assertTrue("TV connection renderer must display country flags", appJs.contains("countryFlag"))
+        assertTrue("TV connection renderer must display ASN details", appJs.contains("asnOrganization"))
+        assertTrue("TV connection renderer must link DB-IP attribution", appJs.contains("https://db-ip.com/"))
+        val required = listOf(
+            "conntrack_geo_note", "conntrack_geo_site", "conntrack_geo_ip",
+            "conntrack_geo_asn", "conntrack_geo_asn_pending", "conntrack_geo_asn_source",
+        )
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            for (key in required) {
+                assertTrue("$locale is missing $key", key in allKeys.getValue(locale))
+            }
+        }
+    }
+
+    @Test
     fun `connection tracking renderer escapes domain and address data`() {
         val start = appJs.indexOf("function renderConnections()")
         val end = appJs.indexOf("\nfunction renderDomainActivity", start)
