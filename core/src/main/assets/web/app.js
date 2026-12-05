@@ -4438,8 +4438,8 @@ function getLatencyBadgeHtml(id) {
 
   let cls = 'bad';
   if (d.ok) {
-    if (d.latencyMs < 150) cls = 'good';
-    else if (d.latencyMs < 350) cls = 'mid';
+    if (d.latencyMs < 200) cls = 'good';
+    else if (d.latencyMs < 500) cls = 'mid';
     else cls = 'bad';
   }
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;

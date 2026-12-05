@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import androidx.appcompat.R as AppCompatR
@@ -117,14 +118,14 @@ abstract class ProfileRowAdapter(
                 val delay = delayMap[profile.id] ?: ""
                 views.delay?.apply {
                     text = delay
-                    // 成功判定不能只认 "ms"：zh 的 latency_format 是「%1$d 毫秒」。
-                    // 颜色走 core 的语义色，DayNight 两套主题都正确。
-                    val ok = delay.contains("ms") || delay.contains("毫秒")
-                    setTextColor(
-                        context.getColor(
-                            if (ok) CoreR.color.status_connected else CoreR.color.status_connecting
-                        )
-                    )
+                    // 使用统一阈值分类；本地化展示字符串只负责显示，不决定颜色语义。
+                    val colorRes = when (LatencyQuality.classify(delay)) {
+                        LatencyQuality.Level.GOOD -> CoreR.color.status_connected
+                        LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
+                        LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
+                        LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
+                    }
+                    setTextColor(context.getColor(colorRes))
                 }
             }
 

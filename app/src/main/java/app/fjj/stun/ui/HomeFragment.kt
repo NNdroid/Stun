@@ -93,6 +93,7 @@ class HomeFragment : Fragment() {
     private var isStopping = false
     private var startRequestInProgress = false
     private var latencyTestJob: kotlinx.coroutines.Job? = null
+    private var exitProbeJob: kotlinx.coroutines.Job? = null
     private var clipboardCheckJob: kotlinx.coroutines.Job? = null
     private var mainSideSheet: SideSheetDialog? = null
     private var mainBottomSheet: BottomSheetDialog? = null
@@ -129,6 +130,7 @@ class HomeFragment : Fragment() {
      * 两者都表现为 label 为空，但前者该显示占位、后者该显示 `—`。
      */
     private var exitProbeFinished = false
+    private var exitProbeGeneration = 0L
     private var latencyTestInProgress = false
     private var latencyTestGeneration = 0L
 
@@ -583,11 +585,7 @@ class HomeFragment : Fragment() {
             }
             binding.tvStatusSubtitle.visibility = View.VISIBLE
             binding.tvStatusSubtitle.text = if (latencyTestInProgress) {
-                // 连接中的这次「探测」实际是出口 IP 查询，断开态才是真正的延迟测试。
-                getString(
-                    if (connected) CoreR.string.main_probing_exit
-                    else CoreR.string.main_testing_latency,
-                )
+                getString(CoreR.string.main_testing_latency)
             } else if (reconnecting) {
                 // 主文案已是「重连中」，副文案让位给节点名，免得两行写同一句话。
                 profile?.name?.takeIf { it.isNotBlank() }
@@ -1483,6 +1481,7 @@ class HomeFragment : Fragment() {
                 setExitLocation(null)
                 latencyTestInProgress = false
                 latencyTestJob?.cancel()
+                cancelExitProbe()
                 binding.fabStartStop.isEnabled = true
                 setStartStopButton(R.drawable.ic_play, getString(CoreR.string.connect))
                 binding.fabStartStop.contentDescription = ctx.getString(CoreR.string.connect)
@@ -1503,6 +1502,7 @@ class HomeFragment : Fragment() {
                 isVpnRunning = false
                 latencyTestInProgress = false
                 latencyTestJob?.cancel()
+                cancelExitProbe()
                 binding.fabStartStop.isEnabled = false
                 setStartStopButton(R.drawable.ic_sync, null)
                 binding.fabStartStop.contentDescription = ctx.getString(CoreR.string.main_connecting)
@@ -1531,7 +1531,7 @@ class HomeFragment : Fragment() {
                 playFabSuccessAnimation()
                 // 新会话 = 新出口，旧结论作废（行本身已随连接状态占好位，这里只让它落回占位文案）
                 exitProbeFinished = false
-                testSelectedProfileLatency(delayMs = 3000L)
+                probeExitIp(delayMs = 3000L)
             }
             VpnState.RECONNECTING -> {
                 startRequestInProgress = false
@@ -1539,6 +1539,7 @@ class HomeFragment : Fragment() {
                 latencyTestInProgress = false
                 setExitLocation(null)
                 latencyTestJob?.cancel()
+                cancelExitProbe()
                 binding.fabStartStop.isEnabled = true
                 setStartStopButton(R.drawable.ic_stop_rounded, getString(R.string.connection_bar_action_stop))
                 binding.fabStartStop.contentDescription = ctx.getString(CoreR.string.disconnect)
@@ -1556,6 +1557,7 @@ class HomeFragment : Fragment() {
                 latencyTestInProgress = false
                 setExitLocation(null)
                 latencyTestJob?.cancel()
+                cancelExitProbe()
                 binding.fabStartStop.isEnabled = true
                 setStartStopButton(R.drawable.ic_play, getString(CoreR.string.connect))
                 binding.fabStartStop.contentDescription = ctx.getString(CoreR.string.connect)
@@ -1569,6 +1571,7 @@ class HomeFragment : Fragment() {
             else -> {
                 isVpnRunning = false
                 latencyTestJob?.cancel()
+                cancelExitProbe()
                 binding.tvStatusSubtitle.visibility = View.GONE
                 binding.tvStatusSubtitle.text = ""
                 binding.progressBar.visibility = View.GONE
@@ -1683,6 +1686,7 @@ class HomeFragment : Fragment() {
                 if (state == VpnState.DISCONNECTED || state == VpnState.ERROR) {
                     latencyTestGeneration++
                     latencyTestJob?.cancel()
+                    cancelExitProbe()
                     latencyTestInProgress = false
                     SettingsManager.setSelectedProfileId(requireContext(), profile.id)
                     adapter.updateProfiles(adapter.getProfiles(), profile.id)
@@ -2144,7 +2148,66 @@ class HomeFragment : Fragment() {
         barcodeLauncher.launch(Intent(requireContext(), AnimatedQrScanActivity::class.java))
     }
 
-    private fun testSelectedProfileLatency(delayMs: Long = 0L) {
+    /**
+     * 出口 IP 探测与时延测试是两项独立任务。
+     * 自动连接成功后单独执行出口探测；用户点击底栏时执行真正的 SSH 握手 + 隧道内 HTTP RTT。
+     */
+    private fun cancelExitProbe() {
+        exitProbeGeneration++
+        exitProbeJob?.cancel()
+        exitProbeJob = null
+    }
+
+    private fun probeExitIp(delayMs: Long = 0L) {
+        if (_binding == null || !isAdded || StunRepository.vpnState.value != VpnState.CONNECTED) return
+        val ctx = context ?: return
+        cancelExitProbe()
+        val generation = exitProbeGeneration
+        exitProbeJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            var profileId = ""
+            try {
+                if (delayMs > 0) delay(delayMs)
+                if (!isActive) return@launch
+                profileId = ProfileManager.getSelectedProfile(ctx).id
+                val result = ExitIpProbe(fetch = ExitIpProbe.contextAwareFetch(ctx)).run()
+                if (!isActive) return@launch
+                withContext(Dispatchers.Main) {
+                    if (_binding != null && isAdded &&
+                        generation == exitProbeGeneration &&
+                        activeBottomProfile?.id == profileId &&
+                        StunRepository.vpnState.value == VpnState.CONNECTED
+                    ) {
+                        setExitLocation(result)
+                    }
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                withContext(Dispatchers.Main) {
+                    if (_binding != null && isAdded &&
+                        generation == exitProbeGeneration &&
+                        StunRepository.vpnState.value == VpnState.CONNECTED
+                    ) {
+                        setExitLocation(null)
+                    }
+                }
+            } finally {
+                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+                    if (generation == exitProbeGeneration &&
+                        StunRepository.vpnState.value == VpnState.CONNECTED
+                    ) {
+                        exitProbeFinished = true
+                        if (_binding != null && isAdded) renderConnectionIdentity()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 手动时延测试：无论当前是否已连接，都重新调用 Go pingNodes。
+     * pingNodes 每轮都会新建节点隧道、SSH 会话和 HTTP 探测，不读取周期探测缓存。
+     */
+    private fun testSelectedProfileLatency() {
         if (_binding == null || !isAdded || latencyTestInProgress) return
         val ctx = context ?: return
         val state = StunRepository.vpnState.value
@@ -2153,67 +2216,62 @@ class HomeFragment : Fragment() {
         val generation = ++latencyTestGeneration
         latencyTestJob?.cancel()
         latencyTestJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            if (delayMs > 0) delay(delayMs)
-            if (!isActive) return@launch
             var profileId = ""
             try {
                 val selectedProfile = ProfileManager.getSelectedProfile(ctx)
                 profileId = selectedProfile.id
                 if (profileId.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        UserFeedback.error(requireContext(), _binding?.root,
-                    getString(CoreR.string.error_no_profile_selected))
+                        if (_binding != null && isAdded) {
+                            UserFeedback.error(
+                                requireContext(),
+                                _binding?.root,
+                                getString(CoreR.string.error_no_profile_selected),
+                            )
+                        }
                     }
                     return@launch
                 }
 
                 withContext(Dispatchers.Main) {
-                    if (_binding != null && isAdded) {
+                    if (_binding != null && isAdded && generation == latencyTestGeneration) {
                         latencyTestInProgress = true
                         binding.tvStatusSubtitle.visibility = View.VISIBLE
-                        // 连接中跑的是出口 IP 探测，断开态才是握手延迟测试 —— 副标题必须跟着语义走，
-                        // 否则说「测试延迟」而实际在查出口，和延迟位被写错是同一处失真。
-                        binding.tvStatusSubtitle.text = getString(
-                            if (testConnected) CoreR.string.main_probing_exit
-                            else CoreR.string.main_testing_latency,
-                        )
+                        binding.tvStatusSubtitle.text = getString(CoreR.string.main_testing_latency)
                         updateStatusContentDescription()
                     }
                 }
 
-                if (testConnected) {
-                    // 连接中这一步跑的是出口 IP 查询，不是延迟测试。ExitIpProbe.latencyMs 量的是
-                    // 「这次 IP 查询花了多久」（一次完整 HTTPS 往返，常见 1–4s），与 SSH 握手延迟
-                    // 不是一个量级。写进延迟位会和 StunRepository.latencyMs（LatencyProber 经 Go
-                    // 真握手测出，底栏 / 详情面板 / 列表行的唯一数据源）互相覆盖：同一个格子随两条
-                    // 链路轮流变脸，数值还能差一个数量级 —— 这就是「连接成功后测了两次」。
-                    // 这里只取它的出口 IP 与位置，延迟位交给 latencyMs 观察者驱动。
-                    // tproxy 模式下探测显式走本地 SOCKS5 —— App 自身流量被 uid 自旁路放行，
-                    // 直连探测只会拿到本地出口（contextAwareFetch 见 ExitIpProbe）。
-                    val result = ExitIpProbe(fetch = ExitIpProbe.contextAwareFetch(requireContext())).run()
-                    if (!isActive) return@launch
-                    withContext(Dispatchers.Main) {
-                        if (_binding != null && isAdded && activeBottomProfile?.id == profileId &&
-                            StunRepository.vpnState.value == VpnState.CONNECTED) {
-                            setExitLocation(result)
-                            latencyTestInProgress = false
-                            renderConnectionIdentity()
-                        }
+                val configJson = VpnConfigBuilder.buildMySshConfig(ctx, selectedProfile)
+                val request = JSONArray().put(
+                    JSONObject().put("id", profileId).put("config", JSONObject(configJson))
+                )
+                val response = StunRepository.proxy.pingNodes(
+                    request.toString(),
+                    "http://cp.cloudflare.com/generate_204",
+                    8000L,
+                )
+                val result = parsePingResults(response)[profileId]
+                    ?: ctx.getString(CoreR.string.latency_network_error)
+                if (!isActive) return@launch
+
+                withContext(Dispatchers.Main) {
+                    val currentState = StunRepository.vpnState.value
+                    val sameConnectionState = if (testConnected) {
+                        currentState == VpnState.CONNECTED && isVpnRunning
+                    } else {
+                        currentState != VpnState.CONNECTED && !isVpnRunning
                     }
-                } else {
-                    // Disconnected: retain the existing native node-connectivity test.
-                    val configJson = VpnConfigBuilder.buildMySshConfig(ctx, selectedProfile)
-                    val request = JSONArray().put(JSONObject().put("id", profileId).put("config", JSONObject(configJson)))
-                    val response = StunRepository.proxy.pingNodes(request.toString(), "http://cp.cloudflare.com/generate_204", 8000L)
-                    val result = parsePingResults(response)[profileId] ?: ctx.getString(CoreR.string.latency_network_error)
-                    if (!isActive) return@launch
-                    withContext(Dispatchers.Main) {
-                        if (_binding != null && isAdded && activeBottomProfile?.id == profileId && !isVpnRunning) {
-                            adapter.updateDelay(profileId, result)
-                            latestLatencyLabel = result
-                            renderDisconnectedIdentity(null)
-                            updateStatusContentDescription()
-                        }
+                    if (_binding != null && isAdded &&
+                        generation == latencyTestGeneration &&
+                        activeBottomProfile?.id == profileId &&
+                        sameConnectionState
+                    ) {
+                        adapter.updateDelay(profileId, result)
+                        latestLatencyLabel = result
+                        if (testConnected) renderConnectionIdentity()
+                        else renderDisconnectedIdentity(null)
+                        updateStatusContentDescription()
                     }
                 }
             } catch (error: Exception) {
@@ -2221,15 +2279,11 @@ class HomeFragment : Fragment() {
                 val result = ctx.getString(CoreR.string.latency_network_error)
                 if (!isActive) return@launch
                 withContext(Dispatchers.Main) {
-                    if (_binding != null && isAdded) {
-                        if (testConnected) {
-                            // 出口探测失败 ≠ 延迟异常：延迟位继续由 latencyMs 驱动，这里只清出口。
-                            setExitLocation(null)
-                        } else {
-                            adapter.updateDelay(profileId, result)
-                            latestLatencyLabel = result
-                            renderDisconnectedIdentity(null)
-                        }
+                    if (_binding != null && isAdded && generation == latencyTestGeneration) {
+                        adapter.updateDelay(profileId, result)
+                        latestLatencyLabel = result
+                        if (testConnected) renderConnectionIdentity()
+                        else renderDisconnectedIdentity(null)
                         updateStatusContentDescription()
                     }
                 }
@@ -2237,9 +2291,6 @@ class HomeFragment : Fragment() {
                 withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
                     if (generation == latencyTestGeneration) {
                         latencyTestInProgress = false
-                        // 走到这里出口探测一定有结论了（查到 / 没查到 / 压根没跑起来）。
-                        // 在这一处统一收口，好过在每条 return 分支上都记得标一记。
-                        if (testConnected) exitProbeFinished = true
                         if (_binding != null && isAdded) renderConnectionIdentity()
                     }
                 }
@@ -2508,6 +2559,7 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         latencyTestJob?.cancel()
+        cancelExitProbe()
         latencyTestJob = null
         clipboardCheckJob?.cancel()
         clipboardCheckJob = null
