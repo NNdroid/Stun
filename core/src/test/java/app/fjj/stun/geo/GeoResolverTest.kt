@@ -172,6 +172,15 @@ class GeoResolverTest {
     }
 
     @Test
+    fun `没有 ASN MMDB 时安全返回不可用`() {
+        MmdbAsnResolver.open(null, null).use { resolver ->
+            assertFalse(resolver.available)
+            assertNull(resolver.resolve("8.8.8.8"))
+            assertNull(resolver.resolve("example.com"))
+        }
+    }
+
+    @Test
     fun `解析 ASN 编号与组织名称`() {
         val point = mapOf<String, Any?>(
             "country_code" to "US",
