@@ -1,52 +1,166 @@
 diff --git a/Android.mk b/Android.mk
-index 4750901..e09fecf 100644
 --- a/Android.mk
 +++ b/Android.mk
-@@ -15,15 +15,19 @@
- 
- TOP_PATH := $(call my-dir)
- 
+@@ -1,72 +1,77 @@
+-# Copyright (C) 2021 The Android Open Source Project
+-#
+-# Licensed under the Apache License, Version 2.0 (the "License");
+-# you may not use this file except in compliance with the License.
+-# You may obtain a copy of the License at
+-#
+-#      http://www.apache.org/licenses/LICENSE-2.0
+-#
+-# Unless required by applicable law or agreed to in writing, software
+-# distributed under the License is distributed on an "AS IS" BASIS,
+-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-# See the License for the specific language governing permissions and
+-# limitations under the License.
+-#
+-
+-TOP_PATH := $(call my-dir)
+-
 -ifeq ($(filter $(modules-get-list),yaml),)
 -    include $(TOP_PATH)/third-part/yaml/Android.mk
+-endif
+-ifeq ($(filter $(modules-get-list),lwip),)
+-    include $(TOP_PATH)/third-part/lwip/Android.mk
+-endif
+-ifeq ($(filter $(modules-get-list),hev-task-system),)
+-    ENABLE_MEMALLOC_SLICE := 0
+-    include $(TOP_PATH)/third-part/hev-task-system/Android.mk
+-endif
+-
+-LOCAL_PATH := $(TOP_PATH)
+-SRCDIR := $(LOCAL_PATH)/src
+-
+-include $(LOCAL_PATH)/build.mk
+-HEV_SOCKS5_TUNNEL_SRC := $(patsubst $(SRCDIR)/%,src/%,$(SRCFILES))
+-HEV_SOCKS5_TUNNEL_INCLUDES := \
+-    $(LOCAL_PATH)/src \
+-    $(LOCAL_PATH)/src/misc \
+-    $(LOCAL_PATH)/src/core/include \
+-    $(LOCAL_PATH)/third-part/yaml/include \
+-    $(LOCAL_PATH)/third-part/lwip/src/include \
+-    $(LOCAL_PATH)/third-part/lwip/src/ports/include \
+-    $(LOCAL_PATH)/third-part/hev-task-system/include
+-HEV_SOCKS5_TUNNEL_LDFLAGS := \
+-    -Wl,-z,max-page-size=16384 \
+-    -Wl,-z,common-page-size=16384
+-
+-# Shared library build
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := hev-socks5-tunnel
+-LOCAL_SRC_FILES := $(HEV_SOCKS5_TUNNEL_SRC)
+-LOCAL_C_INCLUDES := $(HEV_SOCKS5_TUNNEL_INCLUDES)
+-LOCAL_CFLAGS += -DFD_SET_DEFINED -DSOCKLEN_T_DEFINED -DENABLE_LIBRARY
+-LOCAL_CFLAGS += -fno-stack-clash-protection $(VERSION_CFLAGS)
+-ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
+-LOCAL_CFLAGS += -mfpu=neon
+-endif
+-LOCAL_STATIC_LIBRARIES := yaml lwip hev-task-system
+-LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
+-include $(BUILD_SHARED_LIBRARY)
+-
+-# Standalone executable build
+-include $(CLEAR_VARS)
+-LOCAL_MODULE := hev-socks5-tunnel-bin
+-LOCAL_SRC_FILES := $(HEV_SOCKS5_TUNNEL_SRC)
+-LOCAL_C_INCLUDES := $(HEV_SOCKS5_TUNNEL_INCLUDES)
+-LOCAL_CFLAGS += -DFD_SET_DEFINED -DSOCKLEN_T_DEFINED
+-LOCAL_CFLAGS += -fno-stack-clash-protection $(VERSION_CFLAGS)
+-ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
+-LOCAL_CFLAGS += -mfpu=neon
+-endif
+-LOCAL_STATIC_LIBRARIES := yaml lwip hev-task-system
+-LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
+-include $(BUILD_EXECUTABLE)
++# Copyright (C) 2021 The Android Open Source Project
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#      http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++#
++
++TOP_PATH := $(call my-dir)
++
 +ifeq ($(filter yaml,$(SUB_MODULES)),)
 +SUB_MODULES += yaml
 +include $(TOP_PATH)/third-part/yaml/Android.mk
- endif
--ifeq ($(filter $(modules-get-list),lwip),)
--    include $(TOP_PATH)/third-part/lwip/Android.mk
++endif
 +
 +ifeq ($(filter lwip,$(SUB_MODULES)),)
 +SUB_MODULES += lwip
 +include $(TOP_PATH)/third-part/lwip/Android.mk
- endif
--ifeq ($(filter $(modules-get-list),hev-task-system),)
--    ENABLE_MEMALLOC_SLICE := 0
--    include $(TOP_PATH)/third-part/hev-task-system/Android.mk
++endif
 +ifeq ($(filter hev-task-system,$(SUB_MODULES)),)
 +ENABLE_MEMALLOC_SLICE := 0
 +SUB_MODULES += hev-task-system
 +include $(TOP_PATH)/third-part/hev-task-system/Android.mk
- endif
- 
- LOCAL_PATH := $(TOP_PATH)
-@@ -53,7 +57,7 @@ LOCAL_CFLAGS += -fno-stack-clash-protection $(VERSION_CFLAGS)
- ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
- LOCAL_CFLAGS += -mfpu=neon
- endif
--LOCAL_STATIC_LIBRARIES := yaml lwip hev-task-system
-+LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system
- LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
- include $(BUILD_SHARED_LIBRARY)
- 
++endif
++
++LOCAL_PATH := $(TOP_PATH)
++SRCDIR := $(LOCAL_PATH)/src
++
++include $(LOCAL_PATH)/build.mk
++HEV_SOCKS5_TUNNEL_SRC := $(patsubst $(SRCDIR)/%,src/%,$(SRCFILES))
++HEV_SOCKS5_TUNNEL_SRC := $(filter-out src/hev-domain-sniff.c src/hev-quic-sniff.c src/hev-quic-flow.c,$(HEV_SOCKS5_TUNNEL_SRC))
++HEV_SOCKS5_TUNNEL_INCLUDES := \
++    $(LOCAL_PATH)/src \
++    $(LOCAL_PATH)/src/misc \
++    $(LOCAL_PATH)/src/core/include \
++    $(LOCAL_PATH)/third-part/yaml/include \
++    $(LOCAL_PATH)/third-part/lwip/src/include \
++    $(LOCAL_PATH)/third-part/lwip/src/ports/include \
++    $(LOCAL_PATH)/third-part/hev-task-system/include
++HEV_SOCKS5_TUNNEL_LDFLAGS := \
++    -Wl,-z,max-page-size=16384 \
++    -Wl,-z,common-page-size=16384
++
++# Shared library build
++include $(CLEAR_VARS)
++LOCAL_MODULE := hev-socks5-tunnel
++LOCAL_SRC_FILES := $(HEV_SOCKS5_TUNNEL_SRC)
++LOCAL_C_INCLUDES := $(HEV_SOCKS5_TUNNEL_INCLUDES)
++LOCAL_CFLAGS += -DFD_SET_DEFINED -DSOCKLEN_T_DEFINED -DENABLE_LIBRARY
++LOCAL_CFLAGS += -fno-stack-clash-protection $(VERSION_CFLAGS)
++ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
++LOCAL_CFLAGS += -mfpu=neon
++endif
++LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system hev-quic
++LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
++include $(BUILD_SHARED_LIBRARY)
++
++# Standalone executable build
++include $(CLEAR_VARS)
++LOCAL_MODULE := hev-socks5-tunnel-bin
++LOCAL_SRC_FILES := $(HEV_SOCKS5_TUNNEL_SRC)
++LOCAL_C_INCLUDES := $(HEV_SOCKS5_TUNNEL_INCLUDES)
++LOCAL_CFLAGS += -DFD_SET_DEFINED -DSOCKLEN_T_DEFINED
++LOCAL_CFLAGS += -fno-stack-clash-protection $(VERSION_CFLAGS)
++ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
++LOCAL_CFLAGS += -mfpu=neon
++endif
++LOCAL_STATIC_LIBRARIES := libyaml liblwip libhev-task-system hev-quic
++LOCAL_LDFLAGS += $(HEV_SOCKS5_TUNNEL_LDFLAGS)
++include $(BUILD_EXECUTABLE)
+
 diff --git a/src/hev-domain-sniff.c b/src/hev-domain-sniff.c
 new file mode 100644
-index 0000000..3555de2
 --- /dev/null
 +++ b/src/hev-domain-sniff.c
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,298 @@
 +#include <arpa/inet.h>
 +#include <ctype.h>
 +#include <stdint.h>
++#include <stdlib.h>
 +#include <string.h>
 +
 +#include "hev-domain-sniff.h"
@@ -279,6 +393,37 @@ index 0000000..3555de2
 +}
 +
 +int
++hev_domain_sniff_tls_handshake (const uint8_t *handshake, size_t len,
++                                char *domain, size_t domain_len)
++{
++    unsigned char *record;
++    size_t body_len;
++    int res;
++
++    /* QUIC CRYPTO carries a TLS Handshake message without a TLS record. */
++    if (!handshake || len < 4 || len > 8192 || handshake[0] != 0x01 ||
++        !domain || domain_len == 0)
++        return 0;
++    body_len = ((size_t)handshake[1] << 16) |
++               ((size_t)handshake[2] << 8) | handshake[3];
++    if (body_len + 4 != len)
++        return 0;
++
++    record = malloc (len + 5);
++    if (!record)
++        return 0;
++    record[0] = 0x16;
++    record[1] = 0x03;
++    record[2] = 0x03;
++    record[3] = (unsigned char)(len >> 8);
++    record[4] = (unsigned char)len;
++    memcpy (record + 5, handshake, len);
++    res = sniff_tls (record, len + 5, domain, domain_len);
++    free (record);
++    return res;
++}
++
++int
 +hev_domain_sniff (const unsigned char *buf, size_t len, char *domain,
 +                  size_t domain_len)
 +{
@@ -310,16 +455,17 @@ index 0000000..3555de2
 +    /* 两条路都判定完成（不是 TLS/HTTP，或域名不可信）⇒ 保持原 IP。 */
 +    return 0;
 +}
+
 diff --git a/src/hev-domain-sniff.h b/src/hev-domain-sniff.h
 new file mode 100644
-index 0000000..9b03fb9
 --- /dev/null
 +++ b/src/hev-domain-sniff.h
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,18 @@
 +#ifndef __HEV_DOMAIN_SNIFF_H__
 +#define __HEV_DOMAIN_SNIFF_H__
 +
 +#include <stddef.h>
++#include <stdint.h>
 +
 +/*
 + * Returns 1 when a trustworthy domain was recovered, 0 when the payload is
@@ -328,6 +474,9 @@ index 0000000..9b03fb9
 + */
 +int hev_domain_sniff (const unsigned char *buf, size_t len, char *domain,
 +                      size_t domain_len);
++
++int hev_domain_sniff_tls_handshake (const uint8_t *handshake, size_t len,
++                                    char *domain, size_t domain_len);
 +
 +#endif /* __HEV_DOMAIN_SNIFF_H__ */
 diff --git a/src/hev-jni.c b/src/hev-jni.c
@@ -508,3 +657,2608 @@ index 74f0c10..7a85e42 100644
      hev_task_wakeup (task_lwip_timer);
  
      return ERR_OK;
+diff --git a/src/hev-quic-sniff.h b/src/hev-quic-sniff.h
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-sniff.h
+@@ -0,0 +1,79 @@
++#ifndef HEV_QUIC_SNIFF_H
++#define HEV_QUIC_SNIFF_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++#define HEV_QUIC_CRYPTO_MAX 8192
++#define HEV_QUIC_CID_MAX 20
++
++typedef enum {
++    HEV_QUIC_VERSION_NONE = 0,
++    HEV_QUIC_VERSION_1 = 1,
++    HEV_QUIC_VERSION_2 = 2
++} HevQuicVersion;
++
++typedef struct {
++    HevQuicVersion version;
++    uint32_t wire_version;
++    uint8_t dcid[HEV_QUIC_CID_MAX];
++    uint8_t dcid_len;
++    uint8_t scid[HEV_QUIC_CID_MAX];
++    uint8_t scid_len;
++    size_t pn_offset;
++    size_t packet_end;
++} HevQuicInitialHeader;
++
++typedef struct {
++    uint8_t key[16];
++    uint8_t iv[12];
++    uint8_t hp[16];
++} HevQuicInitialKeys;
++
++typedef struct {
++    uint8_t data[HEV_QUIC_CRYPTO_MAX];
++    uint8_t present[HEV_QUIC_CRYPTO_MAX / 8];
++    size_t contiguous;
++    size_t highest_offset;
++} HevQuicCryptoBuffer;
++
++/* 1 = supported Initial, 0 = not QUIC/unsupported/non-Initial, -1 = truncated or malformed. */
++int hev_quic_sniff_parse_initial(const uint8_t *packet, size_t packet_len,
++                                 HevQuicInitialHeader *header);
++
++/* Derive RFC 9001/9369 client Initial keys from the destination connection ID. */
++int hev_quic_sniff_derive_initial_keys(HevQuicVersion version,
++                                       const uint8_t *dcid, size_t dcid_len,
++                                       HevQuicInitialKeys *keys);
++
++/* Authenticate and decrypt the first Initial packet in a datagram.
++ * largest_packet_number/have_largest reconstruct truncated packet numbers.
++ * Returns 1 on success, 0 for non-Initial, and -1 on malformed/auth failure.
++ */
++int hev_quic_sniff_decrypt_initial(const uint8_t *packet, size_t packet_len,
++                                   uint64_t largest_packet_number,
++                                   int have_largest,
++                                   uint8_t *plaintext, size_t plaintext_cap,
++                                   size_t *plaintext_len,
++                                   uint64_t *packet_number,
++                                   HevQuicInitialHeader *header);
++
++/* Parse decrypted Initial payload frames and collect CRYPTO frame bytes. */
++int hev_quic_sniff_parse_frames(const uint8_t *payload, size_t payload_len,
++                                HevQuicCryptoBuffer *crypto);
++
++/* Insert a CRYPTO fragment; conflicting overlaps and out-of-range data fail closed. */
++int hev_quic_sniff_crypto_insert(HevQuicCryptoBuffer *crypto, uint64_t offset,
++                                 const uint8_t *data, size_t len);
++
++/* 1 = complete TLS ClientHello at offset zero, 0 = more data needed, -1 = invalid. */
++int hev_quic_sniff_client_hello(const HevQuicCryptoBuffer *crypto,
++                                const uint8_t **handshake, size_t *handshake_len);
++
++void hev_quic_sniff_crypto_reset(HevQuicCryptoBuffer *crypto);
++
++/* Extract SNI from a fully reassembled TLS ClientHello handshake. */
++int hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
++                                  char *domain, size_t domain_cap);
++
++#endif /* HEV_QUIC_SNIFF_H */
+
+diff --git a/src/hev-quic-flow.h b/src/hev-quic-flow.h
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-flow.h
+@@ -0,0 +1,85 @@
++#ifndef HEV_QUIC_FLOW_H
++#define HEV_QUIC_FLOW_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include "hev-quic-sniff.h"
++
++#define HEV_QUIC_FLOW_MAX 32
++#define HEV_QUIC_FLOW_PENDING_MAX_PACKETS 8
++#define HEV_QUIC_FLOW_PENDING_MAX_BYTES 32768
++#define HEV_QUIC_FLOW_PENDING_TIMEOUT_MS 800
++#define HEV_QUIC_FLOW_IDLE_TIMEOUT_MS 60000
++
++typedef enum {
++    HEV_QUIC_FLOW_PASS = 0,
++    HEV_QUIC_FLOW_PENDING = 1,
++    HEV_QUIC_FLOW_MATCHED = 2,
++    HEV_QUIC_FLOW_BYPASS = 3
++} HevQuicFlowState;
++
++typedef struct {
++    uint8_t src_addr[16];
++    uint8_t dst_addr[16];
++    uint16_t src_port;
++    uint16_t dst_port;
++} HevQuicFlowKey;
++
++typedef struct _HevQuicFlow HevQuicFlow;
++typedef struct {
++    HevQuicFlow *head;
++    unsigned int count;
++} HevQuicFlowManager;
++
++struct _HevQuicFlow {
++    HevQuicFlow *next;
++    HevQuicFlowKey key;
++    HevQuicVersion version;
++    uint8_t dcid[HEV_QUIC_CID_MAX];
++    uint8_t dcid_len;
++    uint8_t client_scid[HEV_QUIC_CID_MAX];
++    uint8_t client_scid_len;
++    uint8_t peer_scid[HEV_QUIC_CID_MAX];
++    uint8_t peer_scid_len;
++    uint64_t largest_packet_number;
++    uint32_t created_at;
++    uint32_t last_seen;
++    unsigned int packet_count;
++    unsigned int pending_packets;
++    size_t pending_bytes;
++    unsigned int have_largest : 1;
++    HevQuicFlowState state;
++    char domain[254];
++    HevQuicCryptoBuffer crypto;
++    void *pending_head;
++    void *pending_tail;
++};
++
++void hev_quic_flow_manager_init(HevQuicFlowManager *manager);
++void hev_quic_flow_manager_destroy(HevQuicFlowManager *manager);
++
++/* Process a packet sent by the client. Returns PASS for unrelated/bypassed
++ * traffic, PENDING while the Initial/ClientHello is incomplete, MATCHED after
++ * SNI extraction, and BYPASS when a candidate must be flushed without SNI.
++ */
++HevQuicFlowState hev_quic_flow_process_client(HevQuicFlowManager *manager,
++                                               const HevQuicFlowKey *key,
++                                               const uint8_t *packet,
++                                               size_t packet_len,
++                                               uint32_t now,
++                                               HevQuicFlow **flow);
++
++/* Observe server long-header packets to learn the server-issued CID used by
++ * subsequent client Short Header packets. key uses the original client->server
++ * tuple orientation.
++ */
++HevQuicFlow *hev_quic_flow_observe_peer(HevQuicFlowManager *manager,
++                                        const uint8_t *packet,
++                                        size_t packet_len, uint32_t now);
++
++/* Pending flows expire to BYPASS; callers must flush their queued datagrams. */
++unsigned int hev_quic_flow_manager_expire(HevQuicFlowManager *manager,
++                                           uint32_t now);
++int hev_quic_flow_has_pending(const HevQuicFlowManager *manager);
++
++#endif /* HEV_QUIC_FLOW_H */
+
+diff --git a/src/hev-quic-flow.c b/src/hev-quic-flow.c
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-flow.c
+@@ -0,0 +1,389 @@
++#include <stdlib.h>
++#include <string.h>
++
++#include "hev-quic-flow.h"
++
++typedef struct {
++    uint32_t version;
++    uint8_t type;
++    uint8_t dcid[HEV_QUIC_CID_MAX];
++    uint8_t dcid_len;
++    uint8_t scid[HEV_QUIC_CID_MAX];
++    uint8_t scid_len;
++    size_t header_len;
++} QuicLongHeader;
++
++static int
++parse_long_header(const uint8_t *p, size_t len, QuicLongHeader *h)
++{
++    size_t pos = 5;
++
++    if (!p || !h || len < 7 || !(p[0] & 0x80))
++        return -1;
++    memset(h, 0, sizeof(*h));
++    h->version = ((uint32_t)p[1] << 24) | ((uint32_t)p[2] << 16) |
++                 ((uint32_t)p[3] << 8) | p[4];
++    if (h->version != 0 && !(p[0] & 0x40))
++        return -1;
++    h->dcid_len = p[pos++];
++    if (h->dcid_len > HEV_QUIC_CID_MAX ||
++        pos + h->dcid_len + 1 > len)
++        return -1;
++    memcpy(h->dcid, p + pos, h->dcid_len);
++    pos += h->dcid_len;
++    h->scid_len = p[pos++];
++    if (h->scid_len > HEV_QUIC_CID_MAX ||
++        pos + h->scid_len > len)
++        return -1;
++    memcpy(h->scid, p + pos, h->scid_len);
++    pos += h->scid_len;
++    h->type = (p[0] >> 4) & 0x03;
++    h->header_len = pos;
++    return 1;
++}
++
++static int
++key_equal(const HevQuicFlowKey *a, const HevQuicFlowKey *b)
++{
++    return a->src_port == b->src_port && a->dst_port == b->dst_port &&
++           memcmp(a->src_addr, b->src_addr, 16) == 0 &&
++           memcmp(a->dst_addr, b->dst_addr, 16) == 0;
++}
++
++static HevQuicFlow *
++flow_find(HevQuicFlowManager *m, const HevQuicFlowKey *key,
++          const QuicLongHeader *h)
++{
++    HevQuicFlow *f;
++    for (f = m->head; f; f = f->next) {
++        if (!key_equal(&f->key, key))
++            continue;
++        if ((h->dcid_len && h->dcid_len == f->dcid_len &&
++             memcmp(h->dcid, f->dcid, h->dcid_len) == 0) ||
++            (h->scid_len && h->scid_len == f->client_scid_len &&
++             memcmp(h->scid, f->client_scid, h->scid_len) == 0) ||
++            (h->dcid_len && h->dcid_len == f->peer_scid_len &&
++             f->peer_scid_len &&
++             memcmp(h->dcid, f->peer_scid, h->dcid_len) == 0))
++            return f;
++    }
++    return NULL;
++}
++
++static HevQuicFlow *
++flow_find_short(HevQuicFlowManager *m, const HevQuicFlowKey *key,
++                const uint8_t *packet, size_t packet_len)
++{
++    HevQuicFlow *f;
++    for (f = m->head; f; f = f->next) {
++        if (!key_equal(&f->key, key) || f->state != HEV_QUIC_FLOW_MATCHED ||
++            !f->peer_scid_len || packet_len < (size_t)1 + f->peer_scid_len + 17)
++            continue;
++        if (memcmp(packet + 1, f->peer_scid, f->peer_scid_len) == 0)
++            return f;
++    }
++    return NULL;
++}
++
++static void
++flow_reset_initial(HevQuicFlow *f, const HevQuicInitialHeader *h,
++                   uint32_t now)
++{
++    f->version = h->version;
++    f->dcid_len = h->dcid_len;
++    memcpy(f->dcid, h->dcid, h->dcid_len);
++    f->client_scid_len = h->scid_len;
++    memcpy(f->client_scid, h->scid, h->scid_len);
++    f->peer_scid_len = 0;
++    f->largest_packet_number = 0;
++    f->have_largest = 0;
++    f->packet_count = 0;
++    f->created_at = now;
++    f->state = HEV_QUIC_FLOW_PENDING;
++    f->domain[0] = '\0';
++    hev_quic_sniff_crypto_reset(&f->crypto);
++}
++
++static HevQuicFlow *
++flow_create(HevQuicFlowManager *m, const HevQuicFlowKey *key,
++            const HevQuicInitialHeader *h, uint32_t now)
++{
++    HevQuicFlow *f, **tail;
++
++    if (m->count >= HEV_QUIC_FLOW_MAX) {
++        HevQuicFlow **pp = &m->head;
++        while (*pp && !((*pp)->pending_head == NULL &&
++               (*pp)->state == HEV_QUIC_FLOW_BYPASS))
++            pp = &(*pp)->next;
++        if (!*pp) {
++            pp = &m->head;
++            while (*pp && !((*pp)->pending_head == NULL &&
++                   (*pp)->state == HEV_QUIC_FLOW_MATCHED &&
++                   (uint32_t)(now - (*pp)->last_seen) >=
++                       HEV_QUIC_FLOW_IDLE_TIMEOUT_MS))
++                pp = &(*pp)->next;
++        }
++        if (!*pp)
++            return NULL;
++        f = *pp;
++        *pp = f->next;
++        free(f);
++        m->count--;
++    }
++
++    f = calloc(1, sizeof(*f));
++    if (!f)
++        return NULL;
++    f->key = *key;
++    flow_reset_initial(f, h, now);
++    f->last_seen = now;
++    tail = &m->head;
++    while (*tail)
++        tail = &(*tail)->next;
++    *tail = f;
++    m->count++;
++    return f;
++}
++
++void
++hev_quic_flow_manager_init(HevQuicFlowManager *manager)
++{
++    if (manager)
++        memset(manager, 0, sizeof(*manager));
++}
++
++void
++hev_quic_flow_manager_destroy(HevQuicFlowManager *manager)
++{
++    HevQuicFlow *f, *next;
++    if (!manager)
++        return;
++    for (f = manager->head; f; f = next) {
++        next = f->next;
++        free(f);
++    }
++    memset(manager, 0, sizeof(*manager));
++}
++
++static HevQuicFlowState
++flow_process_initial(HevQuicFlow *f, const uint8_t *packet, size_t packet_len,
++                     uint32_t now)
++{
++    size_t offset = 0;
++    unsigned int processed = 0;
++
++    f->last_seen = now;
++    if (f->state == HEV_QUIC_FLOW_BYPASS)
++        return HEV_QUIC_FLOW_PASS;
++    if (f->state == HEV_QUIC_FLOW_MATCHED)
++        return HEV_QUIC_FLOW_MATCHED;
++    if (++f->packet_count > HEV_QUIC_FLOW_PENDING_MAX_PACKETS) {
++        f->state = HEV_QUIC_FLOW_BYPASS;
++        return HEV_QUIC_FLOW_BYPASS;
++    }
++
++    while (offset < packet_len && processed < 8) {
++        HevQuicInitialHeader h;
++        uint8_t plaintext[4096];
++        size_t plaintext_len = 0;
++        uint64_t pn = 0;
++        int res;
++
++        res = hev_quic_sniff_decrypt_initial(packet + offset,
++                packet_len - offset, f->largest_packet_number, f->have_largest,
++                plaintext, sizeof(plaintext), &plaintext_len, &pn, &h);
++        if (res == 0)
++            break;
++        if (res < 0 || h.packet_end == 0 || h.packet_end > packet_len - offset) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            return HEV_QUIC_FLOW_BYPASS;
++        }
++
++        if (pn > f->largest_packet_number || !f->have_largest) {
++            f->largest_packet_number = pn;
++            f->have_largest = 1;
++        }
++        res = hev_quic_sniff_parse_frames(plaintext, plaintext_len, &f->crypto);
++        if (res != 1) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            return HEV_QUIC_FLOW_BYPASS;
++        }
++        offset += h.packet_end;
++        processed++;
++    }
++
++    {
++        const uint8_t *hello;
++        size_t hello_len;
++        int res = hev_quic_sniff_client_hello(&f->crypto, &hello, &hello_len);
++        if (res == 0)
++            return HEV_QUIC_FLOW_PENDING;
++        if (res < 0) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            return HEV_QUIC_FLOW_BYPASS;
++        }
++        (void)hello;
++        (void)hello_len;
++        res = hev_quic_sniff_extract_domain(&f->crypto, f->domain,
++                                            sizeof(f->domain));
++        if (res == 1) {
++            f->state = HEV_QUIC_FLOW_MATCHED;
++            return HEV_QUIC_FLOW_MATCHED;
++        }
++        f->state = HEV_QUIC_FLOW_BYPASS;
++        return HEV_QUIC_FLOW_BYPASS;
++    }
++}
++
++HevQuicFlowState
++hev_quic_flow_process_client(HevQuicFlowManager *manager,
++                             const HevQuicFlowKey *key,
++                             const uint8_t *packet, size_t packet_len,
++                             uint32_t now, HevQuicFlow **flow)
++{
++    QuicLongHeader long_header;
++    HevQuicInitialHeader initial;
++    HevQuicFlow *f;
++    int parsed;
++
++    if (flow)
++        *flow = NULL;
++    if (!manager || !key || !packet || packet_len == 0)
++        return HEV_QUIC_FLOW_PASS;
++
++    if (!(packet[0] & 0x80)) {
++        if (!(packet[0] & 0x40))
++            return HEV_QUIC_FLOW_PASS;
++        f = flow_find_short(manager, key, packet, packet_len);
++        if (!f)
++            return HEV_QUIC_FLOW_PASS;
++        f->last_seen = now;
++        if (flow)
++            *flow = f;
++        return HEV_QUIC_FLOW_MATCHED;
++    }
++
++    parsed = parse_long_header(packet, packet_len, &long_header);
++    if (parsed <= 0)
++        return HEV_QUIC_FLOW_PASS;
++
++    parsed = hev_quic_sniff_parse_initial(packet, packet_len, &initial);
++    if (parsed != 1) {
++        f = flow_find(manager, key, &long_header);
++        if (!f)
++            return HEV_QUIC_FLOW_PASS;
++        f->last_seen = now;
++        if (flow)
++            *flow = f;
++        if (parsed < 0 && f->state == HEV_QUIC_FLOW_PENDING) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            return HEV_QUIC_FLOW_BYPASS;
++        }
++        if (f->state == HEV_QUIC_FLOW_PENDING)
++            return HEV_QUIC_FLOW_PENDING;
++        if (f->state == HEV_QUIC_FLOW_MATCHED)
++            return HEV_QUIC_FLOW_MATCHED;
++        return HEV_QUIC_FLOW_PASS;
++    }
++
++    f = flow_find(manager, key, &long_header);
++    if (!f)
++        f = flow_create(manager, key, &initial, now);
++    else if (f->dcid_len != initial.dcid_len ||
++             memcmp(f->dcid, initial.dcid, initial.dcid_len) != 0) {
++        /* A client Retry changes DCID but retains its SCID. */
++        if (f->client_scid_len != initial.scid_len ||
++            memcmp(f->client_scid, initial.scid, initial.scid_len) != 0) {
++            f = flow_create(manager, key, &initial, now);
++        } else {
++            flow_reset_initial(f, &initial, now);
++        }
++    }
++    if (!f)
++        return HEV_QUIC_FLOW_BYPASS;
++
++    if (flow)
++        *flow = f;
++    return flow_process_initial(f, packet, packet_len, now);
++}
++
++HevQuicFlow *
++hev_quic_flow_observe_peer(HevQuicFlowManager *manager,
++                           const uint8_t *packet, size_t packet_len,
++                           uint32_t now)
++{
++    QuicLongHeader h;
++    HevQuicFlow *f;
++    int res;
++
++    if (!manager || !packet || packet_len == 0)
++        return NULL;
++
++    if (!(packet[0] & 0x80)) {
++        if (!(packet[0] & 0x40))
++            return NULL;
++        for (f = manager->head; f; f = f->next) {
++            if (f->state != HEV_QUIC_FLOW_MATCHED || !f->client_scid_len ||
++                packet_len < (size_t)1 + f->client_scid_len + 17)
++                continue;
++            if (memcmp(packet + 1, f->client_scid, f->client_scid_len) == 0) {
++                f->last_seen = now;
++                return f;
++            }
++        }
++        return NULL;
++    }
++
++    res = parse_long_header(packet, packet_len, &h);
++    if (res != 1 || h.dcid_len == 0)
++        return NULL;
++
++    for (f = manager->head; f; f = f->next) {
++        if (f->state != HEV_QUIC_FLOW_MATCHED ||
++            !f->client_scid_len || f->client_scid_len != h.dcid_len ||
++            memcmp(f->client_scid, h.dcid, h.dcid_len) != 0)
++            continue;
++        /* Retry is not authenticated here; do not let an unauthenticated
++         * Retry SCID replace the CID learned from a server Initial.
++         */
++        if ((h.version == 0x00000001 && (h.type == 0 || h.type == 2)) ||
++            (h.version == 0x6b3343cf && (h.type == 1 || h.type == 3))) {
++            f->peer_scid_len = h.scid_len;
++            memcpy(f->peer_scid, h.scid, h.scid_len);
++        }
++        f->last_seen = now;
++        return f;
++    }
++    return NULL;
++}
++
++unsigned int
++hev_quic_flow_manager_expire(HevQuicFlowManager *manager, uint32_t now)
++{
++    HevQuicFlow *f;
++    unsigned int changed = 0;
++
++    if (!manager)
++        return 0;
++    for (f = manager->head; f; f = f->next) {
++        if (f->state == HEV_QUIC_FLOW_PENDING &&
++            (uint32_t)(now - f->created_at) >= HEV_QUIC_FLOW_PENDING_TIMEOUT_MS) {
++            f->state = HEV_QUIC_FLOW_BYPASS;
++            changed++;
++        }
++    }
++    return changed;
++}
++
++int
++hev_quic_flow_has_pending(const HevQuicFlowManager *manager)
++{
++    const HevQuicFlow *f;
++    if (!manager)
++        return 0;
++    for (f = manager->head; f; f = f->next) {
++        if (f->state == HEV_QUIC_FLOW_PENDING)
++            return 1;
++    }
++    return 0;
++}
+
+diff --git a/src/hev-quic-sniff.c b/src/hev-quic-sniff.c
+new file mode 100644
+--- /dev/null
++++ b/src/hev-quic-sniff.c
+@@ -0,0 +1,513 @@
++#include <string.h>
++#include <mbedtls/aes.h>
++#include <mbedtls/gcm.h>
++#include <mbedtls/md.h>
++#include <mbedtls/platform_util.h>
++#include "hev-quic-sniff.h"
++#include "hev-domain-sniff.h"
++
++static uint32_t
++read_be32(const uint8_t *p)
++{
++    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
++           ((uint32_t)p[2] << 8) | p[3];
++}
++
++static int
++read_varint(const uint8_t *p, size_t len, size_t *used, uint64_t *value)
++{
++    size_t n, i;
++    uint64_t v;
++
++    if (!p || !used || !value || len == 0)
++        return -1;
++    n = (size_t)1 << (p[0] >> 6);
++    if (len < n)
++        return -1;
++    v = p[0] & 0x3f;
++    for (i = 1; i < n; i++)
++        v = (v << 8) | p[i];
++    *used = n;
++    *value = v;
++    return 0;
++}
++
++
++#include <limits.h>
++#include <mbedtls/aes.h>
++#include <mbedtls/gcm.h>
++#include <mbedtls/md.h>
++#include <mbedtls/platform_util.h>
++
++static const unsigned char quic_v1_salt[20] = {
++    0x38,0x76,0x2c,0xf7,0xf5,0x59,0x34,0xb3,0x4d,0x17,
++    0x9a,0xe6,0xa4,0xc8,0x0c,0xad,0xcc,0xbb,0x7f,0x0a
++};
++static const unsigned char quic_v2_salt[20] = {
++    0x0d,0xed,0xe3,0xde,0xf7,0x00,0xa6,0xdb,0x81,0x93,
++    0x81,0xbe,0x6e,0x26,0x9d,0xcb,0xf9,0xbd,0x2e,0xd9
++};
++
++static int
++quic_hmac_sha256(const unsigned char *key, size_t key_len,
++                 const unsigned char *input, size_t input_len,
++                 unsigned char output[32])
++{
++    const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
++    if (!md)
++        return -1;
++    return mbedtls_md_hmac(md, key, key_len, input, input_len, output);
++}
++
++static int
++quic_hkdf_expand_label(const unsigned char secret[32], const char *label,
++                       unsigned char *output, size_t output_len)
++{
++    static const unsigned char prefix[] = "tls13 ";
++    unsigned char info[2 + 1 + sizeof(prefix) - 1 + 32 + 1];
++    unsigned char block[32 + sizeof(info) + 1];
++    unsigned char previous[32];
++    size_t label_len = strlen(label), info_len, done = 0, previous_len = 0;
++    unsigned int counter = 1;
++
++    if (label_len + sizeof(prefix) - 1 > 255 || output_len > 255 * 32)
++        return -1;
++
++    info[0] = (unsigned char)(output_len >> 8);
++    info[1] = (unsigned char)output_len;
++    info[2] = (unsigned char)(sizeof(prefix) - 1 + label_len);
++    memcpy(info + 3, prefix, sizeof(prefix) - 1);
++    memcpy(info + 3 + sizeof(prefix) - 1, label, label_len);
++    info[3 + sizeof(prefix) - 1 + label_len] = 0;
++    info_len = 4 + sizeof(prefix) - 1 + label_len;
++
++    while (done < output_len) {
++        size_t n;
++        if (previous_len)
++            memcpy(block, previous, previous_len);
++        memcpy(block + previous_len, info, info_len);
++        block[previous_len + info_len] = (unsigned char)counter++;
++        if (quic_hmac_sha256(secret, 32, block,
++                             previous_len + info_len + 1, previous) < 0)
++            return -1;
++        previous_len = sizeof(previous);
++        n = output_len - done;
++        if (n > sizeof(previous))
++            n = sizeof(previous);
++        memcpy(output + done, previous, n);
++        done += n;
++    }
++
++    mbedtls_platform_zeroize(info, sizeof(info));
++    mbedtls_platform_zeroize(block, sizeof(block));
++    mbedtls_platform_zeroize(previous, sizeof(previous));
++    return 0;
++}
++
++int
++hev_quic_sniff_derive_initial_keys(HevQuicVersion version,
++                                   const uint8_t *dcid, size_t dcid_len,
++                                   HevQuicInitialKeys *keys)
++{
++    const unsigned char *salt;
++    unsigned char initial_secret[32], client_secret[32];
++    int res = -1;
++
++    if (!dcid || dcid_len == 0 || dcid_len > HEV_QUIC_CID_MAX || !keys)
++        return -1;
++    if (version == HEV_QUIC_VERSION_1)
++        salt = quic_v1_salt;
++    else if (version == HEV_QUIC_VERSION_2)
++        salt = quic_v2_salt;
++    else
++        return -1;
++
++    if (quic_hmac_sha256(salt, 20, dcid, dcid_len, initial_secret) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(initial_secret, "client in",
++                               client_secret, sizeof(client_secret)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic key" : "quicv2 key",
++            keys->key, sizeof(keys->key)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic iv" : "quicv2 iv",
++            keys->iv, sizeof(keys->iv)) < 0)
++        goto exit;
++    if (quic_hkdf_expand_label(client_secret,
++            version == HEV_QUIC_VERSION_1 ? "quic hp" : "quicv2 hp",
++            keys->hp, sizeof(keys->hp)) < 0)
++        goto exit;
++    res = 0;
++exit:
++    mbedtls_platform_zeroize(initial_secret, sizeof(initial_secret));
++    mbedtls_platform_zeroize(client_secret, sizeof(client_secret));
++    if (res < 0)
++        mbedtls_platform_zeroize(keys, sizeof(*keys));
++    return res;
++}
++
++static uint64_t
++quic_decode_packet_number(uint64_t truncated, unsigned int pn_len,
++                          uint64_t largest, int have_largest)
++{
++    uint64_t expected, window, half, mask, candidate;
++
++    if (!have_largest)
++        return truncated;
++    expected = largest + 1;
++    window = (uint64_t)1 << (pn_len * 8);
++    half = window / 2;
++    mask = window - 1;
++    candidate = (expected & ~mask) | truncated;
++    if (candidate + half <= expected && candidate < ((uint64_t)1 << 62) - window)
++        candidate += window;
++    else if (candidate > expected + half && candidate >= window)
++        candidate -= window;
++    return candidate;
++}
++
++int
++hev_quic_sniff_decrypt_initial(const uint8_t *packet, size_t packet_len,
++                               uint64_t largest_packet_number, int have_largest,
++                               uint8_t *plaintext, size_t plaintext_cap,
++                               size_t *plaintext_len, uint64_t *packet_number,
++                               HevQuicInitialHeader *header)
++{
++    HevQuicInitialHeader parsed;
++    HevQuicInitialKeys keys;
++    mbedtls_aes_context aes;
++    mbedtls_gcm_context gcm;
++    unsigned char mask[16], nonce[12], aad[1024];
++    unsigned char first;
++    size_t pn_len, pn_offset, cipher_offset, cipher_len, aad_len;
++    uint64_t truncated = 0, pn;
++    unsigned int i;
++    int res, aes_ready = 0, gcm_ready = 0;
++
++    if (!packet || !plaintext || !plaintext_len || !packet_number || !header)
++        return -1;
++    *plaintext_len = 0;
++    *packet_number = 0;
++    res = hev_quic_sniff_parse_initial(packet, packet_len, &parsed);
++    if (res != 1)
++        return res;
++
++    pn_offset = parsed.pn_offset;
++    if (pn_offset + 4 + sizeof(mask) > parsed.packet_end ||
++        pn_offset > sizeof(aad) - 4)
++        return -1;
++    if (hev_quic_sniff_derive_initial_keys(parsed.version, parsed.dcid,
++                                          parsed.dcid_len, &keys) < 0)
++        return -1;
++    res = -1;
++
++    mbedtls_aes_init(&aes);
++    aes_ready = 1;
++    mbedtls_gcm_init(&gcm);
++    gcm_ready = 1;
++
++    if (mbedtls_aes_setkey_enc(&aes, keys.hp, 128) != 0 ||
++        mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT,
++                              packet + pn_offset + 4, mask) != 0)
++        goto fail;
++
++    first = packet[0] ^ (mask[0] & 0x0f);
++    if (first & 0x0c)
++        goto fail;
++    pn_len = (first & 0x03) + 1;
++    if (pn_offset + pn_len > parsed.packet_end ||
++        pn_offset + pn_len > sizeof(aad))
++        goto fail;
++
++    aad_len = pn_offset + pn_len;
++    memcpy(aad, packet, aad_len);
++    aad[0] = first;
++    for (i = 0; i < pn_len; i++) {
++        aad[pn_offset + i] ^= mask[i + 1];
++        truncated = (truncated << 8) | aad[pn_offset + i];
++    }
++    pn = quic_decode_packet_number(truncated, (unsigned int)pn_len,
++                                   largest_packet_number, have_largest);
++    if (pn >= (UINT64_C(1) << 62))
++        goto fail;
++    cipher_offset = pn_offset + pn_len;
++    cipher_len = parsed.packet_end - cipher_offset;
++    if (cipher_len < 16 || cipher_len - 16 > plaintext_cap)
++        goto fail;
++
++    memcpy(nonce, keys.iv, sizeof(nonce));
++    for (i = 0; i < 8; i++)
++        nonce[sizeof(nonce) - 1 - i] ^= (unsigned char)(pn >> (i * 8));
++
++    if (mbedtls_gcm_setkey(&gcm, MBEDTLS_CIPHER_ID_AES, keys.key, 128) != 0)
++        goto fail;
++    if (mbedtls_gcm_auth_decrypt(&gcm, cipher_len - 16, nonce, sizeof(nonce),
++            aad, aad_len, packet + parsed.packet_end - 16, 16,
++            packet + cipher_offset, plaintext) != 0)
++        goto fail;
++
++    *plaintext_len = cipher_len - 16;
++    *packet_number = pn;
++    *header = parsed;
++    res = 1;
++    goto cleanup;
++
++fail:
++    res = -1;
++cleanup:
++    if (aes_ready)
++        mbedtls_aes_free(&aes);
++    if (gcm_ready)
++        mbedtls_gcm_free(&gcm);
++    if (res < 0 && plaintext_cap)
++        mbedtls_platform_zeroize(plaintext, plaintext_cap);
++    mbedtls_platform_zeroize(&keys, sizeof(keys));
++    mbedtls_platform_zeroize(mask, sizeof(mask));
++    mbedtls_platform_zeroize(nonce, sizeof(nonce));
++    mbedtls_platform_zeroize(aad, sizeof(aad));
++    return res;
++}
++
++int
++hev_quic_sniff_parse_initial(const uint8_t *packet, size_t packet_len,
++                             HevQuicInitialHeader *header)
++{
++    size_t pos, used;
++    uint64_t token_len, payload_len;
++    uint8_t type;
++
++    if (!packet || !header)
++        return -1;
++    if (packet_len == 0 || !(packet[0] & 0x80) || !(packet[0] & 0x40))
++        return 0;
++    if (packet_len < 7)
++        return -1;
++    memset(header, 0, sizeof(*header));
++
++    header->wire_version = read_be32(packet + 1);
++    if (header->wire_version == 0x00000001) {
++        header->version = HEV_QUIC_VERSION_1;
++        type = (packet[0] >> 4) & 0x03;
++        if (type != 0)
++            return 0;
++    } else if (header->wire_version == 0x6b3343cf) {
++        header->version = HEV_QUIC_VERSION_2;
++        type = (packet[0] >> 4) & 0x03;
++        if (type != 1)
++            return 0;
++    } else {
++        return 0;
++    }
++
++    pos = 5;
++    header->dcid_len = packet[pos++];
++    if (header->dcid_len > HEV_QUIC_CID_MAX ||
++        pos + header->dcid_len + 1 > packet_len)
++        return -1;
++    memcpy(header->dcid, packet + pos, header->dcid_len);
++    pos += header->dcid_len;
++
++    header->scid_len = packet[pos++];
++    if (header->scid_len > HEV_QUIC_CID_MAX ||
++        pos + header->scid_len > packet_len)
++        return -1;
++    memcpy(header->scid, packet + pos, header->scid_len);
++    pos += header->scid_len;
++
++    if (read_varint(packet + pos, packet_len - pos, &used, &token_len) < 0)
++        return -1;
++    pos += used;
++    if (token_len > packet_len - pos)
++        return -1;
++    pos += (size_t)token_len;
++
++    if (read_varint(packet + pos, packet_len - pos, &used, &payload_len) < 0)
++        return -1;
++    pos += used;
++    if (payload_len > packet_len - pos)
++        return -1;
++
++    header->pn_offset = pos;
++    header->packet_end = pos + (size_t)payload_len;
++
++    /* RFC 9001/9369 HP sample starts four bytes after PN offset. */
++    if (payload_len < 4 + 16)
++        return -1;
++    return 1;
++}
++
++int
++hev_quic_sniff_crypto_insert(HevQuicCryptoBuffer *crypto, uint64_t offset,
++                             const uint8_t *data, size_t len)
++{
++    size_t i, end;
++
++    if (!crypto || (!data && len) || offset > HEV_QUIC_CRYPTO_MAX ||
++        len > HEV_QUIC_CRYPTO_MAX - (size_t)offset)
++        return -1;
++    end = (size_t)offset + len;
++
++    for (i = 0; i < len; i++) {
++        size_t at = (size_t)offset + i;
++        uint8_t mask = (uint8_t)(1u << (at & 7));
++        uint8_t *slot = &crypto->present[at >> 3];
++        if ((*slot & mask) && crypto->data[at] != data[i])
++            return -1;
++    }
++
++    for (i = 0; i < len; i++) {
++        size_t at = (size_t)offset + i;
++        uint8_t mask = (uint8_t)(1u << (at & 7));
++        crypto->data[at] = data[i];
++        crypto->present[at >> 3] |= mask;
++    }
++
++    if (end > crypto->highest_offset)
++        crypto->highest_offset = end;
++    while (crypto->contiguous < crypto->highest_offset) {
++        size_t at = crypto->contiguous;
++        if (!(crypto->present[at >> 3] & (uint8_t)(1u << (at & 7))))
++            break;
++        crypto->contiguous++;
++    }
++    return 0;
++}
++
++static int
++skip_ack(const uint8_t *p, size_t len, size_t *pos, int ecn)
++{
++    uint64_t v, ranges = 0, i;
++    size_t used;
++
++    /* largest acknowledged, ACK delay, range count, first ACK range */
++    for (i = 0; i < 4; i++) {
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++        if (i == 2)
++            ranges = v;
++    }
++    if (ranges > len)
++        return -1;
++    for (i = 0; i < ranges; i++) {
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++        if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++            return -1;
++        *pos += used;
++    }
++    if (ecn) {
++        for (i = 0; i < 3; i++) {
++            if (read_varint(p + *pos, len - *pos, &used, &v) < 0)
++                return -1;
++            *pos += used;
++        }
++    }
++    return 0;
++}
++
++int
++hev_quic_sniff_parse_frames(const uint8_t *payload, size_t payload_len,
++                            HevQuicCryptoBuffer *crypto)
++{
++    size_t pos = 0, used;
++    uint64_t type, offset, frame_len, v;
++
++    if (!payload || !crypto)
++        return -1;
++    while (pos < payload_len) {
++        if (read_varint(payload + pos, payload_len - pos, &used, &type) < 0)
++            return -1;
++        pos += used;
++
++        if (type == 0) /* PADDING */
++            continue;
++        if (type == 1) /* PING */
++            continue;
++        if (type == 2 || type == 3) { /* ACK / ACK_ECN */
++            if (skip_ack(payload, payload_len, &pos, type == 3) < 0)
++                return -1;
++            continue;
++        }
++        if (type == 6) { /* CRYPTO */
++            if (read_varint(payload + pos, payload_len - pos, &used, &offset) < 0)
++                return -1;
++            pos += used;
++            if (read_varint(payload + pos, payload_len - pos, &used, &frame_len) < 0)
++                return -1;
++            pos += used;
++            if (frame_len > payload_len - pos)
++                return -1;
++            if (hev_quic_sniff_crypto_insert(crypto, offset, payload + pos,
++                                             (size_t)frame_len) < 0)
++                return -1;
++            pos += (size_t)frame_len;
++            continue;
++        }
++        if (type == 0x1c || type == 0x1d) { /* CONNECTION_CLOSE */
++            unsigned int fields = type == 0x1c ? 3 : 2;
++            unsigned int i;
++            for (i = 0; i < fields; i++) {
++                if (read_varint(payload + pos, payload_len - pos, &used, &v) < 0)
++                    return -1;
++                pos += used;
++            }
++            frame_len = v;
++            if (frame_len > payload_len - pos)
++                return -1;
++            pos += (size_t)frame_len;
++            continue;
++        }
++        /* Unknown frame types are not safe to skip without knowing their layout. */
++        return 0;
++    }
++    return 1;
++}
++
++int
++hev_quic_sniff_client_hello(const HevQuicCryptoBuffer *crypto,
++                            const uint8_t **handshake, size_t *handshake_len)
++{
++    size_t len;
++
++    if (!crypto || !handshake || !handshake_len)
++        return -1;
++    if (crypto->contiguous < 4)
++        return 0;
++    if (crypto->data[0] != 0x01)
++        return -1;
++    len = ((size_t)crypto->data[1] << 16) |
++          ((size_t)crypto->data[2] << 8) | crypto->data[3];
++    if (len > HEV_QUIC_CRYPTO_MAX - 4)
++        return -1;
++    if (crypto->contiguous < len + 4)
++        return 0;
++    *handshake = crypto->data;
++    *handshake_len = len + 4;
++    return 1;
++}
++
++int
++hev_quic_sniff_extract_domain(const HevQuicCryptoBuffer *crypto,
++                              char *domain, size_t domain_cap)
++{
++    const uint8_t *handshake;
++    size_t handshake_len;
++    int res;
++
++    res = hev_quic_sniff_client_hello(crypto, &handshake, &handshake_len);
++    if (res != 1)
++        return res;
++    return hev_domain_sniff_tls_handshake(handshake, handshake_len,
++                                          domain, domain_cap);
++}
++
++void
++hev_quic_sniff_crypto_reset(HevQuicCryptoBuffer *crypto)
++{
++    if (crypto)
++        memset(crypto, 0, sizeof(*crypto));
++}
+
+diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
+--- a/src/hev-socks5-session-udp.h
++++ b/src/hev-socks5-session-udp.h
+@@ -1,57 +1,60 @@
+-/*
+- ============================================================================
+- Name        : hev-socks5-session-udp.h
+- Author      : hev <r@hev.cc>
+- Copyright   : Copyright (c) 2017 - 2023 hev
+- Description : Socks5 Session UDP
+- ============================================================================
+- */
+-
+-#ifndef __HEV_SOCKS5_SESSION_UDP_H__
+-#define __HEV_SOCKS5_SESSION_UDP_H__
+-
+-#include <hev-socks5-client-udp.h>
+-
+-#include "hev-socks5-session.h"
+-
+-#define HEV_SOCKS5_SESSION_UDP(p) ((HevSocks5SessionUDP *)p)
+-#define HEV_SOCKS5_SESSION_UDP_CLASS(p) ((HevSocks5SessionUDPClass *)p)
+-#define HEV_SOCKS5_SESSION_UDP_TYPE (hev_socks5_session_udp_class ())
+-
+-typedef struct _HevSocks5SessionUDP HevSocks5SessionUDP;
+-typedef struct _HevSocks5SessionUDPClass HevSocks5SessionUDPClass;
+-
+-struct _HevSocks5SessionUDP
+-{
+-    HevSocks5ClientUDP base;
+-
+-    HevSocks5SessionData data;
+-
+-    HevList frame_list;
+-    struct udp_pcb *pcb;
+-    HevTaskMutex *mutex;
+-    int frames;
+-    int addr;
+-    int port;
+-
+-    unsigned int stream_ts;
+-    unsigned int replied : 1;
+-    unsigned int established : 1;
+-};
+-
+-struct _HevSocks5SessionUDPClass
+-{
+-    HevSocks5ClientUDPClass base;
+-
+-    HevSocks5SessionIface session;
+-};
+-
+-HevObjectClass *hev_socks5_session_udp_class (void);
+-
+-int hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
+-                                      struct udp_pcb *pcb, HevTaskMutex *mutex);
+-
+-HevSocks5SessionUDP *hev_socks5_session_udp_new (struct udp_pcb *pcb,
+-                                                 HevTaskMutex *mutex);
+-
+-#endif /* __HEV_SOCKS5_SESSION_UDP_H__ */
++/*
++ ============================================================================
++ Name        : hev-socks5-session-udp.h
++ Author      : hev <r@hev.cc>
++ Copyright   : Copyright (c) 2017 - 2023 hev
++ Description : Socks5 Session UDP
++ ============================================================================
++ */
++
++#ifndef __HEV_SOCKS5_SESSION_UDP_H__
++#define __HEV_SOCKS5_SESSION_UDP_H__
++
++#include <hev-socks5-client-udp.h>
++#include "hev-quic-flow.h"
++
++#include "hev-socks5-session.h"
++
++#define HEV_SOCKS5_SESSION_UDP(p) ((HevSocks5SessionUDP *)p)
++#define HEV_SOCKS5_SESSION_UDP_CLASS(p) ((HevSocks5SessionUDPClass *)p)
++#define HEV_SOCKS5_SESSION_UDP_TYPE (hev_socks5_session_udp_class ())
++
++typedef struct _HevSocks5SessionUDP HevSocks5SessionUDP;
++typedef struct _HevSocks5SessionUDPClass HevSocks5SessionUDPClass;
++
++struct _HevSocks5SessionUDP
++{
++    HevSocks5ClientUDP base;
++
++    HevSocks5SessionData data;
++
++    HevList frame_list;
++    struct udp_pcb *pcb;
++    HevTaskMutex *mutex;
++    int frames;
++    unsigned int pending_frames;
++    HevQuicFlowManager quic;
++    int addr;
++    int port;
++
++    unsigned int stream_ts;
++    unsigned int replied : 1;
++    unsigned int established : 1;
++};
++
++struct _HevSocks5SessionUDPClass
++{
++    HevSocks5ClientUDPClass base;
++
++    HevSocks5SessionIface session;
++};
++
++HevObjectClass *hev_socks5_session_udp_class (void);
++
++int hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
++                                      struct udp_pcb *pcb, HevTaskMutex *mutex);
++
++HevSocks5SessionUDP *hev_socks5_session_udp_new (struct udp_pcb *pcb,
++                                                 HevTaskMutex *mutex);
++
++#endif /* __HEV_SOCKS5_SESSION_UDP_H__ */
+diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
+--- a/src/hev-socks5-session-udp.c
++++ b/src/hev-socks5-session-udp.c
+@@ -1,617 +1,773 @@
+-/*
+- ============================================================================
+- Name        : hev-socks5-session-udp.c
+- Author      : hev <r@hev.cc>
+- Copyright   : Copyright (c) 2017 - 2023 hev
+- Description : Socks5 Session UDP
+- ============================================================================
+- */
+-
+-#include <errno.h>
+-#include <string.h>
+-
+-#include <lwip/udp.h>
+-
+-#include <hev-task.h>
+-#include <hev-task-io.h>
+-#include <hev-task-io-socket.h>
+-#include <hev-task-mutex.h>
+-#include <hev-memory-allocator.h>
+-#include <hev-socks5-udp.h>
+-#include <hev-socks5-misc.h>
+-
+-#include "hev-utils.h"
+-#include "hev-config.h"
+-#include "hev-logger.h"
+-#include "hev-tunnel.h"
+-#include "hev-compiler.h"
+-#include "hev-config-const.h"
+-#include "hev-socks5-tunnel.h"
+-
+-#include "hev-socks5-session-udp.h"
+-
+-typedef struct _HevSocks5UDPFrame HevSocks5UDPFrame;
+-
+-struct _HevSocks5UDPFrame
+-{
+-    HevListNode node;
+-    struct pbuf *data;
+-    HevSocks5Addr addr;
+-};
+-
+-static int
+-udp_check_ctrl (HevSocks5 *self)
+-{
+-    if (self->type == HEV_SOCKS5_TYPE_UDP_IN_UDP) {
+-        ssize_t res;
+-        char buf;
+-
+-        res = hev_task_io_socket_recv (self->fd, &buf, sizeof (buf), 0,
+-                                       hev_task_io_nowait, NULL);
+-        if ((res == 0) || ((res < 0) && (errno != EAGAIN))) {
+-            hev_socks5_set_timeout (self, 0);
+-            return -1;
+-        }
+-    }
+-
+-    return 0;
+-}
+-
+-static int
+-task_io_yielder (HevTaskYieldType type, void *data)
+-{
+-    HevSocks5 *self = data;
+-    HevListNode *node;
+-    int res;
+-
+-    if (udp_check_ctrl (self) < 0)
+-        return -1;
+-
+-    res = hev_socks5_task_io_yielder (type, data);
+-    node = hev_socks5_session_get_node (HEV_SOCKS5_SESSION (self));
+-    hev_socks5_tunnel_update_session (node);
+-
+-    return res;
+-}
+-
+-static void
+-hev_socks5_session_udp_update (HevSocks5SessionUDP *self, int replied)
+-{
+-    int timeout;
+-
+-    if (self->established)
+-        return;
+-
+-    self->replied |= replied;
+-    if (!self->replied || ((int)(hev_time_ms () - self->stream_ts) < 0))
+-        return;
+-
+-    self->established = 1;
+-    timeout = hev_config_get_misc_udp_read_write_timeout ();
+-    hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
+-}
+-
+-static int
+-hev_socks5_session_udp_fwd_f (HevSocks5SessionUDP *self)
+-{
+-    HevSocks5UDPMsg msgv[UDP_SEND_BATCH];
+-    HevSocks5UDPFrame *frame;
+-    HevListNode *node;
+-    struct pbuf *buf;
+-    int i, res;
+-
+-    if (self->frames <= 0)
+-        return 0;
+-
+-    /* Drain the whole queue, frames keep arriving while we are away. */
+-    while (self->frames > 0) {
+-        res = (self->frames > UDP_SEND_BATCH) ? UDP_SEND_BATCH : self->frames;
+-        node = hev_list_first (&self->frame_list);
+-        for (i = 0; i < res; i++) {
+-            frame = container_of (node, HevSocks5UDPFrame, node);
+-            node = hev_list_node_next (node);
+-            buf = frame->data;
+-
+-            msgv[i].buf = buf->payload;
+-            msgv[i].len = buf->len;
+-            msgv[i].addr = &frame->addr;
+-        }
+-
+-        res = hev_socks5_udp_sendmmsg (HEV_SOCKS5_UDP (self), msgv, res);
+-        if (res <= 0) {
+-            LOG_D ("%p socks5 session udp fwd f send", self);
+-            return -1;
+-        }
+-
+-        for (i = 0; i < res; i++) {
+-            node = hev_list_first (&self->frame_list);
+-            frame = container_of (node, HevSocks5UDPFrame, node);
+-            buf = frame->data;
+-
+-            hev_list_del (&self->frame_list, node);
+-            hev_free (frame);
+-            pbuf_free (buf);
+-            self->frames--;
+-        }
+-
+-        hev_socks5_session_udp_update (self, 0);
+-    }
+-
+-    return 1;
+-}
+-
+-static unsigned int
+-hev_socks5_session_udp_gso_count (HevSocks5UDPMsg *msgv, unsigned int num)
+-{
+-    size_t size = msgv[0].len;
+-    size_t total = size;
+-    int alen;
+-    int i;
+-
+-    alen = hev_socks5_addr_len (msgv[0].addr);
+-    if (alen <= 0)
+-        return 1;
+-
+-    /*
+-     * Datagrams from the same source with the same size can be sent as one
+-     * UDP GSO packet, only the last one is allowed to be shorter.
+-     */
+-    for (i = 1; i < num && i < 64; i++) {
+-        if (!msgv[i].addr || (msgv[i].len == 0) || (msgv[i].len > size))
+-            break;
+-        if ((total + msgv[i].len) > 65000)
+-            break;
+-        if (memcmp (msgv[i].addr, msgv[0].addr, alen) != 0)
+-            break;
+-        total += msgv[i].len;
+-        if (msgv[i].len < size) {
+-            i++;
+-            break;
+-        }
+-    }
+-
+-    return i;
+-}
+-
+-static struct pbuf *
+-hev_socks5_session_udp_gso_buf (HevSocks5UDPMsg *msgv, unsigned int num)
+-{
+-    struct pbuf *b;
+-    int i;
+-
+-    b = pbuf_alloc (PBUF_TRANSPORT, 0, PBUF_RAM);
+-    if (!b)
+-        return NULL;
+-
+-    b->gso_size = msgv[0].len;
+-    for (i = 0; i < num; i++) {
+-        struct pbuf *p;
+-
+-        p = pbuf_alloc_reference (msgv[i].buf, msgv[i].len, PBUF_REF);
+-        if (!p) {
+-            pbuf_free (b);
+-            return NULL;
+-        }
+-        pbuf_cat (b, p);
+-    }
+-
+-    return b;
+-}
+-
+-static int
+-hev_socks5_session_udp_fwd_b (HevSocks5SessionUDP *self, char *buf,
+-                              unsigned int size, unsigned int num)
+-{
+-    HevSocks5UDPMsg msgv[num];
+-    int i, n, res, gso;
+-
+-    for (i = 0; i < num; i++) {
+-        msgv[i].buf = buf + size * i;
+-        msgv[i].len = size;
+-    }
+-
+-    res = hev_socks5_udp_recvmmsg (HEV_SOCKS5_UDP (self), msgv, num, 1);
+-    if (res <= 0) {
+-        if (res == -1 && errno == EAGAIN)
+-            return 0;
+-        LOG_D ("%p socks5 session udp fwd b recv", self);
+-        return -1;
+-    }
+-
+-    hev_socks5_session_udp_update (self, 1);
+-
+-    gso = hev_tunnel_get_offload () & HEV_TUNNEL_OFFLOAD_UDP;
+-
+-    for (i = 0; i < res; i += n) {
+-        ip_addr_t saddr;
+-        struct pbuf *b;
+-        uint16_t port;
+-        err_t err;
+-        int ret;
+-
+-        n = 1;
+-        if (!msgv[i].addr || msgv[i].len == 0)
+-            continue;
+-
+-        if (self->addr && self->port) {
+-            ip_2_ip4 (&saddr)->addr = self->addr;
+-            saddr.type = IPADDR_TYPE_V4;
+-            port = self->port;
+-        } else {
+-            ret = hev_socks5_addr_into_lwip (msgv[i].addr, &saddr, &port);
+-            if (ret < 0) {
+-                LOG_D ("%p socks5 session udp fwd b addr", self);
+-                return -1;
+-            }
+-        }
+-
+-        if (gso)
+-            n = hev_socks5_session_udp_gso_count (&msgv[i], res - i);
+-
+-        if (n > 1)
+-            b = hev_socks5_session_udp_gso_buf (&msgv[i], n);
+-        else
+-            b = pbuf_alloc_reference (msgv[i].buf, msgv[i].len, PBUF_REF);
+-        if (!b) {
+-            LOG_D ("%p socks5 session udp fwd b buf", self);
+-            return -1;
+-        }
+-
+-        hev_task_mutex_lock (self->mutex);
+-        err = udp_sendfrom (self->pcb, b, &saddr, port);
+-        hev_task_mutex_unlock (self->mutex);
+-
+-        pbuf_free (b);
+-        if ((err != ERR_OK) && (n > 1)) {
+-            /*
+-             * UDP GSO was rejected, or the packet doesn't fit now (e.g.
+-             * ENOBUFS), send these datagrams one by one.
+-             */
+-            gso = 0;
+-            n = 0;
+-            continue;
+-        }
+-        if (err != ERR_OK) {
+-            LOG_D ("%p socks5 session udp fwd b send", self);
+-            return -1;
+-        }
+-    }
+-
+-    return 1;
+-}
+-
+-static void
+-udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+-                  const ip_addr_t *addr, u16_t port)
+-{
+-    HevSocks5SessionUDP *self = arg;
+-    HevSocks5UDPFrame *frame;
+-    HevSocks5Addr saddr;
+-    int alen, res;
+-
+-    if (!p) {
+-        hev_socks5_session_terminate (HEV_SOCKS5_SESSION (self));
+-        return;
+-    }
+-
+-    if (self->frames > UDP_POOL_SIZE) {
+-        pbuf_free (p);
+-        return;
+-    }
+-
+-    /* Reassembled datagrams are chained, the payload must be contiguous. */
+-    if (p->next) {
+-        struct pbuf *q = pbuf_clone (PBUF_RAW, PBUF_RAM, p);
+-        pbuf_free (p);
+-        if (!q)
+-            return;
+-        p = q;
+-    }
+-
+-    res = hev_socks5_addr_from_lwip (&saddr, &pcb->local_ip, pcb->local_port);
+-    if (res < 0) {
+-        pbuf_free (p);
+-        return;
+-    }
+-
+-    alen = hev_socks5_addr_len (&saddr);
+-    frame = hev_malloc (offsetof (HevSocks5UDPFrame, addr) + alen);
+-    if (!frame) {
+-        pbuf_free (p);
+-        return;
+-    }
+-
+-    frame->data = p;
+-    memset (&frame->node, 0, sizeof (frame->node));
+-    memcpy (&frame->addr, &saddr, alen);
+-
+-    if (saddr.atype == HEV_SOCKS5_ADDR_TYPE_NAME) {
+-        self->addr = ip_2_ip4 (&pcb->local_ip)->addr;
+-        self->port = pcb->local_port;
+-    }
+-
+-    self->frames++;
+-    hev_list_add_tail (&self->frame_list, &frame->node);
+-    hev_task_wakeup (self->data.task);
+-}
+-
+-HevSocks5SessionUDP *
+-hev_socks5_session_udp_new (struct udp_pcb *pcb, HevTaskMutex *mutex)
+-{
+-    HevSocks5SessionUDP *self;
+-    int res;
+-
+-    self = hev_malloc0 (sizeof (HevSocks5SessionUDP));
+-    if (!self)
+-        return NULL;
+-
+-    res = hev_socks5_session_udp_construct (self, pcb, mutex);
+-    if (res < 0) {
+-        hev_free (self);
+-        return NULL;
+-    }
+-
+-    LOG_D ("%p socks5 session udp new", self);
+-
+-    return self;
+-}
+-
+-static uint16_t
+-hev_socks5_addr_get_port (const HevSocks5Addr *addr)
+-{
+-    uint16_t port = 0;
+-
+-    switch (addr->atype) {
+-    case HEV_SOCKS5_ADDR_TYPE_IPV4:
+-        port = addr->ipv4.port;
+-        break;
+-    case HEV_SOCKS5_ADDR_TYPE_IPV6:
+-        port = addr->ipv6.port;
+-        break;
+-    case HEV_SOCKS5_ADDR_TYPE_NAME:
+-        memcpy (&port, addr->domain.addr + addr->domain.len, 2);
+-    }
+-
+-    return port;
+-}
+-
+-static int
+-hev_socks5_session_udp_set_upstream_addr (HevSocks5Client *base,
+-                                          HevSocks5Addr *addr)
+-{
+-    HevConfigServer *srv = hev_config_get_socks5_server ();
+-    HevSocks5ClientClass *ckptr;
+-
+-    if (srv->udp_in_udp && srv->udp_addr[0]) {
+-        uint16_t port = hev_socks5_addr_get_port (addr);
+-        hev_socks5_addr_from_name (addr, srv->udp_addr, port);
+-    }
+-
+-    ckptr = HEV_SOCKS5_CLIENT_CLASS (HEV_SOCKS5_CLIENT_UDP_TYPE);
+-    return ckptr->set_upstream_addr (base, addr);
+-}
+-
+-/*
+- * Returns -1 when the session is done, 0 when it is idle.
+- */
+-static __attribute__ ((noinline)) int
+-udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
+-                   unsigned int num, int *res_f, int *res_b)
+-{
+-    char *buf = alloca (size * num);
+-
+-    for (;;) {
+-        HevTaskYieldType type;
+-
+-        if (*res_f >= 0)
+-            *res_f = hev_socks5_session_udp_fwd_f (self);
+-        if (*res_b >= 0)
+-            *res_b = hev_socks5_session_udp_fwd_b (self, buf, size, num);
+-
+-        if (*res_f > 0 || *res_b > 0)
+-            type = HEV_TASK_YIELD;
+-        else if ((*res_f & *res_b) == 0)
+-            type = HEV_TASK_WAITIO;
+-        else
+-            break;
+-
+-        /* Nothing in flight, leave the frame to let the stack be released. */
+-        if (type == HEV_TASK_WAITIO)
+-            return 0;
+-
+-        if (task_io_yielder (type, self))
+-            break;
+-    }
+-
+-    return -1;
+-}
+-
+-/*
+- * Whether udp_splice_active has work, checked without entering it: its frames
+- * lie below the buffer and would touch the released stack. The control
+- * connection is checked before each wait.
+- */
+-static int
+-udp_splice_pending (HevSocks5SessionUDP *self, int fd, int res_f, int res_b)
+-{
+-    if ((res_f >= 0) && (self->frames > 0))
+-        return 1;
+-
+-    if ((res_b >= 0) && hev_socks5_session_readable (fd))
+-        return 1;
+-
+-    return 0;
+-}
+-
+-static void
+-hev_socks5_session_udp_splice (HevSocks5Session *base)
+-{
+-    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
+-    HevTask *task = hev_task_self ();
+-    int res_f = 1, res_b = 1;
+-    int released = 0;
+-    unsigned int size;
+-    int timeout;
+-    int num;
+-    int fd;
+-
+-    LOG_D ("%p socks5 session udp splice", self);
+-
+-    /* Datagrams plus room for the socks5 header. */
+-    size = UDP_BUF_SIZE + 256;
+-    num = hev_config_get_misc_udp_copy_buffer_nums ();
+-
+-    timeout = hev_config_get_misc_udp_new_timeout ();
+-    if (timeout < hev_config_get_misc_udp_read_write_timeout ())
+-        hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
+-    else
+-        self->established = 1;
+-    self->stream_ts = hev_time_ms () + UDP_STREAM_TIME;
+-
+-    fd = hev_socks5_udp_get_fd (HEV_SOCKS5_UDP (self));
+-    if (hev_task_mod_fd (task, fd, POLLIN | POLLOUT) < 0)
+-        hev_task_add_fd (task, fd, POLLIN | POLLOUT);
+-
+-    for (;;) {
+-        if (!released || udp_splice_pending (self, fd, res_f, res_b)) {
+-            if (udp_splice_active (self, size, num, &res_f, &res_b) < 0)
+-                break;
+-            released = 0;
+-        }
+-
+-        if (udp_check_ctrl (HEV_SOCKS5 (self)) < 0)
+-            break;
+-        released = hev_socks5_session_idle_wait (base, released);
+-        if (released < 0)
+-            break;
+-    }
+-}
+-
+-static HevTask *
+-hev_socks5_session_udp_get_task (HevSocks5Session *base)
+-{
+-    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
+-
+-    return self->data.task;
+-}
+-
+-static void
+-hev_socks5_session_udp_set_task (HevSocks5Session *base, HevTask *task)
+-{
+-    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
+-
+-    self->data.task = task;
+-}
+-
+-static HevListNode *
+-hev_socks5_session_udp_get_node (HevSocks5Session *base)
+-{
+-    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
+-
+-    return &self->data.node;
+-}
+-
+-int
+-hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
+-                                  struct udp_pcb *pcb, HevTaskMutex *mutex)
+-{
+-    HevConfigServer *srv = hev_config_get_socks5_server ();
+-    int type;
+-    int res;
+-
+-    if (srv->udp_in_udp)
+-        type = HEV_SOCKS5_TYPE_UDP_IN_UDP;
+-    else
+-        type = HEV_SOCKS5_TYPE_UDP_IN_TCP;
+-
+-    res = hev_socks5_client_udp_construct (&self->base, type);
+-    if (res < 0)
+-        return -1;
+-
+-    LOG_D ("%p socks5 session udp construct", self);
+-
+-    HEV_OBJECT (self)->klass = HEV_SOCKS5_SESSION_UDP_TYPE;
+-
+-    udp_recv (pcb, udp_recv_handler, self);
+-
+-    self->pcb = pcb;
+-    self->mutex = mutex;
+-    self->data.self = self;
+-
+-    return 0;
+-}
+-
+-void
+-hev_socks5_session_udp_destruct (HevObject *base)
+-{
+-    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
+-    HevListNode *node;
+-
+-    LOG_D ("%p socks5 session udp destruct", self);
+-
+-    node = hev_list_first (&self->frame_list);
+-    while (node) {
+-        HevSocks5UDPFrame *frame;
+-
+-        frame = container_of (node, HevSocks5UDPFrame, node);
+-        node = hev_list_node_next (node);
+-        pbuf_free (frame->data);
+-        hev_free (frame);
+-    }
+-
+-    hev_task_mutex_lock (self->mutex);
+-    if (self->pcb) {
+-        udp_recv (self->pcb, NULL, NULL);
+-        udp_remove (self->pcb);
+-    }
+-    hev_task_mutex_unlock (self->mutex);
+-
+-    HEV_SOCKS5_CLIENT_UDP_TYPE->destruct (base);
+-}
+-
+-static void *
+-hev_socks5_session_udp_iface (HevObject *base, void *type)
+-{
+-    if (type == HEV_SOCKS5_SESSION_TYPE) {
+-        HevSocks5SessionUDPClass *klass = HEV_OBJECT_GET_CLASS (base);
+-        return &klass->session;
+-    }
+-
+-    return HEV_SOCKS5_CLIENT_UDP_TYPE->iface (base, type);
+-}
+-
+-HevObjectClass *
+-hev_socks5_session_udp_class (void)
+-{
+-    static HevSocks5SessionUDPClass klass;
+-    HevSocks5SessionUDPClass *kptr = &klass;
+-    HevObjectClass *okptr = HEV_OBJECT_CLASS (kptr);
+-
+-    if (!okptr->name) {
+-        HevSocks5Class *skptr;
+-        HevSocks5ClientClass *ckptr;
+-        HevSocks5SessionIface *siptr;
+-        void *ptr;
+-
+-        ptr = HEV_SOCKS5_CLIENT_UDP_TYPE;
+-        memcpy (kptr, ptr, sizeof (HevSocks5ClientUDPClass));
+-
+-        okptr->name = "HevSocks5SessionUDP";
+-        okptr->destruct = hev_socks5_session_udp_destruct;
+-        okptr->iface = hev_socks5_session_udp_iface;
+-
+-        skptr = HEV_SOCKS5_CLASS (kptr);
+-        skptr->binder = hev_socks5_session_bind;
+-
+-        ckptr = HEV_SOCKS5_CLIENT_CLASS (kptr);
+-        ckptr->set_upstream_addr = hev_socks5_session_udp_set_upstream_addr;
+-
+-        siptr = &kptr->session;
+-        siptr->splicer = hev_socks5_session_udp_splice;
+-        siptr->get_task = hev_socks5_session_udp_get_task;
+-        siptr->set_task = hev_socks5_session_udp_set_task;
+-        siptr->get_node = hev_socks5_session_udp_get_node;
+-    }
+-
+-    return okptr;
+-}
++/*
++ ============================================================================
++ Name        : hev-socks5-session-udp.c
++ Author      : hev <r@hev.cc>
++ Copyright   : Copyright (c) 2017 - 2023 hev
++ Description : Socks5 Session UDP
++ ============================================================================
++ */
++
++#include <errno.h>
++#include <string.h>
++
++#include <lwip/udp.h>
++
++#include <hev-task.h>
++#include <hev-task-io.h>
++#include <hev-task-io-socket.h>
++#include <hev-task-mutex.h>
++#include <hev-memory-allocator.h>
++#include <hev-socks5-udp.h>
++#include <hev-socks5-misc.h>
++
++#include "hev-utils.h"
++#include "hev-config.h"
++#include "hev-logger.h"
++#include "hev-tunnel.h"
++#include "hev-compiler.h"
++#include "hev-config-const.h"
++#include "hev-socks5-tunnel.h"
++
++#include "hev-socks5-session-udp.h"
++#include "hev-quic-flow.h"
++
++typedef struct _HevSocks5UDPFrame HevSocks5UDPFrame;
++
++struct _HevSocks5UDPFrame
++{
++    HevListNode node;
++    struct pbuf *data;
++    HevSocks5UDPFrame *quic_next;
++    HevSocks5Addr addr;
++};
++
++static uint16_t hev_socks5_addr_get_port (const HevSocks5Addr *addr);
++static void quic_ip_to_bytes (uint8_t out[16], const ip_addr_t *ip);
++static void quic_frame_pending (HevSocks5SessionUDP *self, HevQuicFlow *flow,
++                                HevSocks5UDPFrame *frame);
++static void quic_flush_ready (HevSocks5SessionUDP *self);
++
++static int
++udp_check_ctrl (HevSocks5 *self)
++{
++    if (self->type == HEV_SOCKS5_TYPE_UDP_IN_UDP) {
++        ssize_t res;
++        char buf;
++
++        res = hev_task_io_socket_recv (self->fd, &buf, sizeof (buf), 0,
++                                       hev_task_io_nowait, NULL);
++        if ((res == 0) || ((res < 0) && (errno != EAGAIN))) {
++            hev_socks5_set_timeout (self, 0);
++            return -1;
++        }
++    }
++
++    return 0;
++}
++
++static int
++task_io_yielder (HevTaskYieldType type, void *data)
++{
++    HevSocks5 *self = data;
++    HevListNode *node;
++    int res;
++
++    if (udp_check_ctrl (self) < 0)
++        return -1;
++
++    res = hev_socks5_task_io_yielder (type, data);
++    node = hev_socks5_session_get_node (HEV_SOCKS5_SESSION (self));
++    hev_socks5_tunnel_update_session (node);
++
++    return res;
++}
++
++static void
++hev_socks5_session_udp_update (HevSocks5SessionUDP *self, int replied)
++{
++    int timeout;
++
++    if (self->established)
++        return;
++
++    self->replied |= replied;
++    if (!self->replied || ((int)(hev_time_ms () - self->stream_ts) < 0))
++        return;
++
++    self->established = 1;
++    timeout = hev_config_get_misc_udp_read_write_timeout ();
++    hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
++}
++
++static int
++hev_socks5_session_udp_fwd_f (HevSocks5SessionUDP *self)
++{
++    HevSocks5UDPMsg msgv[UDP_SEND_BATCH];
++    HevSocks5UDPFrame *frame;
++    HevListNode *node;
++    struct pbuf *buf;
++    int i, res;
++
++    if (self->frames <= 0)
++        return 0;
++
++    /* Drain the whole queue, frames keep arriving while we are away. */
++    while (self->frames > 0) {
++        res = (self->frames > UDP_SEND_BATCH) ? UDP_SEND_BATCH : self->frames;
++        node = hev_list_first (&self->frame_list);
++        for (i = 0; i < res; i++) {
++            frame = container_of (node, HevSocks5UDPFrame, node);
++            node = hev_list_node_next (node);
++            buf = frame->data;
++
++            msgv[i].buf = buf->payload;
++            msgv[i].len = buf->len;
++            msgv[i].addr = &frame->addr;
++        }
++
++        res = hev_socks5_udp_sendmmsg (HEV_SOCKS5_UDP (self), msgv, res);
++        if (res <= 0) {
++            LOG_D ("%p socks5 session udp fwd f send", self);
++            return -1;
++        }
++
++        for (i = 0; i < res; i++) {
++            node = hev_list_first (&self->frame_list);
++            frame = container_of (node, HevSocks5UDPFrame, node);
++            buf = frame->data;
++
++            hev_list_del (&self->frame_list, node);
++            hev_free (frame);
++            pbuf_free (buf);
++            self->frames--;
++        }
++
++        hev_socks5_session_udp_update (self, 0);
++    }
++
++    return 1;
++}
++
++static unsigned int
++hev_socks5_session_udp_gso_count (HevSocks5UDPMsg *msgv, unsigned int num)
++{
++    size_t size = msgv[0].len;
++    size_t total = size;
++    int alen;
++    int i;
++
++    alen = hev_socks5_addr_len (msgv[0].addr);
++    if (alen <= 0)
++        return 1;
++
++    /*
++     * Datagrams from the same source with the same size can be sent as one
++     * UDP GSO packet, only the last one is allowed to be shorter.
++     */
++    for (i = 1; i < num && i < 64; i++) {
++        if (!msgv[i].addr || (msgv[i].len == 0) || (msgv[i].len > size))
++            break;
++        if ((total + msgv[i].len) > 65000)
++            break;
++        if (memcmp (msgv[i].addr, msgv[0].addr, alen) != 0)
++            break;
++        total += msgv[i].len;
++        if (msgv[i].len < size) {
++            i++;
++            break;
++        }
++    }
++
++    return i;
++}
++
++static struct pbuf *
++hev_socks5_session_udp_gso_buf (HevSocks5UDPMsg *msgv, unsigned int num)
++{
++    struct pbuf *b;
++    int i;
++
++    b = pbuf_alloc (PBUF_TRANSPORT, 0, PBUF_RAM);
++    if (!b)
++        return NULL;
++
++    b->gso_size = msgv[0].len;
++    for (i = 0; i < num; i++) {
++        struct pbuf *p;
++
++        p = pbuf_alloc_reference (msgv[i].buf, msgv[i].len, PBUF_REF);
++        if (!p) {
++            pbuf_free (b);
++            return NULL;
++        }
++        pbuf_cat (b, p);
++    }
++
++    return b;
++}
++
++static int
++hev_socks5_session_udp_fwd_b (HevSocks5SessionUDP *self, char *buf,
++                              unsigned int size, unsigned int num)
++{
++    HevSocks5UDPMsg msgv[num];
++    HevQuicFlow *flowv[num];
++    int i, j, n, res, gso;
++
++    for (i = 0; i < num; i++) {
++        msgv[i].buf = buf + size * i;
++        msgv[i].len = size;
++    }
++
++    res = hev_socks5_udp_recvmmsg (HEV_SOCKS5_UDP (self), msgv, num, 1);
++    if (res <= 0) {
++        if (res == -1 && errno == EAGAIN)
++            return 0;
++        LOG_D ("%p socks5 session udp fwd b recv", self);
++        return -1;
++    }
++
++    hev_socks5_session_udp_update (self, 1);
++
++    for (i = 0; i < res; i++)
++        flowv[i] = hev_quic_flow_observe_peer (
++            &self->quic, msgv[i].buf, msgv[i].len, hev_time_ms ());
++
++    gso = hev_tunnel_get_offload () & HEV_TUNNEL_OFFLOAD_UDP;
++
++    for (i = 0; i < res; i += n) {
++        ip_addr_t saddr;
++        struct pbuf *b;
++        uint16_t port;
++        err_t err;
++        int ret;
++
++        n = 1;
++        if (!msgv[i].addr || msgv[i].len == 0)
++            continue;
++
++        if (flowv[i]) {
++            const uint8_t *dst = flowv[i]->key.dst_addr;
++            if (dst[0] == 0 && dst[1] == 0 && dst[2] == 0 &&
++                dst[3] == 0 && dst[4] == 0 && dst[5] == 0 &&
++                dst[6] == 0 && dst[7] == 0 && dst[8] == 0 &&
++                dst[9] == 0 && dst[10] == 0xff && dst[11] == 0xff) {
++                ip_2_ip4 (&saddr)->addr = *(const uint32_t *)(dst + 12);
++                saddr.type = IPADDR_TYPE_V4;
++            } else {
++                memcpy (ip_2_ip6 (&saddr)->addr, dst, 16);
++                saddr.type = IPADDR_TYPE_V6;
++            }
++            port = ntohs (flowv[i]->key.dst_port);
++            n = 1;
++        } else if (self->addr && self->port) {
++            ip_2_ip4 (&saddr)->addr = self->addr;
++            saddr.type = IPADDR_TYPE_V4;
++            port = self->port;
++        } else {
++            ret = hev_socks5_addr_into_lwip (msgv[i].addr, &saddr, &port);
++            if (ret < 0) {
++                LOG_D ("%p socks5 session udp fwd b addr", self);
++                return -1;
++            }
++        }
++
++        if (gso && !flowv[i]) {
++            n = hev_socks5_session_udp_gso_count (&msgv[i], res - i);
++            for (j = 1; j < n; j++) {
++                if (flowv[i + j]) {
++                    n = j;
++                    break;
++                }
++            }
++        }
++
++        if (n > 1)
++            b = hev_socks5_session_udp_gso_buf (&msgv[i], n);
++        else
++            b = pbuf_alloc_reference (msgv[i].buf, msgv[i].len, PBUF_REF);
++        if (!b) {
++            LOG_D ("%p socks5 session udp fwd b buf", self);
++            return -1;
++        }
++
++        hev_task_mutex_lock (self->mutex);
++        err = udp_sendfrom (self->pcb, b, &saddr, port);
++        hev_task_mutex_unlock (self->mutex);
++
++        pbuf_free (b);
++        if ((err != ERR_OK) && (n > 1)) {
++            /*
++             * UDP GSO was rejected, or the packet doesn't fit now (e.g.
++             * ENOBUFS), send these datagrams one by one.
++             */
++            gso = 0;
++            n = 0;
++            continue;
++        }
++        if (err != ERR_OK) {
++            LOG_D ("%p socks5 session udp fwd b send", self);
++            return -1;
++        }
++    }
++
++    return 1;
++}
++
++static void
++udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
++                  const ip_addr_t *addr, u16_t port)
++{
++    HevSocks5SessionUDP *self = arg;
++    HevSocks5UDPFrame *frame;
++    HevSocks5Addr saddr;
++    int alen, res;
++
++    if (!p) {
++        hev_socks5_session_terminate (HEV_SOCKS5_SESSION (self));
++        return;
++    }
++
++    if (self->frames + self->pending_frames > UDP_POOL_SIZE) {
++        pbuf_free (p);
++        return;
++    }
++
++    /* Reassembled datagrams are chained, the payload must be contiguous. */
++    if (p->next) {
++        struct pbuf *q = pbuf_clone (PBUF_RAW, PBUF_RAM, p);
++        pbuf_free (p);
++        if (!q)
++            return;
++        p = q;
++    }
++
++    res = hev_socks5_addr_from_lwip (&saddr, &pcb->local_ip, pcb->local_port);
++    if (res < 0) {
++        pbuf_free (p);
++        return;
++    }
++
++    alen = hev_socks5_addr_len (&saddr);
++    frame = hev_malloc0 (sizeof (*frame));
++    if (!frame) {
++        pbuf_free (p);
++        return;
++    }
++
++    frame->data = p;
++    memcpy (&frame->addr, &saddr, alen);
++
++    if (saddr.atype == HEV_SOCKS5_ADDR_TYPE_NAME) {
++        self->addr = ip_2_ip4 (&pcb->local_ip)->addr;
++        self->port = pcb->local_port;
++    }
++
++    {
++        HevQuicFlowKey key;
++        HevQuicFlow *flow = NULL;
++        HevQuicFlowState state;
++
++        memset (&key, 0, sizeof (key));
++        quic_ip_to_bytes (key.src_addr, addr);
++        quic_ip_to_bytes (key.dst_addr, &pcb->local_ip);
++        key.src_port = htons (port);
++        key.dst_port = htons (pcb->local_port);
++
++        state = hev_quic_flow_process_client (&self->quic, &key,
++                p->payload, p->len, hev_time_ms (), &flow);
++        if (flow && flow->state == HEV_QUIC_FLOW_BYPASS)
++            state = HEV_QUIC_FLOW_BYPASS;
++
++        if (flow && (state == HEV_QUIC_FLOW_PENDING ||
++                     state == HEV_QUIC_FLOW_BYPASS ||
++                     (state == HEV_QUIC_FLOW_MATCHED && flow->pending_head))) {
++            quic_frame_pending (self, flow, frame);
++            if (flow->pending_packets > HEV_QUIC_FLOW_PENDING_MAX_PACKETS ||
++                flow->pending_bytes > HEV_QUIC_FLOW_PENDING_MAX_BYTES)
++                flow->state = HEV_QUIC_FLOW_BYPASS;
++            quic_flush_ready (self);
++        } else {
++            if (flow && state == HEV_QUIC_FLOW_MATCHED) {
++                uint16_t dport = hev_socks5_addr_get_port (&frame->addr);
++                hev_socks5_addr_from_name (&frame->addr, flow->domain, dport);
++            }
++            self->frames++;
++            hev_list_add_tail (&self->frame_list, &frame->node);
++        }
++    }
++
++    hev_task_wakeup (self->data.task);
++}
++
++HevSocks5SessionUDP *
++hev_socks5_session_udp_new (struct udp_pcb *pcb, HevTaskMutex *mutex)
++{
++    HevSocks5SessionUDP *self;
++    int res;
++
++    self = hev_malloc0 (sizeof (HevSocks5SessionUDP));
++    if (!self)
++        return NULL;
++
++    res = hev_socks5_session_udp_construct (self, pcb, mutex);
++    if (res < 0) {
++        hev_free (self);
++        return NULL;
++    }
++
++    LOG_D ("%p socks5 session udp new", self);
++
++    return self;
++}
++
++static uint16_t
++hev_socks5_addr_get_port (const HevSocks5Addr *addr)
++{
++    uint16_t port = 0;
++
++    switch (addr->atype) {
++    case HEV_SOCKS5_ADDR_TYPE_IPV4:
++        port = addr->ipv4.port;
++        break;
++    case HEV_SOCKS5_ADDR_TYPE_IPV6:
++        port = addr->ipv6.port;
++        break;
++    case HEV_SOCKS5_ADDR_TYPE_NAME:
++        memcpy (&port, addr->domain.addr + addr->domain.len, 2);
++    }
++
++    return port;
++}
++
++static void
++quic_ip_to_bytes (uint8_t out[16], const ip_addr_t *ip)
++{
++    memset (out, 0, 16);
++    if (ip->type == IPADDR_TYPE_V4) {
++        out[10] = 0xff;
++        out[11] = 0xff;
++        memcpy (out + 12, &ip_2_ip4 (ip)->addr, 4);
++    } else {
++        memcpy (out, ip_2_ip6 (ip)->addr, 16);
++    }
++}
++
++static void
++quic_frame_pending (HevSocks5SessionUDP *self, HevQuicFlow *flow,
++                    HevSocks5UDPFrame *frame)
++{
++    frame->quic_next = NULL;
++    if (flow->pending_tail)
++        ((HevSocks5UDPFrame *)flow->pending_tail)->quic_next = frame;
++    else
++        flow->pending_head = frame;
++    flow->pending_tail = frame;
++    flow->pending_packets++;
++    flow->pending_bytes += frame->data->len;
++    self->pending_frames++;
++}
++
++static void
++quic_flow_flush (HevSocks5SessionUDP *self, HevQuicFlow *flow, int use_domain)
++{
++    HevSocks5UDPFrame *frame = flow->pending_head;
++
++    flow->pending_head = NULL;
++    flow->pending_tail = NULL;
++    flow->pending_packets = 0;
++    flow->pending_bytes = 0;
++
++    while (frame) {
++        HevSocks5UDPFrame *next = frame->quic_next;
++        frame->quic_next = NULL;
++        if (use_domain) {
++            uint16_t port = hev_socks5_addr_get_port (&frame->addr);
++            hev_socks5_addr_from_name (&frame->addr, flow->domain, port);
++        }
++        hev_list_add_tail (&self->frame_list, &frame->node);
++        self->frames++;
++        self->pending_frames--;
++        frame = next;
++    }
++}
++
++static void
++quic_flush_ready (HevSocks5SessionUDP *self)
++{
++    HevQuicFlow *flow;
++    for (flow = self->quic.head; flow; flow = flow->next) {
++        if (flow->pending_head &&
++            flow->state != HEV_QUIC_FLOW_PENDING)
++            quic_flow_flush (self, flow,
++                             flow->state == HEV_QUIC_FLOW_MATCHED);
++    }
++}
++
++static int
++hev_socks5_session_udp_set_upstream_addr (HevSocks5Client *base,
++                                          HevSocks5Addr *addr)
++{
++    HevConfigServer *srv = hev_config_get_socks5_server ();
++    HevSocks5ClientClass *ckptr;
++
++    if (srv->udp_in_udp && srv->udp_addr[0]) {
++        uint16_t port = hev_socks5_addr_get_port (addr);
++        hev_socks5_addr_from_name (addr, srv->udp_addr, port);
++    }
++
++    ckptr = HEV_SOCKS5_CLIENT_CLASS (HEV_SOCKS5_CLIENT_UDP_TYPE);
++    return ckptr->set_upstream_addr (base, addr);
++}
++
++/*
++ * Returns -1 when the session is done, 0 when it is idle.
++ */
++static __attribute__ ((noinline)) int
++udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
++                   unsigned int num, int *res_f, int *res_b)
++{
++    char *buf = alloca (size * num);
++
++    for (;;) {
++        HevTaskYieldType type;
++
++        hev_quic_flow_manager_expire (&self->quic, hev_time_ms ());
++        quic_flush_ready (self);
++
++        if (*res_f >= 0)
++            *res_f = hev_socks5_session_udp_fwd_f (self);
++        if (*res_b >= 0)
++            *res_b = hev_socks5_session_udp_fwd_b (self, buf, size, num);
++
++        if (*res_f > 0 || *res_b > 0)
++            type = HEV_TASK_YIELD;
++        else if ((*res_f & *res_b) == 0)
++            type = HEV_TASK_WAITIO;
++        else
++            break;
++
++        /* Pending QUIC Initials need a short timer so they can expire to BYPASS
++         * and flush their buffered datagrams even when no socket becomes ready. */
++        if (type == HEV_TASK_WAITIO && hev_quic_flow_has_pending (&self->quic)) {
++            hev_task_sleep (50);
++            *res_f = 1;
++            *res_b = 1;
++            continue;
++        }
++
++        /* Nothing in flight, leave the frame to let the stack be released. */
++        if (type == HEV_TASK_WAITIO)
++            return 0;
++
++        if (task_io_yielder (type, self))
++            break;
++    }
++
++    return -1;
++}
++
++/*
++ * Whether udp_splice_active has work, checked without entering it: its frames
++ * lie below the buffer and would touch the released stack. The control
++ * connection is checked before each wait.
++ */
++static int
++udp_splice_pending (HevSocks5SessionUDP *self, int fd, int res_f, int res_b)
++{
++    if ((res_f >= 0) && (self->frames > 0))
++        return 1;
++
++    if ((res_b >= 0) && hev_socks5_session_readable (fd))
++        return 1;
++
++    return 0;
++}
++
++static void
++hev_socks5_session_udp_splice (HevSocks5Session *base)
++{
++    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
++    HevTask *task = hev_task_self ();
++    int res_f = 1, res_b = 1;
++    int released = 0;
++    unsigned int size;
++    int timeout;
++    int num;
++    int fd;
++
++    LOG_D ("%p socks5 session udp splice", self);
++
++    /* Datagrams plus room for the socks5 header. */
++    size = UDP_BUF_SIZE + 256;
++    num = hev_config_get_misc_udp_copy_buffer_nums ();
++
++    timeout = hev_config_get_misc_udp_new_timeout ();
++    if (timeout < hev_config_get_misc_udp_read_write_timeout ())
++        hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
++    else
++        self->established = 1;
++    self->stream_ts = hev_time_ms () + UDP_STREAM_TIME;
++
++    fd = hev_socks5_udp_get_fd (HEV_SOCKS5_UDP (self));
++    if (hev_task_mod_fd (task, fd, POLLIN | POLLOUT) < 0)
++        hev_task_add_fd (task, fd, POLLIN | POLLOUT);
++
++    for (;;) {
++        if (!released || udp_splice_pending (self, fd, res_f, res_b)) {
++            if (udp_splice_active (self, size, num, &res_f, &res_b) < 0)
++                break;
++            released = 0;
++        }
++
++        if (udp_check_ctrl (HEV_SOCKS5 (self)) < 0)
++            break;
++        released = hev_socks5_session_idle_wait (base, released);
++        if (released < 0)
++            break;
++    }
++}
++
++static HevTask *
++hev_socks5_session_udp_get_task (HevSocks5Session *base)
++{
++    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
++
++    return self->data.task;
++}
++
++static void
++hev_socks5_session_udp_set_task (HevSocks5Session *base, HevTask *task)
++{
++    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
++
++    self->data.task = task;
++}
++
++static HevListNode *
++hev_socks5_session_udp_get_node (HevSocks5Session *base)
++{
++    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
++
++    return &self->data.node;
++}
++
++int
++hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
++                                  struct udp_pcb *pcb, HevTaskMutex *mutex)
++{
++    HevConfigServer *srv = hev_config_get_socks5_server ();
++    int type;
++    int res;
++
++    if (srv->udp_in_udp)
++        type = HEV_SOCKS5_TYPE_UDP_IN_UDP;
++    else
++        type = HEV_SOCKS5_TYPE_UDP_IN_TCP;
++
++    res = hev_socks5_client_udp_construct (&self->base, type);
++    if (res < 0)
++        return -1;
++
++    LOG_D ("%p socks5 session udp construct", self);
++
++    HEV_OBJECT (self)->klass = HEV_SOCKS5_SESSION_UDP_TYPE;
++
++    udp_recv (pcb, udp_recv_handler, self);
++
++    self->pcb = pcb;
++    self->mutex = mutex;
++    self->data.self = self;
++    hev_quic_flow_manager_init (&self->quic);
++
++    return 0;
++}
++
++void
++hev_socks5_session_udp_destruct (HevObject *base)
++{
++    HevSocks5SessionUDP *self = HEV_SOCKS5_SESSION_UDP (base);
++    HevListNode *node;
++
++    LOG_D ("%p socks5 session udp destruct", self);
++
++    node = hev_list_first (&self->frame_list);
++    while (node) {
++        HevSocks5UDPFrame *frame;
++
++        frame = container_of (node, HevSocks5UDPFrame, node);
++        node = hev_list_node_next (node);
++        pbuf_free (frame->data);
++        hev_free (frame);
++    }
++
++    {
++        HevQuicFlow *flow;
++        for (flow = self->quic.head; flow; flow = flow->next) {
++            HevSocks5UDPFrame *frame = flow->pending_head;
++            while (frame) {
++                HevSocks5UDPFrame *next = frame->quic_next;
++                pbuf_free (frame->data);
++                hev_free (frame);
++                frame = next;
++            }
++        }
++        hev_quic_flow_manager_destroy (&self->quic);
++    }
++
++    hev_task_mutex_lock (self->mutex);
++    if (self->pcb) {
++        udp_recv (self->pcb, NULL, NULL);
++        udp_remove (self->pcb);
++    }
++    hev_task_mutex_unlock (self->mutex);
++
++    HEV_SOCKS5_CLIENT_UDP_TYPE->destruct (base);
++}
++
++static void *
++hev_socks5_session_udp_iface (HevObject *base, void *type)
++{
++    if (type == HEV_SOCKS5_SESSION_TYPE) {
++        HevSocks5SessionUDPClass *klass = HEV_OBJECT_GET_CLASS (base);
++        return &klass->session;
++    }
++
++    return HEV_SOCKS5_CLIENT_UDP_TYPE->iface (base, type);
++}
++
++HevObjectClass *
++hev_socks5_session_udp_class (void)
++{
++    static HevSocks5SessionUDPClass klass;
++    HevSocks5SessionUDPClass *kptr = &klass;
++    HevObjectClass *okptr = HEV_OBJECT_CLASS (kptr);
++
++    if (!okptr->name) {
++        HevSocks5Class *skptr;
++        HevSocks5ClientClass *ckptr;
++        HevSocks5SessionIface *siptr;
++        void *ptr;
++
++        ptr = HEV_SOCKS5_CLIENT_UDP_TYPE;
++        memcpy (kptr, ptr, sizeof (HevSocks5ClientUDPClass));
++
++        okptr->name = "HevSocks5SessionUDP";
++        okptr->destruct = hev_socks5_session_udp_destruct;
++        okptr->iface = hev_socks5_session_udp_iface;
++
++        skptr = HEV_SOCKS5_CLASS (kptr);
++        skptr->binder = hev_socks5_session_bind;
++
++        ckptr = HEV_SOCKS5_CLIENT_CLASS (kptr);
++        ckptr->set_upstream_addr = hev_socks5_session_udp_set_upstream_addr;
++
++        siptr = &kptr->session;
++        siptr->splicer = hev_socks5_session_udp_splice;
++        siptr->get_task = hev_socks5_session_udp_get_task;
++        siptr->set_task = hev_socks5_session_udp_set_task;
++        siptr->get_node = hev_socks5_session_udp_get_node;
++    }
++
++    return okptr;
++}

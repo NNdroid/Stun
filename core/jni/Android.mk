@@ -1,21 +1,21 @@
-# Copyright (C) 2023 The Android Open Source Project
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#      http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-#
+JNI_ROOT := $(call my-dir)
+LOCAL_PATH := $(JNI_ROOT)
 
+include $(JNI_ROOT)/mbedtls-android.mk
+include $(JNI_ROOT)/quic-android.mk
 
-# Add local-native-lib bridge
-LOCAL_PATH := $(call my-dir)
+# TTunnelService loads this shared library at runtime via System.loadLibrary().
+# It must be an explicit top-level include; otherwise removing recursive
+# subdirectory discovery silently omits libhev-socks5-tunnel.so from the AAR.
+LOCAL_PATH := $(JNI_ROOT)
+include $(JNI_ROOT)/hev-socks5-tunnel/Android.mk
 
-# Include subdirectories first so that myssh and hev-socks5-tunnel modules are defined
-include $(call all-subdir-makefiles)
+# Include the executable modules explicitly. ndk-build's
+# all-subdir-makefiles() does not reliably discover modules below a Git
+# submodule in every standalone NDK invocation (NDK_PROJECT_PATH=null).
+# Explicit includes also make the expected APP_MODULES deterministic.
+LOCAL_PATH := $(JNI_ROOT)
+include $(JNI_ROOT)/hev-socks5-tproxy/Android.mk
+
+LOCAL_PATH := $(JNI_ROOT)
+include $(JNI_ROOT)/sockmark/Android.mk

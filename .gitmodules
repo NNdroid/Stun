@@ -7,3 +7,6 @@
 [submodule "core/jni/hev-socks5-tproxy"]
 	path = core/jni/hev-socks5-tproxy
 	url = https://github.com/heiher/hev-socks5-tproxy
+[submodule "core/jni/mbedtls"]
+	path = core/jni/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls

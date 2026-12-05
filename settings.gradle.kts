@@ -7,8 +7,15 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        // Keep plugin resolution on the official repositories. Adding a mirror ahead of
-        // mavenCentral() here made KSP's plugin marker unresolvable on GitHub runners.
+        // Scoped mirror fallback for the Foojay settings-plugin marker and implementation.
+        // Keep the content filter narrow: an unrestricted mirror here previously made
+        // unrelated plugin markers (notably KSP) resolve inconsistently on CI.
+        maven("https://maven.aliyun.com/repository/gradle-plugin") {
+            content {
+                includeGroup("org.gradle.toolchains.foojay-resolver-convention")
+                includeGroup("org.gradle.toolchains.foojay-resolver")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
