@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import android.content.res.ColorStateList
+import android.text.util.Linkify
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
@@ -329,6 +330,13 @@ private class ActiveConnectionAdapter :
             }
             binding.tvConnectionAsn.visibility = if (asnParts.isEmpty()) View.GONE else View.VISIBLE
             binding.tvConnectionAsn.text = context.getString(R.string.active_connections_asn) + ": " + asnParts.joinToString(" · ")
+            binding.tvConnectionAsnNote.visibility =
+                if (connection.geoAsnDatabaseAvailable) View.GONE else View.VISIBLE
+            if (!connection.geoAsnDatabaseAvailable) {
+                binding.tvConnectionAsnNote.setText(R.string.active_connections_asn_db_missing)
+                binding.tvConnectionAsnNote.autoLinkMask = Linkify.WEB_URLS
+                binding.tvConnectionAsnNote.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            }
 
             val locationNote = when {
                 point?.approximate == true -> R.string.active_connections_location_approximate
