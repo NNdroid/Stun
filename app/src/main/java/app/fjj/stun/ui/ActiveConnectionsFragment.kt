@@ -314,7 +314,7 @@ private class ActiveConnectionAdapter :
                 point?.asnOrganization?.takeIf { it.isNotBlank() }?.let(::add)
             }
             binding.tvConnectionAsn.visibility = if (asnParts.isEmpty()) View.GONE else View.VISIBLE
-            binding.tvConnectionAsn.text = asnParts.joinToString(" · ")
+            binding.tvConnectionAsn.text = context.getString(R.string.active_connections_asn) + ": " + asnParts.joinToString(" · ")
 
             val locationNote = when {
                 point?.approximate == true -> R.string.active_connections_location_approximate
