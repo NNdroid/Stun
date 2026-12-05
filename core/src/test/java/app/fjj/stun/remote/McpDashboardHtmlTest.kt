@@ -93,6 +93,18 @@ class McpDashboardHtmlTest {
         }
     }
 
+    @Test
+    fun themeTooltipIsLocalizedInEverySupportedLanguage() {
+        assertTrue("MCP dashboard theme tooltip must use McpI18n", templateBody.contains("theme_toggle_title"))
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        val body = src.substring(src.indexOf("private val STRINGS"))
+        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+            val block = Regex("""(?s)"$lang"\\s+to\\s+mapOf\\((.*?)\\n\\s*\\)""")
+                .find(body)?.groupValues?.get(1)
+            assertTrue("$lang is missing theme_toggle_title", block?.contains("\\"theme_toggle_title\\" to") == true)
+        }
+    }
+
     // ─────────────────── HTML 骨架 ───────────────────
 
     @Test
