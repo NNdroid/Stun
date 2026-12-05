@@ -49,6 +49,8 @@ object ActiveConnectionGeoLookup {
     @Volatile
     private var asnResolverSignature: String = ""
 
+    fun invalidate() = cache.clear()
+
     fun lookup(context: Context, host: String): ActiveConnectionGeoInfo {
         val key = host.trim().lowercase()
         if (key.isEmpty()) return ActiveConnectionGeoInfo()
