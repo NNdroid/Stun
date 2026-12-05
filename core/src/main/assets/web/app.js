@@ -4183,6 +4183,10 @@ function renderConnections() {
   const now = Math.floor(Date.now() / 1000);
   const html = pageItems.map(c => {
     const rawTarget = String(c.target_addr || c.TargetAddr || '');
+    const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
+    const protocolBadge = protocol === 'tcp' || protocol === 'udp'
+      ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
+      : '';
     const host = connectionTargetHost(c);
     const domain = isDomainTarget(host) ? host : '';
     const target = escapeHtml(domain || host || rawTarget || '-');
@@ -4239,7 +4243,7 @@ function renderConnections() {
     return `
       <tr>
         <td>
-          <span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span>
+          <div class="connection-target-line">${protocolBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
           ${address}
           ${geoHtml}
         </td>
