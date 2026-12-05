@@ -28,7 +28,6 @@ import app.fjj.stun.geo.ActiveConnection
 import app.fjj.stun.geo.ActiveConnections
 import app.fjj.stun.geo.ActiveConnectionGeoLookup
 import app.fjj.stun.repo.StunRepository
-import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.VpnState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -80,20 +79,6 @@ class ActiveConnectionsFragment : Fragment() {
         }
 
         val appContext = requireContext().applicationContext
-        // ASN data is a separate, small offline MMDB. Download missing address-family
-        // files in the background; active proxy polling and routing never wait for it.
-        if (SettingsManager.missingGeoAsnDbs(appContext).isNotEmpty()) {
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    SettingsManager.downloadGeoAsnSync(appContext)
-                } catch (error: Exception) {
-                    android.util.Log.w("ActiveConnections", "ASN database update failed", error)
-                } finally {
-                    // A partial download may still have installed one address family.
-                    ActiveConnectionGeoLookup.invalidate()
-                }
-            }
-        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val previous = HashMap<Long, TrafficSample>()
