@@ -254,6 +254,12 @@ data class Profile(
     // 并发会话上限；<=0 = SDK 默认 2000。
     @SerializedName("xhttpMaxConns")
     var xhttpMaxConns: Int = 0
+
+    // Presentation metadata only; image bytes are stored outside SQLite.
+    @SerializedName("iconType")
+    var iconType: String = ICON_TYPE_DEFAULT,
+    @SerializedName("iconValue")
+    var iconValue: String = ""
 ) : java.io.Serializable {
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。
@@ -272,6 +278,10 @@ data class Profile(
         const val TUNNEL_TYPE_KCP = "kcptun"
         const val TUNNEL_TYPE_UDP_CUSTOM = "udp_custom"
         const val TUNNEL_TYPE_ICMP_CUSTOM = "icmp_custom"
+
+        const val ICON_TYPE_DEFAULT = "default"
+        const val ICON_TYPE_EMOJI = "emoji"
+        const val ICON_TYPE_IMAGE = "image"
 
         const val AUTH_TYPE_PASSWORD = "password"
         const val AUTH_TYPE_PRIVATEKEY = "privatekey"
