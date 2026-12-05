@@ -5639,6 +5639,8 @@ function toggleSelectAllNodeApps() {
   filterNodeAppList();
 }
 
+let profileIconUploadInProgress = false;
+
 function renderEditProfileIconPreview() {
   const type = document.getElementById('edit-node-icon-type')?.value || 'default';
   const value = document.getElementById('edit-node-icon-value')?.value || '';
@@ -5688,6 +5690,7 @@ async function uploadEditProfileIcon(event) {
     return;
   }
 
+  profileIconUploadInProgress = true;
   const objectUrl = URL.createObjectURL(file);
   const image = new Image();
   image.onload = async () => {
@@ -5739,11 +5742,13 @@ async function uploadEditProfileIcon(event) {
     } catch (error) {
       showToast(t('edit_profile_icon_upload_failed') + ': ' + (error.message || ''));
     } finally {
+      profileIconUploadInProgress = false;
       URL.revokeObjectURL(objectUrl);
       if (input) input.value = '';
     }
   };
   image.onerror = () => {
+    profileIconUploadInProgress = false;
     URL.revokeObjectURL(objectUrl);
     input.value = '';
     showToast(t('edit_profile_icon_image_too_large'));
@@ -5764,6 +5769,10 @@ async function submitEditProfile() {
 }
 
 async function submitEditProfileImpl() {
+  if (profileIconUploadInProgress) {
+    showToast(t('edit_profile_icon_uploading'));
+    return;
+  }
   const id = document.getElementById('edit-profile-id').value;
   const name = document.getElementById('edit-node-name').value.trim();
   const sshAddr = document.getElementById('edit-node-ssh-addr').value.trim();
