@@ -19,10 +19,10 @@ class ActiveConnectionTest {
     fun `解析Go导出的活跃连接JSON`() {
         val json = """
             [
-              {"id":1,"target_addr":"142.250.72.14:443","target_host":"142.250.72.14",
+              {"id":1,"protocol":"tcp","target_addr":"142.250.72.14:443","target_host":"142.250.72.14",
                "proxy_addr":"185.248.33.40:443","start_time":"2026-09-15T21:00:00.123456789+08:00",
                "read_bytes":2048,"write_bytes":512},
-              {"id":2,"target_addr":"104.244.42.1:443","target_host":"104.244.42.1",
+              {"id":2,"protocol":"udp","target_addr":"104.244.42.1:443","target_host":"104.244.42.1",
                "proxy_addr":"185.248.33.40:443","start_time":"2026-09-15T21:01:02.5Z",
                "read_bytes":0,"write_bytes":1024}
             ]
