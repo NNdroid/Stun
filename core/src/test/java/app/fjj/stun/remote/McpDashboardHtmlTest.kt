@@ -137,7 +137,7 @@ class McpDashboardHtmlTest {
     /** 语言切换按钮：五种语言各一个 `?lang=xx` 链接，且当前语言有 active 标记。 */
     @Test
     fun languageSwitcherCoversAllSixAndMarksCurrent() {
-        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             assertTrue("语言切换缺 ?lang=$lang",
                 templateBody.contains("""href="?lang=$lang""""))
             // 模板里这一行形如 ${if (lang == "en") "active" else ""} —— 必须按字面量匹配
