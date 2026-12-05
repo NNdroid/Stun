@@ -239,47 +239,50 @@ jobs:
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
-        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug --stacktrace --info --no-daemon
+        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug :core:assembleRelease --stacktrace --info --no-daemon
 
       - name: Verify core and myssh native payloads for every ABI
         shell: bash
         run: |
           set -euo pipefail
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-          CORE_AAR=core/build/outputs/aar/core-debug.aar
-          MYSSH_AAR=core/libs/myssh.debug-slim.aar
-          test -s "$CORE_AAR"
-          test -s "$MYSSH_AAR"
-          core_entries="$(unzip -Z1 "$CORE_AAR")"
-          myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
+          for variant in debug release; do
+            upper="${variant^}"
+            CORE_AAR="core/build/outputs/aar/core-$variant.aar"
+            MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
+            test -s "$CORE_AAR"
+            test -s "$MYSSH_AAR"
+            core_entries="$(unzip -Z1 "$CORE_AAR")"
+            myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
 
-          for abi in "${ABIS[@]}"; do
-            for entry in \
-              "jni/$abi/libhev-socks5-tunnel.so" \
-              "assets/bin/$abi/hev-socks5-tproxy" \
-              "assets/bin/$abi/sockmark"; do
-              if ! grep -Fxq "$entry" <<< "$core_entries"; then
-                echo "::error::Missing $entry in $CORE_AAR"
-                grep -E '^(jni|assets)/' <<< "$core_entries" | sort || true
+            for abi in "${ABIS[@]}"; do
+              for entry in \
+                "jni/$abi/libhev-socks5-tunnel.so" \
+                "assets/bin/$abi/hev-socks5-tproxy" \
+                "assets/bin/$abi/sockmark"; do
+                if ! grep -Fxq "$entry" <<< "$core_entries"; then
+                  echo "::error::Missing $entry in $CORE_AAR"
+                  grep -E '^(jni|assets)/' <<< "$core_entries" | sort || true
+                  exit 1
+                fi
+                echo "Verified $variant core payload: $entry"
+              done
+
+              if ! grep -Eq "^jni/$abi/[^/]+\\.so$" <<< "$myssh_entries"; then
+                echo "::error::No myssh JNI shared library for $abi in $MYSSH_AAR"
+                grep -E '^jni/' <<< "$myssh_entries" | sort || true
                 exit 1
               fi
-              echo "Verified core payload: $entry"
+              echo "Verified $variant myssh JNI payload for $abi"
             done
 
-            if ! grep -Eq "^jni/$abi/[^/]+\\.so$" <<< "$myssh_entries"; then
-              echo "::error::No myssh JNI shared library for $abi in $MYSSH_AAR"
-              grep -E '^jni/' <<< "$myssh_entries" | sort || true
-              exit 1
-            fi
-            echo "Verified myssh JNI payload for $abi"
-          done
-
-          for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
-            if ! grep -Fxq "$entry" <<< "$core_entries"; then
-              echo "::error::Missing runtime script $entry in $CORE_AAR"
-              exit 1
-            fi
-            echo "Verified core runtime asset: $entry"
+            for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
+              if ! grep -Fxq "$entry" <<< "$core_entries"; then
+                echo "::error::Missing runtime script $entry in $CORE_AAR"
+                exit 1
+              fi
+              echo "Verified $variant core runtime asset: $entry"
+            done
           done
 
       # 下面的步骤都不会设置 CI_RUN_NUMBER，所以 build.gradle.kts 走的是本地分支。
@@ -295,13 +298,13 @@ jobs:
       # 上面只编译 :core —— app / tv / car / wear / xr 的 Kotlin 源码在 PR CI 里从未被
       # 编译过（Gradle 会配置全部模块的 build 脚本，但不会执行它们的任务图），
       # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的五个模块都过一遍。
-      - name: Compile all app modules
-        # 用 run: | 而不是多行 run: —— YAML 纯标量里反斜杠是字面量不是续行符，
-        # 那样写出来的实际字符串是 `./gradlew \ :app:assembleDebug ...`。
+      - name: Compile all app modules (debug and release)
         run: |
           ./gradlew \
             :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
             :wear:assembleDebug :xr:assembleDebug \
+            :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
+            :wear:assembleRelease :xr:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
 
       - name: Verify final APK native libraries and runtime assets
@@ -309,63 +312,63 @@ jobs:
         run: |
           set -euo pipefail
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-          MYSSH_AAR=core/libs/myssh.debug-slim.aar
-          myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
-          myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
-          test -n "$myssh_sos"
+          for variant in debug release; do
+            MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
+            myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
+            myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
+            test -n "$myssh_sos"
 
-          for module in app tv car wear xr; do
-            mapfile -t apks < <(find "$module/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' | sort)
-            if [ "${#apks[@]}" -eq 0 ]; then
-              echo "::error::No debug APKs found for $module"
-              exit 1
-            fi
+            for module in app tv car wear xr; do
+              mapfile -t apks < <(find "$module/build/outputs/apk/$variant" -maxdepth 1 -type f -name '*.apk' | sort)
+              if [ "${#apks[@]}" -eq 0 ]; then
+                echo "::error::No $variant APKs found for $module"
+                exit 1
+              fi
 
-            for APK in "${apks[@]}"; do
-              name="$(basename "$APK")"
-              entries="$(unzip -Z1 "$APK")"
-              expected_abis=("${ABIS[@]}")
-              for abi in "${ABIS[@]}"; do
-                if [[ "$name" == *-"$abi"-* ]]; then
-                  expected_abis=("$abi")
-                  break
-                fi
-              done
+              for APK in "${apks[@]}"; do
+                name="$(basename "$APK")"
+                entries="$(unzip -Z1 "$APK")"
+                expected_abis=("${ABIS[@]}")
+                for abi in "${ABIS[@]}"; do
+                  if [[ "$name" == *-"$abi"-* ]]; then
+                    expected_abis=("$abi")
+                    break
+                  fi
+                done
 
-              for abi in "${expected_abis[@]}"; do
-                for entry in "lib/$abi/libhev-socks5-tunnel.so"; do
+                for abi in "${expected_abis[@]}"; do
+                  entry="lib/$abi/libhev-socks5-tunnel.so"
                   if ! grep -Fxq "$entry" <<< "$entries"; then
                     echo "::error::$module/$name is missing $entry"
                     exit 1
                   fi
+                  while IFS= read -r so; do
+                    [ -n "$so" ] || continue
+                    entry="lib/$abi/$so"
+                    if ! grep -Fxq "$entry" <<< "$entries"; then
+                      echo "::error::$module/$name is missing myssh library $entry"
+                      exit 1
+                    fi
+                  done <<< "$myssh_sos"
                 done
-                while IFS= read -r so; do
-                  [ -n "$so" ] || continue
-                  entry="lib/$abi/$so"
-                  if ! grep -Fxq "$entry" <<< "$entries"; then
-                    echo "::error::$module/$name is missing myssh library $entry"
-                    exit 1
-                  fi
-                done <<< "$myssh_sos"
-              done
 
-              # Assets are not ABI-split: every APK must carry the four-ABI
-              # executable payloads so runtime selection by SUPPORTED_ABIS[0]
-              # always has a matching file.
-              for abi in "${ABIS[@]}"; do
-                for entry in "assets/bin/$abi/hev-socks5-tproxy" "assets/bin/$abi/sockmark"; do
+                # Assets are not ABI-split; every APK must carry all ABI
+                # executable payloads for SUPPORTED_ABIS[0] runtime selection.
+                for abi in "${ABIS[@]}"; do
+                  for entry in "assets/bin/$abi/hev-socks5-tproxy" "assets/bin/$abi/sockmark"; do
+                    if ! grep -Fxq "$entry" <<< "$entries"; then
+                      echo "::error::$module/$name is missing $entry"
+                      exit 1
+                    fi
+                  done
+                done
+                for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
                   if ! grep -Fxq "$entry" <<< "$entries"; then
-                    echo "::error::$module/$name is missing $entry"
+                    echo "::error::$module/$name is missing runtime asset $entry"
                     exit 1
                   fi
                 done
+                echo "Verified $variant native runtime payloads: $APK (ABIs: ${expected_abis[*]})"
               done
-              for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
-                if ! grep -Fxq "$entry" <<< "$entries"; then
-                  echo "::error::$module/$name is missing runtime asset $entry"
-                  exit 1
-                fi
-              done
-              echo "Verified native runtime payloads: $APK (ABIs: ${expected_abis[*]})"
             done
           done
