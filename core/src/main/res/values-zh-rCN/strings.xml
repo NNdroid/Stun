@@ -539,6 +539,9 @@
     <string name="udp_custom_psk">UDP Custom 预共享密钥 (PSK)</string>
     <string name="udp_custom_magic">Magic 标识魔数 (默认: UDPC)</string>
     <string name="udp_custom_psk_hint">输入服务端预共享认证密钥 (无密码留空)</string>
+    <string name="udp_custom_generate_psk">生成 32 字节随机 PSK</string>
+    <string name="udp_custom_psk_security_hint">建议使用至少 32 字节的随机密钥；服务端必须同步设置相同密钥。</string>
+    <string name="udp_custom_psk_generated">已生成 32 字节 PSK。连接前请在服务端设置相同密钥。</string>
     <string name="dns_tunnel_edns0">EDNS0 扩展（1232 字节应答，需与服务端一致）</string>
     <string name="udp_custom_sockets">UDP 套接字数量 (0 = 默认 1)</string>
     <string name="udp_custom_send_window">发送窗口 (0 = 默认 256)</string>

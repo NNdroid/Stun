@@ -537,6 +537,9 @@
     <string name="udp_custom_psk">UDP Custom PSK</string>
     <string name="udp_custom_magic">Magic 文字列 (デフォルト: UDPC)</string>
     <string name="udp_custom_psk_hint">認証キーを入力（未設定は空欄）</string>
+    <string name="udp_custom_generate_psk">32 バイトのランダム PSK を生成</string>
+    <string name="udp_custom_psk_security_hint">32 バイト以上のランダムなキーを使用してください。サーバー側にも同じキーを設定してください。</string>
+    <string name="udp_custom_psk_generated">32 バイトの PSK を生成しました。接続前にサーバー側にも同じキーを設定してください。</string>
     <string name="dns_tunnel_edns0">EDNS0（1232バイト応答、サーバー側と一致が必要）</string>
     <string name="udp_custom_sockets">UDPソケット数 (0 = デフォルト 1)</string>
     <string name="udp_custom_send_window">送信ウィンドウ (0 = デフォルト 256)</string>

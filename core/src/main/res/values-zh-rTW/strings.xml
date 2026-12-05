@@ -530,6 +530,9 @@
     <string name="udp_custom_psk">UDP Custom 預先共用金鑰 (PSK)</string>
     <string name="udp_custom_magic">Magic 標識魔數 (預設: UDPC)</string>
     <string name="udp_custom_psk_hint">輸入伺服端預先共用認證密鑰 (無密碼留空)</string>
+    <string name="udp_custom_generate_psk">產生 32 位元組隨機 PSK</string>
+    <string name="udp_custom_psk_security_hint">建議使用至少 32 位元組的隨機金鑰；伺服器端必須同步設定相同金鑰。</string>
+    <string name="udp_custom_psk_generated">已產生 32 位元組 PSK。連線前請在伺服器端設定相同金鑰。</string>
     <string name="dns_tunnel_edns0">EDNS0 擴充（1232 位元組應答，需與服務端一致）</string>
     <string name="udp_custom_sockets">UDP 插槽數量 (0 = 預設 1)</string>
     <string name="udp_custom_send_window">發送視窗 (0 = 預設 256)</string>
