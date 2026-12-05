@@ -2504,10 +2504,12 @@ class HomeFragment : Fragment() {
             try {
                 val appContext = requireContext().applicationContext
                 val profiles = ProfileTransferCodec.decodeProfiles(appContext, json)
-                val existing = ProfileManager.getProfiles(appContext)
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
                 var count = 0
                 profiles.forEach { profile ->
-                    if (existing.none { it.name == profile.name && it.sshAddr == profile.sshAddr }) {
+                    if (seen.add(profile.name to profile.sshAddr)) {
                         ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
                         count++
                     }
