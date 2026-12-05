@@ -104,13 +104,14 @@ class VpnSocketProtectionTest {
     }
 
     @Test
-    fun `Go startup failure never starts HEV and keeps TUN available for cleanup`() {
+    fun `Go startup failure never starts HEV and caller retains TUN for cleanup`() {
         val events = mutableListOf<String>()
+        var ownedTun: String? = null
         val failure = runCatching {
             VpnStartupSequence.run(
                 establishTun = {
                     events += "tun"
-                    "tun-fd"
+                    "tun-fd".also { ownedTun = it }
                 },
                 startEngine = {
                     events += "go"
@@ -121,6 +122,25 @@ class VpnSocketProtectionTest {
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalStateException)
+        assertEquals("tun-fd", ownedTun)
         assertEquals(listOf("tun", "go"), events)
+    }
+
+    @Test
+    fun `TUN establishment failure prevents Go and HEV startup`() {
+        val events = mutableListOf<String>()
+        val failure = runCatching {
+            VpnStartupSequence.run(
+                establishTun = {
+                    events += "tun"
+                    throw IllegalStateException("TUN establish failed")
+                },
+                startEngine = { events += "go" },
+                startForwarder = { events += "hev" },
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(listOf("tun"), events)
     }
 }
