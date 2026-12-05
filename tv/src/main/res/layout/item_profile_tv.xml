@@ -30,17 +30,31 @@
             android:orientation="horizontal">
 
             <!-- Region Flag / Avatar Icon -->
-            <TextView
-                android:id="@+id/tvAvatar"
+            <FrameLayout
                 android:layout_width="42dp"
                 android:layout_height="42dp"
                 android:background="@drawable/shape_status_dot"
-                android:backgroundTint="@color/tv_card_inner_bg"
-                android:gravity="center"
-                tools:text="🌐"
-                android:textColor="@color/tv_text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:backgroundTint="@color/tv_card_inner_bg">
+
+                <TextView
+                    android:id="@+id/tvAvatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    tools:text="🌐"
+                    android:textColor="@color/tv_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivAvatarImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/profile_icon"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <!-- Node Title & Server Host -->
             <LinearLayout
