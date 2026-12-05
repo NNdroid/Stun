@@ -61,6 +61,8 @@ class ActiveConnectionTest {
         assertEquals(2, list.size)
         assertEquals("", list[0].protocol)
         assertEquals("", list[1].protocol)
+        assertEquals("", list[0].route)
+        assertEquals("", list[1].route)
     }
 
     @Test
