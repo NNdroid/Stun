@@ -26,7 +26,6 @@ object ProfileIconManager {
     }
 
     @Synchronized
-    @Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
         require(isValidWebp(bytes)) { "Invalid or oversized WebP icon" }
         val digest = sha256(bytes)
