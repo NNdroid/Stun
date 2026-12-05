@@ -207,6 +207,15 @@ private class ActiveConnectionAdapter :
             binding.tvConnectionTarget.text = connection.host.ifBlank {
                 connection.targetAddr.ifBlank { context.getString(R.string.active_connections_unknown_target) }
             }
+            if (connection.domain.isNotEmpty()) {
+                binding.tvConnectionDomain.visibility = View.VISIBLE
+                binding.tvConnectionDomain.text = context.getString(
+                    R.string.active_connections_domain_source_note,
+                    connection.domain,
+                )
+            } else {
+                binding.tvConnectionDomain.visibility = View.GONE
+            }
             binding.tvConnectionAddress.text = connection.targetAddr.ifBlank { "—" }
             binding.tvConnectionDuration.text = context.getString(
                 R.string.active_connections_duration_format,
