@@ -202,6 +202,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-core-title" class="card-title">🚀 工作模式与网络核心</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="core" onclick="saveSettingsGroup('core')">💾 保存</button>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -235,6 +236,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-udpgw-title" class="card-title">📡 UDP 网关设置 (UDPGW)</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="udpgw" onclick="saveSettingsGroup('udpgw')">💾 保存</button>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -263,7 +265,10 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-geodata-title" class="card-title">🌐 地理数据与直连分流 (GeoData & Direct Routing)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="btn btn-sm btn-primary" data-settings-save-group="geodata" onclick="saveSettingsGroup('geodata')">💾 保存</button>
         <button id="t-btn-update-geodata" class="btn btn-sm" onclick="updateGeoDataNow()">🔄 立即更新 Geo 规则库</button>
+        </div>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -297,7 +302,10 @@
     <div class="card">
       <div class="card-header">
         <span id="t-webdav-title" class="card-title">☁️ WebDAV 云备份</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+          <button id="t-btn-webdav-save" class="btn btn-sm btn-primary" onclick="webdavSaveConfig()">💾 保存配置</button>
         <button id="t-btn-webdav-backup" class="btn btn-sm btn-primary" onclick="webdavPrimaryNow()">☁️ 立即备份</button>
+        </div>
       </div>
       <div class="form-grid">
         <div class="form-group">
@@ -369,8 +377,7 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button id="t-btn-webdav-save" class="btn btn-sm" onclick="webdavSaveConfig()">💾 保存配置</button>
-        <button id="t-btn-webdav-restore" class="btn btn-sm" onclick="webdavRestoreNow()">📥 从云恢复</button>
+         <button id="t-btn-webdav-restore" class="btn btn-sm" onclick="webdavRestoreNow()">📥 从云恢复</button>
       </div>
     </div>
 
@@ -407,6 +414,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-system-title" class="card-title">🔔 系统与状态通知</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="notifications" onclick="saveSettingsGroup('notifications')">💾 保存</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0">
         <label id="t-label-show-speed" style="font-size:0.88rem;font-weight:700;cursor:pointer" for="switch-show-speed">在系统通知栏中显示实时网速</label>
@@ -418,6 +426,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-title" class="card-title">🛡️ Web 控制台访问安全与 Token 认证</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="auth" onclick="saveSettingsGroup('auth')">💾 保存</button>
       </div>
 
       <div class="setting-box">
@@ -474,6 +483,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-mcp-title" class="card-title">🤖 Model Context Protocol (MCP) 智能体服务设置</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="mcp" onclick="saveSettingsGroup('mcp')">💾 保存</button>
       </div>
       <div class="form-grid">
         <div class="form-group" style="grid-column: 1 / -1; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:16px">
@@ -507,6 +517,7 @@
     <div class="card">
       <div class="card-header">
         <span id="t-settings-socks5-title" class="card-title">🔐 本地 SOCKS5 认证</span>
+        <button class="btn btn-sm btn-primary" data-settings-save-group="socks5" onclick="saveSettingsGroup('socks5')">💾 保存</button>
       </div>
       <div class="form-grid">
         <div class="form-group" style="grid-column: 1 / -1">

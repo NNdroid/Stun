@@ -459,6 +459,9 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_copy_url: '📋 复制链接',
     url_copied: '✓ 完整访问链接已复制到剪贴板！',
     settings_save_success: '✓ 全部设置已保存！',
+    settings_group_save_success: '✓ 当前设置分组已保存！',
+    btn_save_group: '保存此组',
+    socks5_auth_pair_required: 'SOCKS5 用户名和密码必须同时填写，或同时留空。',
     settings_save_failed: '✕ 保存设置失败，请重试',
     btn_autoscroll_on: '⬇ 自动滚动: 开',
     btn_autoscroll_off: '⬇ 自动滚动: 关',
@@ -980,6 +983,9 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_copy_url: '📋 複製連結',
     url_copied: '✓ 完整訪問連結已複製到剪貼簿！',
     settings_save_success: '✓ 全部設定已儲存！',
+    settings_group_save_success: '✓ 目前設定分組已儲存！',
+    btn_save_group: '儲存此組',
+    socks5_auth_pair_required: 'SOCKS5 使用者名稱和密碼必須同時填寫，或同時留空。',
     settings_save_failed: '✕ 儲存設定失敗，請重試',
     btn_autoscroll_on: '⬇ 自動捲動: 開',
     btn_autoscroll_off: '⬇ 自動捲動: 關',
@@ -1500,6 +1506,9 @@ label_tunnel_tls: '🔒 TLS encryption',
     btn_copy_url: '📋 Copy URL',
     url_copied: '✓ Full access URL copied to clipboard!',
     settings_save_success: '✓ All settings saved!',
+    settings_group_save_success: '✓ This settings group was saved.',
+    btn_save_group: 'Save group',
+    socks5_auth_pair_required: 'Enter both the SOCKS5 username and password, or leave both empty.',
     settings_save_failed: '✕ Failed to save settings.',
     btn_autoscroll_on: '⬇ Auto-scroll: ON',
     btn_autoscroll_off: '⬇ Auto-scroll: OFF',
@@ -2022,6 +2031,9 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     btn_copy_url: '📋 URLをコピー',
     url_copied: '✓ URLをクリップボードにコピーしました！',
     settings_save_success: '✓ すべての設定を保存しました！',
+    settings_group_save_success: '✓ この設定グループを保存しました。',
+    btn_save_group: 'このグループを保存',
+    socks5_auth_pair_required: 'SOCKS5 のユーザー名とパスワードを両方入力するか、両方空欄にしてください。',
     settings_save_failed: '✕ 設定の保存に失敗しました。',
     btn_autoscroll_on: '⬇ 自動スクロール: ON',
     btn_autoscroll_off: '⬇ 自動スクロール: OFF',
@@ -2542,6 +2554,9 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     btn_copy_url: '📋 URL kopieren',
     url_copied: '✓ URL in die Zwischenablage kopiert!',
     settings_save_success: '✓ Alle Einstellungen wurden gespeichert!',
+    settings_group_save_success: '✓ Diese Einstellungsgruppe wurde gespeichert.',
+    btn_save_group: 'Gruppe speichern',
+    socks5_auth_pair_required: 'Geben Sie SOCKS5-Benutzername und Passwort beide ein oder lassen Sie beide leer.',
     settings_save_failed: '✕ Speichern fehlgeschlagen.',
     btn_autoscroll_on: '⬇ Auto-Scroll: AN',
     btn_autoscroll_off: '⬇ Auto-Scroll: AUS',
@@ -3064,6 +3079,9 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     btn_copy_url: "📋 Copier l\'URL",
     url_copied: '✓ URL copiée dans le presse-papiers !',
     settings_save_success: '✓ Tous les paramètres ont été enregistrés !',
+    settings_group_save_success: '✓ Ce groupe de paramètres a été enregistré.',
+    btn_save_group: 'Enregistrer le groupe',
+    socks5_auth_pair_required: 'Renseignez le nom d’utilisateur et le mot de passe SOCKS5, ou laissez les deux champs vides.',
     settings_save_failed: '✕ Échec de l\'enregistrement.',
     btn_autoscroll_on: '⬇ Défilement auto : OUI',
     btn_autoscroll_off: '⬇ Défilement auto : NON',
@@ -3322,6 +3340,7 @@ function applyI18n() {
 
   // Settings
   document.getElementById('t-btn-save-all-settings').textContent = t('btn_save_all_settings');
+  document.querySelectorAll('[data-settings-save-group]').forEach(btn => { btn.textContent = '💾 ' + t('btn_save_group'); });
   document.getElementById('t-settings-core-title').textContent = t('settings_core_title');
   document.getElementById('t-label-service-mode').textContent = t('label_service_mode');
   document.getElementById('opt-mode-vpn').textContent = t('opt_mode_vpn');
@@ -6356,7 +6375,7 @@ function updateAccessUrlPreview() {
   }
 }
 
-async function saveAllSettings() {
+function buildSettingsPayload() {
   let mode = 0;
   for (let i = 0; i <= 3; i++) {
     if (document.getElementById('auth-mode-' + i)?.checked) {
@@ -6366,7 +6385,7 @@ async function saveAllSettings() {
   }
   const customToken = document.getElementById('input-custom-token').value.trim();
 
-  const payload = {
+  return {
     serviceMode: parseInt(document.getElementById('select-service-mode').value) || 0,
     logLevel: document.getElementById('select-log-level').value,
     remoteDns: document.getElementById('input-remote-dns').value.trim(),
@@ -6394,6 +6413,19 @@ async function saveAllSettings() {
     customToken: customToken
   };
 
+}
+
+const SETTINGS_GROUP_FIELDS = {
+  core: ['serviceMode', 'logLevel', 'remoteDns', 'localDns'],
+  udpgw: ['udpgwVersion', 'udpgwAddr', 'udpMaxSessions', 'udpIdleTimeoutSec'],
+  geodata: ['geositeDirect', 'geoipDirect', 'geositeUrl', 'geoipUrl', 'updateInterval'],
+  notifications: ['showNotificationSpeed'],
+  auth: ['authMode', 'customToken'],
+  mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpAuthSecret'],
+  socks5: ['socks5AuthUser', 'socks5AuthPass']
+};
+
+async function submitSettingsPayload(payload, successKey = 'settings_save_success') {
   try {
     const res = await fetch('/api/settings/save?token=' + token, {
       method: 'POST',
@@ -6407,31 +6439,53 @@ async function saveAllSettings() {
       settingsTokens.randomToken = data.randomToken || token;
       settingsTokens.permanentToken = data.permanentToken || '';
       settingsTokens.customToken = data.customToken || '';
-
-      // 保存成功就作废设置缓存：TTL 5 分钟内重进设置页会回填**保存前**的旧值，
-      // 用户看起来像"没保存"，照着旧表单再存一次还会把上一次的修改整体回滚。
       settingsCache.data = null;
       settingsCache.at = 0;
-
       updateAccessUrlPreview();
       updateMcpTabVisibility(data);
-      // 重生成后回填服务端返回的新凭据（仅该次响应携带明文）
       if (data.socks5AuthRegenerated && document.getElementById('input-socks5-auth-user')) {
         document.getElementById('input-socks5-auth-user').value = data.socks5AuthUser || '';
         document.getElementById('input-socks5-auth-pass').value = data.socks5AuthPass || '';
       }
-      showToast(t('settings_save_success'));
+      showToast(t(successKey));
       try {
         const newUrlObj = new URL(data.effectiveUrl || document.getElementById('display-access-url').value);
         window.history.replaceState({}, '', newUrlObj.pathname + newUrlObj.search);
       } catch (_) {}
       fetchStatus();
-    } else {
-      showToast(t('settings_save_failed'));
+      return true;
     }
+    showToast(t('settings_save_failed'));
   } catch (_) {
     showToast(t('settings_save_failed'));
   }
+  return false;
+}
+
+async function saveAllSettings() {
+  return submitSettingsPayload(buildSettingsPayload());
+}
+
+async function saveSettingsGroup(group) {
+  const fields = SETTINGS_GROUP_FIELDS[group];
+  if (!fields) {
+    console.error('Unknown settings group:', group);
+    return false;
+  }
+  const all = buildSettingsPayload();
+  const payload = {};
+  fields.forEach(key => {
+    if (Object.prototype.hasOwnProperty.call(all, key)) payload[key] = all[key];
+  });
+  if (group === 'socks5') {
+    const hasUser = Boolean((payload.socks5AuthUser || '').trim());
+    const hasPass = Boolean(payload.socks5AuthPass);
+    if (hasUser !== hasPass) {
+      showToast(t('socks5_auth_pair_required'));
+      return false;
+    }
+  }
+  return submitSettingsPayload(payload, 'settings_group_save_success');
 }
 
 // 重新生成 SOCKS5 认证凭据：走保存接口的 regenerate 分支（立即生效），返回的新
