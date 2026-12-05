@@ -10,6 +10,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import androidx.annotation.Keep
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.StunLogger
 import io.ktor.client.*
@@ -169,7 +170,8 @@ object RemoteSyncManager {
                                 )
                                 return@post
                             }
-                            val profile = call.receive<Profile>()
+                            val profile = ProfileTransferCodec.decodeProfiles(app, call.receiveText()).singleOrNull()
+                                ?: throw IllegalArgumentException("Push payload must contain exactly one profile")
                             StunLogger.i(TAG, "Push request from $senderIp: ${profile.name}")
 
                             val accepted = pushHandler(senderIp, profile)
@@ -749,12 +751,12 @@ object RemoteSyncManager {
     /**
      * Push profile to a specific TV device with status result.
      */
-    suspend fun pushProfileToDevice(host: String, port: Int, profile: Profile): PushResult {
+    suspend fun pushProfileToDevice(context: Context, host: String, port: Int, profile: Profile): PushResult {
         return try {
             val response: io.ktor.client.statement.HttpResponse =
                 lanHttpClient().post("${lanBaseUrl(host, port)}/push_profile") {
                 contentType(ContentType.Application.Json)
-                setBody(profile)
+                setBody(ProfileTransferCodec.encodeProfile(context.applicationContext, profile))
             }
             when (response.status) {
                 HttpStatusCode.OK -> PushResult.SUCCESS
