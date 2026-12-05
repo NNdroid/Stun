@@ -229,6 +229,14 @@ private class ActiveConnectionAdapter :
         holder.bind(getItem(position))
     }
 
+    override fun onBindViewHolder(holder: ConnectionViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === PAYLOAD_TRAFFIC }) {
+            holder.bindTraffic(getItem(position))
+        } else {
+            holder.bind(getItem(position))
+        }
+    }
+
     class ConnectionViewHolder(
         private val binding: ItemActiveConnectionBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -288,6 +296,13 @@ private class ActiveConnectionAdapter :
                 binding.tvConnectionDomain.visibility = View.GONE
             }
             binding.tvConnectionAddress.text = connection.targetAddr.ifBlank { "—" }
+            bindTraffic(connection)
+            bindGeoInfo(connection)
+        }
+
+        /** Update volatile counters without rebinding badges, location, ASN, or GeoSite chips. */
+        fun bindTraffic(connection: ActiveConnection) {
+            val context = binding.root.context
             binding.tvConnectionDuration.text = context.getString(
                 R.string.active_connections_duration_format,
                 formatDuration(connection.startedAtMillis),
@@ -306,7 +321,6 @@ private class ActiveConnectionAdapter :
                 R.string.active_connections_total_format,
                 formatBytes(connection.totalBytes),
             )
-            bindGeoInfo(connection)
         }
 
         private fun bindGeoInfo(connection: ActiveConnection) {
@@ -412,12 +426,20 @@ private class ActiveConnectionAdapter :
     }
 
     private companion object {
+        val PAYLOAD_TRAFFIC = Any()
+
         val DIFF = object : DiffUtil.ItemCallback<ActiveConnection>() {
             override fun areItemsTheSame(oldItem: ActiveConnection, newItem: ActiveConnection) =
                 oldItem.id == newItem.id
 
             override fun areContentsTheSame(oldItem: ActiveConnection, newItem: ActiveConnection) =
                 oldItem == newItem
+
+            override fun getChangePayload(oldItem: ActiveConnection, newItem: ActiveConnection): Any? =
+                if (
+                    oldItem.copy(readBytes = 0L, writeBytes = 0L) ==
+                    newItem.copy(readBytes = 0L, writeBytes = 0L)
+                ) PAYLOAD_TRAFFIC else null
         }
     }
 }
