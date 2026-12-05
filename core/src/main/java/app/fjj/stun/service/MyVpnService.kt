@@ -37,7 +37,7 @@ import org.json.JSONObject
 @SuppressLint("VpnServicePolicy")
 class MyVpnService : VpnService() {
 
-    private var vpnInterface: ParcelFileDescriptor? = null
+    @Volatile private var vpnInterface: ParcelFileDescriptor? = null
 
     private var currentTxRate = 0L
     private var currentRxRate = 0L
@@ -73,7 +73,7 @@ class MyVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var connectivityManager: ConnectivityManager? = null
     private var defaultNetworkCallback: ConnectivityManager.NetworkCallback? = null
-    private var currentUnderlyingNetwork: Network? = null
+    @Volatile private var currentUnderlyingNetwork: Network? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
 
     private val socketProtection by lazy {
