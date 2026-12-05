@@ -155,6 +155,13 @@ class MyVpnService : VpnService() {
     }
 
     private fun handleStartRequest() {
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(this)) {
+            android.util.Log.w(TAG, "Direct Boot: refusing VPN startup until credential-encrypted storage is unlocked")
+            StunRepository.vpnState.postValue(VpnState.ERROR)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
         // 闸门只认循环协程的存活，不认滞后的 vpnState：循环还活着（含收尾）时，
         // 若已在停止流程则记下意图、循环退出后自动重连；否则视为重复点击，忽略。
         if (loopJob?.isActive == true) {
