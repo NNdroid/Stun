@@ -97,10 +97,10 @@ class McpDashboardHtmlTest {
     fun everyMcpLocaleContainsTheSameTranslationKeys() {
         val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
         val body = src.substring(src.indexOf("private val STRINGS"))
-        val localeBlocks = Regex("""(?s)"(en|zh|zh-TW|ja|de|fr)"\\s+to\\s+mapOf\\((.*?)\\n\\s*\\)""")
+        val localeBlocks = Regex("""(?s)"(en|zh|zh-TW|ja|de|fr)"\s+to\s+mapOf\((.*?)\n\s*\)""")
             .findAll(body).associate { match ->
                 val locale = match.groupValues[1]
-                val keys = Regex("""(?m)^\\s*"([a-z0-9_]+)"\\s+to\\s+""")
+                val keys = Regex("""(?m)^\s*"([a-z0-9_]+)"\s+to\s+""")
                     .findAll(match.groupValues[2]).map { it.groupValues[1] }.toList()
                 locale to keys
             }
