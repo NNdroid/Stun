@@ -49,7 +49,7 @@ class WebUiI18nCoverageTest {
     }
 
     private fun keys(block: String): List<String> =
-        Regex("""(?m)^\\s*([A-Za-z][A-Za-z0-9_]*)\\s*:""")
+        Regex("""(?m)^\s*([A-Za-z][A-Za-z0-9_]*)\s*:""")
             .findAll(block).map { it.groupValues[1] }.toList()
 
     private fun applyI18nRegion(): String {
@@ -78,7 +78,7 @@ class WebUiI18nCoverageTest {
         val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
         val start = appJs.indexOf("\n};", appJs.indexOf("const I18N = {")) + 3
         val code = appJs.substring(start)
-        val referenced = Regex("""\\bt\\(\\s*['"]([A-Za-z0-9_]+)['"]""")
+        val referenced = Regex("""\bt\(\s*['"]([A-Za-z0-9_]+)['"]""")
             .findAll(code).map { it.groupValues[1] }.toSet()
         val missing = locales.flatMap { locale ->
             referenced.filterNot { it in allKeys.getValue(locale) }.map { "$locale:$it" }
@@ -99,7 +99,7 @@ class WebUiI18nCoverageTest {
             "btn-socks5-auth-regen" to "btn_socks5_auth_regen",
         )
         for ((id, key) in bindings) {
-            assertTrue("index.html is missing $id", indexHtml.contains("id=\\"$id\\""))
+            assertTrue("index.html is missing $id", indexHtml.contains("id=\"$id\""))
             assertTrue("applyI18n does not bind $id to $key", apply.contains("'$id'") && apply.contains("t('$key')"))
             assertTrue("Translation key $key is absent", keys(i18nRegion()).contains(key))
         }
@@ -115,7 +115,7 @@ class WebUiI18nCoverageTest {
             "opt-udp-mtu-auto", "opt-udp-mtu-on", "opt-udp-mtu-off",
         )
         for (id in optionIds) {
-            assertTrue("index.html is missing option id $id", indexHtml.contains("id=\\"$id\\""))
+            assertTrue("index.html is missing $id", indexHtml.contains("id=\"$id\""))
             assertTrue("applyI18n optionIds does not include $id", apply.contains("'$id'"))
         }
         assertTrue("applyI18n must derive option keys from option IDs", apply.contains("const key = id.replace(/-/g, '_')"))
