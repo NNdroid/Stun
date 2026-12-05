@@ -19,6 +19,8 @@ object ShareCryptoUtils {
     private const val SALT_LENGTH = 16
     private const val IV_LENGTH = 12
     private const val TAG_LENGTH = 128
+    const val MAX_PLAINTEXT_BYTES = 8 * 1024 * 1024
+    private const val MAX_ENCRYPTED_PAYLOAD_CHARS = 16 * 1024 * 1024
     private const val KEY_LENGTH = 256
     private val secureRandom by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { SecureRandom() }
 
@@ -77,6 +79,7 @@ object ShareCryptoUtils {
         // 压缩明文以缩减二维码体积：含长私钥/httpPayload 的大节点 JSON 经 gzip 通常可压到 1/3~1/4，
         // 避免超出 QR 容量上限（纠错级 L 约 2953 字节）导致 "data too big"。仅当压缩后更小才启用。
         val raw = plainText.toByteArray(Charsets.UTF_8)
+        require(raw.size <= MAX_PLAINTEXT_BYTES) { "Share payload exceeds the 8 MiB plaintext limit" }
         val compressed = gzip(raw)
         val useGzip = compressed.size < raw.size
         val dataToEncrypt = if (useGzip) compressed else raw
@@ -97,6 +100,7 @@ object ShareCryptoUtils {
     fun decrypt(encryptedPayload: String, pin: String): String? {
         try {
             val clean = encryptedPayload.trim().removePrefix("\uFEFF").replace("\r", "").replace("\n", "").replace(" ", "")
+            if (clean.length > MAX_ENCRYPTED_PAYLOAD_CHARS) return null
             val jsonString = String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8)
             val json = JSONObject(jsonString)
 
@@ -118,6 +122,7 @@ object ShareCryptoUtils {
             val plaintext = cipher.doFinal(ciphertext)
             // 与 encrypt 对称：g==1 表示明文经 gzip 压缩，需解压还原
             val out = if (json.optInt("g", 0) == 1) gunzip(plaintext) else plaintext
+            if (out.size > MAX_PLAINTEXT_BYTES) return null
             return String(out, Charsets.UTF_8)
         } catch (e: Exception) {
             return null
@@ -127,6 +132,7 @@ object ShareCryptoUtils {
     fun isEncryptedPayload(payload: String): Boolean {
         try {
             val clean = payload.trim().removePrefix("\uFEFF").replace("\r", "").replace("\n", "").replace(" ", "")
+            if (clean.length > MAX_ENCRYPTED_PAYLOAD_CHARS) return false
             val jsonString = String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8)
             val json = JSONObject(jsonString)
             return json.has("v") && json.has("s") && json.has("i") && json.has("c")
@@ -150,6 +156,20 @@ object ShareCryptoUtils {
 
     private fun gunzip(data: ByteArray): ByteArray {
         val bis = ByteArrayInputStream(data)
-        return GZIPInputStream(bis).use { it.readBytes() }
+        val output = ByteArrayOutputStream(minOf(data.size * 2, MAX_PLAINTEXT_BYTES))
+        GZIPInputStream(bis).use { input ->
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_PLAINTEXT_BYTES) {
+                    throw IllegalArgumentException("Decompressed share payload exceeds the size limit")
+                }
+                output.write(buffer, 0, count)
+            }
+        }
+        return output.toByteArray()
     }
 }
