@@ -606,3 +606,6 @@ input:checked + .toggle-slider:before{
 .geo-chip.geoip{border-color:rgba(16,185,129,.28);background:rgba(16,185,129,.09)}
 
 .connection-geo-asn{color:var(--text-muted);font-size:.7rem;line-height:1.4;overflow-wrap:anywhere}
+
+.connection-geo-source{font-size:.64rem;line-height:1.3}
+.connection-geo-source a{color:var(--text-muted);text-decoration:underline;text-underline-offset:2px}
