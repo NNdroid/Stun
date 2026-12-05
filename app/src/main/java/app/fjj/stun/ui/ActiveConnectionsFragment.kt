@@ -84,8 +84,12 @@ class ActiveConnectionsFragment : Fragment() {
         // files in the background; active proxy polling and routing never wait for it.
         if (SettingsManager.missingGeoAsnDbs(appContext).isNotEmpty()) {
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                runCatching {
+                try {
                     SettingsManager.downloadGeoAsnSync(appContext)
+                } catch (error: Exception) {
+                    android.util.Log.w("ActiveConnections", "ASN database update failed", error)
+                } finally {
+                    // A partial download may still have installed one address family.
                     ActiveConnectionGeoLookup.invalidate()
                 }
             }
