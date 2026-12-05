@@ -3,6 +3,7 @@
     <string name="nav_active_connections">活躍連線</string>
     <string name="active_connections_title">活躍連線</string>
     <string name="active_connections_status_connected">正在即時監控流量</string>
+    <string name="active_connections_status_reconnecting">正在重新連線</string>
     <string name="active_connections_status_disconnected">隧道未連線</string>
     <string name="active_connections_count">活躍數量</string>
     <string name="active_connections_download">下載</string>
