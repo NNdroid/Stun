@@ -1313,6 +1313,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                         binding.tvProfileIconPreview.isVisible = false
                         binding.ivProfileIconPreview.setImageBitmap(bitmap)
                         binding.ivProfileIconPreview.isVisible = true
+                    } else {
+                        bitmap?.recycle()
                     }
                 }
             }
