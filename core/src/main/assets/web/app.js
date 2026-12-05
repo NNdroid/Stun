@@ -4145,10 +4145,11 @@ function renderConnections() {
     const host = connectionTargetHost(c).toLowerCase();
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
     const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
+    const route = String(c.route || c.Route || '').toLowerCase();
     const geo = c.geo || {};
     const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
     const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
-    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || protocol.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
+    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || protocol.includes(q) || route.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
 
   const total = filtered.length;
@@ -4188,6 +4189,9 @@ function renderConnections() {
     const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
     const protocolBadge = protocol === 'tcp' || protocol === 'udp'
       ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
+      : '';
+    const routeBadge = route === 'direct' || route === 'proxy'
+      ? '<span class="connection-route-badge connection-route-' + route + '" title="' + (route === 'direct' ? 'Direct connection' : 'Proxied connection') + '">' + route.toUpperCase() + '</span>'
       : '';
     const host = connectionTargetHost(c);
     const domain = isDomainTarget(host) ? host : '';
@@ -4245,7 +4249,7 @@ function renderConnections() {
     return `
       <tr>
         <td>
-          <div class="connection-target-line">${protocolBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
+          <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
           ${address}
           ${geoHtml}
         </td>
