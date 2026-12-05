@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Profile::class, Subscription::class], version = 26, exportSchema = true)
+@Database(entities = [Profile::class, Subscription::class], version = 27, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun subscriptionDao(): SubscriptionDao
@@ -52,6 +52,12 @@ abstract class AppDatabase : RoomDatabase() {
                 "`xhttpWindowSizeMB` INTEGER NOT NULL, `xhttpMaxConns` INTEGER NOT NULL"
         internal const val PROFILES_V26_COLUMN_NAMES =
             "$PROFILES_V25_COLUMN_NAMES, `xhttpPadding`, `xhttpWindowSizeMB`, `xhttpMaxConns`"
+
+        // v27 stores icon metadata; image bytes remain in app-private files.
+        internal const val PROFILES_V27_COLUMN_DEFS =
+            "$PROFILES_V26_COLUMN_DEFS, `iconType` TEXT NOT NULL, `iconValue` TEXT NOT NULL"
+        internal const val PROFILES_V27_COLUMN_NAMES =
+            "$PROFILES_V26_COLUMN_NAMES, `iconType`, `iconValue`"
 
         /**
          * `subscriptions` 表的建表语句（v25 引入）。
@@ -128,6 +134,21 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE `profiles`")
                 db.execSQL("ALTER TABLE `profiles_new_v26` RENAME TO `profiles`")
+            }
+        }
+
+        /** v26 → v27: persist icon metadata without putting image bytes in SQLite. */
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE `profiles_new_v27` ($PROFILES_V27_COLUMN_DEFS, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "INSERT INTO `profiles_new_v27` ($PROFILES_V27_COLUMN_NAMES) " +
+                        "SELECT $PROFILES_V26_COLUMN_NAMES, 'default', '' FROM `profiles`"
+                )
+                db.execSQL("DROP TABLE `profiles`")
+                db.execSQL("ALTER TABLE `profiles_new_v27` RENAME TO `profiles`")
             }
         }
 
@@ -364,7 +385,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
                     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
                     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
-                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26
+                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27
                 )
                 .fallbackToDestructiveMigration(true)
                 .build()
