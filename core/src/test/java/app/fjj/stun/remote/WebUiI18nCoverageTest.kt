@@ -108,7 +108,7 @@ class WebUiI18nCoverageTest {
     @Test
     fun `connection tracking domain note is localized and bound`() {
         val apply = applyI18nRegion()
-        assertTrue("index.html is missing the domain provenance note", indexHtml.contains("id=\\"t-conntrack-domain-note\\""))
+        assertTrue("index.html is missing the domain provenance note", indexHtml.contains("id=\"t-conntrack-domain-note\""))
         assertTrue("applyI18n does not bind the domain provenance note", apply.contains("t('conntrack_domain_note')"))
         val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
         for (locale in locales) {
@@ -120,13 +120,13 @@ class WebUiI18nCoverageTest {
     @Test
     fun `connection tracking renderer escapes domain and address data`() {
         val start = appJs.indexOf("function renderConnections()")
-        val end = appJs.indexOf("\\nfunction renderDomainActivity", start)
+        val end = appJs.indexOf("\nfunction renderDomainActivity", start)
         assertTrue("renderConnections is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
         assertTrue("target hostname must be HTML-escaped", renderer.contains("escapeHtml(domain || host || rawTarget || '-')"))
         assertTrue("raw target address must be HTML-escaped", renderer.contains("escapeHtml(rawTarget)"))
         val domainsStart = appJs.indexOf("function renderDomainActivity")
-        val domainsEnd = appJs.indexOf("\\nasync function loadProfiles", domainsStart)
+        val domainsEnd = appJs.indexOf("\nasync function loadProfiles", domainsStart)
         assertTrue("renderDomainActivity is missing", domainsStart >= 0 && domainsEnd > domainsStart)
         assertTrue("domain ranking values must be HTML-escaped", appJs.substring(domainsStart, domainsEnd).contains("escapeHtml(d.domain || d.Domain || '-')"))
     }
