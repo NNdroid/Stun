@@ -29,4 +29,5 @@
     <string name="active_connections_geoip">GeoIP matches</string>
     <string name="active_connections_geo_no_match">No configured routing tags matched this target.</string>
     <string name="active_connections_asn">ASN</string>
+    <string name="active_connections_asn_db_missing">ASN database unavailable. Source: DB-IP Lite (https://db-ip.com/).</string>
 </resources>
