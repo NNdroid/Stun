@@ -2502,7 +2502,6 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +#include <string.h>
 +
 +#include <lwip/udp.h>
-+#include <lwip/inet.h>
 +
 +#include <hev-task.h>
 +#include <hev-task-io.h>
@@ -2534,6 +2533,10 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +};
 +
 +static uint16_t hev_socks5_addr_get_port (const HevSocks5Addr *addr);
++static void quic_ip_to_bytes (uint8_t out[16], const ip_addr_t *ip);
++static void quic_frame_pending (HevSocks5SessionUDP *self, HevQuicFlow *flow,
++                                HevSocks5UDPFrame *frame);
++static void quic_flush_ready (HevSocks5SessionUDP *self);
 +
 +static int
 +udp_check_ctrl (HevSocks5 *self)
@@ -3035,16 +3038,18 @@ diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 +        else
 +            break;
 +
-+        /* Nothing in flight, leave the frame to let the stack be released. */
-+        if (type == HEV_TASK_WAITIO)
-+            return 0;
-+
++        /* Pending QUIC Initials need a short timer so they can expire to BYPASS
++         * and flush their buffered datagrams even when no socket becomes ready. */
 +        if (type == HEV_TASK_WAITIO && hev_quic_flow_has_pending (&self->quic)) {
 +            hev_task_sleep (50);
 +            *res_f = 1;
 +            *res_b = 1;
 +            continue;
 +        }
++
++        /* Nothing in flight, leave the frame to let the stack be released. */
++        if (type == HEV_TASK_WAITIO)
++            return 0;
 +
 +        if (task_io_yielder (type, self))
 +            break;
