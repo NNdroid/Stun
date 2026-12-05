@@ -17,7 +17,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.R
-import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.FragmentActiveConnectionsBinding
 import app.fjj.stun.databinding.ItemActiveConnectionBinding
 import app.fjj.stun.geo.ActiveConnection
@@ -77,10 +76,8 @@ class ActiveConnectionsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val previous = HashMap<Long, TrafficSample>()
                 while (isActive) {
-                    val connected = StunRepository.vpnState.value in setOf(
-                        VpnState.CONNECTED,
-                        VpnState.RECONNECTING,
-                    )
+                    val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+                    val connected = state == VpnState.CONNECTED || state == VpnState.RECONNECTING
                     val snapshot = withContext(Dispatchers.IO) {
                         if (connected) {
                             runCatching {
@@ -93,16 +90,18 @@ class ActiveConnectionsFragment : Fragment() {
                     updateSummary(snapshot, previous)
                     latestConnections = snapshot
                     renderConnections(snapshot)
-                    binding.tvConnectionStatus.text = getString(
-                        if (connected) R.string.active_connections_status_connected
-                        else R.string.active_connections_status_disconnected
-                    )
-                    binding.tvConnectionStatus.setTextColor(
-                        requireContext().getColor(
-                            if (connected) R.color.connection_state_online
-                            else R.color.connection_state_offline
-                        )
-                    )
+                    val statusRes = when (state) {
+                        VpnState.CONNECTED -> R.string.active_connections_status_connected
+                        VpnState.RECONNECTING -> R.string.active_connections_status_reconnecting
+                        else -> R.string.active_connections_status_disconnected
+                    }
+                    val statusColor = when (state) {
+                        VpnState.CONNECTED -> R.color.connection_state_online
+                        VpnState.RECONNECTING -> R.color.connection_state_pending
+                        else -> R.color.connection_state_offline
+                    }
+                    binding.tvConnectionStatus.text = getString(statusRes)
+                    binding.tvConnectionStatus.setTextColor(requireContext().getColor(statusColor))
                     binding.layoutConnectionEmpty.visibility =
                         if (snapshot.isEmpty()) View.VISIBLE else View.GONE
                     binding.rvConnections.visibility =
