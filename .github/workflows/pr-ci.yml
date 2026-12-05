@@ -319,7 +319,7 @@ jobs:
               fi
             done
 
-            myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
+            myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
             test -n "$myssh_sos"
 
             for module in app tv car wear xr; do
