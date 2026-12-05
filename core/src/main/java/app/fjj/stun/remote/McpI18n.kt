@@ -107,7 +107,7 @@ object McpI18n {
             "oauth_prompt" to "External client <span class=\"client-tag\">%s</span> is requesting access to control Stun VPN on this device.",
             "oauth_approve" to "✅ Approve & Connect",
             "oauth_cancel" to "Cancel",
-            "oauth_code" to "Authorization Code"
+            "oauth_code" to "Authorization Code",
             "theme_toggle_title" to "Toggle theme",
         ),
         "zh" to mapOf(
@@ -171,7 +171,7 @@ object McpI18n {
             "oauth_prompt" to "外部应用 <span class=\"client-tag\">%s</span> 正在申请连接并控制本机的 Stun VPN 节点与服务。",
             "oauth_approve" to "✅ 允许授权并连接 (Approve & Connect)",
             "oauth_cancel" to "取消授权",
-            "oauth_code" to "授权码 (Code)"
+            "oauth_code" to "授权码 (Code)",
             "theme_toggle_title" to "切换主题",
         ),
         "ja" to mapOf(
@@ -235,7 +235,7 @@ object McpI18n {
             "oauth_prompt" to "外部クライアント <span class=\"client-tag\">%s</span> がこのデバイスの Stun VPN 制御を要求しています。",
             "oauth_approve" to "✅ 承認して接続 (Approve & Connect)",
             "oauth_cancel" to "キャンセル",
-            "oauth_code" to "認証コード (Code)"
+            "oauth_code" to "認証コード (Code)",
             "theme_toggle_title" to "テーマを切り替え",
         ),
         "de" to mapOf(
@@ -299,7 +299,7 @@ object McpI18n {
             "oauth_prompt" to "Externer Client <span class=\"client-tag\">%s</span> fordert Zugriff zur Steuerung von Stun VPN auf diesem Gerät an.",
             "oauth_approve" to "✅ Genehmigen & Verbinden",
             "oauth_cancel" to "Abbrechen",
-            "oauth_code" to "Autorisierungscode"
+            "oauth_code" to "Autorisierungscode",
             "theme_toggle_title" to "Design umschalten",
         ),
         "fr" to mapOf(
@@ -363,7 +363,7 @@ object McpI18n {
             "oauth_prompt" to "Le client externe <span class=\"client-tag\">%s</span> demande l'accès pour contrôler Stun VPN sur cet appareil.",
             "oauth_approve" to "✅ Approuver & connecter",
             "oauth_cancel" to "Annuler",
-            "oauth_code" to "Code d'autorisation"
+            "oauth_code" to "Code d'autorisation",
             "theme_toggle_title" to "Changer de thème",
         )
     )
