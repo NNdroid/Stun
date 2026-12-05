@@ -31,6 +31,8 @@ class ActiveConnectionTest {
         val list = ActiveConnections.parse(json)
 
         assertEquals(2, list.size)
+        assertEquals("tcp", list[0].protocol)
+        assertEquals("udp", list[1].protocol)
 
         val first = list[0]
         assertEquals(1L, first.id)
@@ -47,6 +49,16 @@ class ActiveConnectionTest {
         assertEquals(2L, second.id)
         assertEquals(Instant.parse("2026-09-15T21:01:02.500Z").toEpochMilli(), second.startedAtMillis)
         assertEquals(1024L, second.totalBytes)
+    }
+
+    @Test
+    fun `旧版快照或未知传输协议不进行猜测`() {
+        val list = ActiveConnections.parse(
+            """[{"id":1,"target_addr":"example.com:443"},{"id":2,"protocol":"quic","target_addr":"example.net:443"}]"""
+        )
+        assertEquals(2, list.size)
+        assertEquals("", list[0].protocol)
+        assertEquals("", list[1].protocol)
     }
 
     @Test
