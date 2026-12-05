@@ -31,4 +31,8 @@
     <string name="active_connections_asn">🏢 ASN</string>
     <string name="active_connections_asn_db_missing">⚠️ Base ASN indisponible. Source : DB-IP Lite (https://db-ip.com/).</string>
     <string name="active_connections_asn_source">🗄️ Données ASN : DB-IP Lite · CC BY 4.0 (https://db-ip.com/).</string>
+    <string name="active_connections_route_direct">Direct</string>
+    <string name="active_connections_route_proxy">Proxy</string>
+    <string name="active_connections_route_direct_description">Connexion directe</string>
+    <string name="active_connections_route_proxy_description">Connexion via proxy</string>
 </resources>
