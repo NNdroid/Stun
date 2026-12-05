@@ -26,8 +26,13 @@ object ProfileTransferCodec {
     private const val MAX_ENCODED_ICON_CHARS = ((ProfileIconManager.MAX_IMAGE_BYTES + 2) / 3) * 4
     private val gson = Gson()
 
-    fun encodeProfile(context: Context, profile: Profile): String =
-        encodeElement(context, profile).toString()
+    fun encodeProfile(context: Context, profile: Profile): String {
+        val json = encodeElement(context, profile).toString()
+        require(json.toByteArray(StandardCharsets.UTF_8).size <= MAX_TRANSFER_JSON_BYTES) {
+            "Profile transfer exceeds the 8 MiB limit"
+        }
+        return json
+    }
 
     fun encodeProfiles(context: Context, profiles: List<Profile>): String {
         require(profiles.size <= MAX_PROFILE_COUNT) { "Too many profiles to share" }
@@ -70,7 +75,7 @@ object ProfileTransferCodec {
      * wrappers. All embedded images are validated before any profile is returned.
      */
     fun decodeProfiles(context: Context, json: String): List<Profile> {
-        require(json.length <= MAX_TRANSFER_JSON_BYTES) { "Profile transfer is too large" }
+        require(json.toByteArray(StandardCharsets.UTF_8).size <= MAX_TRANSFER_JSON_BYTES) { "Profile transfer is too large" }
         val root = JsonParser.parseString(json)
         val objects = extractProfiles(root)
         require(objects.size <= MAX_PROFILE_COUNT) { "Too many profiles in transfer" }
