@@ -676,8 +676,8 @@ input:checked + .toggle-slider:before{
 }
 .connection-route-direct {
   color: var(--success);
-  background: color-mix(in srgb, var(--success) 13%, var(--card-bg, transparent));
-  border-color: color-mix(in srgb, var(--success) 32%, transparent);
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.32);
 }
 .connection-route-proxy {
   color: var(--accent);
