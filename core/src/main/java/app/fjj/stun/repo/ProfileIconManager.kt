@@ -19,6 +19,7 @@ object ProfileIconManager {
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
+    private const val ORPHAN_GRACE_PERIOD_MS = 24L * 60 * 60 * 1000
     private val hashPattern = Regex("^[0-9a-f]{64}$")
     private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
@@ -90,8 +91,9 @@ object ProfileIconManager {
         var removed = 0
         files.forEach { file ->
             val digest = file.name.removeSuffix(".webp")
+            val isRecent = System.currentTimeMillis() - file.lastModified() < ORPHAN_GRACE_PERIOD_MS
             if (file.name.endsWith(".webp") && hashPattern.matches(digest) &&
-                digest !in referencedHashes && file.delete()
+                digest !in referencedHashes && !isRecent && file.delete()
             ) {
                 bitmapCache.remove(digest)
                 removed++
