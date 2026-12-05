@@ -604,3 +604,5 @@ input:checked + .toggle-slider:before{
 }
 .geo-chip.geosite{border-color:rgba(56,189,248,.28);background:rgba(56,189,248,.09)}
 .geo-chip.geoip{border-color:rgba(16,185,129,.28);background:rgba(16,185,129,.09)}
+
+.connection-geo-asn{color:var(--text-muted);font-size:.7rem;line-height:1.4;overflow-wrap:anywhere}
