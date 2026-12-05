@@ -20,4 +20,5 @@
     <string name="active_connections_duration_format">持續時間 · %1$s</string>
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">合計 %1$s</string>
+    <string name="active_connections_domain_source_note">網域：%1$s · 可能來自應用程式請求或流量嗅探，目前無法區分來源</string>
 </resources>
