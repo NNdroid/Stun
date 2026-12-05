@@ -124,6 +124,14 @@ class McpDashboardHtmlTest {
         }
     }
 
+    @Test
+    fun traditionalChineseIsDetectedFromQueryHeaderAndSystemLocale() {
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        assertTrue("query lang=zh-TW must resolve to Traditional Chinese", src.contains("queryLang.startsWith(\"zh-tw\")"))
+        assertTrue("Accept-Language zh-Hant must resolve to Traditional Chinese", src.contains("tag.startsWith(\"zh-hant\")"))
+        assertTrue("system zh-Hant locale must resolve to Traditional Chinese", src.contains("sysLang.startsWith(\"zh-hant\")"))
+    }
+
     // ─────────────────── HTML 骨架 ───────────────────
 
     @Test
