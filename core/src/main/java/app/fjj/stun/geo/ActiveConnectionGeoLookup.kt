@@ -20,6 +20,9 @@ data class ActiveConnectionGeoInfo(
     val resolvedIp: String = "",
     val location: GeoPoint? = null,
     val locationDatabaseAvailable: Boolean = false,
+    val asnNumber: Long? = null,
+    val asnOrganization: String? = null,
+    val asnDatabaseAvailable: Boolean = false,
 )
 
 object ActiveConnectionGeoLookup {
@@ -39,6 +42,12 @@ object ActiveConnectionGeoLookup {
 
     @Volatile
     private var resolverSignature: String = ""
+
+    @Volatile
+    private var asnResolver: MmdbAsnResolver = MmdbAsnResolver.open(null, null)
+
+    @Volatile
+    private var asnResolverSignature: String = ""
 
     fun lookup(context: Context, host: String): ActiveConnectionGeoInfo {
         val key = host.trim().lowercase()
@@ -69,6 +78,8 @@ object ActiveConnectionGeoLookup {
             host.takeIf { MmdbReader.packIp(it) != null }.orEmpty()
         }
         val location = lookupIp.takeIf { it.isNotBlank() }?.let(geoResolver::resolve)
+        val asnDb = asnResolver(context.applicationContext)
+        val asn = lookupIp.takeIf { it.isNotBlank() }?.let(asnDb::resolve)
 
         val value = ActiveConnectionGeoInfo(
             geoSiteTags = siteTags,
@@ -76,6 +87,9 @@ object ActiveConnectionGeoLookup {
             resolvedIp = resolvedIp,
             location = location,
             locationDatabaseAvailable = geoResolver.available,
+            asnNumber = asn?.number ?: location?.asnNumber,
+            asnOrganization = asn?.organization ?: location?.asnOrganization,
+            asnDatabaseAvailable = asnDb.available,
         )
         if (cache.size >= CACHE_MAX_ENTRIES) cache.clear()
         cache[key] = CacheEntry(now, value)
@@ -88,6 +102,29 @@ object ActiveConnectionGeoLookup {
             result[host] = lookup(context, host)
         }
         return result
+    }
+
+    private fun asnResolver(context: Context): MmdbAsnResolver {
+        val files = SettingsManager.GeoAsnDb.entries.map { db ->
+            SettingsManager.geoAsnFile(context, db)
+        }
+        val signature = files.joinToString("|") { file ->
+            "${file.absolutePath}:${file.isFile}:${file.length()}:${file.lastModified()}"
+        }
+        asnResolver.takeIf { asnResolverSignature == signature }?.let { return it }
+        synchronized(resolverLock) {
+            asnResolver.takeIf { asnResolverSignature == signature }?.let { return it }
+            runCatching { asnResolver.close() }
+            val v4 = SettingsManager.GeoAsnDb.IPV4.let { db ->
+                SettingsManager.geoAsnFile(context, db).takeIf { SettingsManager.geoAsnReady(context, db) }
+            }
+            val v6 = SettingsManager.GeoAsnDb.IPV6.let { db ->
+                SettingsManager.geoAsnFile(context, db).takeIf { SettingsManager.geoAsnReady(context, db) }
+            }
+            asnResolver = MmdbAsnResolver.open(v4, v6)
+            asnResolverSignature = signature
+            return asnResolver
+        }
     }
 
     private fun cityResolver(context: Context): GeoResolver {
