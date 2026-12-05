@@ -168,6 +168,15 @@ class ActiveConnectionTest {
         assertEquals(4_000, ActiveConnections.parse(builder.toString()).size)
     }
 
+    @Test
+    fun `domainNameOf 只返回主机名而不把 IP 字面量误报为域名`() {
+        assertEquals("www.example.com", domainNameOf("www.example.com"))
+        assertEquals("internal-host", domainNameOf("internal-host"))
+        assertEquals("", domainNameOf("203.0.113.10"))
+        assertEquals("", domainNameOf("2400:3200::1"))
+        assertEquals("", domainNameOf(""))
+    }
+
     // ------------------------------------------------------------------ hostOf
 
     @Test
