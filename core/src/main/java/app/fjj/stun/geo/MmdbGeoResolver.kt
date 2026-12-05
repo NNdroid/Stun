@@ -132,7 +132,7 @@ private fun normalizeCountryCode(raw: String): String? {
 }
 
 /** MaxMind ASN DB and some enriched City MMDB variants use these fields. */
-private fun Map<String, Any?>.asnNumberOf(): Long? {
+internal fun Map<String, Any?>.asnNumberOf(): Long? {
     val traits = this["traits"] as? Map<*, *>
     val raw = this["autonomous_system_number"] ?: traits?.get("autonomous_system_number")
     return when (raw) {
@@ -142,7 +142,7 @@ private fun Map<String, Any?>.asnNumberOf(): Long? {
     }
 }
 
-private fun Map<String, Any?>.asnOrganizationOf(): String? {
+internal fun Map<String, Any?>.asnOrganizationOf(): String? {
     val traits = this["traits"] as? Map<*, *>
     val raw = this["autonomous_system_organization"] ?: traits?.get("autonomous_system_organization")
     return (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
