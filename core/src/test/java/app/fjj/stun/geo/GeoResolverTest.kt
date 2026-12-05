@@ -172,6 +172,36 @@ class GeoResolverTest {
     }
 
     @Test
+    fun `解析 ASN 编号与组织名称`() {
+        val point = mapOf<String, Any?>(
+            "country_code" to "US",
+            "latitude" to 37.75,
+            "longitude" to -97.82,
+            "autonomous_system_number" to 15169L,
+            "autonomous_system_organization" to "Google LLC",
+        ).toGeoPoint()
+
+        assertNotNull(point)
+        assertEquals(15169L, point!!.asnNumber)
+        assertEquals("Google LLC", point.asnOrganization)
+    }
+
+    @Test
+    fun `兼容 traits 中的 ASN 字段`() {
+        val point = mapOf<String, Any?>(
+            "country_code" to "JP",
+            "traits" to mapOf(
+                "autonomous_system_number" to 2516,
+                "autonomous_system_organization" to "KDDI CORPORATION",
+            ),
+        ).toGeoPoint()
+
+        assertNotNull(point)
+        assertEquals(2516L, point!!.asnNumber)
+        assertEquals("KDDI CORPORATION", point.asnOrganization)
+    }
+
+    @Test
     fun `兼容 MaxMind 官方嵌套 schema`() {
         val point = mapOf<String, Any?>(
             "country" to mapOf("iso_code" to "jp"),
