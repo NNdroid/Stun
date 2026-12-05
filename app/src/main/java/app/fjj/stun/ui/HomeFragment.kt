@@ -586,6 +586,8 @@ class HomeFragment : Fragment() {
             binding.tvStatusSubtitle.visibility = View.VISIBLE
             binding.tvStatusSubtitle.text = if (latencyTestInProgress) {
                 getString(CoreR.string.main_testing_latency)
+            } else if (connected && !exitProbeFinished) {
+                getString(CoreR.string.main_probing_exit)
             } else if (reconnecting) {
                 // 主文案已是「重连中」，副文案让位给节点名，免得两行写同一句话。
                 profile?.name?.takeIf { it.isNotBlank() }
