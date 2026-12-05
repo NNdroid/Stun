@@ -3,6 +3,7 @@
     <string name="nav_active_connections">活动连接</string>
     <string name="active_connections_title">活动连接</string>
     <string name="active_connections_status_connected">正在实时监控流量</string>
+    <string name="active_connections_status_reconnecting">正在重新连接</string>
     <string name="active_connections_status_disconnected">隧道未连接</string>
     <string name="active_connections_count">活跃数量</string>
     <string name="active_connections_download">下载</string>
