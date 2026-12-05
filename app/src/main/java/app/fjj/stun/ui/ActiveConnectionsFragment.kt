@@ -100,6 +100,9 @@ class ActiveConnectionsFragment : Fragment() {
                                         resolvedIp = geo.resolvedIp,
                                         geoPoint = geo.location,
                                         geoLocationDatabaseAvailable = geo.locationDatabaseAvailable,
+                                        geoAsnNumber = geo.asnNumber,
+                                        geoAsnOrganization = geo.asnOrganization,
+                                        geoAsnDatabaseAvailable = geo.asnDatabaseAvailable,
                                     )
                                 }
                             }.getOrDefault(emptyList())
@@ -191,8 +194,8 @@ class ActiveConnectionsFragment : Fragment() {
                     it.geoIpTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
                     it.geoPoint?.city.orEmpty().contains(query, ignoreCase = true) ||
                     it.geoPoint?.countryCode.orEmpty().contains(query, ignoreCase = true) ||
-                    it.geoPoint?.asnNumber?.toString().orEmpty().contains(query, ignoreCase = true) ||
-                    it.geoPoint?.asnOrganization.orEmpty().contains(query, ignoreCase = true)
+                    it.geoAsnNumber?.toString().orEmpty().contains(query, ignoreCase = true) ||
+                    it.geoAsnOrganization.orEmpty().contains(query, ignoreCase = true)
             }
         }.sortedWith(compareByDescending<ActiveConnection> { it.startedAtMillis }.thenBy { it.id })
         adapter.submitList(filtered)
@@ -310,8 +313,8 @@ private class ActiveConnectionAdapter :
                 listOf(flag, locationText).filter { it.isNotBlank() }.joinToString(" ")
             }
             val asnParts = buildList {
-                point?.asnNumber?.let { add("AS$it") }
-                point?.asnOrganization?.takeIf { it.isNotBlank() }?.let(::add)
+                connection.geoAsnNumber?.let { add("AS$it") }
+                connection.geoAsnOrganization?.takeIf { it.isNotBlank() }?.let(::add)
             }
             binding.tvConnectionAsn.visibility = if (asnParts.isEmpty()) View.GONE else View.VISIBLE
             binding.tvConnectionAsn.text = context.getString(R.string.active_connections_asn) + ": " + asnParts.joinToString(" · ")
