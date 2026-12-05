@@ -61,6 +61,22 @@ class ActiveConnectionTest {
         assertEquals("2400:3200::1", list[0].host)
     }
 
+    @Test
+    fun `parseAll 保留没有可解析目标地址的活跃会话`() {
+        val json = """
+            [
+              {"id":21,"target_addr":"","target_host":"","read_bytes":12,"write_bytes":4},
+              {"id":22,"target_addr":"example.com:443","target_host":"example.com","read_bytes":30,"write_bytes":10}
+            ]
+        """.trimIndent()
+
+        val all = ActiveConnections.parseAll(json)
+        assertEquals(2, all.size)
+        assertEquals(21L, all[0].id)
+        assertEquals("", all[0].host)
+        assertEquals(2, ActiveConnections.parse(json).size)
+    }
+
     // ------------------------------------------------------------------ parse：退化路径
 
     @Test
