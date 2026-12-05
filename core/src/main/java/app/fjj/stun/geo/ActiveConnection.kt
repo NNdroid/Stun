@@ -79,7 +79,20 @@ object ActiveConnections {
      * @return 解析出的连接；**永远非 null**。没有任何可用目标主机的条目会被丢弃
      *   （画不到地球上的点没有意义，留着只会让下游多一层判空）。
      */
-    fun parse(raw: String?): List<ActiveConnection> {
+    /**
+     * 供拓扑地球使用：只保留有可用目标主机的条目。
+     * 活动连接监控请使用 [parseAll]，它不能丢弃目标地址缺失的会话。
+     */
+    fun parse(raw: String?): List<ActiveConnection> =
+        parseAll(raw).filter { it.host.isNotEmpty() }
+
+    /**
+     * 解析全部活跃会话，包括目标地址暂时未知的条目。
+     *
+     * 列表监控必须保留这类会话，否则计数和连接列表会少于 Go 侧真实活跃数。
+     * 整段格式错误或超过输入上限时仍然安全退化为空列表；单条脏记录只丢弃自身。
+     */
+    fun parseAll(raw: String?): List<ActiveConnection> {
         if (raw.isNullOrBlank()) return emptyList()
         // 超长直接放弃，**不截断**：截断后的 JSON 语法必然残缺，Gson 一样解不出来，
         // 白白多花一次解析；更糟的是它把"病态输入"伪装成了"没有活跃连接"。
@@ -94,8 +107,7 @@ object ActiveConnections {
         val out = ArrayList<ActiveConnection>(count)
         for (i in 0 until count) {
             val obj = array.get(i) as? JsonObject ?: continue
-            val connection = obj.toActiveConnection()
-            if (connection.host.isNotEmpty()) out += connection
+            out += obj.toActiveConnection()
         }
         return out
     }
