@@ -744,6 +744,21 @@
             <label id="t-label-edit-note" class="form-label">备注：</label>
             <input id="edit-node-note" class="text-input" type="text" placeholder="">
           </div>
+          <div class="form-group">
+            <label id="t-edit-icon-label" class="form-label">节点图标</label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span id="edit-node-icon-emoji-preview" style="width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--bg-glass);font-size:27px">🌐</span>
+              <img id="edit-node-icon-image-preview" alt="" style="display:none;width:42px;height:42px;border-radius:10px;object-fit:cover">
+              <input type="hidden" id="edit-node-icon-type" value="default">
+              <input type="hidden" id="edit-node-icon-value" value="">
+              <input id="edit-node-icon-emoji" class="text-input" type="text" maxlength="64"
+                placeholder="Emoji" oninput="updateEditProfileEmoji()" style="max-width:150px">
+              <input id="edit-node-icon-file" type="file" accept="image/*" style="display:none"
+                onchange="uploadEditProfileIcon(event)">
+              <button type="button" id="t-edit-icon-image" class="btn btn-sm" onclick="document.getElementById('edit-node-icon-file').click()">Choose image</button>
+              <button type="button" id="t-edit-icon-default" class="btn btn-sm" onclick="resetEditProfileIcon()">Default</button>
+            </div>
+          </div>
           <div class="switch-row">
             <label class="switch-label" for="edit-node-favorite">
               <span id="t-label-edit-favorite">⭐ 收藏此节点</span>
