@@ -2500,9 +2500,9 @@ class HomeFragment : Fragment() {
     }
 
     private fun processImportJson(json: String) {
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val appContext = requireContext().applicationContext
                 val profiles = ProfileTransferCodec.decodeProfiles(appContext, json)
                 val seen = ProfileManager.getProfiles(appContext)
                     .map { it.name to it.sshAddr }
@@ -2514,9 +2514,14 @@ class HomeFragment : Fragment() {
                         count++
                     }
                 }
-                withContext(Dispatchers.Main) { Toast.makeText(requireContext(), getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show() }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(appContext, appContext.getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show()
+                }
             } catch (e: Exception) {
-                UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.import_failed, e.message))
+                StunLogger.e("HomeFragment", "JSON backup import failed", e)
+                withContext(Dispatchers.Main) {
+                    UserFeedback.error(appContext, _binding?.root, appContext.getString(CoreR.string.import_failed, e.message.orEmpty()))
+                }
             }
         }
     }
