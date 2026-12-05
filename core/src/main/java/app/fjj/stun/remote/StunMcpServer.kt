@@ -1787,7 +1787,12 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "import_profiles" -> {
-                val content = args.get("content")?.asString?.trim().orEmpty()
+                val rawContent = args.get("content")?.asString?.trim().orEmpty()
+                val content = when {
+                    rawContent.startsWith("stun://", ignoreCase = true) -> rawContent.substring(7).trim()
+                    rawContent.startsWith("stun:", ignoreCase = true) -> rawContent.substring(5).removePrefix("//").trim()
+                    else -> rawContent
+                }
                 val pin = args.get("pin")?.asString?.trim().orEmpty()
                 if (content.isEmpty()) "Error: content is required."
                 else {
