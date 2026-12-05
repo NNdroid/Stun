@@ -790,4 +790,5 @@
     <string name="profile_icon_emoji_selected">Emoji：%1$s</string>
     <string name="profile_icon_image_selected">自訂圖片圖示</string>
     <string name="profile_icon_import_failed">圖片匯入失敗：%1$s</string>
+    <string name="profiles_imported_count">已匯入 %1$d 個節點。</string>
 </resources>
