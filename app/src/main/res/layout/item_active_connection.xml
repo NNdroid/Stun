@@ -1,52 +1,4 @@
-<?xml version
-            
-            <TextView
-                android:id="@+id/tv_connection_asn"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-                tools:text="AS15169 · Google LLC" />
-
-            <TextView
-                android:id="@+id/tv_connection_asn_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-                tools:text="ASN database is not available yet." />
-
-            <TextView
-                android:id="@+id/tv_connection_asn_source"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="ASN data: DB-IP Lite (https://db-ip.com/)." />
-
-            <TextView
-                android:id="@+id/tv_connection_asn_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-                tools:text="ASN database is downloading or unavailable. Source: DB-IP Lite." />
-            <TextView
-                android:id="@+id/tv_connection_asn_source"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                tools:text="ASN data: DB-IP Lite (https://db-ip.com/)." />
-="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -171,7 +123,7 @@
                 android:layout_marginTop="@dimen/space_1"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurface"
-                tools:text="📍 203.0.113.25 · San Francisco, United States" />
+                tools:text="🇺🇸 203.0.113.25 · San Francisco, United States" />
 
             <TextView
                 android:id="@+id/tv_connection_location_note"
@@ -190,7 +142,26 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"
-                tools:text="AS15169 · Google LLC" />
+                tools:text="ASN: AS15169 · Google LLC" />
+
+            <TextView
+                android:id="@+id/tv_connection_asn_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?attr/textAppearanceLabelSmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"
+                tools:text="ASN database is not available yet." />
+
+            <TextView
+                android:id="@+id/tv_connection_asn_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?attr/textAppearanceLabelSmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="ASN data: DB-IP Lite (https://db-ip.com/)." />
 
             <TextView
                 android:id="@+id/tv_connection_geosite_label"
