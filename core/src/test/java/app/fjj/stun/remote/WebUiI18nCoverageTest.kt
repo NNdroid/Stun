@@ -115,7 +115,7 @@ class WebUiI18nCoverageTest {
             "opt-udp-mtu-auto", "opt-udp-mtu-on", "opt-udp-mtu-off",
         )
         for (id in optionIds) {
-            assertTrue("index.html is missing $id", indexHtml.contains("id=\"$id\""))
+            assertTrue("index.html is missing option id $id", indexHtml.contains("id=\"$id\""))
             assertTrue("applyI18n optionIds does not include $id", apply.contains("'$id'"))
         }
         assertTrue("applyI18n must derive option keys from option IDs", apply.contains("const key = id.replace(/-/g, '_')"))
