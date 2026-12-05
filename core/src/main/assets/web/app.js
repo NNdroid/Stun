@@ -5771,7 +5771,7 @@ async function submitEditProfileImpl() {
   const favorite = document.getElementById('edit-node-favorite').checked;
   const iconType = document.getElementById('edit-node-icon-type').value || 'default';
   const iconValue = document.getElementById('edit-node-icon-value').value || '';
-  if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\\u0000-\\u001f\\u007f]/.test(iconValue))) {
+  if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\u0000-\u001f\u007f]/.test(iconValue))) {
     showToast(t('edit_profile_icon_invalid_emoji'));
     return;
   }
