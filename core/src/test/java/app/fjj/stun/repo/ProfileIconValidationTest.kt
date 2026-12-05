@@ -27,6 +27,8 @@ class ProfileIconValidationTest {
         assertFalse(ProfileValidation.isValidEmoji("\u0000"))
         assertFalse(ProfileValidation.isValidEmoji(""))
         assertFalse(ProfileValidation.isValidEmoji("plain text"))
+        assertFalse(ProfileValidation.isValidEmoji("hello🌐"))
+        assertTrue(ProfileValidation.isValidEmoji("1️⃣"))
         assertFalse(ProfileValidation.isValidEmoji("x".repeat(65)))
     }
 
