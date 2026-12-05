@@ -1,0 +1,152 @@
+package app.fjj.stun.remote
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Guards the browser WebUI translation contract.
+ *
+ * A locale can contain every dictionary key while the page still displays the
+ * source-language fallback because a DOM node, option, or placeholder is not
+ * connected to applyI18n(). These checks cover both dictionary parity and the
+ * binding layer that actually puts translated strings on screen.
+ */
+class WebUiI18nCoverageTest {
+
+    private fun asset(name: String): String {
+        val candidates = listOf(
+            File("src/main/assets/web/$name"),
+            File("core/src/main/assets/web/$name"),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find WebUI asset $name: ${candidates.map { it.absolutePath }}")
+    }
+
+    private val appJs by lazy { asset("app.js") }
+    private val indexHtml by lazy { asset("index.html") }
+
+    private val locales = listOf("zh-CN", "zh-TW", "en", "ja", "de", "fr")
+
+    private fun i18nRegion(): String {
+        val start = appJs.indexOf("const I18N = {")
+        assertTrue("app.js is missing const I18N", start >= 0)
+        val end = appJs.indexOf("\n};", start)
+        assertTrue("I18N dictionary is not closed", end > start)
+        return appJs.substring(start, end)
+    }
+
+    private fun localeBlocks(): Map<String, String> {
+        val region = i18nRegion()
+        val markers = Regex("""(?m)^  '(zh-CN|zh-TW|en|ja|de|fr)': \{$""")
+            .findAll(region).toList()
+        assertEquals("The WebUI must define exactly six supported locale blocks", locales.size, markers.size)
+        return markers.mapIndexed { index, marker ->
+            val end = markers.getOrNull(index + 1)?.range?.first ?: region.length
+            marker.groupValues[1] to region.substring(marker.range.last + 1, end)
+        }.toMap()
+    }
+
+    private fun keys(block: String): List<String> =
+        Regex("""(?m)^\\s*([A-Za-z][A-Za-z0-9_]*)\\s*:""")
+            .findAll(block).map { it.groupValues[1] }.toList()
+
+    private fun applyI18nRegion(): String {
+        val start = appJs.indexOf("function applyI18n()")
+        assertTrue("app.js is missing applyI18n()", start >= 0)
+        val end = appJs.indexOf("\nfunction ", start + 20)
+        assertTrue("Cannot find the end of applyI18n()", end > start)
+        return appJs.substring(start, end)
+    }
+
+    @Test
+    fun `all six locales expose the same unique translation keys`() {
+        val blocks = localeBlocks()
+        val keySets = blocks.mapValues { (_, block) -> keys(block) }
+        val baseline = keySets.getValue("zh-CN").toSet()
+        assertTrue("zh-CN contains duplicate keys", keySets.getValue("zh-CN").size == baseline.size)
+        for (locale in locales) {
+            val localeKeys = keySets.getValue(locale)
+            assertEquals("$locale contains duplicate translation keys", localeKeys.size, localeKeys.toSet().size)
+            assertEquals("$locale has missing or extra translation keys", baseline, localeKeys.toSet())
+        }
+    }
+
+    @Test
+    fun `every literal t call resolves in every locale`() {
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        val start = appJs.indexOf("\n};", appJs.indexOf("const I18N = {")) + 3
+        val code = appJs.substring(start)
+        val referenced = Regex("""\\bt\\(\\s*['"]([A-Za-z0-9_]+)['"]""")
+            .findAll(code).map { it.groupValues[1] }.toSet()
+        val missing = locales.flatMap { locale ->
+            referenced.filterNot { it in allKeys.getValue(locale) }.map { "$locale:$it" }
+        }
+        assertTrue("These literal t() references have no translation: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun `local SOCKS5 card text and placeholders are fully bound`() {
+        val apply = applyI18nRegion()
+        val bindings = mapOf(
+            "t-settings-socks5-title" to "socks5_auth_title",
+            "t-desc-socks5-auth" to "socks5_auth_desc",
+            "t-label-socks5-user" to "socks5_auth_user_label",
+            "t-label-socks5-pass" to "socks5_auth_pass_label",
+            "input-socks5-auth-user" to "socks5_auth_user_placeholder",
+            "input-socks5-auth-pass" to "socks5_auth_pass_placeholder",
+            "btn-socks5-auth-regen" to "btn_socks5_auth_regen",
+        )
+        for ((id, key) in bindings) {
+            assertTrue("index.html is missing $id", indexHtml.contains("id=\\"$id\\""))
+            assertTrue("applyI18n does not bind $id to $key", apply.contains("'$id'") && apply.contains("t('$key')"))
+            assertTrue("Translation key $key is absent", keys(i18nRegion()).contains(key))
+        }
+    }
+
+    @Test
+    fun `all visible select options with localized labels are rebound on language change`() {
+        val apply = applyI18nRegion()
+        val optionIds = listOf(
+            "opt-log-all",
+            "opt-icmp-family-auto", "opt-icmp-family-v4", "opt-icmp-family-v6",
+            "opt-icmp-mtu-probe", "opt-icmp-mtu-auto", "opt-icmp-mtu-fixed",
+            "opt-udp-mtu-auto", "opt-udp-mtu-on", "opt-udp-mtu-off",
+        )
+        for (id in optionIds) {
+            assertTrue("index.html is missing option id $id", indexHtml.contains("id=\\"$id\\""))
+            assertTrue("applyI18n optionIds does not include $id", apply.contains("'$id'"))
+        }
+        assertTrue("applyI18n must derive option keys from option IDs", apply.contains("const key = id.replace(/-/g, '_')"))
+    }
+
+    @Test
+    fun `DNS secret placeholders follow the selected locale`() {
+        val apply = applyI18nRegion()
+        assertTrue("DNS PSK placeholder is not localized", apply.contains("'edit-node-dns-psk': 'edit_dns_psk_placeholder'"))
+        assertTrue("DNS marker placeholder is not localized", apply.contains("'edit-node-dns-marker': 'edit_dns_marker_placeholder'"))
+        val required = listOf("edit_dns_psk_placeholder", "edit_dns_marker_placeholder")
+        for (key in required) {
+            for (locale in locales) {
+                assertTrue("$locale is missing $key", keys(localeBlocks().getValue(locale)).contains(key))
+            }
+        }
+    }
+
+    @Test
+    fun `initial status and empty-state text is localized before API responses arrive`() {
+        val apply = applyI18nRegion()
+        val required = listOf(
+            "vpn-text" to "vpn_disconnected",
+            "stat-selected-node" to "stat_unselected",
+            "stat-filter" to "stat_not_configured",
+            "conns-page-info" to "pagination_info",
+            "display-last-update" to "never_updated",
+        )
+        for ((id, key) in required) {
+            assertTrue("applyI18n does not initialize $id", apply.contains("'$id'"))
+            assertTrue("applyI18n does not translate $id with $key", apply.contains("t('$key'"))
+        }
+    }
+}
