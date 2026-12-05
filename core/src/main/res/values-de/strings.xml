@@ -778,4 +778,16 @@
     <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
     <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
     <string name="tv_boot_autostart_failed">Boot-Autostart konnte nicht aktualisiert werden</string>
+    <string name="profile_icon">Knotensymbol</string>
+    <string name="profile_icon_change">Ändern</string>
+    <string name="profile_icon_default">Standardsymbol wird verwendet</string>
+    <string name="profile_icon_emoji">Emoji auswählen</string>
+    <string name="profile_icon_image">Bild auswählen</string>
+    <string name="profile_icon_use_default">Standardsymbol wiederherstellen</string>
+    <string name="profile_icon_emoji_title">Emoji auswählen</string>
+    <string name="profile_icon_emoji_hint">Emoji eingeben</string>
+    <string name="profile_icon_invalid_emoji">Bitte ein gültiges Emoji eingeben.</string>
+    <string name="profile_icon_emoji_selected">Emoji: %1$s</string>
+    <string name="profile_icon_image_selected">Eigenes Bildsymbol</string>
+    <string name="profile_icon_import_failed">Bild konnte nicht importiert werden: %1$s</string>
 </resources>
