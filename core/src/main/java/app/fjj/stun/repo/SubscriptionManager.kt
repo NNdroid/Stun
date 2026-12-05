@@ -10,6 +10,7 @@ import androidx.lifecycle.MutableLiveData
 import app.fjj.stun.core.R
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.ShareCryptoUtils
+import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.util.StunHttpClient
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -858,7 +859,7 @@ object SubscriptionManager {
                     StunLogger.d(TAG, "No usable subscription-userinfo (header or inline); keeping previous snapshot")
                 }
 
-                val parsed = parseSubscriptionPayload(inline.body, sub.pin.ifBlank { null })
+                val parsed = parseSubscriptionPayload(inline.body, sub.pin.ifBlank { null }, context)
                 StunLogger.d(
                     TAG,
                     "Parse outcome: ${parsed.profiles.size} node(s), " +
@@ -1079,7 +1080,7 @@ object SubscriptionManager {
         }
     }
 
-    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null): ParseResult {
+    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult {
         val totalLines = rawPayload.lineSequence().count()
         StunLogger.d(
             TAG,
@@ -1117,7 +1118,7 @@ object SubscriptionManager {
                     pinBad = true
                     continue
                 }
-                val nodes = parseDecryptedNodes(decrypted)
+                val nodes = parseDecryptedNodes(decrypted, context)
                 StunLogger.d(
                     TAG,
                     "  stun line #$lineIndex: decrypt OK (${decrypted.length} chars), ${nodes.size} node(s)"
@@ -1141,8 +1142,7 @@ object SubscriptionManager {
 
         // 1. Try parsing direct JSON Array of Profiles
         try {
-            val listType = object : TypeToken<List<Profile>>() {}.type
-            val list: List<Profile>? = gson.fromJson(rawPayload, listType)
+            val list = parseDecryptedNodes(rawPayload, context)
             if (!list.isNullOrEmpty() && list.any { it.sshAddr.isNotBlank() || it.proxyAddr.isNotBlank() }) {
                 StunLogger.d(TAG, "Parse branch: raw JSON array -> ${list.size} node(s)")
                 return ParseResult(list)
@@ -1180,7 +1180,7 @@ object SubscriptionManager {
             StunLogger.d(TAG, "Detected whole-body PIN-encrypted payload (ShareCryptoUtils envelope)")
             val decrypted = decryptPayload(compact)
             if (decrypted != null) {
-                val profiles = parseDecryptedNodes(decrypted)
+                val profiles = parseDecryptedNodes(decrypted, context)
                 StunLogger.d(TAG, "Whole-body branch: ${profiles.size} node(s) parsed from decrypted text")
                 if (profiles.isNotEmpty()) return ParseResult(profiles)
             }
@@ -1208,8 +1208,7 @@ object SubscriptionManager {
         }
 
         try {
-            val listType = object : TypeToken<List<Profile>>() {}.type
-            val list: List<Profile>? = gson.fromJson(decodedText, listType)
+            val list = parseDecryptedNodes(decodedText, context)
             if (!list.isNullOrEmpty()) {
                 StunLogger.d(TAG, "Base64 branch: -> ${list.size} node(s)")
                 return ParseResult(list)
@@ -1239,7 +1238,12 @@ object SubscriptionManager {
     }
 
     /** 解密结果兼容两种内容：单节点 JSON 或加密备份的节点数组。订阅逐行与整文件加密两处共用。 */
-    private fun parseDecryptedNodes(jsonStr: String): List<Profile> {
+    private fun parseDecryptedNodes(jsonStr: String, context: Context? = null): List<Profile> {
+        if (context != null) {
+            val profiles = ProfileTransferCodec.decodeProfiles(context, jsonStr)
+            StunLogger.d(TAG, "Decoded portable profile transfer: ${profiles.size} node(s)")
+            return profiles
+        }
         val list = try {
             gson.fromJson<List<Profile>>(jsonStr, object : TypeToken<List<Profile>>() {}.type)
         } catch (_: Exception) { null }
