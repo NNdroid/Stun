@@ -203,7 +203,9 @@ class WebUiI18nCoverageTest {
         val domainsStart = appJs.indexOf("function renderDomainActivity")
         val domainsEnd = appJs.indexOf("\nasync function loadProfiles", domainsStart)
         assertTrue("renderDomainActivity is missing", domainsStart >= 0 && domainsEnd > domainsStart)
-        assertTrue("domain ranking values must be HTML-escaped", appJs.substring(domainsStart, domainsEnd).contains("escapeHtml(d.domain || d.Domain || '-')"))
+        val domainRenderer = appJs.substring(domainsStart, domainsEnd)
+        assertTrue("domain ranking values must be assigned through textContent", domainRenderer.contains("nameNode.textContent = '🌐 ' + name"))
+        assertTrue("domain ranking must not interpolate untrusted names into HTML", !domainRenderer.contains("innerHTML") || domainRenderer.contains("escapeHtml(t('no_domain_activity'))"))
     }
 
     @Test
