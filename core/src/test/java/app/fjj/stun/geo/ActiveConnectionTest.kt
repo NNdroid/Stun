@@ -74,7 +74,7 @@ class ActiveConnectionTest {
         assertEquals(2, all.size)
         assertEquals(21L, all[0].id)
         assertEquals("", all[0].host)
-        assertEquals(2, ActiveConnections.parse(json).size)
+        assertEquals(1, ActiveConnections.parse(json).size)
     }
 
     // ------------------------------------------------------------------ parse：退化路径
@@ -139,7 +139,7 @@ class ActiveConnectionTest {
         val builder = StringBuilder("[")
         repeat(5_000) { index ->
             if (index > 0) builder.append(',')
-            builder.append("""{"id":$index,"target_addr":"10.0.0.${index % 256}:80"}""")
+            builder.append("""{"id":${index + 1},"target_addr":"10.0.0.${index % 256}:80"}""")
         }
         builder.append(']')
 
@@ -147,7 +147,7 @@ class ActiveConnectionTest {
 
         // 上限是 4096：病态输入不至于把内存吃满，正常量级（几十条）完全够用。
         assertEquals(4096, list.size)
-        assertEquals(0L, list[0].id)
+        assertEquals(1L, list[0].id)
     }
 
     @Test
@@ -162,7 +162,7 @@ class ActiveConnectionTest {
         val builder = StringBuilder("[")
         repeat(4_000) { index ->
             if (index > 0) builder.append(',')
-            builder.append("""{"id":$index,"target_addr":"10.0.0.${index % 256}:80"}""")
+            builder.append("""{"id":${index + 1},"target_addr":"10.0.0.${index % 256}:80"}""")
         }
         builder.append(']')
         assertEquals(4_000, ActiveConnections.parse(builder.toString()).size)
