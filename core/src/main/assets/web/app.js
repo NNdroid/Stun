@@ -4258,7 +4258,12 @@ function renderConnections() {
   const startIdx = (connsCurrentPage - 1) * CONNS_PAGE_SIZE;
   const pageItems = filtered.slice(startIdx, startIdx + CONNS_PAGE_SIZE);
   const now = Math.floor(Date.now() / 1000);
+  const duplicateKeyCounts = new Map();
   const html = pageItems.map(c => {
+    const baseKey = connectionStableKey(c);
+    const duplicateIndex = duplicateKeyCounts.get(baseKey) || 0;
+    duplicateKeyCounts.set(baseKey, duplicateIndex + 1);
+    const stableKey = connectionStableKey(c, duplicateIndex);
     const rawTarget = String(c.target_addr || c.TargetAddr || '');
     const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
     const route = String(c.route || c.Route || '').toLowerCase();
@@ -4322,7 +4327,7 @@ function renderConnections() {
     }
 
     return `
-      <tr data-connection-key="${escapeHtml(connectionStableKey(c))}">
+      <tr data-connection-key="${escapeHtml(stableKey)}">
         <td>
           <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
           ${address}
@@ -4344,24 +4349,60 @@ function renderConnections() {
 function renderDomainActivity(domains) {
   const list = document.getElementById('domain-ranking-list');
   if (!list) return;
+
   if (!domains.length) {
-    list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + escapeHtml(t('no_domain_activity')) + '</div>';
+    if (list.dataset.emptyState !== 'true') {
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + escapeHtml(t('no_domain_activity')) + '</div>';
+      list.dataset.emptyState = 'true';
+    }
     return;
   }
 
-  const html = domains.map(d => {
-    const dom = escapeHtml(d.domain || d.Domain || '-');
-    const tx = d.tx_rate || d.TxRate || 0;
-    const rx = d.rx_rate || d.RxRate || 0;
-    return `
-      <div class="domain-rank-item">
-        <span class="domain-name">🌐 ${dom}</span>
-        <span class="domain-rates">↑ ${formatBytes(tx)}/s   ↓ ${formatBytes(rx)}/s</span>
-      </div>
-    `;
-  }).join('');
+  const existing = new Map(
+    Array.from(list.querySelectorAll('.domain-rank-item[data-domain-key]'))
+      .map(item => [item.dataset.domainKey, item])
+  );
+  const ordered = [];
 
-  list.innerHTML = html;
+  domains.forEach((domain, index) => {
+    const name = String(domain.domain || domain.Domain || '-');
+    const key = name + '|' + index;
+    const tx = domain.tx_rate || domain.TxRate || 0;
+    const rx = domain.rx_rate || domain.RxRate || 0;
+    let item = existing.get(key);
+
+    if (!item) {
+      item = document.createElement('div');
+      item.className = 'domain-rank-item';
+      item.dataset.domainKey = key;
+      const nameNode = document.createElement('span');
+      nameNode.className = 'domain-name';
+      nameNode.textContent = '🌐 ' + name;
+      const ratesNode = document.createElement('span');
+      ratesNode.className = 'domain-rates';
+      item.append(nameNode, ratesNode);
+    } else {
+      existing.delete(key);
+    }
+
+    const rates = '↑ ' + formatBytes(tx) + '/s   ↓ ' + formatBytes(rx) + '/s';
+    const ratesNode = item.querySelector('.domain-rates');
+    if (ratesNode && ratesNode.textContent !== rates) ratesNode.textContent = rates;
+    ordered.push(item);
+  });
+
+  let cursor = list.firstElementChild;
+  for (const item of ordered) {
+    if (item !== cursor) list.insertBefore(item, cursor);
+    cursor = item.nextElementSibling;
+  }
+  while (cursor) {
+    const next = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = next;
+  }
+  existing.forEach(item => item.remove());
+  list.dataset.emptyState = 'false';
 }
 
 async function loadProfiles() {
