@@ -280,8 +280,18 @@ jobs:
           for variant in debug release; do
             CORE_AAR="core/build/outputs/aar/core-$variant.aar"
             MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
-            test -s "$CORE_AAR"
-            test -s "$MYSSH_AAR"
+            for archive in "$CORE_AAR" "$MYSSH_AAR"; do
+              if [[ ! -s "$archive" ]]; then
+                echo "::error::Required $variant archive is missing or empty: $archive"
+                ls -lah core/build/outputs/aar core/libs 2>/dev/null || true
+                exit 1
+              fi
+              if ! unzip -tq "$archive" >/dev/null; then
+                echo "::error::Required $variant archive is not a valid ZIP: $archive"
+                exit 1
+              fi
+            done
+            echo "Inspecting $variant AAR and APK runtime payloads"
             core_entries="$(unzip -Z1 "$CORE_AAR")"
             myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
 
