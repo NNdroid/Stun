@@ -30,6 +30,21 @@ data class ActiveConnection(
     val startedAtMillis: Long,
     val readBytes: Long,
     val writeBytes: Long,
+    /** Explicit transport from the engine; empty for older engine builds. */
+    val protocol: String = "",
+    /** Explicit outbound route classification; empty for legacy snapshots. */
+    val route: String = "",
+    /** Individually verified matches from the currently configured routing tags. */
+    val geoSiteTags: List<String> = emptyList(),
+    val geoIpTags: List<String> = emptyList(),
+    /** IP address already known to the proxy engine; never resolved by this model. */
+    val resolvedIp: String = "",
+    /** Offline City-MMDB result, if a matching IP and local database are available. */
+    val geoPoint: GeoPoint? = null,
+    val geoLocationDatabaseAvailable: Boolean = false,
+    val geoAsnNumber: Long? = null,
+    val geoAsnOrganization: String? = null,
+    val geoAsnDatabaseAvailable: Boolean = false,
 ) {
     /** 可用于地理查询的目标主机（IP 字面量或域名）；完全取不到时为空串。 */
     val host: String get() = targetHost.ifBlank { hostOf(targetAddr) }
@@ -129,6 +144,8 @@ object ActiveConnections {
         id = this["id"].asLongSafe() ?: 0L,
         targetAddr = this["target_addr"].asStringSafe(),
         targetHost = this["target_host"].asStringSafe(),
+        protocol = this["protocol"].asStringSafe().lowercase().takeIf { it == "tcp" || it == "udp" }.orEmpty(),
+        route = this["route"].asStringSafe().lowercase().takeIf { it == "direct" || it == "proxy" }.orEmpty(),
         proxyAddr = this["proxy_addr"].asStringSafe(),
         startedAtMillis = parseGoTime(this["start_time"].asStringSafe()),
         readBytes = this["read_bytes"].asLongSafe() ?: 0L,

@@ -118,6 +118,81 @@ class WebUiI18nCoverageTest {
     }
 
     @Test
+    fun `connection geo labels country flags ASN and attribution are localized`() {
+        val apply = applyI18nRegion()
+        assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\"t-conntrack-geo-note\""))
+        assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
+        assertTrue("TV connection renderer must display country flags", appJs.contains("countryFlag"))
+        assertTrue("TV connection renderer must display ASN details", appJs.contains("asnOrganization"))
+        assertTrue("TV connection renderer must link DB-IP attribution", appJs.contains("https://db-ip.com/"))
+        val required = listOf(
+            "conntrack_geo_note", "conntrack_geo_site", "conntrack_geo_ip",
+            "conntrack_geo_asn", "conntrack_geo_asn_pending", "conntrack_geo_asn_source",
+        )
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            for (key in required) {
+                assertTrue("$locale is missing $key", key in allKeys.getValue(locale))
+            }
+        }
+    }
+
+    private fun androidActiveConnectionStrings(path: String): Map<String, String> {
+        val candidates = listOf(
+            File("../app/src/main/res/$path"),
+            File("app/src/main/res/$path"),
+            File("../../app/src/main/res/$path"),
+        )
+        val source = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find Android active connection strings: $candidates")
+        return Regex("""<string name="([^"]+)">([\s\S]*?)</string>""")
+            .findAll(source)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
+    @Test
+    fun `Android active connection strings are complete in all six locales`() {
+        val paths = listOf(
+            "values/strings_active_connections.xml",
+            "values-zh-rCN/strings_active_connections.xml",
+            "values-zh-rTW/strings_active_connections.xml",
+            "values-ja/strings_active_connections.xml",
+            "values-de/strings_active_connections.xml",
+            "values-fr/strings_active_connections.xml",
+        )
+        val translations = paths.associateWith(::androidActiveConnectionStrings)
+        val baseline = translations.values.first().keys
+        for ((path, values) in translations) {
+            assertEquals("$path has missing or extra active connection strings", baseline, values.keys)
+        }
+        val requiredIconKeys = listOf(
+            "active_connections_title", "active_connections_count",
+            "active_connections_download", "active_connections_upload",
+            "active_connections_geo_heading", "active_connections_location_unknown",
+            "active_connections_geosite", "active_connections_geoip",
+            "active_connections_asn", "active_connections_status_connected",
+            "active_connections_status_reconnecting", "active_connections_status_disconnected",
+        )
+        for ((path, values) in translations) {
+            for (key in requiredIconKeys) {
+                assertTrue("$path:$key is missing its semantic icon", values.getValue(key).any { it.code > 0x7F })
+            }
+        }
+    }
+
+    @Test
+    fun `TV connection rows expose accessible semantic icons`() {
+        val start = appJs.indexOf("function renderConnections()")
+        val end = appJs.indexOf("\nfunction renderDomainActivity", start)
+        assertTrue("renderConnections is missing", start >= 0 && end > start)
+        val renderer = appJs.substring(start, end)
+        for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
+            assertTrue("TV connection rows are missing icon $icon", renderer.contains(icon))
+        }
+        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
+    }
+
+    @Test
     fun `connection tracking renderer escapes domain and address data`() {
         val start = appJs.indexOf("function renderConnections()")
         val end = appJs.indexOf("\nfunction renderDomainActivity", start)

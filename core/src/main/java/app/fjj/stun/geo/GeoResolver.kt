@@ -16,6 +16,9 @@ data class GeoPoint(
     val countryCode: String? = null,
     val city: String? = null,
     val approximate: Boolean = false,
+    /** ASN database fields, when the configured MMDB record includes them. */
+    val asnNumber: Long? = null,
+    val asnOrganization: String? = null,
 )
 
 /**

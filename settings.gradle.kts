@@ -14,6 +14,15 @@ pluginManagement {
             content {
                 includeGroup("org.gradle.toolchains.foojay-resolver-convention")
                 includeGroup("org.gradle.toolchains.foojay-resolver")
+                // Foojay resolver implementation artifact is published under this group.
+                includeGroup("org.gradle.toolchains")
+            }
+        }
+        // Foojay implementation is hosted on Maven Central (group org.gradle.toolchains).
+        // Use the Google-hosted Central mirror first to avoid shared-runner HTTP 429s.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            content {
+                includeGroup("org.gradle.toolchains")
             }
         }
         mavenCentral()

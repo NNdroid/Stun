@@ -91,11 +91,11 @@ internal fun Map<String, Any?>.toGeoPoint(): GeoPoint? {
 
     val coordinates = coordinatesOf()
     if (coordinates != null) {
-        return GeoPoint(coordinates[0], coordinates[1], country, city)
+        return GeoPoint(coordinates[0], coordinates[1], country, city, asnNumber = asnNumberOf(), asnOrganization = asnOrganizationOf())
     }
 
     val fallback = CountryCentroids.of(country) ?: return null
-    return GeoPoint(fallback[0], fallback[1], country, city, approximate = true)
+    return GeoPoint(fallback[0], fallback[1], country, city, approximate = true, asnNumber = asnNumberOf(), asnOrganization = asnOrganizationOf())
 }
 
 private fun Map<String, Any?>.countryCodeOf(): String? {
@@ -129,4 +129,21 @@ private fun Map<String, Any?>.coordinatesOf(): DoubleArray? {
 private fun normalizeCountryCode(raw: String): String? {
     val code = raw.trim().uppercase()
     return if (code.length == 2 && code.all { it in 'A'..'Z' }) code else null
+}
+
+/** MaxMind ASN DB and some enriched City MMDB variants use these fields. */
+internal fun Map<String, Any?>.asnNumberOf(): Long? {
+    val traits = this["traits"] as? Map<*, *>
+    val raw = this["autonomous_system_number"] ?: traits?.get("autonomous_system_number")
+    return when (raw) {
+        is Number -> raw.toLong().takeIf { it > 0L }
+        is String -> raw.trim().removePrefix("AS").toLongOrNull()?.takeIf { it > 0L }
+        else -> null
+    }
+}
+
+internal fun Map<String, Any?>.asnOrganizationOf(): String? {
+    val traits = this["traits"] as? Map<*, *>
+    val raw = this["autonomous_system_organization"] ?: traits?.get("autonomous_system_organization")
+    return (raw as? String)?.trim()?.takeIf { it.isNotEmpty() }
 }
