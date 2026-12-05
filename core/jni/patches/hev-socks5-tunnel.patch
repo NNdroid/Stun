@@ -1871,7 +1871,7 @@ diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
-@@ -1,617 +1,768 @@
+@@ -1,617 +1,770 @@
 -/*
 - ============================================================================
 - Name        : hev-socks5-session-udp.c
