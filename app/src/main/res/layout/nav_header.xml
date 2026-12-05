@@ -88,6 +88,12 @@
             <TextView style="@style/StunNavDrawerLabel" android:text="@string/nav_nodes" />
             <ImageView style="@style/StunNavDrawerChevron" android:importantForAccessibility="no" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/nav_connections" style="@style/StunNavDrawerRow" android:contentDescription="@string/nav_active_connections">
+            <View android:id="@+id/nav_connections_indicator" style="@style/StunNavDrawerIndicator" android:visibility="invisible" />
+            <FrameLayout style="@style/StunNavDrawerIconPlate"><ImageView style="@style/StunNavDrawerIcon" android:contentDescription="@null" android:src="@drawable/ic_menu_connections" /></FrameLayout>
+            <TextView style="@style/StunNavDrawerLabel" android:text="@string/nav_active_connections" />
+            <ImageView style="@style/StunNavDrawerChevron" android:importantForAccessibility="no" />
+        </LinearLayout>
         <LinearLayout android:id="@+id/nav_settings" style="@style/StunNavDrawerRow" android:contentDescription="@string/action_settings">
             <View android:id="@+id/nav_settings_indicator" style="@style/StunNavDrawerIndicator" android:visibility="invisible" />
             <FrameLayout style="@style/StunNavDrawerIconPlate"><ImageView style="@style/StunNavDrawerIcon" android:contentDescription="@null" android:src="@drawable/ic_menu_settings" /></FrameLayout>

@@ -34,9 +34,20 @@ data class ActiveConnection(
     /** 可用于地理查询的目标主机（IP 字面量或域名）；完全取不到时为空串。 */
     val host: String get() = targetHost.ifBlank { hostOf(targetAddr) }
 
+    /**
+     * 目标主机中可展示为域名的部分。不会触发 DNS。
+     * native 嗅探成功时会把域名作为 SOCKS5 目标传入 Go；但当前快照不携带来源标记，
+     * 因此这里只标识“目标域名”，不声称它一定来自嗅探。
+     */
+    val domain: String get() = domainNameOf(host)
+
     /** 该连接跑过的总字节数，弧线粗细与脉冲速度的输入。 */
     val totalBytes: Long get() = readBytes + writeBytes
 }
+
+/** 返回可作为域名展示的 host；IP 字面量、空值和 IPv6 不会被误报为域名。 */
+fun domainNameOf(host: String): String =
+    host.takeIf { value -> value.isNotBlank() && ':' !in value && value.any(Char::isLetter) }.orEmpty()
 
 /**
  * 从 `host[:port]` 形式的地址里切出 host。**绝不触发 DNS。**
@@ -76,10 +87,23 @@ object ActiveConnections {
     private const val MAX_RAW_CHARS = 1 shl 20
 
     /**
-     * @return 解析出的连接；**永远非 null**。没有任何可用目标主机的条目会被丢弃
-     *   （画不到地球上的点没有意义，留着只会让下游多一层判空）。
+     * [parse] 返回可用于地理查询的连接；[parseAll] 则保留目标地址未知但 ID 有效的会话。
+     * 两个入口都不会返回 null，也不会因单条坏记录而抛异常。
      */
-    fun parse(raw: String?): List<ActiveConnection> {
+    /**
+     * 供拓扑地球使用：只保留有可用目标主机的条目。
+     * 活动连接监控请使用 [parseAll]，它不能丢弃目标地址缺失的会话。
+     */
+    fun parse(raw: String?): List<ActiveConnection> =
+        parseAll(raw).filter { it.host.isNotEmpty() }
+
+    /**
+     * 解析全部活跃会话，包括目标地址暂时未知的条目。
+     *
+     * 列表监控必须保留这类会话，否则计数和连接列表会少于 Go 侧真实活跃数。
+     * 整段格式错误或超过输入上限时仍然安全退化为空列表；单条脏记录只丢弃自身。
+     */
+    fun parseAll(raw: String?): List<ActiveConnection> {
         if (raw.isNullOrBlank()) return emptyList()
         // 超长直接放弃，**不截断**：截断后的 JSON 语法必然残缺，Gson 一样解不出来，
         // 白白多花一次解析；更糟的是它把"病态输入"伪装成了"没有活跃连接"。
@@ -95,7 +119,8 @@ object ActiveConnections {
         for (i in 0 until count) {
             val obj = array.get(i) as? JsonObject ?: continue
             val connection = obj.toActiveConnection()
-            if (connection.host.isNotEmpty()) out += connection
+            // Go 连接 ID 从 1 开始递增；缺少 ID 的空对象不是一条真实会话。
+            if (connection.id > 0L) out += connection
         }
         return out
     }

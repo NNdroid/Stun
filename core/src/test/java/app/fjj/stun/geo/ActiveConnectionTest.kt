@@ -61,6 +61,22 @@ class ActiveConnectionTest {
         assertEquals("2400:3200::1", list[0].host)
     }
 
+    @Test
+    fun `parseAll 保留没有可解析目标地址的活跃会话`() {
+        val json = """
+            [
+              {"id":21,"target_addr":"","target_host":"","read_bytes":12,"write_bytes":4},
+              {"id":22,"target_addr":"example.com:443","target_host":"example.com","read_bytes":30,"write_bytes":10}
+            ]
+        """.trimIndent()
+
+        val all = ActiveConnections.parseAll(json)
+        assertEquals(2, all.size)
+        assertEquals(21L, all[0].id)
+        assertEquals("", all[0].host)
+        assertEquals(1, ActiveConnections.parse(json).size)
+    }
+
     // ------------------------------------------------------------------ parse：退化路径
 
     @Test
@@ -123,7 +139,7 @@ class ActiveConnectionTest {
         val builder = StringBuilder("[")
         repeat(5_000) { index ->
             if (index > 0) builder.append(',')
-            builder.append("""{"id":$index,"target_addr":"10.0.0.${index % 256}:80"}""")
+            builder.append("""{"id":${index + 1},"target_addr":"10.0.0.${index % 256}:80"}""")
         }
         builder.append(']')
 
@@ -131,7 +147,7 @@ class ActiveConnectionTest {
 
         // 上限是 4096：病态输入不至于把内存吃满，正常量级（几十条）完全够用。
         assertEquals(4096, list.size)
-        assertEquals(0L, list[0].id)
+        assertEquals(1L, list[0].id)
     }
 
     @Test
@@ -146,10 +162,19 @@ class ActiveConnectionTest {
         val builder = StringBuilder("[")
         repeat(4_000) { index ->
             if (index > 0) builder.append(',')
-            builder.append("""{"id":$index,"target_addr":"10.0.0.${index % 256}:80"}""")
+            builder.append("""{"id":${index + 1},"target_addr":"10.0.0.${index % 256}:80"}""")
         }
         builder.append(']')
         assertEquals(4_000, ActiveConnections.parse(builder.toString()).size)
+    }
+
+    @Test
+    fun `domainNameOf 只返回主机名而不把 IP 字面量误报为域名`() {
+        assertEquals("www.example.com", domainNameOf("www.example.com"))
+        assertEquals("internal-host", domainNameOf("internal-host"))
+        assertEquals("", domainNameOf("203.0.113.10"))
+        assertEquals("", domainNameOf("2400:3200::1"))
+        assertEquals("", domainNameOf(""))
     }
 
     // ------------------------------------------------------------------ hostOf

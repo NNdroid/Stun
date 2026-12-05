@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_active_connections">アクティブな接続</string>
+    <string name="active_connections_title">アクティブな接続</string>
+    <string name="active_connections_unknown_target">不明な宛先</string>
+    <string name="active_connections_scope_note">Stun 経由で転送された通信のみ表示します。</string>
+    <string name="active_connections_status_connected">通信をリアルタイム監視中</string>
+    <string name="active_connections_status_reconnecting">再接続中</string>
+    <string name="active_connections_status_disconnected">トンネル未接続</string>
+    <string name="active_connections_count">接続数</string>
+    <string name="active_connections_download">ダウンロード</string>
+    <string name="active_connections_upload">アップロード</string>
+    <string name="active_connections_rate_format">%1$s</string>
+    <string name="active_connections_traffic_initial">アクティブセッションの通信量</string>
+    <string name="active_connections_traffic_format">アクティブセッション · ↓ %1$s · ↑ %2$s</string>
+    <string name="active_connections_search">ホスト名またはアドレスを検索</string>
+    <string name="active_connections_result_count">%1$d 件表示 · アクティブ %2$d 件</string>
+    <string name="active_connections_empty">現在アクティブなセッションはありません。</string>
+    <string name="active_connections_connect_hint">ノードに接続するとアクティブなセッションを確認できます。</string>
+    <string name="active_connections_duration_format">接続時間 · %1$s</string>
+    <string name="active_connections_direction_format">%1$s · %2$s</string>
+    <string name="active_connections_total_format">合計 %1$s</string>
+    <string name="active_connections_domain_source_note">ドメイン: %1$s · アプリ要求または通信のスニッフィング由来。現在は出所を区別できません</string>
+</resources>
