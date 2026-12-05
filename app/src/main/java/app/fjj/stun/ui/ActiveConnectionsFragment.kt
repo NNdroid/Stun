@@ -81,7 +81,7 @@ class ActiveConnectionsFragment : Fragment() {
                     val snapshot = withContext(Dispatchers.IO) {
                         if (connected) {
                             runCatching {
-                                ActiveConnections.parse(StunRepository.proxy.getActiveConnectionsJSON())
+                                ActiveConnections.parseAll(StunRepository.proxy.getActiveConnectionsJSON())
                             }.getOrDefault(emptyList())
                         } else {
                             emptyList()
@@ -204,8 +204,10 @@ private class ActiveConnectionAdapter :
 
         fun bind(connection: ActiveConnection) {
             val context = binding.root.context
-            binding.tvConnectionTarget.text = connection.host.ifBlank { connection.targetAddr }
-            binding.tvConnectionAddress.text = connection.targetAddr
+            binding.tvConnectionTarget.text = connection.host.ifBlank {
+                connection.targetAddr.ifBlank { context.getString(R.string.active_connections_unknown_target) }
+            }
+            binding.tvConnectionAddress.text = connection.targetAddr.ifBlank { "—" }
             binding.tvConnectionDuration.text = context.getString(
                 R.string.active_connections_duration_format,
                 formatDuration(connection.startedAtMillis),
