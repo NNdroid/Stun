@@ -21,7 +21,7 @@ object ProfileIconManager {
     private const val DIRECTORY = "profile_icons"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
 
-    @Synchronized
+    @kotlin.jvm.Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
         require(isValidWebp(bytes)) { "Invalid or oversized WebP icon" }
         val digest = sha256(bytes)
@@ -52,7 +52,7 @@ object ProfileIconManager {
         return digest
     }
 
-    @Synchronized
+    @kotlin.jvm.Synchronized
     fun loadWebp(context: Context, digest: String): ByteArray? {
         if (!hashPattern.matches(digest)) return null
         val file = File(iconDirectory(context), "$digest.webp")
@@ -61,7 +61,7 @@ object ProfileIconManager {
         return bytes.takeIf { sha256(it) == digest && isValidWebp(it) }
     }
 
-    @Synchronized
+    @kotlin.jvm.Synchronized
     fun delete(context: Context, digest: String): Boolean {
         if (!hashPattern.matches(digest)) return false
         val file = File(iconDirectory(context), "$digest.webp")
@@ -69,7 +69,7 @@ object ProfileIconManager {
     }
 
     /** Remove only validly named, unreferenced resources; unrelated files are untouched. */
-    @Synchronized
+    @kotlin.jvm.Synchronized
     fun collectUnreferenced(context: Context, referencedHashes: Set<String>): Int {
         val files = iconDirectory(context).listFiles() ?: return 0
         var removed = 0
