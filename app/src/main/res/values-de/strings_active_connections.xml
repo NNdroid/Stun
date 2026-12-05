@@ -30,5 +30,5 @@
     <string name="active_connections_geo_no_match">Keine konfigurierte Routing-Regel trifft auf dieses Ziel zu.</string>
     <string name="active_connections_asn">ASN</string>
     <string name="active_connections_asn_db_missing">ASN-Datenbank nicht verfügbar. Quelle: DB-IP Lite (https://db-ip.com/).</string>
-    <string name="active_connections_asn_source">ASN-Daten: DB-IP Lite (https://db-ip.com/).</string>
+    <string name="active_connections_asn_source">ASN-Daten: DB-IP Lite · CC BY 4.0 (https://db-ip.com/).</string>
 </resources>
