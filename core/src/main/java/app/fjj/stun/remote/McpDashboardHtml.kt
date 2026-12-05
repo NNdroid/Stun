@@ -92,7 +92,7 @@ internal object McpDashboardHtml {
         <a class="lang-btn ${if (lang == "ja") "active" else ""}" href="?lang=ja">日本語</a>
         <a class="lang-btn ${if (lang == "de") "active" else ""}" href="?lang=de">Deutsch</a>
         <a class="lang-btn ${if (lang == "fr") "active" else ""}" href="?lang=fr">Français</a>
-        <button onclick="toggleTheme()" id="theme-btn" class="theme-btn" title="Toggle theme">🌙</button>
+        <button onclick="toggleTheme()" id="theme-btn" class="theme-btn" title="${t("theme_toggle_title")}">🌙</button>
     </div>
     <div class="card">
         <h1>🚀 ${t("title")} <span class="badge">${t("badge_online")}</span></h1>
