@@ -16,11 +16,16 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import android.content.res.ColorStateList
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.color.MaterialColors
 import app.fjj.stun.R
 import app.fjj.stun.databinding.FragmentActiveConnectionsBinding
 import app.fjj.stun.databinding.ItemActiveConnectionBinding
 import app.fjj.stun.geo.ActiveConnection
 import app.fjj.stun.geo.ActiveConnections
+import app.fjj.stun.geo.ActiveConnectionGeoLookup
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +77,7 @@ class ActiveConnectionsFragment : Fragment() {
             insets
         }
 
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 val previous = HashMap<Long, TrafficSample>()
@@ -81,7 +87,21 @@ class ActiveConnectionsFragment : Fragment() {
                     val snapshot = withContext(Dispatchers.IO) {
                         if (connected) {
                             runCatching {
-                                ActiveConnections.parseAll(StunRepository.proxy.getActiveConnectionsJSON())
+                                val parsed = ActiveConnections.parseAll(StunRepository.proxy.getActiveConnectionsJSON())
+                                val geoByHost = ActiveConnectionGeoLookup.lookupAll(
+                                    appContext,
+                                    parsed.map { it.host },
+                                )
+                                parsed.map { connection ->
+                                    val geo = geoByHost[connection.host] ?: return@map connection
+                                    connection.copy(
+                                        geoSiteTags = geo.geoSiteTags,
+                                        geoIpTags = geo.geoIpTags,
+                                        resolvedIp = geo.resolvedIp,
+                                        geoPoint = geo.location,
+                                        geoLocationDatabaseAvailable = geo.locationDatabaseAvailable,
+                                    )
+                                }
                             }.getOrDefault(emptyList())
                         } else {
                             emptyList()
@@ -165,7 +185,12 @@ class ActiveConnectionsFragment : Fragment() {
             connections.filter {
                 it.targetAddr.contains(query, ignoreCase = true) ||
                     it.host.contains(query, ignoreCase = true) ||
-                    it.proxyAddr.contains(query, ignoreCase = true)
+                    it.proxyAddr.contains(query, ignoreCase = true) ||
+                    it.resolvedIp.contains(query, ignoreCase = true) ||
+                    it.geoSiteTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
+                    it.geoIpTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
+                    it.geoPoint?.city.orEmpty().contains(query, ignoreCase = true) ||
+                    it.geoPoint?.countryCode.orEmpty().contains(query, ignoreCase = true)
             }
         }.sortedWith(compareByDescending<ActiveConnection> { it.startedAtMillis }.thenBy { it.id })
         adapter.submitList(filtered)
@@ -235,6 +260,92 @@ private class ActiveConnectionAdapter :
                 R.string.active_connections_total_format,
                 formatBytes(connection.totalBytes),
             )
+            bindGeoInfo(connection)
+        }
+
+        private fun bindGeoInfo(connection: ActiveConnection) {
+            val context = binding.root.context
+            bindTagChips(
+                binding.chipsConnectionGeosite,
+                connection.geoSiteTags,
+                "geosite",
+                com.google.android.material.R.attr.colorPrimaryContainer,
+                com.google.android.material.R.attr.colorOnPrimaryContainer,
+            )
+            bindTagChips(
+                binding.chipsConnectionGeoip,
+                connection.geoIpTags,
+                "geoip",
+                com.google.android.material.R.attr.colorSecondaryContainer,
+                com.google.android.material.R.attr.colorOnSecondaryContainer,
+            )
+            binding.tvConnectionGeositeLabel.visibility =
+                if (connection.geoSiteTags.isEmpty()) View.GONE else View.VISIBLE
+            binding.chipsConnectionGeosite.visibility =
+                if (connection.geoSiteTags.isEmpty()) View.GONE else View.VISIBLE
+            binding.tvConnectionGeoipLabel.visibility =
+                if (connection.geoIpTags.isEmpty()) View.GONE else View.VISIBLE
+            binding.chipsConnectionGeoip.visibility =
+                if (connection.geoIpTags.isEmpty()) View.GONE else View.VISIBLE
+            binding.tvConnectionGeoEmpty.visibility =
+                if (connection.geoSiteTags.isEmpty() && connection.geoIpTags.isEmpty()) View.VISIBLE else View.GONE
+
+            val point = connection.geoPoint
+            val country = point?.countryCode?.let { code ->
+                Locale("", code).getDisplayCountry(Locale.getDefault()).takeIf { it.isNotBlank() }
+            }.orEmpty()
+            val place = listOfNotNull(point?.city?.takeIf { it.isNotBlank() }, country.takeIf { it.isNotBlank() })
+                .joinToString(", ")
+            val ip = connection.resolvedIp.ifBlank {
+                connection.host.takeIf { app.fjj.stun.geo.MmdbReader.packIp(it) != null }.orEmpty()
+            }
+            val locationText = listOf(ip, place).filter { it.isNotBlank() }.joinToString(" · ")
+            binding.tvConnectionLocation.text = if (locationText.isBlank()) {
+                context.getString(R.string.active_connections_location_unknown)
+            } else {
+                "📍 $locationText"
+            }
+
+            val locationNote = when {
+                point?.approximate == true -> R.string.active_connections_location_approximate
+                point != null -> null
+                !connection.geoLocationDatabaseAvailable -> R.string.active_connections_location_db_missing
+                else -> R.string.active_connections_location_unknown
+            }
+            binding.tvConnectionLocationNote.visibility = if (locationNote == null) View.GONE else View.VISIBLE
+            if (locationNote != null) binding.tvConnectionLocationNote.setText(locationNote)
+        }
+
+        private fun bindTagChips(
+            group: ChipGroup,
+            tags: List<String>,
+            prefix: String,
+            backgroundAttr: Int,
+            foregroundAttr: Int,
+        ) {
+            group.removeAllViews()
+            if (tags.isEmpty()) return
+            val context = group.context
+            val background = MaterialColors.getColor(group, backgroundAttr)
+            val foreground = MaterialColors.getColor(group, foregroundAttr)
+            val density = context.resources.displayMetrics.density
+            tags.forEach { tag ->
+                group.addView(Chip(context).apply {
+                    text = "$prefix:$tag"
+                    isCheckable = false
+                    isClickable = false
+                    isFocusable = false
+                    setEnsureMinTouchTargetSize(false)
+                    chipBackgroundColor = ColorStateList.valueOf(background)
+                    setTextColor(foreground)
+                    chipStrokeWidth = 0f
+                    chipCornerRadius = 9f * density
+                    chipMinHeight = 26f * density
+                    chipStartPadding = 8f * density
+                    chipEndPadding = 8f * density
+                    textSize = 11f
+                })
+            }
         }
     }
 
