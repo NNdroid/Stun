@@ -2219,6 +2219,18 @@ class HomeFragment : Fragment() {
         latencyTestJob?.cancel()
         latencyTestJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             var profileId = ""
+            fun canApplyResult(): Boolean {
+                val currentState = StunRepository.vpnState.value
+                val sameConnectionState = if (testConnected) {
+                    currentState == VpnState.CONNECTED && isVpnRunning
+                } else {
+                    currentState in setOf(VpnState.DISCONNECTED, VpnState.ERROR) && !isVpnRunning
+                }
+                return _binding != null && isAdded &&
+                    generation == latencyTestGeneration &&
+                    activeBottomProfile?.id == profileId &&
+                    sameConnectionState
+            }
             try {
                 val selectedProfile = ProfileManager.getSelectedProfile(ctx)
                 profileId = selectedProfile.id
@@ -2258,17 +2270,7 @@ class HomeFragment : Fragment() {
                 if (!isActive) return@launch
 
                 withContext(Dispatchers.Main) {
-                    val currentState = StunRepository.vpnState.value
-                    val sameConnectionState = if (testConnected) {
-                        currentState == VpnState.CONNECTED && isVpnRunning
-                    } else {
-                        currentState != VpnState.CONNECTED && !isVpnRunning
-                    }
-                    if (_binding != null && isAdded &&
-                        generation == latencyTestGeneration &&
-                        activeBottomProfile?.id == profileId &&
-                        sameConnectionState
-                    ) {
+                    if (canApplyResult()) {
                         adapter.updateDelay(profileId, result)
                         latestLatencyLabel = result
                         if (testConnected) renderConnectionIdentity()
@@ -2281,7 +2283,7 @@ class HomeFragment : Fragment() {
                 val result = ctx.getString(CoreR.string.latency_network_error)
                 if (!isActive) return@launch
                 withContext(Dispatchers.Main) {
-                    if (_binding != null && isAdded && generation == latencyTestGeneration) {
+                    if (canApplyResult()) {
                         adapter.updateDelay(profileId, result)
                         latestLatencyLabel = result
                         if (testConnected) renderConnectionIdentity()
