@@ -28,4 +28,5 @@
     <string name="active_connections_geosite">GeoSite の一致</string>
     <string name="active_connections_geoip">GeoIP の一致</string>
     <string name="active_connections_geo_no_match">現在設定されているルーティングタグに一致しません</string>
+    <string name="active_connections_asn">ASN</string>
 </resources>
