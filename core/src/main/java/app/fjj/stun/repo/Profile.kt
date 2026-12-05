@@ -253,7 +253,7 @@ data class Profile(
 
     // 并发会话上限；<=0 = SDK 默认 2000。
     @SerializedName("xhttpMaxConns")
-    var xhttpMaxConns: Int = 0
+    var xhttpMaxConns: Int = 0,
 
     // Presentation metadata only; image bytes are stored outside SQLite.
     @SerializedName("iconType")
