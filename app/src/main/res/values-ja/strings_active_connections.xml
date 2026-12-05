@@ -31,4 +31,8 @@
     <string name="active_connections_asn">🏢 ASN</string>
     <string name="active_connections_asn_db_missing">⚠️ ASN データベースを利用できません。データ提供元：DB-IP Lite（https://db-ip.com/）。</string>
     <string name="active_connections_asn_source">🗄️ ASN データ：DB-IP Lite · CC BY 4.0（https://db-ip.com/）。</string>
+    <string name="active_connections_route_direct">直接</string>
+    <string name="active_connections_route_proxy">プロキシ</string>
+    <string name="active_connections_route_direct_description">直接接続</string>
+    <string name="active_connections_route_proxy_description">プロキシ経由の接続</string>
 </resources>
