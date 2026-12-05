@@ -146,6 +146,16 @@
                 tools:text="Approximate IP database location" />
 
             <TextView
+                android:id="@+id/tv_connection_asn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"
+                tools:text="AS15169 · Google LLC" />
+
+            <TextView
                 android:id="@+id/tv_connection_geosite_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
