@@ -21,4 +21,11 @@
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">Total %1$s</string>
     <string name="active_connections_domain_source_note">Domain: %1$s · supplied by the app or recovered by sniffing; exact source unavailable</string>
+    <string name="active_connections_geo_heading">Network intelligence</string>
+    <string name="active_connections_location_unknown">📍 IP location unavailable</string>
+    <string name="active_connections_location_db_missing">📍 City GeoIP database not downloaded</string>
+    <string name="active_connections_location_approximate">Approximate IP database location</string>
+    <string name="active_connections_geosite">GeoSite matches</string>
+    <string name="active_connections_geoip">GeoIP matches</string>
+    <string name="active_connections_geo_no_match">No configured routing tags matched this target.</string>
 </resources>
