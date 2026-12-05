@@ -147,7 +147,7 @@ class WebUiI18nCoverageTest {
     fun `DB WebUI theme tooltip is translated in all six locales`() {
         val js = dbWebAsset("app.js")
         for (key in listOf("theme_auto", "theme_light", "theme_dark")) {
-            val count = Regex("""(?m)^\\s*${key}\\s*:""").findAll(js).count()
+            val count = Regex("""(?m)^\s*${key}\s*:""").findAll(js).count()
             assertEquals("$key must exist in all six DB WebUI locales", 6, count)
         }
         assertTrue("applyTheme must use translated theme labels", js.contains("btn.title = t(mode === 'auto'"))
