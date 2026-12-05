@@ -46,6 +46,10 @@ class WebDavBackupWorker(appContext: Context, workerParams: WorkerParameters) :
     }
 
     override suspend fun doWork(): Result {
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(applicationContext)) {
+            StunLogger.w("WebDavBackup", "User storage is locked; retrying WebDAV backup after unlock")
+            return Result.retry()
+        }
         val config = WebDavBackupManager.Config(
             url = SettingsManager.getWebDavUrl(applicationContext),
             user = SettingsManager.getWebDavUser(applicationContext),
