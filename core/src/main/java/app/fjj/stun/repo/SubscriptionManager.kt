@@ -1142,7 +1142,7 @@ object SubscriptionManager {
 
         // 1. Try parsing direct JSON Array of Profiles
         try {
-            val list = parseDecryptedNodes(rawPayload, context)
+            val list = parseProfileArray(rawPayload, context)
             if (!list.isNullOrEmpty() && list.any { it.sshAddr.isNotBlank() || it.proxyAddr.isNotBlank() }) {
                 StunLogger.d(TAG, "Parse branch: raw JSON array -> ${list.size} node(s)")
                 return ParseResult(list)
@@ -1208,7 +1208,7 @@ object SubscriptionManager {
         }
 
         try {
-            val list = parseDecryptedNodes(decodedText, context)
+            val list = parseProfileArray(decodedText, context)
             if (!list.isNullOrEmpty()) {
                 StunLogger.d(TAG, "Base64 branch: -> ${list.size} node(s)")
                 return ParseResult(list)
@@ -1235,6 +1235,22 @@ object SubscriptionManager {
             pinRequired = sawEncrypted && pin.isNullOrBlank(),
             pinInvalid = sawEncrypted && !pin.isNullOrBlank()
         )
+    }
+
+    /** Plain subscription payloads must be JSON arrays; only decrypted share payloads may be a single Profile. */
+    private fun parseProfileArray(jsonStr: String, context: Context? = null): List<Profile> {
+        val root = runCatching { com.google.gson.JsonParser.parseString(jsonStr) }.getOrNull()
+            ?: return emptyList()
+        if (!root.isJsonArray) return emptyList()
+        return if (context != null) {
+            ProfileTransferCodec.decodeProfiles(context, jsonStr)
+        } else {
+            try {
+                gson.fromJson<List<Profile>>(jsonStr, object : TypeToken<List<Profile>>() {}.type).orEmpty()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
     }
 
     /** 解密结果兼容两种内容：单节点 JSON 或加密备份的节点数组。订阅逐行与整文件加密两处共用。 */
