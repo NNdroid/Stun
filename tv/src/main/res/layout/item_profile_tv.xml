@@ -33,6 +33,7 @@
             <FrameLayout
                 android:layout_width="42dp"
                 android:layout_height="42dp"
+                android:clipToOutline="true"
                 android:background="@drawable/shape_status_dot"
                 android:backgroundTint="@color/tv_card_inner_bg">
 
