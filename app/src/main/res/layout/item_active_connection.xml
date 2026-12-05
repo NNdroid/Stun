@@ -32,6 +32,19 @@
             tools:text="TCP" />
 
         <TextView
+            android:id="@+id/tv_connection_route"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_1"
+            android:background="@drawable/bg_route_proxy"
+            android:paddingHorizontal="@dimen/space_2"
+            android:paddingVertical="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="PROXY" />
+
+        <TextView
             android:id="@+id/tv_connection_target"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
