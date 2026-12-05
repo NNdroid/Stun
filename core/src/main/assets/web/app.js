@@ -5445,6 +5445,10 @@ async function openEditModal(id) {
   document.getElementById('edit-node-ssh-addr').value = p.sshAddr || '';
   document.getElementById('edit-node-note').value = p.note || '';
   document.getElementById('edit-node-favorite').checked = !!p.favorite;
+  document.getElementById('edit-node-icon-type').value = p.iconType || 'default';
+  document.getElementById('edit-node-icon-value').value = p.iconValue || '';
+  document.getElementById('edit-node-icon-emoji').value = p.iconType === 'emoji' ? (p.iconValue || '') : '';
+  renderEditProfileIconPreview();
   document.getElementById('edit-node-auth-type').value = p.authType || 'password';
   document.getElementById('edit-node-user').value = p.user || '';
   document.getElementById('edit-node-pass').value = p.pass || '';
@@ -5635,6 +5639,112 @@ function toggleSelectAllNodeApps() {
   filterNodeAppList();
 }
 
+function renderEditProfileIconPreview() {
+  const type = document.getElementById('edit-node-icon-type')?.value || 'default';
+  const value = document.getElementById('edit-node-icon-value')?.value || '';
+  const emoji = document.getElementById('edit-node-icon-emoji-preview');
+  const image = document.getElementById('edit-node-icon-image-preview');
+  if (!emoji || !image) return;
+  image.onerror = () => {
+    image.style.display = 'none';
+    emoji.style.display = 'inline-flex';
+    emoji.textContent = '🌐';
+  };
+  if (type === 'image' && /^[0-9a-f]{64}$/.test(value)) {
+    image.src = '/api/profile-icons/' + value + '?token=' + encodeURIComponent(token);
+    image.style.display = 'inline-block';
+    emoji.style.display = 'none';
+  } else {
+    image.removeAttribute('src');
+    image.style.display = 'none';
+    emoji.style.display = 'inline-flex';
+    emoji.textContent = type === 'emoji' && value ? value : '🌐';
+  }
+}
+
+function updateEditProfileEmoji() {
+  const value = document.getElementById('edit-node-icon-emoji').value;
+  document.getElementById('edit-node-icon-type').value = value ? 'emoji' : 'default';
+  document.getElementById('edit-node-icon-value').value = value;
+  document.getElementById('edit-node-icon-file').value = '';
+  renderEditProfileIconPreview();
+}
+
+function resetEditProfileIcon() {
+  document.getElementById('edit-node-icon-type').value = 'default';
+  document.getElementById('edit-node-icon-value').value = '';
+  document.getElementById('edit-node-icon-emoji').value = '';
+  document.getElementById('edit-node-icon-file').value = '';
+  renderEditProfileIconPreview();
+}
+
+async function uploadEditProfileIcon(event) {
+  const input = event?.target;
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) {
+    showToast(t('edit_profile_icon_image_too_large'));
+    input.value = '';
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = async () => {
+    try {
+      if (!image.width || !image.height || image.width * image.height > 100000000) {
+        throw new Error('image dimensions exceed limit');
+      }
+      const side = Math.min(image.width, image.height);
+      const left = Math.floor((image.width - side) / 2);
+      const top = Math.floor((image.height - side) / 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas unavailable');
+      ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+
+      let dataUrl = '';
+      for (const quality of [0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46]) {
+        dataUrl = canvas.toDataURL('image/webp', quality);
+        if (!dataUrl.startsWith('data:image/webp;base64,')) {
+          throw new Error('WebP encoding is not supported by this browser');
+        }
+        if (dataUrl.length <= 90 * 1024) break;
+      }
+      if (!dataUrl || dataUrl.length > 90 * 1024) {
+        throw new Error('compressed image exceeds 64 KiB');
+      }
+
+      showToast(t('edit_profile_icon_uploading'));
+      const response = await fetch('/api/profile-icons/upload?token=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({data: dataUrl})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
+
+      document.getElementById('edit-node-icon-type').value = 'image';
+      document.getElementById('edit-node-icon-value').value = result.digest;
+      document.getElementById('edit-node-icon-emoji').value = '';
+      renderEditProfileIconPreview();
+    } catch (error) {
+      showToast(t('edit_profile_icon_upload_failed') + ': ' + (error.message || ''));
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      if (input) input.value = '';
+    }
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(objectUrl);
+    input.value = '';
+    showToast(t('edit_profile_icon_image_too_large'));
+  };
+  image.src = objectUrl;
+}
+
 async function submitEditProfile() {
   // 凭据框的语义是「空 = 未修改」（见 SECRET_INPUT_IDS 上方的注释）。提交前先把哨兵还原回
   // 框里，下游那 9 处 `document.getElementById(...).value` 一字不用改；无论保存成功、
@@ -5653,6 +5763,16 @@ async function submitEditProfileImpl() {
   const sshAddr = document.getElementById('edit-node-ssh-addr').value.trim();
   const note = document.getElementById('edit-node-note').value.trim();
   const favorite = document.getElementById('edit-node-favorite').checked;
+  const iconType = document.getElementById('edit-node-icon-type').value || 'default';
+  const iconValue = document.getElementById('edit-node-icon-value').value || '';
+  if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\\u0000-\\u001f\\u007f]/.test(iconValue))) {
+    showToast(t('edit_profile_icon_invalid_emoji'));
+    return;
+  }
+  if (iconType === 'image' && !/^[0-9a-f]{64}$/.test(iconValue)) {
+    showToast(t('edit_profile_icon_upload_failed'));
+    return;
+  }
   const authType = document.getElementById('edit-node-auth-type').value;
   const user = document.getElementById('edit-node-user').value.trim();
   const pass = document.getElementById('edit-node-pass').value;
@@ -5776,7 +5896,7 @@ async function submitEditProfileImpl() {
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
 
   const payload = {
-    id, name, sshAddr, note, favorite, authType, user, pass, keyPass, privateKey,
+    id, name, sshAddr, note, favorite, iconType, iconValue, authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,
