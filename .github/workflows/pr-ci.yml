@@ -241,22 +241,45 @@ jobs:
       - name: Unit tests and native debug build
         run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug --stacktrace --info --no-daemon
 
-      - name: Verify tunnel JNI library is packaged for every ABI
+      - name: Verify core and myssh native payloads for every ABI
         shell: bash
         run: |
           set -euo pipefail
-          AAR=core/build/outputs/aar/core-debug.aar
-          test -s "$AAR"
-          entries="$(unzip -Z1 "$AAR")"
-          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
-            entry="jni/$abi/libhev-socks5-tunnel.so"
-            if ! grep -Fxq "$entry" <<< "$entries"; then
-              echo "::error::Missing $entry in $AAR"
-              echo "JNI entries present:"
-              grep -E '^jni/' <<< "$entries" || true
+          ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
+          CORE_AAR=core/build/outputs/aar/core-debug.aar
+          MYSSH_AAR=core/libs/myssh.debug-slim.aar
+          test -s "$CORE_AAR"
+          test -s "$MYSSH_AAR"
+          core_entries="$(unzip -Z1 "$CORE_AAR")"
+          myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
+
+          for abi in "${ABIS[@]}"; do
+            for entry in \
+              "jni/$abi/libhev-socks5-tunnel.so" \
+              "assets/bin/$abi/hev-socks5-tproxy" \
+              "assets/bin/$abi/sockmark"; do
+              if ! grep -Fxq "$entry" <<< "$core_entries"; then
+                echo "::error::Missing $entry in $CORE_AAR"
+                grep -E '^(jni|assets)/' <<< "$core_entries" | sort || true
+                exit 1
+              fi
+              echo "Verified core payload: $entry"
+            done
+
+            if ! grep -Eq "^jni/$abi/[^/]+\\.so$" <<< "$myssh_entries"; then
+              echo "::error::No myssh JNI shared library for $abi in $MYSSH_AAR"
+              grep -E '^jni/' <<< "$myssh_entries" | sort || true
               exit 1
             fi
-            echo "Verified packaged native library: $entry"
+            echo "Verified myssh JNI payload for $abi"
+          done
+
+          for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
+            if ! grep -Fxq "$entry" <<< "$core_entries"; then
+              echo "::error::Missing runtime script $entry in $CORE_AAR"
+              exit 1
+            fi
+            echo "Verified core runtime asset: $entry"
           done
 
       # 下面的步骤都不会设置 CI_RUN_NUMBER，所以 build.gradle.kts 走的是本地分支。
@@ -280,3 +303,48 @@ jobs:
             :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
             :wear:assembleDebug :xr:assembleDebug \
             --stacktrace --no-daemon --max-workers=2
+
+      - name: Verify final APK native libraries and runtime assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
+          MYSSH_AAR=core/libs/myssh.debug-slim.aar
+          myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
+          myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
+          test -n "$myssh_sos"
+
+          for module in app tv car wear xr; do
+            APK="$module/build/outputs/apk/debug/$module-debug.apk"
+            if [ ! -s "$APK" ]; then
+              echo "::error::Missing debug APK: $APK"
+              exit 1
+            fi
+            entries="$(unzip -Z1 "$APK")"
+            for abi in "${ABIS[@]}"; do
+              for entry in \
+                "lib/$abi/libhev-socks5-tunnel.so" \
+                "assets/bin/$abi/hev-socks5-tproxy" \
+                "assets/bin/$abi/sockmark"; do
+                if ! grep -Fxq "$entry" <<< "$entries"; then
+                  echo "::error::$module APK is missing $entry"
+                  exit 1
+                fi
+              done
+              while IFS= read -r so; do
+                [ -n "$so" ] || continue
+                entry="lib/$abi/$so"
+                if ! grep -Fxq "$entry" <<< "$entries"; then
+                  echo "::error::$module APK is missing myssh library $entry"
+                  exit 1
+                fi
+              done <<< "$myssh_sos"
+            done
+            for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
+              if ! grep -Fxq "$entry" <<< "$entries"; then
+                echo "::error::$module APK is missing runtime asset $entry"
+                exit 1
+              fi
+            done
+            echo "Verified all native runtime payloads in $APK"
+          done
