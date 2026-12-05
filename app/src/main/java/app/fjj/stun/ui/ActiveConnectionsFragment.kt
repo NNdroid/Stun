@@ -334,9 +334,10 @@ private class ActiveConnectionAdapter :
                 if (connection.geoAsnDatabaseAvailable) View.GONE else View.VISIBLE
             if (!connection.geoAsnDatabaseAvailable) {
                 binding.tvConnectionAsnNote.setText(R.string.active_connections_asn_db_missing)
-                binding.tvConnectionAsnNote.autoLinkMask = Linkify.WEB_URLS
-                binding.tvConnectionAsnNote.movementMethod = android.text.method.LinkMovementMethod.getInstance()
             }
+            binding.tvConnectionAsnSource.setText(R.string.active_connections_asn_source)
+            binding.tvConnectionAsnSource.autoLinkMask = Linkify.WEB_URLS
+            binding.tvConnectionAsnSource.movementMethod = android.text.method.LinkMovementMethod.getInstance()
 
             val locationNote = when {
                 point?.approximate == true -> R.string.active_connections_location_approximate
