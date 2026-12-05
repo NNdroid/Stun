@@ -315,36 +315,57 @@ jobs:
           test -n "$myssh_sos"
 
           for module in app tv car wear xr; do
-            APK="$module/build/outputs/apk/debug/$module-debug.apk"
-            if [ ! -s "$APK" ]; then
-              echo "::error::Missing debug APK: $APK"
+            mapfile -t apks < <(find "$module/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' | sort)
+            if [ "${#apks[@]}" -eq 0 ]; then
+              echo "::error::No debug APKs found for $module"
               exit 1
             fi
-            entries="$(unzip -Z1 "$APK")"
-            for abi in "${ABIS[@]}"; do
-              for entry in \
-                "lib/$abi/libhev-socks5-tunnel.so" \
-                "assets/bin/$abi/hev-socks5-tproxy" \
-                "assets/bin/$abi/sockmark"; do
+
+            for APK in "${apks[@]}"; do
+              name="$(basename "$APK")"
+              entries="$(unzip -Z1 "$APK")"
+              expected_abis=("${ABIS[@]}")
+              for abi in "${ABIS[@]}"; do
+                if [[ "$name" == *-"$abi"-* ]]; then
+                  expected_abis=("$abi")
+                  break
+                fi
+              done
+
+              for abi in "${expected_abis[@]}"; do
+                for entry in "lib/$abi/libhev-socks5-tunnel.so"; do
+                  if ! grep -Fxq "$entry" <<< "$entries"; then
+                    echo "::error::$module/$name is missing $entry"
+                    exit 1
+                  fi
+                done
+                while IFS= read -r so; do
+                  [ -n "$so" ] || continue
+                  entry="lib/$abi/$so"
+                  if ! grep -Fxq "$entry" <<< "$entries"; then
+                    echo "::error::$module/$name is missing myssh library $entry"
+                    exit 1
+                  fi
+                done <<< "$myssh_sos"
+              done
+
+              # Assets are not ABI-split: every APK must carry the four-ABI
+              # executable payloads so runtime selection by SUPPORTED_ABIS[0]
+              # always has a matching file.
+              for abi in "${ABIS[@]}"; do
+                for entry in "assets/bin/$abi/hev-socks5-tproxy" "assets/bin/$abi/sockmark"; do
+                  if ! grep -Fxq "$entry" <<< "$entries"; then
+                    echo "::error::$module/$name is missing $entry"
+                    exit 1
+                  fi
+                done
+              done
+              for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
                 if ! grep -Fxq "$entry" <<< "$entries"; then
-                  echo "::error::$module APK is missing $entry"
+                  echo "::error::$module/$name is missing runtime asset $entry"
                   exit 1
                 fi
               done
-              while IFS= read -r so; do
-                [ -n "$so" ] || continue
-                entry="lib/$abi/$so"
-                if ! grep -Fxq "$entry" <<< "$entries"; then
-                  echo "::error::$module APK is missing myssh library $entry"
-                  exit 1
-                fi
-              done <<< "$myssh_sos"
+              echo "Verified native runtime payloads: $APK (ABIs: ${expected_abis[*]})"
             done
-            for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
-              if ! grep -Fxq "$entry" <<< "$entries"; then
-                echo "::error::$module APK is missing runtime asset $entry"
-                exit 1
-              fi
-            done
-            echo "Verified all native runtime payloads in $APK"
           done
