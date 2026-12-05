@@ -239,9 +239,39 @@ jobs:
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
-        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug :core:assembleRelease --stacktrace --info --no-daemon
+        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :core:assembleDebug --stacktrace --info --no-daemon
 
-      - name: Verify core and myssh native payloads for every ABI
+      # 下面的步骤都不会设置 CI_RUN_NUMBER，所以 build.gradle.kts 走的是本地分支。
+      # 这一步唯一的目的：让 CI_RUN_NUMBER>0 那条分支真正执行一遍
+      # （git tag --list 'v*' 算 versionCode、git rev-list --count HEAD 算提交数）。
+      # 本 job 是 fetch-depth: 1，标签数=0、提交数=1，算出来的值不对没关系 ——
+      # 目的是证明这条路径在真实 gradle 环境下不会抛异常、不会破坏配置缓存。
+      - name: Smoke-test the CI version path
+        env:
+          CI_RUN_NUMBER: 1
+        run: ./gradlew help --stacktrace --no-daemon
+
+      # 上面只编译 :core —— app / tv / car / wear / xr 的 Kotlin 源码在 PR CI 里从未被
+      # 编译过（Gradle 会配置全部模块的 build 脚本，但不会执行它们的任务图），
+      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的五个模块都过一遍。
+      - name: Compile all app modules (debug)
+        run: |
+          ./gradlew \
+            :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
+            :wear:assembleDebug :xr:assembleDebug \
+            --stacktrace --no-daemon --max-workers=2
+
+      # Keep release in a separate Gradle invocation. Both copyTProxyBinaries
+      # tasks materialize into the same assets/bin tree; running variants in
+      # parallel could let one variant overwrite the other's input assets.
+      - name: Compile all app modules (release)
+        run: |
+          ./gradlew \
+            :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
+            :wear:assembleRelease :xr:assembleRelease \
+            --stacktrace --no-daemon --max-workers=2
+
+      - name: Verify final APK native libraries and runtime assets
         shell: bash
         run: |
           set -euo pipefail
@@ -264,56 +294,20 @@ jobs:
                   grep -E '^(jni|assets)/' <<< "$core_entries" | sort || true
                   exit 1
                 fi
-                echo "Verified $variant core payload: $entry"
               done
-
               if ! grep -Eq "^jni/$abi/[^/]+\\.so$" <<< "$myssh_entries"; then
                 echo "::error::No myssh JNI shared library for $abi in $MYSSH_AAR"
                 grep -E '^jni/' <<< "$myssh_entries" | sort || true
                 exit 1
               fi
-              echo "Verified $variant myssh JNI payload for $abi"
             done
-
             for entry in assets/scripts/tproxy.sh assets/scripts/watchdog.sh; do
               if ! grep -Fxq "$entry" <<< "$core_entries"; then
                 echo "::error::Missing runtime script $entry in $CORE_AAR"
                 exit 1
               fi
-              echo "Verified $variant core runtime asset: $entry"
             done
-          done
 
-      # 下面的步骤都不会设置 CI_RUN_NUMBER，所以 build.gradle.kts 走的是本地分支。
-      # 这一步唯一的目的：让 CI_RUN_NUMBER>0 那条分支真正执行一遍
-      # （git tag --list 'v*' 算 versionCode、git rev-list --count HEAD 算提交数）。
-      # 本 job 是 fetch-depth: 1，标签数=0、提交数=1，算出来的值不对没关系 ——
-      # 目的是证明这条路径在真实 gradle 环境下不会抛异常、不会破坏配置缓存。
-      - name: Smoke-test the CI version path
-        env:
-          CI_RUN_NUMBER: 1
-        run: ./gradlew help --stacktrace --no-daemon
-
-      # 上面只编译 :core —— app / tv / car / wear / xr 的 Kotlin 源码在 PR CI 里从未被
-      # 编译过（Gradle 会配置全部模块的 build 脚本，但不会执行它们的任务图），
-      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的五个模块都过一遍。
-      - name: Compile all app modules (debug and release)
-        run: |
-          ./gradlew \
-            :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
-            :wear:assembleDebug :xr:assembleDebug \
-            :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
-            :wear:assembleRelease :xr:assembleRelease \
-            --stacktrace --no-daemon --max-workers=2
-
-      - name: Verify final APK native libraries and runtime assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-          for variant in debug release; do
-            MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
-            myssh_entries="$(unzip -Z1 "$MYSSH_AAR")"
             myssh_sos="$(grep -E '^jni/[^/]+/[^/]+\\.so$' <<< "$myssh_entries" | awk -F/ '{print $3}' | sort -u)"
             test -n "$myssh_sos"
 
