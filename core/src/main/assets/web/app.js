@@ -5706,14 +5706,20 @@ async function uploadEditProfileIcon(event) {
       ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
 
       let dataUrl = '';
+      let fallbackDataUrl = '';
       for (const quality of [0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46]) {
-        dataUrl = canvas.toDataURL('image/webp', quality);
-        if (!dataUrl.startsWith('data:image/webp;base64,')) {
+        const candidate = canvas.toDataURL('image/webp', quality);
+        if (!candidate.startsWith('data:image/webp;base64,')) {
           throw new Error('WebP encoding is not supported by this browser');
         }
-        if (dataUrl.length <= 90 * 1024) break;
+        if (candidate.length <= 43720) {
+          dataUrl = candidate;
+          break;
+        }
+        if (candidate.length <= 87410) fallbackDataUrl = candidate;
       }
-      if (!dataUrl || dataUrl.length > 90 * 1024) {
+      if (!dataUrl) dataUrl = fallbackDataUrl;
+      if (!dataUrl || dataUrl.length > 87410) {
         throw new Error('compressed image exceeds 64 KiB');
       }
 
