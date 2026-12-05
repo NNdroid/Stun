@@ -208,6 +208,8 @@ const I18N = {
     btn_page_last: '末页 ⏭',
     btn_refresh: '🔄 刷新',
     th_target: '目标地址 (Target)',
+    conntrack_domain_note: "域名可能由应用请求提供或由流量嗅探恢复；当前数据不包含可验证的来源标记。",
+    conntrack_load_failed: "连接信息加载失败，请稍后重试。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '传输流量 (↑ / ↓)',
     th_duration: '持续时间',
@@ -732,6 +734,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_page_last: '末頁 ⏭',
     btn_refresh: '🔄 重新整理',
     th_target: '目標位址 (Target)',
+    conntrack_domain_note: "網域可能由應用程式請求提供或由流量嗅探還原；目前資料不包含可驗證的來源標記。",
+    conntrack_load_failed: "連線資訊載入失敗，請稍後再試。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '傳輸流量 (↑ / ↓)',
     th_duration: '持續時間',
@@ -1255,6 +1259,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_page_last: 'Last ⏭',
     btn_refresh: '🔄 Refresh',
     th_target: 'Target Address',
+    conntrack_domain_note: "A hostname may come from the app request or traffic sniffing; the current data does not identify a verifiable source.",
+    conntrack_load_failed: "Failed to load connection details. Please try again.",
     th_proxy: 'Outbound Route',
     th_traffic: 'Traffic (↑ / ↓)',
     th_duration: 'Duration',
@@ -1780,6 +1786,8 @@ label_tunnel_tls: '🔒 TLS encryption',
     btn_page_last: '最後 ⏭',
     btn_refresh: '🔄 更新',
     th_target: '接続先アドレス',
+    conntrack_domain_note: "ホスト名はアプリの要求または通信のスニッフィングから取得される場合があります。現在のデータでは出所を検証できません。",
+    conntrack_load_failed: "接続情報を読み込めませんでした。しばらくしてから再試行してください。",
     th_proxy: '送信プロキシ',
     th_traffic: '通信量 (↑ / ↓)',
     th_duration: '接続時間',
@@ -2303,6 +2311,8 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     btn_page_last: 'Letzte ⏭',
     btn_refresh: '🔄 Aktualisieren',
     th_target: 'Zieladresse',
+    conntrack_domain_note: "Ein Hostname kann aus der App-Anfrage oder durch Traffic-Sniffing stammen; die aktuellen Daten weisen keine überprüfbare Quelle aus.",
+    conntrack_load_failed: "Verbindungsdaten konnten nicht geladen werden. Bitte erneut versuchen.",
     th_proxy: 'Ausgangs-Proxy',
     th_traffic: 'Verkehr (↑ / ↓)',
     th_duration: 'Dauer',
@@ -2828,6 +2838,8 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     btn_page_last: 'Dernière ⏭',
     btn_refresh: '🔄 Actualiser',
     th_target: 'Adresse cible',
+    conntrack_domain_note: "Un nom d’hôte peut provenir de la requête de l’application ou du sniffing du trafic ; les données actuelles ne permettent pas d’en vérifier la source.",
+    conntrack_load_failed: "Échec du chargement des informations de connexion. Veuillez réessayer.",
     th_proxy: 'Proxy sortant',
     th_traffic: 'Trafic (↑ / ↓)',
     th_duration: 'Durée',
@@ -3274,6 +3286,8 @@ function applyI18n() {
   document.getElementById('conns-search').placeholder = t('search_conns_placeholder');
   document.getElementById('t-btn-refresh-conns').textContent = t('btn_refresh');
   document.getElementById('th-target').textContent = t('th_target');
+  const conntrackDomainNote = document.getElementById('t-conntrack-domain-note');
+  if (conntrackDomainNote) conntrackDomainNote.textContent = t('conntrack_domain_note');
   document.getElementById('th-proxy').textContent = t('th_proxy');
   document.getElementById('th-traffic').textContent = t('th_traffic');
   document.getElementById('th-duration').textContent = t('th_duration');
@@ -3994,11 +4008,12 @@ async function toggleVpn() {
 
 // ── 连接跟踪 Conntrack 逻辑与分页 ──
 async function loadConntrack() {
+  const tbody = document.getElementById('conns-table-body');
   try {
     const res = await fetch('/api/conntrack?token=' + token);
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    
+
     document.getElementById('stat-active-conns').textContent = data.activeConns || 0;
     document.getElementById('stat-total-conns').textContent = data.totalConns || 0;
     document.getElementById('stat-route-hit-rate').textContent = (data.routeHitRate || 0).toFixed(1) + '%';
@@ -4006,7 +4021,30 @@ async function loadConntrack() {
     allConnections = Array.isArray(data.connections) ? data.connections : [];
     renderConnections();
     renderDomainActivity(Array.isArray(data.domains) ? data.domains : []);
-  } catch (_) {}
+  } catch (error) {
+    console.warn('Failed to load connection tracking data:', error);
+    if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:24px">' + escapeHtml(t('conntrack_load_failed')) + '</td></tr>';
+    const domains = document.getElementById('domain-ranking-list');
+    if (domains) domains.textContent = t('conntrack_load_failed');
+  }
+}
+
+function connectionTargetHost(connection) {
+  const explicit = connection.target_host || connection.TargetHost || '';
+  if (explicit) return String(explicit);
+  const raw = String(connection.target_addr || connection.TargetAddr || '');
+  if (raw.startsWith('[')) {
+    const end = raw.indexOf(']');
+    return end > 1 ? raw.slice(1, end) : raw;
+  }
+  return raw.split(':').length === 2 ? raw.slice(0, raw.lastIndexOf(':')) : raw;
+}
+
+function isDomainTarget(host) {
+  const value = String(host || '').trim();
+  // IPv4 literals contain only digits/dots; IPv6 literals contain colons.
+  // Do not trigger DNS or label an IP address as a sniffed domain.
+  return !!value && !value.includes(':') && /[a-z]/i.test(value);
 }
 
 function onConnsSearchChange() {
@@ -4034,9 +4072,9 @@ function nextConnsPage() {
 function gotoConnsLastPage() {
   const q = (document.getElementById('conns-search')?.value || '').toLowerCase().trim();
   const filtered = allConnections.filter(c => {
-    const target = (c.target_addr || c.TargetAddr || '').toLowerCase();
-    const host = (c.target_host || c.TargetHost || '').toLowerCase();
-    const proxy = (c.proxy_addr || c.ProxyAddr || '').toLowerCase();
+    const target = String(c.target_addr || c.TargetAddr || '').toLowerCase();
+    const host = connectionTargetHost(c).toLowerCase();
+    const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
     return !q || target.includes(q) || host.includes(q) || proxy.includes(q);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / CONNS_PAGE_SIZE));
@@ -4046,11 +4084,12 @@ function gotoConnsLastPage() {
 
 function renderConnections() {
   const tbody = document.getElementById('conns-table-body');
+  if (!tbody) return;
   const q = (document.getElementById('conns-search')?.value || '').toLowerCase().trim();
   const filtered = allConnections.filter(c => {
-    const target = (c.target_addr || c.TargetAddr || '').toLowerCase();
-    const host = (c.target_host || c.TargetHost || '').toLowerCase();
-    const proxy = (c.proxy_addr || c.ProxyAddr || '').toLowerCase();
+    const target = String(c.target_addr || c.TargetAddr || '').toLowerCase();
+    const host = connectionTargetHost(c).toLowerCase();
+    const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
     return !q || target.includes(q) || host.includes(q) || proxy.includes(q);
   });
 
@@ -4079,34 +4118,42 @@ function renderConnections() {
   if (btnLast) btnLast.disabled = (connsCurrentPage >= totalPages);
 
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + t('no_active_conns') + '</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + escapeHtml(t('no_active_conns')) + '</td></tr>';
     return;
   }
 
   const startIdx = (connsCurrentPage - 1) * CONNS_PAGE_SIZE;
   const pageItems = filtered.slice(startIdx, startIdx + CONNS_PAGE_SIZE);
-
   const now = Math.floor(Date.now() / 1000);
   const html = pageItems.map(c => {
-    // 目标地址来自真实流量（域名/Host 头，客户端可控），未经转义直接 innerHTML 会被当成标签解析。
-    const target = escapeHtml(c.target_addr || c.TargetAddr || '-');
+    const rawTarget = String(c.target_addr || c.TargetAddr || '');
+    const host = connectionTargetHost(c);
+    const domain = isDomainTarget(host) ? host : '';
+    const target = escapeHtml(domain || host || rawTarget || '-');
+    const address = rawTarget && rawTarget !== host && rawTarget !== domain
+      ? '<div class="connection-target-address">' + escapeHtml(rawTarget) + '</div>' : '';
     const proxy = escapeHtml(c.proxy_addr || c.ProxyAddr || 'Direct');
     const rb = c.read_bytes || c.ReadBytes || 0;
     const wb = c.write_bytes || c.WriteBytes || 0;
 
     let durationStr = '&lt; 1s';
-    let startTime = c.start_time || c.StartTime;
+    const startTime = c.start_time || c.StartTime;
     if (startTime) {
-      let startSec = typeof startTime === 'number' ? startTime : Math.floor(new Date(startTime).getTime() / 1000);
-      let diff = Math.max(0, now - startSec);
-      let m = Math.floor(diff / 60);
-      let s = diff % 60;
-      durationStr = (m > 0 ? m + 'm ' : '') + s + 's';
+      const startSec = typeof startTime === 'number' ? startTime : Math.floor(new Date(startTime).getTime() / 1000);
+      if (Number.isFinite(startSec)) {
+        const diff = Math.max(0, now - startSec);
+        const m = Math.floor(diff / 60);
+        const sec = diff % 60;
+        durationStr = (m > 0 ? m + 'm ' : '') + sec + 's';
+      }
     }
 
     return `
       <tr>
-        <td><span style="color:var(--text);font-weight:700">🌐 ${target}</span></td>
+        <td>
+          <span style="color:var(--text);font-weight:700">🌐 ${target}</span>
+          ${address}
+        </td>
         <td><span style="color:var(--text-muted);font-size:0.75rem">${proxy}</span></td>
         <td><span style="color:var(--primary)">↑ ${formatBytes(wb)}</span>  <span style="color:var(--success)">↓ ${formatBytes(rb)}</span></td>
         <td><span style="color:var(--accent);font-size:0.75rem">${durationStr}</span></td>
@@ -4119,13 +4166,14 @@ function renderConnections() {
 
 function renderDomainActivity(domains) {
   const list = document.getElementById('domain-ranking-list');
+  if (!list) return;
   if (!domains.length) {
-    list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + t('no_domain_activity') + '</div>';
+    list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:8px">' + escapeHtml(t('no_domain_activity')) + '</div>';
     return;
   }
 
   const html = domains.map(d => {
-    const dom = d.domain || d.Domain || '-';
+    const dom = escapeHtml(d.domain || d.Domain || '-');
     const tx = d.tx_rate || d.TxRate || 0;
     const rx = d.rx_rate || d.RxRate || 0;
     return `
