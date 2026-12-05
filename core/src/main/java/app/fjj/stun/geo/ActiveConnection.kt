@@ -76,8 +76,8 @@ object ActiveConnections {
     private const val MAX_RAW_CHARS = 1 shl 20
 
     /**
-     * @return 解析出的连接；**永远非 null**。没有任何可用目标主机的条目会被丢弃
-     *   （画不到地球上的点没有意义，留着只会让下游多一层判空）。
+     * [parse] 返回可用于地理查询的连接；[parseAll] 则保留目标地址未知但 ID 有效的会话。
+     * 两个入口都不会返回 null，也不会因单条坏记录而抛异常。
      */
     /**
      * 供拓扑地球使用：只保留有可用目标主机的条目。
@@ -107,7 +107,9 @@ object ActiveConnections {
         val out = ArrayList<ActiveConnection>(count)
         for (i in 0 until count) {
             val obj = array.get(i) as? JsonObject ?: continue
-            out += obj.toActiveConnection()
+            val connection = obj.toActiveConnection()
+            // Go 连接 ID 从 1 开始递增；缺少 ID 的空对象不是一条真实会话。
+            if (connection.id > 0L) out += connection
         }
         return out
     }
