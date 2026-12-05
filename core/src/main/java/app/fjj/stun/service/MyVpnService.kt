@@ -375,7 +375,7 @@ class MyVpnService : VpnService() {
         // when it is null they fail closed until a physical route returns.
         if (vpnInterface != null) {
             runCatching { StunRepository.proxy.notifyNetworkChanged() }
-                .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change", it) }
+                .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
         }
         reconnectTrigger?.complete(Unit)
     }
