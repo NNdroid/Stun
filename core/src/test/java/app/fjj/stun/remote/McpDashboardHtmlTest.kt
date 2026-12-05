@@ -79,18 +79,57 @@ class McpDashboardHtmlTest {
         for (must in listOf("title", "security_title", "auth_none", "protocol_mode")) {
             assertTrue("STRINGS 应含基础键 $must，实际只有 ${keys.size} 条", must in keys)
         }
-        // 5 种语言（en/zh/ja/de/fr）
+        // 6 种语言（en/zh/zh-TW/ja/de/fr）
         assertTrue("STRINGS 应至少 40 条，实际 ${keys.size}", keys.size >= 40)
     }
 
-    /** 5 种语言都要有 `title` —— 少一种语言就是整页回退成 key。 */
+    /** 6 种语言都要有 `title` —— 少一种语言就是整页回退成 key。 */
     @Test
-    fun allFiveLanguagesPresent() {
+    fun allSixLanguagesPresent() {
         val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
         val body = src.substring(src.indexOf("private val STRINGS"))
-        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             assertTrue("STRINGS 缺语言 $lang", Regex("\"$lang\"\\s+to\\s+mapOf\\(").containsMatchIn(body))
         }
+    }
+
+    @Test
+    fun everyMcpLocaleContainsTheSameTranslationKeys() {
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        val body = src.substring(src.indexOf("private val STRINGS"))
+        val localeBlocks = Regex("""(?s)"(en|zh|zh-TW|ja|de|fr)"\s+to\s+mapOf\((.*?)\n\s*\)""")
+            .findAll(body).associate { match ->
+                val locale = match.groupValues[1]
+                val keys = Regex("""(?m)^\s*"([a-z0-9_]+)"\s+to\s+""")
+                    .findAll(match.groupValues[2]).map { it.groupValues[1] }.toList()
+                locale to keys
+            }
+        assertEquals("MCP dashboard must have six locale maps", 6, localeBlocks.size)
+        val baseline = localeBlocks.getValue("en").toSet()
+        for ((locale, keys) in localeBlocks) {
+            assertEquals("$locale contains duplicate keys", keys.size, keys.toSet().size)
+            assertEquals("$locale is missing MCP translations", baseline, keys.toSet())
+        }
+    }
+
+    @Test
+    fun themeTooltipIsLocalizedInEverySupportedLanguage() {
+        assertTrue("MCP dashboard theme tooltip must use McpI18n", templateBody.contains("theme_toggle_title"))
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        val body = src.substring(src.indexOf("private val STRINGS"))
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
+            val block = Regex("""(?s)"$lang"\s+to\s+mapOf\((.*?)\n\s*\)""")
+                .find(body)?.groupValues?.get(1)
+            assertTrue("$lang is missing theme_toggle_title", block?.contains("\"theme_toggle_title\" to") == true)
+        }
+    }
+
+    @Test
+    fun traditionalChineseIsDetectedFromQueryHeaderAndSystemLocale() {
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        assertTrue("query lang=zh-TW must resolve to Traditional Chinese", src.contains("queryLang.startsWith(\"zh-tw\")"))
+        assertTrue("Accept-Language zh-Hant must resolve to Traditional Chinese", src.contains("tag.startsWith(\"zh-hant\")"))
+        assertTrue("system zh-Hant locale must resolve to Traditional Chinese", src.contains("sysLang.startsWith(\"zh-hant\")"))
     }
 
     // ─────────────────── HTML 骨架 ───────────────────
@@ -124,8 +163,8 @@ class McpDashboardHtmlTest {
 
     /** 语言切换按钮：五种语言各一个 `?lang=xx` 链接，且当前语言有 active 标记。 */
     @Test
-    fun languageSwitcherCoversAllFiveAndMarksCurrent() {
-        for (lang in listOf("en", "zh", "ja", "de", "fr")) {
+    fun languageSwitcherCoversAllSixAndMarksCurrent() {
+        for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             assertTrue("语言切换缺 ?lang=$lang",
                 templateBody.contains("""href="?lang=$lang""""))
             // 模板里这一行形如 ${if (lang == "en") "active" else ""} —— 必须按字面量匹配

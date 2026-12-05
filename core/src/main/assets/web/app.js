@@ -537,6 +537,19 @@ label_tunnel_tls: '🔒 TLS 加密',
     subscription_add: '➕ 添加订阅',
     subscription_sync_partial: '✓ 已同步 {ok}/{total} 个订阅，导入 {count} 个节点',
 
+    socks5_auth_title: "🔐 本地 SOCKS5 认证",
+    socks5_auth_desc: "保护设备本地 SOCKS5 代理：凭据首次启动时随机生成，隧道引擎与出口探测自动携带。清空两项并保存 = 关闭认证；密码显示 ***** 表示保持原值不变。",
+    socks5_auth_user_label: "用户名：",
+    socks5_auth_pass_label: "密码：",
+    socks5_auth_user_placeholder: "用户名（清空两项 = 关闭认证）",
+    socks5_auth_pass_placeholder: "***** = 保持原值",
+    btn_socks5_auth_regen: "🎲 重新生成凭据",
+    edit_dns_psk_placeholder: "留空=匿名；须与服务端一致",
+    edit_dns_marker_placeholder: "留空=默认；两端须一致",
+    opt_udp_mtu_auto: "auto（默认）",
+    opt_udp_mtu_on: "on（强制开启）",
+    opt_udp_mtu_off: "off（关闭，固定 MaxPkt）",
+    opt_log_all: "ALL（全部日志）",
   },
   'zh-TW': {
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
@@ -1044,6 +1057,19 @@ label_tunnel_tls: '🔒 TLS 加密',
     subscription_add: '➕ 新增訂閱',
     subscription_sync_partial: '✓ 已同步 {ok}/{total} 個訂閱，匯入 {count} 個節點',
 
+    socks5_auth_title: "🔐 本機 SOCKS5 認證",
+    socks5_auth_desc: "保護設備本機 SOCKS5 代理：憑據首次啟動時隨機產生，隧道引擎與出口探測會自動攜帶。清空兩項並儲存 = 關閉認證；密碼顯示 ***** 代表保持原值不變。",
+    socks5_auth_user_label: "使用者名稱：",
+    socks5_auth_pass_label: "密碼：",
+    socks5_auth_user_placeholder: "使用者名稱（清空兩項 = 關閉認證）",
+    socks5_auth_pass_placeholder: "***** = 保持原值",
+    btn_socks5_auth_regen: "🎲 重新產生憑據",
+    edit_dns_psk_placeholder: "留空=匿名；須與伺服器一致",
+    edit_dns_marker_placeholder: "留空=預設；兩端須一致",
+    opt_udp_mtu_auto: "auto（預設）",
+    opt_udp_mtu_on: "on（強制啟用）",
+    opt_udp_mtu_off: "off（關閉，固定 MaxPkt）",
+    opt_log_all: "ALL（全部日誌）",
   },
   'en': {
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
@@ -1553,6 +1579,19 @@ label_tunnel_tls: '🔒 TLS encryption',
     subscription_add: '➕ Add Subscription',
     subscription_sync_partial: '✓ Synced {ok}/{total} subscription(s), {count} node(s) imported',
 
+    socks5_auth_title: "🔐 Local SOCKS5 Authentication",
+    socks5_auth_desc: "Protect the device's local SOCKS5 proxy. Credentials are generated randomly on first launch and supplied automatically by the tunnel engine and egress probes. Clear both fields and save to disable authentication; ***** means keep the existing password.",
+    socks5_auth_user_label: "Username:",
+    socks5_auth_pass_label: "Password:",
+    socks5_auth_user_placeholder: "Username (clear both fields to disable authentication)",
+    socks5_auth_pass_placeholder: "***** = Keep existing value",
+    btn_socks5_auth_regen: "🎲 Regenerate Credentials",
+    edit_dns_psk_placeholder: "Leave blank for anonymous; must match the server",
+    edit_dns_marker_placeholder: "Leave blank for default; must match both ends",
+    opt_udp_mtu_auto: "Auto (default)",
+    opt_udp_mtu_on: "On (force enabled)",
+    opt_udp_mtu_off: "Off (disabled; fixed MaxPkt)",
+    opt_log_all: "ALL (all logs)",
   },
   'ja': {
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
@@ -2060,6 +2099,19 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     subscription_add: '➕ 購読を追加',
     subscription_sync_partial: '✓ {ok}/{total} 件の購読を同期、{count} ノードをインポート',
 
+    socks5_auth_title: "🔐 ローカル SOCKS5 認証",
+    socks5_auth_desc: "デバイスのローカル SOCKS5 プロキシを保護します。認証情報は初回起動時にランダム生成され、トンネルエンジンと出口プローブで自動的に使用されます。両方を空にして保存すると認証が無効になります。***** は既存パスワードを保持することを示します。",
+    socks5_auth_user_label: "ユーザー名：",
+    socks5_auth_pass_label: "パスワード：",
+    socks5_auth_user_placeholder: "ユーザー名（両方を空にして保存すると認証を無効化）",
+    socks5_auth_pass_placeholder: "***** = 既存の値を保持",
+    btn_socks5_auth_regen: "🎲 認証情報を再生成",
+    edit_dns_psk_placeholder: "空欄で匿名接続；サーバー側と一致させてください",
+    edit_dns_marker_placeholder: "空欄でデフォルト；両端で一致させてください",
+    opt_udp_mtu_auto: "Auto（デフォルト）",
+    opt_udp_mtu_on: "On（強制有効）",
+    opt_udp_mtu_off: "Off（無効、MaxPkt 固定）",
+    opt_log_all: "ALL（すべてのログ）",
   },
   'de': {
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
@@ -2569,6 +2621,19 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     subscription_add: '➕ Abonnement hinzufügen',
     subscription_sync_partial: '✓ {ok}/{total} Abonnements synchronisiert, {count} Knoten importiert',
 
+    socks5_auth_title: "🔐 Lokale SOCKS5-Authentifizierung",
+    socks5_auth_desc: "Schützt den lokalen SOCKS5-Proxy des Geräts. Zugangsdaten werden beim ersten Start zufällig erzeugt und automatisch vom Tunnel-Engine sowie von Egress-Prüfungen verwendet. Beide Felder leeren und speichern, um die Authentifizierung zu deaktivieren; ***** bedeutet, das vorhandene Passwort beizubehalten.",
+    socks5_auth_user_label: "Benutzername:",
+    socks5_auth_pass_label: "Passwort:",
+    socks5_auth_user_placeholder: "Benutzername (beide Felder leeren, um Authentifizierung zu deaktivieren)",
+    socks5_auth_pass_placeholder: "***** = Vorhandenes Passwort beibehalten",
+    btn_socks5_auth_regen: "🎲 Zugangsdaten neu generieren",
+    edit_dns_psk_placeholder: "Leer lassen = anonym; muss mit dem Server übereinstimmen",
+    edit_dns_marker_placeholder: "Leer lassen = Standard; muss auf beiden Seiten übereinstimmen",
+    opt_udp_mtu_auto: "Auto (Standard)",
+    opt_udp_mtu_on: "Ein (erzwingen)",
+    opt_udp_mtu_off: "Aus (deaktiviert, MaxPkt fest)",
+    opt_log_all: "ALL (alle Protokolle)",
   },
   'fr': {
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
@@ -3078,6 +3143,19 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     subscription_add: '➕ Ajouter un abonnement',
     subscription_sync_partial: '✓ {ok}/{total} abonnements synchronisés, {count} nœuds importés',
 
+    socks5_auth_title: "🔐 Authentification SOCKS5 locale",
+    socks5_auth_desc: "Protège le proxy SOCKS5 local de l'appareil. Les identifiants sont générés aléatoirement au premier démarrage et utilisés automatiquement par le moteur de tunnel et les sondes de sortie. Videz les deux champs et enregistrez pour désactiver l'authentification ; ***** signifie conserver le mot de passe actuel.",
+    socks5_auth_user_label: "Nom d'utilisateur :",
+    socks5_auth_pass_label: "Mot de passe :",
+    socks5_auth_user_placeholder: "Nom d'utilisateur (vider les deux champs pour désactiver l'authentification)",
+    socks5_auth_pass_placeholder: "***** = Conserver le mot de passe actuel",
+    btn_socks5_auth_regen: "🎲 Régénérer les identifiants",
+    edit_dns_psk_placeholder: "Laisser vide = anonyme ; doit correspondre au serveur",
+    edit_dns_marker_placeholder: "Laisser vide = valeur par défaut ; doit correspondre aux deux côtés",
+    opt_udp_mtu_auto: "Auto (par défaut)",
+    opt_udp_mtu_on: "Activé (forcé)",
+    opt_udp_mtu_off: "Désactivé (MaxPkt fixe)",
+    opt_log_all: "ALL (tous les journaux)",
   }
 };
 
@@ -3130,6 +3208,16 @@ function copyToClipboard(text) {
 function applyI18n() {
   document.title = t('page_title');
   document.getElementById('theme-btn').title = t('theme_toggle_title');
+  const initialVpnText = document.getElementById('vpn-text');
+  if (initialVpnText) initialVpnText.textContent = t('vpn_disconnected');
+  const initialSelectedNode = document.getElementById('stat-selected-node');
+  if (initialSelectedNode) initialSelectedNode.textContent = t('stat_unselected');
+  const initialFilterStatus = document.getElementById('stat-filter');
+  if (initialFilterStatus) initialFilterStatus.textContent = t('stat_not_configured');
+  const initialPageInfo = document.getElementById('conns-page-info');
+  if (initialPageInfo) initialPageInfo.textContent = t('pagination_info', {page: 1, totalPages: 1, total: 0});
+  const initialLastUpdate = document.getElementById('display-last-update');
+  if (initialLastUpdate) initialLastUpdate.textContent = t('never_updated');
 
   document.getElementById('t-tab-overview').textContent = t('tab_overview');
   document.getElementById('t-tab-profiles').textContent = t('tab_profiles');
@@ -3455,7 +3543,10 @@ function applyI18n() {
     'opt-webdav-auto-off', 'opt-webdav-auto-on',
     'opt-webdav-sync-upload', 'opt-webdav-sync-download', 'opt-webdav-sync-both',
     'opt-kcp-mode-fast', 'opt-kcp-mode-normal', 'opt-kcp-mode-fast2', 'opt-kcp-mode-fast3',
-    'opt-kcp-nocomp-off', 'opt-kcp-nocomp-on'
+    'opt-kcp-nocomp-off', 'opt-kcp-nocomp-on', 'opt-log-all',
+    'opt-icmp-family-auto', 'opt-icmp-family-v4', 'opt-icmp-family-v6',
+    'opt-icmp-mtu-probe', 'opt-icmp-mtu-auto', 'opt-icmp-mtu-fixed',
+    'opt-udp-mtu-auto', 'opt-udp-mtu-on', 'opt-udp-mtu-off'
   ];
   optionIds.forEach(id => {
     const el = document.getElementById(id);
@@ -3488,6 +3579,8 @@ function applyI18n() {
     'edit-node-custom-host': 'edit_custom_host_placeholder',
     'edit-node-server-name': 'edit_server_name_placeholder',
     'edit-node-custom-path': 'edit_custom_path_placeholder',
+    'edit-node-dns-psk': 'edit_dns_psk_placeholder',
+    'edit-node-dns-marker': 'edit_dns_marker_placeholder',
     'edit-node-udp-custom-psk': 'edit_udp_psk_placeholder',
     'edit-node-icmp-psk': 'secret_empty_hint',
     'edit-node-noise-public-key': 'edit_noise_pk_placeholder',
@@ -3550,6 +3643,22 @@ function applyI18n() {
     const el = document.getElementById(id);
     if (el) el.textContent = t(mcpAuthOptKeys[i]);
   });
+
+  // Local SOCKS5 Authentication
+  const socks5Title = document.getElementById('t-settings-socks5-title');
+  if (socks5Title) socks5Title.textContent = t('socks5_auth_title');
+  const socks5Desc = document.getElementById('t-desc-socks5-auth');
+  if (socks5Desc) socks5Desc.textContent = t('socks5_auth_desc');
+  const socks5UserLabel = document.getElementById('t-label-socks5-user');
+  if (socks5UserLabel) socks5UserLabel.textContent = t('socks5_auth_user_label');
+  const socks5PassLabel = document.getElementById('t-label-socks5-pass');
+  if (socks5PassLabel) socks5PassLabel.textContent = t('socks5_auth_pass_label');
+  const socks5UserInput = document.getElementById('input-socks5-auth-user');
+  if (socks5UserInput) socks5UserInput.placeholder = t('socks5_auth_user_placeholder');
+  const socks5PassInput = document.getElementById('input-socks5-auth-pass');
+  if (socks5PassInput) socks5PassInput.placeholder = t('socks5_auth_pass_placeholder');
+  const socks5RegenButton = document.getElementById('btn-socks5-auth-regen');
+  if (socks5RegenButton) socks5RegenButton.textContent = t('btn_socks5_auth_regen');
 
   // Keep-alive Card (Magisk service.d / Shizuku)
   // 全用带守卫的写法：本卡是后加的，别让缺节点把整个 applyI18n 带崩。

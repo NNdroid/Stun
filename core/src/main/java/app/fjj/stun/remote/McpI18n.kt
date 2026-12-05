@@ -11,6 +11,7 @@ object McpI18n {
     fun resolveLanguage(call: ApplicationCall? = null, context: Context? = null): String {
         val queryLang = call?.request?.queryParameters?.get("lang")?.lowercase()
         if (!queryLang.isNullOrBlank()) {
+            if (queryLang.startsWith("zh-tw") || queryLang.startsWith("zh-hant") || queryLang.startsWith("zh-hk") || queryLang.startsWith("zh-mo")) return "zh-TW"
             if (queryLang.startsWith("zh")) return "zh"
             if (queryLang.startsWith("ja")) return "ja"
             if (queryLang.startsWith("de")) return "de"
@@ -22,6 +23,7 @@ object McpI18n {
         if (!acceptLang.isNullOrBlank()) {
             val tags = acceptLang.split(",").map { it.split(";").first().trim() }
             for (tag in tags) {
+                if (tag.startsWith("zh-tw") || tag.startsWith("zh-hant") || tag.startsWith("zh-hk") || tag.startsWith("zh-mo")) return "zh-TW"
                 if (tag.startsWith("zh")) return "zh"
                 if (tag.startsWith("ja")) return "ja"
                 if (tag.startsWith("de")) return "de"
@@ -30,9 +32,12 @@ object McpI18n {
             }
         }
 
-        val sysLang = context?.resources?.configuration?.locales?.get(0)?.language
-            ?: java.util.Locale.getDefault().language
+        val sysLocale = context?.resources?.configuration?.locales?.get(0)
+            ?: java.util.Locale.getDefault()
+        val sysLang = sysLocale.toLanguageTag().lowercase()
         return when {
+            sysLang.startsWith("zh-tw") || sysLang.startsWith("zh-hant") ||
+                sysLang.startsWith("zh-hk") || sysLang.startsWith("zh-mo") -> "zh-TW"
             sysLang.startsWith("zh") -> "zh"
             sysLang.startsWith("ja") -> "ja"
             sysLang.startsWith("de") -> "de"
@@ -107,7 +112,8 @@ object McpI18n {
             "oauth_prompt" to "External client <span class=\"client-tag\">%s</span> is requesting access to control Stun VPN on this device.",
             "oauth_approve" to "✅ Approve & Connect",
             "oauth_cancel" to "Cancel",
-            "oauth_code" to "Authorization Code"
+            "oauth_code" to "Authorization Code",
+            "theme_toggle_title" to "Toggle theme",
         ),
         "zh" to mapOf(
             "title" to "Stun 全功能 MCP & Gemini 本地控制服务",
@@ -170,7 +176,72 @@ object McpI18n {
             "oauth_prompt" to "外部应用 <span class=\"client-tag\">%s</span> 正在申请连接并控制本机的 Stun VPN 节点与服务。",
             "oauth_approve" to "✅ 允许授权并连接 (Approve & Connect)",
             "oauth_cancel" to "取消授权",
-            "oauth_code" to "授权码 (Code)"
+            "oauth_code" to "授权码 (Code)",
+            "theme_toggle_title" to "切换主题",
+        ),
+        "zh-TW" to mapOf(
+            "title" to "Stun 全功能 MCP 與 Gemini 本機控制服務",
+            "badge_online" to "運作中",
+            "server_desc" to "支援透過 SSE 傳輸的 HTTP/HTTPS JSON-RPC 2.0 協定，以及 Gemini Function Calling 原生函式呼叫。",
+            "connected_sse" to "Streamable HTTP 端點",
+            "protocol_mode" to "通訊協定模式",
+            "single_port_mux" to "單一連接埠嗅探多工",
+            "gemini_schema" to "Gemini 函式宣告中繼資料",
+            "download_cert" to "📥 下載 SSL 根憑證 (stun_ca.crt)",
+            "security_title" to "MCP 安全驗證模式",
+            "auth_none" to "🟢 無需驗證 (本機/區域網路開放)",
+            "auth_api_key" to "🔑 API Key 金鑰驗證",
+            "auth_basic" to "👤 HTTP 基本帳號密碼驗證",
+            "auth_oauth" to "🛡️ OAuth 2.0 授權機制",
+            "desc_none" to "尚未啟用存取控制，同一區域網路內的 AI Agent 可直接連線。",
+            "desc_api_key" to "受 API Key 保護，請在請求標頭攜帶 <code>Authorization: Bearer &lt;key&gt;</code> 或參數 <code>?token=&lt;key&gt;</code>。",
+            "desc_basic" to "受 HTTP Basic 驗證保護，請攜帶 <code>Authorization: Basic base64(user:pass)</code>。",
+            "desc_oauth" to "受 OAuth 2.0 保護，請透過 <code>POST /token</code> 取得權杖，並在請求標頭攜帶 <code>Authorization: Bearer &lt;token&gt;</code>。",
+            "token_endpoint" to "OAuth 2.0 權杖取得端點",
+            "claude_mobile_title" to "Claude 行動版 (iOS / Android) MCP 串接",
+            "claude_mobile_steps" to "在 Claude App 設定 > 擴充功能與整合 (Integrations / MCP) > 新增 MCP Server：",
+            "server_name" to "伺服器名稱",
+            "server_url" to "伺服器網址",
+            "claude_mobile_tip" to "提示：如使用自簽憑證，請下載並安裝 <code>stun_ca.crt</code> 至系統信任憑證清單，或在相同 Wi-Fi / ADB 反向代理環境下使用。",
+            "desktop_title" to "Claude Desktop / Cursor / Windsurf 桌面設定",
+            "desktop_hint" to "將此 HTTP 服務新增至 Claude Code 或 Codex：",
+            "gemini_title" to "Google Gemini Python SDK / AI Studio 快速串接",
+            "gemini_hint" to "只需 3 行 Python 程式碼，即可將 Gemini 2.0 Flash / 1.5 Pro 直接連線至手機並控制 VPN：",
+            "tools_title" to "已註冊可呼叫的 AI 工具與功能",
+            "tool_get_vpn_status" to "即時執行狀態與流量統計",
+            "tool_start_vpn" to "啟動 VPN 通道",
+            "tool_stop_vpn" to "中斷 VPN 通道",
+            "tool_restart_vpn" to "重新啟動 VPN 通道",
+            "tool_list_profiles" to "查詢所有節點清單",
+            "tool_get_profile_detail" to "查詢節點詳細設定",
+            "tool_create_profile" to "建立自訂節點",
+            "tool_update_profile" to "更新節點欄位",
+            "tool_delete_profile" to "刪除指定節點",
+            "tool_select_profile" to "切換目前使用的節點",
+            "tool_test_node_latency" to "測試節點延遲與連線能力",
+            "tool_get_app_filter_list" to "取得依應用程式分流清單",
+            "tool_set_app_filter" to "設定依應用程式分流規則",
+            "tool_update_geodata" to "更新 GeoIP/Geosite 規則庫",
+            "tool_get_settings" to "取得全域進階設定",
+            "tool_set_settings" to "修改全域設定參數",
+            "tool_get_logs" to "搜尋執行階段日誌",
+            "tool_get_device_info" to "系統與硬體裝置詳細資訊",
+            "tool_get_webdav_config" to "檢視 WebDAV 備份設定",
+            "tool_set_webdav_config" to "設定 WebDAV 雲端備份",
+            "tool_list_backups" to "列出雲端備份版本",
+            "tool_backup_now" to "立即備份（加密上傳）",
+            "tool_sync_now" to "立即同步（僅上傳 / 僅下載 / 雙向）",
+            "tool_restore_backup" to "從備份還原",
+            "tool_list_subscriptions" to "列出訂閱",
+            "tool_sync_subscriptions" to "同步所有訂閱",
+            "tool_import_profiles" to "匯入節點（stun:// / JSON）",
+            "tool_export_profiles" to "匯出節點（加密）",
+            "oauth_title" to "Stun MCP 授權請求",
+            "oauth_prompt" to "外部應用程式 <span class=\"client-tag\">%s</span> 正在申請連線並控制本機的 Stun VPN 節點與服務。",
+            "oauth_approve" to "✅ 允許授權並連線 (Approve & Connect)",
+            "oauth_cancel" to "取消授權",
+            "oauth_code" to "授權碼 (Code)",
+            "theme_toggle_title" to "切換主題"
         ),
         "ja" to mapOf(
             "title" to "Stun 高機能 MCP & Gemini サーバー",
@@ -233,7 +304,8 @@ object McpI18n {
             "oauth_prompt" to "外部クライアント <span class=\"client-tag\">%s</span> がこのデバイスの Stun VPN 制御を要求しています。",
             "oauth_approve" to "✅ 承認して接続 (Approve & Connect)",
             "oauth_cancel" to "キャンセル",
-            "oauth_code" to "認証コード (Code)"
+            "oauth_code" to "認証コード (Code)",
+            "theme_toggle_title" to "テーマを切り替え",
         ),
         "de" to mapOf(
             "title" to "Stun Model Context Protocol (MCP) & Gemini Server",
@@ -296,7 +368,8 @@ object McpI18n {
             "oauth_prompt" to "Externer Client <span class=\"client-tag\">%s</span> fordert Zugriff zur Steuerung von Stun VPN auf diesem Gerät an.",
             "oauth_approve" to "✅ Genehmigen & Verbinden",
             "oauth_cancel" to "Abbrechen",
-            "oauth_code" to "Autorisierungscode"
+            "oauth_code" to "Autorisierungscode",
+            "theme_toggle_title" to "Design umschalten",
         ),
         "fr" to mapOf(
             "title" to "Serveur Stun Model Context Protocol (MCP) & Gemini",
@@ -359,7 +432,8 @@ object McpI18n {
             "oauth_prompt" to "Le client externe <span class=\"client-tag\">%s</span> demande l'accès pour contrôler Stun VPN sur cet appareil.",
             "oauth_approve" to "✅ Approuver & connecter",
             "oauth_cancel" to "Annuler",
-            "oauth_code" to "Code d'autorisation"
+            "oauth_code" to "Code d'autorisation",
+            "theme_toggle_title" to "Changer de thème",
         )
     )
 }

@@ -24,6 +24,9 @@ const I18N = {
     confirm_restore: '确定用该备份恢复数据库？同名表的全部数据将被替换，且不可撤销。',
     confirm_import: '确定导入该备份文件？同名表的全部数据将被替换，且不可撤销。', confirm_delete_backup: '删除该备份文件？',
     backup_created: '备份已创建', backup_restored: '恢复完成', backup_imported: '导入完成', backup_deleted: '已删除',
+    theme_auto: "主题：跟随系统",
+    theme_light: "主题：浅色",
+    theme_dark: "主题：深色",
   },
   'zh-TW': {
     page_title: 'SQLite 管理台', app_name: 'Stun 資料庫管理台',
@@ -47,6 +50,9 @@ const I18N = {
     confirm_restore: '確定用該備份恢復資料庫？同名資料表的全部資料將被取代，且無法復原。',
     confirm_import: '確定匯入該備份檔案？同名資料表的全部資料將被取代，且無法復原。', confirm_delete_backup: '刪除該備份檔案？',
     backup_created: '備份已建立', backup_restored: '恢復完成', backup_imported: '匯入完成', backup_deleted: '已刪除',
+    theme_auto: "主題：跟隨系統",
+    theme_light: "主題：淺色",
+    theme_dark: "主題：深色",
   },
   'en': {
     page_title: 'SQLite Console', app_name: 'Stun Database Console',
@@ -70,6 +76,9 @@ const I18N = {
     confirm_restore: 'Restore this backup? All rows of matching tables will be replaced. This cannot be undone.',
     confirm_import: 'Import this backup file? All rows of matching tables will be replaced. This cannot be undone.', confirm_delete_backup: 'Delete this backup file?',
     backup_created: 'Backup created', backup_restored: 'Restore done', backup_imported: 'Import done', backup_deleted: 'Deleted',
+    theme_auto: "Theme: Follow system",
+    theme_light: "Theme: Light",
+    theme_dark: "Theme: Dark",
   },
   'ja': {
     page_title: 'SQLite コンソール', app_name: 'Stun データベースコンソール',
@@ -93,6 +102,9 @@ const I18N = {
     confirm_restore: 'このバックアップで復元しますか？同名テーブルの全データが置換され、元に戻せません。',
     confirm_import: 'このバックアップファイルをインポートしますか？同名テーブルの全データが置換され、元に戻せません。', confirm_delete_backup: 'このバックアップファイルを削除しますか？',
     backup_created: 'バックアップを作成しました', backup_restored: '復元完了', backup_imported: 'インポート完了', backup_deleted: '削除しました',
+    theme_auto: "テーマ：システムに従う",
+    theme_light: "テーマ：ライト",
+    theme_dark: "テーマ：ダーク",
   },
   'de': {
     page_title: 'SQLite-Konsole', app_name: 'Stun-Datenbankkonsole',
@@ -116,6 +128,9 @@ const I18N = {
     confirm_restore: 'Dieses Backup wiederherstellen? Alle Zeilen passender Tabellen werden ersetzt. Nicht widerrufbar.',
     confirm_import: 'Diese Backup-Datei importieren? Alle Zeilen passender Tabellen werden ersetzt. Nicht widerrufbar.', confirm_delete_backup: 'Diese Backup-Datei löschen?',
     backup_created: 'Backup erstellt', backup_restored: 'Wiederherstellung fertig', backup_imported: 'Import fertig', backup_deleted: 'Gelöscht',
+    theme_auto: "Design: System",
+    theme_light: "Design: Hell",
+    theme_dark: "Design: Dunkel",
   },
   'fr': {
     page_title: 'Console SQLite', app_name: 'Console de base Stun',
@@ -139,6 +154,9 @@ const I18N = {
     confirm_restore: 'Restaurer cette sauvegarde ? Toutes les lignes des tables correspondantes seront remplacées. Irréversible.',
     confirm_import: 'Importer ce fichier de sauvegarde ? Toutes les lignes des tables correspondantes seront remplacées. Irréversible.', confirm_delete_backup: 'Supprimer ce fichier de sauvegarde ?',
     backup_created: 'Sauvegarde créée', backup_restored: 'Restauration terminée', backup_imported: 'Import terminé', backup_deleted: 'Supprimé',
+    theme_auto: "Thème : système",
+    theme_light: "Thème : clair",
+    theme_dark: "Thème : sombre",
   }
 };
 
@@ -175,7 +193,7 @@ function applyTheme(mode){
   const btn = document.getElementById('theme-btn');
   if (btn){
     btn.textContent = mode === 'auto' ? '🌗' : (theme === 'light' ? '☀️' : '🌙');
-    btn.title = mode;
+    btn.title = t(mode === 'auto' ? 'theme_auto' : (theme === 'light' ? 'theme_light' : 'theme_dark'));
   }
 }
 let themeMode = localStorage.getItem('dbweb_theme') || 'auto';
@@ -411,7 +429,7 @@ async function importBackupFile(input){
 document.addEventListener('DOMContentLoaded', async ()=>{
   currentLang = detectLang(); applyI18n(); applyTheme(themeMode);
   document.getElementById('lang-select').value = currentLang;
-  document.getElementById('lang-select').onchange = (e)=>{ currentLang = e.target.value; localStorage.setItem('dbweb_lang', currentLang); applyI18n(); if(!document.getElementById('app-view').hidden){ renderTableList(); if(!document.getElementById('tab-backup').hidden) loadBackups(); } };
+  document.getElementById('lang-select').onchange = (e)=>{ currentLang = e.target.value; localStorage.setItem('dbweb_lang', currentLang); applyI18n(); applyTheme(themeMode); if(!document.getElementById('app-view').hidden){ renderTableList(); if(!document.getElementById('tab-backup').hidden) loadBackups(); } };
   // 循环 auto→light→dark→auto：保证每次点击都有可见变化（auto 且系统深色时，旧顺序第一下会变成 dark 而画面不动）
   document.getElementById('theme-btn').onclick = ()=>{ themeMode = (themeMode==='auto')?'light':(themeMode==='light'?'dark':'auto'); localStorage.setItem('dbweb_theme', themeMode); applyTheme(themeMode); };
 

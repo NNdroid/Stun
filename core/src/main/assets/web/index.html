@@ -573,7 +573,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <select id="select-filter-level" class="select-input" style="padding:4px 8px;font-size:0.8rem;width:auto;cursor:pointer" onchange="filterWebLogs()">
-            <option value="ALL">ALL (全部)</option>
+            <option value="ALL" id="opt-log-all">ALL</option>
             <option value="DEBUG">DEBUG</option>
             <option value="INFO">INFO</option>
             <option value="WARN">WARN</option>
@@ -1009,9 +1009,9 @@ Host: [host]
             <div class="form-group">
               <label id="t-label-edit-udp-mtu-probe" class="form-label">路径 MTU 探测：</label>
               <select id="edit-node-udp-custom-mtu-probe" class="text-input">
-                <option value="auto" selected>auto（默认）</option>
-                <option value="on">on（强制开启）</option>
-                <option value="off">off（关闭，固定 MaxPkt）</option>
+                <option value="auto" id="opt-udp-mtu-auto" selected>auto</option>
+                <option value="on" id="opt-udp-mtu-on">on</option>
+                <option value="off" id="opt-udp-mtu-off">off</option>
               </select>
             </div>
           </div>
