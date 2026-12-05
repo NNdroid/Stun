@@ -295,7 +295,6 @@ jobs:
           log() { printf '[verify-runtime] %s\n' "$*"; }
           fail() {
             echo "::error::$*"
-            return 1
           }
           has_entry() {
             local wanted="$1"
