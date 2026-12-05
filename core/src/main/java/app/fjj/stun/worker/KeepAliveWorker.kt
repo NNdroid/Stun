@@ -55,6 +55,10 @@ class KeepAliveWorker(appContext: Context, workerParams: WorkerParameters) :
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(ctx)) {
+            StunLogger.w(TAG, "User storage is locked; retrying keep-alive work after unlock")
+            return Result.retry()
+        }
         // 用户在设置里关掉后仍可能被调度到（cancel 与已入队任务之间有竞态），
         // 这里再挡一次，直接空转退出，不做任何设备操作。
         if (!SettingsManager.isShizukuKeepAliveEnabled(ctx)) {
