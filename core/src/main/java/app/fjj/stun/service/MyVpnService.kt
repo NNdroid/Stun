@@ -37,7 +37,7 @@ import org.json.JSONObject
 @SuppressLint("VpnServicePolicy")
 class MyVpnService : VpnService() {
 
-    private var vpnInterface: ParcelFileDescriptor? = null
+    @Volatile private var vpnInterface: ParcelFileDescriptor? = null
 
     private var currentTxRate = 0L
     private var currentRxRate = 0L
@@ -73,8 +73,20 @@ class MyVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var connectivityManager: ConnectivityManager? = null
     private var defaultNetworkCallback: ConnectivityManager.NetworkCallback? = null
-    private var currentUnderlyingNetwork: Network? = null
+    @Volatile private var currentUnderlyingNetwork: Network? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
+
+    private val socketProtection by lazy {
+        VpnSocketProtection(
+            apiLevel = Build.VERSION.SDK_INT,
+            underlyingNetwork = { currentUnderlyingNetwork?.toString() ?: "unavailable" },
+            protectSocket = { fd -> protect(fd) },
+            log = { message, error ->
+                if (error == null) StunLogger.i(TAG, message)
+                else StunLogger.e(TAG, message, error)
+            }
+        )
+    }
 
     companion object {
         const val TAG = "StunVpnService"
@@ -205,6 +217,12 @@ class MyVpnService : VpnService() {
         if (connectivityManager == null) {
             connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && currentUnderlyingNetwork == null) {
+            // Snapshot the physical default network before the VPN TUN is established.
+            // The callback below keeps this value current across Wi-Fi/mobile handovers.
+            currentUnderlyingNetwork = connectivityManager?.activeNetwork
+            StunLogger.i(TAG, "Initial underlying network: ${currentUnderlyingNetwork ?: "unavailable"}")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && defaultNetworkCallback == null) {
             defaultNetworkCallback = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
@@ -241,12 +259,19 @@ class MyVpnService : VpnService() {
 
     private fun updateUnderlyingNetworks() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (vpnInterface == null) {
+                StunLogger.d(TAG, "Underlying network update deferred until the VPN TUN is established")
+                return
+            }
             try {
                 val networks = currentUnderlyingNetwork?.let { arrayOf(it) }
-                setUnderlyingNetworks(networks)
-                StunLogger.d(TAG, "Updated underlying networks: ${currentUnderlyingNetwork ?: "null (clear)"}")
+                val applied = setUnderlyingNetworks(networks)
+                StunLogger.i(
+                    TAG,
+                    "Underlying network association: network=${currentUnderlyingNetwork ?: "none"} applied=$applied api=${Build.VERSION.SDK_INT}"
+                )
             } catch (e: Exception) {
-                StunLogger.w(TAG, "Failed to set underlying networks: ${e.message}")
+                StunLogger.e(TAG, "Failed to set underlying networks", e)
             }
         }
     }
@@ -290,25 +315,48 @@ class MyVpnService : VpnService() {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
 
-                // A VPN tunnel must fail closed if the protector is absent: otherwise
-                // the XHTTP SDK's own dialer can be routed back into this TUN.
+                // Install the fail-closed protector before any VPN-owned component can dial.
+                // This must precede TUN establishment and Go startup: once the TUN is active,
+                // every outer tunnel socket must be exempted before connect().
                 myssh.Myssh.setProtectorRequired(true)
                 myssh.Myssh.registerProtector { fd: Int ->
-                    this@MyVpnService.protect(fd)
+                    socketProtection.protect(fd)
                 }
+                StunLogger.i(
+                    TAG,
+                    "Socket protector ready: api=${Build.VERSION.SDK_INT}, underlying=${currentUnderlyingNetwork ?: "unavailable"}"
+                )
 
-                val sshStatus = StunRepository.proxy.start(VpnConfigBuilder.buildMySshConfig(this, profile, SOCKS_PORT, DNS_PORT))
-                if (sshStatus != 0L) {
-                    fatalFailure = true
-                    val message = readEngineFailureMessage("SSH Core start failed (status=$sshStatus)")
-                    StunRepository.engineError.postValue(message)
-                    throw RuntimeException(message)
-                }
-
-                vpnInterface = createVpnInterface(profile)
-                val fd = vpnInterface?.fd ?: throw RuntimeException("TUN establish failed")
-
-                startHevTunnelEngine(fd)
+                // Establish the TUN before starting Go. Go may create outbound sockets as soon
+                // as proxy.start() runs; with this order those sockets are created only after
+                // the VPN route exists and are protected by the already-registered callback.
+                VpnStartupSequence.run(
+                    establishTun = {
+                        val established = createVpnInterface(profile)
+                            ?: throw RuntimeException("TUN establish failed")
+                        vpnInterface = established
+                        StunLogger.i(TAG, "VPN TUN established: fd=${established.fd}, api=${Build.VERSION.SDK_INT}")
+                        updateUnderlyingNetworks()
+                        established
+                    },
+                    startEngine = {
+                        StunLogger.i(TAG, "Starting Go engine after TUN establishment")
+                        val sshStatus = StunRepository.proxy.start(
+                            VpnConfigBuilder.buildMySshConfig(this, profile, SOCKS_PORT, DNS_PORT)
+                        )
+                        if (sshStatus != 0L) {
+                            fatalFailure = true
+                            val message = readEngineFailureMessage("SSH Core start failed (status=$sshStatus)")
+                            StunRepository.engineError.postValue(message)
+                            throw RuntimeException(message)
+                        }
+                        StunLogger.i(TAG, "Go engine started successfully")
+                    },
+                    startForwarder = { tun ->
+                        StunLogger.i(TAG, "Starting HEV forwarder with TUN fd=${tun.fd}")
+                        startHevTunnelEngine(tun.fd)
+                    }
+                )
 
                 ProfileManager.markConnected(this, profile.id)
                 StunRepository.vpnState.postValue(VpnState.CONNECTED)
@@ -421,6 +469,7 @@ class MyVpnService : VpnService() {
                 // 的语义（没有任何普通 App 被送入 VPN），同时确保 Stun 自身不会进入 TUN。
                 builder.addAllowedApplication("android")
                 StunLogger.w(TAG, "App allow-list contained only this app; keeping VPN closed to third-party apps")
+                StunLogger.i(TAG, "VPN owner package is excluded by allow-list semantics: $packageName")
             } else {
                 var added = 0
                 allowed.forEach { app ->
@@ -436,15 +485,20 @@ class MyVpnService : VpnService() {
                     builder.addAllowedApplication("android")
                     StunLogger.w(TAG, "No valid app allow-list entries; keeping VPN closed to third-party apps")
                 }
+                StunLogger.i(TAG, "VPN owner package is excluded by allow-list semantics: $packageName")
             }
             return
         }
 
-        // 空过滤列表在原有语义中代表“不筛选”，但 Stun 自身仍必须排除。
+        // Empty filtering still means "include all other apps", but the VPN owner
+        // must never be routed into its own TUN. If Android rejects this exclusion,
+        // fail TUN establishment instead of silently risking an outer-socket loop.
         try {
             builder.addDisallowedApplication(packageName)
+            StunLogger.i(TAG, "VPN explicitly excludes its own package from TUN routing: $packageName")
         } catch (e: Exception) {
-            StunLogger.e(TAG, "Failed to exclude own package from VPN: $packageName", e)
+            StunLogger.e(TAG, "Cannot exclude VPN owner from TUN routing; refusing to establish VPN", e)
+            throw IllegalStateException("Failed to exclude VPN owner package from VPN routing: $packageName", e)
         }
 
         if (!filter.isEmpty) {
@@ -469,16 +523,18 @@ class MyVpnService : VpnService() {
                 SettingsManager.getSocks5AuthUser(this) to SettingsManager.getSocks5AuthPass(this)
             } else null
             FileOutputStream(confFile).use { it.write(VpnConfigBuilder.buildHevSocks5TunnelConfig(SOCKS_PORT, socks5Creds).toByteArray()) }
-            
-            serviceScope.launch {
-                try {
-                    TTunnelService.TTunnelStartService(confFile.absolutePath, fd)
-                } catch (e: Exception) {
-                    StunLogger.e(TAG, "HEV Crash", e)
-                }
-            }
+
+            // This method is called by VpnStartupSequence on the IO session loop.
+            // Invoke JNI synchronously so startup cannot report CONNECTED while the
+            // native start request is still queued in an unobserved child coroutine.
+            // TTunnelStartService is a void JNI API: return means the native start
+            // request was accepted, not that every forwarded flow is already healthy.
+            StunLogger.i(TAG, "Submitting HEV native start request: fd=$fd config=${confFile.absolutePath}")
+            TTunnelService.TTunnelStartService(confFile.absolutePath, fd)
+            StunLogger.i(TAG, "HEV native start request returned: fd=$fd")
         } catch (e: IOException) {
-            StunLogger.e(TAG, "Failed to write HEV config")
+            StunLogger.e(TAG, "Failed to write HEV config; aborting VPN startup", e)
+            throw IllegalStateException("Failed to write HEV configuration", e)
         }
     }
 
