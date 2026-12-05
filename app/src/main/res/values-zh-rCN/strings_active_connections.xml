@@ -31,4 +31,8 @@
     <string name="active_connections_asn">🏢 ASN</string>
     <string name="active_connections_asn_db_missing">⚠️ ASN 数据库尚不可用。数据来源：DB-IP Lite（https://db-ip.com/）。</string>
     <string name="active_connections_asn_source">🗄️ ASN 数据：DB-IP Lite · CC BY 4.0（https://db-ip.com/）。</string>
+    <string name="active_connections_route_direct">直连</string>
+    <string name="active_connections_route_proxy">代理</string>
+    <string name="active_connections_route_direct_description">直连连接</string>
+    <string name="active_connections_route_proxy_description">代理转发连接</string>
 </resources>
