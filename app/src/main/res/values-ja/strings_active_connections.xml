@@ -21,4 +21,11 @@
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">合計 %1$s</string>
     <string name="active_connections_domain_source_note">ドメイン: %1$s · アプリ要求または通信のスニッフィング由来。現在は出所を区別できません</string>
+    <string name="active_connections_geo_heading">ネットワーク情報とルール照合</string>
+    <string name="active_connections_location_unknown">📍 IP 位置情報を取得できません</string>
+    <string name="active_connections_location_db_missing">📍 City GeoIP データベースが未ダウンロードです</string>
+    <string name="active_connections_location_approximate">IP データベースによる推定位置</string>
+    <string name="active_connections_geosite">GeoSite の一致</string>
+    <string name="active_connections_geoip">GeoIP の一致</string>
+    <string name="active_connections_geo_no_match">現在設定されているルーティングタグに一致しません</string>
 </resources>
