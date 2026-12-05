@@ -64,6 +64,25 @@ class SubscriptionSchemaPinTest {
         Regex("`([A-Za-z0-9_]+)`").findAll(list).map { it.groupValues[1] }.toList()
 
     @Test
+    fun `v27 profiles 建表语句与 Room schema 逐字一致`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V27_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(27, "profiles"), built)
+    }
+
+    @Test
+    fun `v27 profiles 列序等于 v26 加两个图标字段`() {
+        assertEquals(
+            schemaColumns(27, "profiles"),
+            parseBackticked(AppDatabase.PROFILES_V27_COLUMN_NAMES)
+        )
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V26_COLUMN_NAMES) + listOf("iconType", "iconValue"),
+            parseBackticked(AppDatabase.PROFILES_V27_COLUMN_NAMES)
+        )
+    }
+
+    @Test
     fun `v26 subscriptions 建表语句与 Room schema 逐字一致`() {
         assertEquals(createSql(26, "subscriptions"), AppDatabase.SUBSCRIPTIONS_TABLE_DDL)
     }
