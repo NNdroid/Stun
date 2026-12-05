@@ -3,6 +3,7 @@ package app.fjj.stun.repo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import android.net.Uri
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -19,6 +20,9 @@ object ProfileIconManager {
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
 
     @Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
@@ -59,8 +63,23 @@ object ProfileIconManager {
         return bytes.takeIf { sha256(it) == digest && isValidWebp(it) }
     }
 
+    fun loadBitmap(context: Context, digest: String): Bitmap? {
+        if (!hashPattern.matches(digest)) return null
+        bitmapCache.get(digest)?.let { return it }
+        val bytes = loadWebp(context, digest) ?: return null
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val cached = bitmapCache.get(digest)
+        if (cached != null) {
+            decoded.recycle()
+            return cached
+        }
+        bitmapCache.put(digest, decoded)
+        return decoded
+    }
+
     fun delete(context: Context, digest: String): Boolean {
         if (!hashPattern.matches(digest)) return false
+        bitmapCache.remove(digest)
         val file = File(iconDirectory(context), "$digest.webp")
         return !file.exists() || file.delete()
     }
@@ -74,6 +93,7 @@ object ProfileIconManager {
             if (file.name.endsWith(".webp") && hashPattern.matches(digest) &&
                 digest !in referencedHashes && file.delete()
             ) {
+                bitmapCache.remove(digest)
                 removed++
             }
         }
