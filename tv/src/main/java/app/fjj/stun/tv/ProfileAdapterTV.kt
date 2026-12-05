@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.util.AppUtils
+import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
 import java.util.Locale
 
@@ -235,17 +236,11 @@ class ProfileAdapterTV(
             ?: name.take(1).uppercase().ifBlank { "🌐" }
 
     private fun applyDelayColor(tv: TextView, delay: String) {
-        val ms = delay.filter(Char::isDigit).toIntOrNull()
-        val colorRes = when {
-            delay == DELAY_PLACEHOLDER -> CoreR.color.md_theme_light_onSurfaceVariant
-            // 只有带 "ms" 的文案才算测得值：「HTTP 200」这类错误串里有数字但不能当延迟上色
-            delay.contains("ms", ignoreCase = true) -> when {
-                ms == null -> CoreR.color.status_disconnected
-                ms < 150 -> CoreR.color.status_connected
-                ms < 350 -> CoreR.color.status_connecting
-                else -> CoreR.color.status_disconnected
-            }
-            else -> CoreR.color.status_disconnected
+        val colorRes = when (LatencyQuality.classify(delay)) {
+            LatencyQuality.Level.GOOD -> CoreR.color.status_connected
+            LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
+            LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
+            LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
         }
         tv.setTextColor(tv.context.getColor(colorRes))
     }

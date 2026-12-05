@@ -4436,10 +4436,13 @@ function getLatencyBadgeHtml(id) {
   if (!d) return `<span class="latency-badge" id="delay-badge-${safeId}">—</span>`;
   if (d.testing) return `<span class="latency-badge testing" id="delay-badge-${safeId}">...</span>`;
 
-  let cls = 'bad';
-  if (d.ok) {
-    if (d.latencyMs < 150) cls = 'good';
-    else if (d.latencyMs < 350) cls = 'mid';
+  // Failed, missing, and invalid measurements stay neutral; only a valid
+  // positive latency receives a quality color.
+  let cls = 'unknown';
+  const latencyMs = Number(d.latencyMs);
+  if (d.ok && Number.isFinite(latencyMs) && latencyMs > 0) {
+    if (latencyMs < 200) cls = 'good';
+    else if (latencyMs < 500) cls = 'mid';
     else cls = 'bad';
   }
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;

@@ -15,6 +15,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.util.ThemeColors
+import app.fjj.stun.util.LatencyQuality
 import androidx.appcompat.widget.PopupMenu
 import kotlin.math.pow
 
@@ -321,18 +322,15 @@ class ProfileAdapter(
     private fun getThemeColor(context: android.content.Context, attrName: String, default: Int): Int =
         ThemeColors.color(context, attrName, default)
 
-    private fun getDelayColor(context: android.content.Context, delay: String): Int {
-        if (delay.isEmpty() || delay == "...") return Color.GRAY
-        if (delay.contains("ms")) {
-            val ms = delay.replace(" ms", "").toIntOrNull() ?: return Color.GRAY
-            return when {
-                ms < 200 -> getThemeColor(context, "colorPrimary", Color.GREEN)
-                ms < 500 -> getThemeColor(context, "colorTertiary", Color.YELLOW)
-                else -> getThemeColor(context, "colorError", Color.RED)
-            }
-        }
-        return getThemeColor(context, "colorError", Color.RED)
-    }
+    private fun getDelayColor(context: android.content.Context, delay: String): Int =
+        context.getColor(
+            when (LatencyQuality.classify(delay)) {
+                LatencyQuality.Level.GOOD -> CoreR.color.status_connected
+                LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
+                LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
+                LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
+            },
+        )
 
     fun getProfiles() = allProfiles
 
