@@ -2,6 +2,7 @@
 <resources>
     <string name="nav_active_connections">Active connections</string>
     <string name="active_connections_title">Active connections</string>
+    <string name="active_connections_scope_note">Only traffic forwarded by Stun is shown.</string>
     <string name="active_connections_status_connected">Monitoring live traffic</string>
     <string name="active_connections_status_reconnecting">Reconnecting</string>
     <string name="active_connections_status_disconnected">Tunnel disconnected</string>
