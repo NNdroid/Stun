@@ -33,6 +33,14 @@ const I18N = {
   'zh-CN': {
     active_route_direct: "直连", active_route_proxy: "代理", active_route_direct_title: "直连连接", active_route_proxy_title: "代理转发连接",
     edit_sec_1_title: "🖥️ 基础连接与 SSH 认证",
+    edit_profile_icon_label: "节点图标",
+    edit_profile_icon_emoji_placeholder: "输入 Emoji",
+    edit_profile_icon_choose_image: "选择图片",
+    edit_profile_icon_default: "恢复默认",
+    edit_profile_icon_uploading: "正在压缩并上传图标…",
+    edit_profile_icon_upload_failed: "图标上传失败",
+    edit_profile_icon_invalid_emoji: "请输入有效的 Emoji（最多 16 个字符）。",
+    edit_profile_icon_image_too_large: "图片过大或无法处理。",
     edit_sec_2_title: "🚀 传输协议与专属配置",
     edit_sec_3_title: "🛡️ 安全加密与指纹校验",
     edit_sec_4_title: "🌐 节点独立分流与规则覆盖",
@@ -568,6 +576,14 @@ label_tunnel_tls: '🔒 TLS 加密',
   'zh-TW': {
     active_route_direct: "直連", active_route_proxy: "代理", active_route_direct_title: "直連連線", active_route_proxy_title: "代理轉發連線",
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
+    edit_profile_icon_label: "節點圖示",
+    edit_profile_icon_emoji_placeholder: "輸入 Emoji",
+    edit_profile_icon_choose_image: "選擇圖片",
+    edit_profile_icon_default: "還原預設",
+    edit_profile_icon_uploading: "正在壓縮並上傳圖示…",
+    edit_profile_icon_upload_failed: "圖示上傳失敗",
+    edit_profile_icon_invalid_emoji: "請輸入有效的 Emoji（最多 16 個字元）。",
+    edit_profile_icon_image_too_large: "圖片過大或無法處理。",
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
     edit_sec_3_title: "🛡️ 安全加密與指紋校驗",
     edit_sec_4_title: "🌐 節點獨立分流與規則覆蓋",
@@ -1102,6 +1118,14 @@ label_tunnel_tls: '🔒 TLS 加密',
   'en': {
     active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_title: "Direct connection", active_route_proxy_title: "Proxied connection",
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
+    edit_profile_icon_label: "Node icon",
+    edit_profile_icon_emoji_placeholder: "Enter an emoji",
+    edit_profile_icon_choose_image: "Choose image",
+    edit_profile_icon_default: "Restore default",
+    edit_profile_icon_uploading: "Compressing and uploading icon…",
+    edit_profile_icon_upload_failed: "Icon upload failed",
+    edit_profile_icon_invalid_emoji: "Enter a valid emoji (up to 16 code points).",
+    edit_profile_icon_image_too_large: "Image is too large or unsupported.",
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
     edit_sec_3_title: "🛡️ Security & Fingerprint Verification",
     edit_sec_4_title: "🌐 Routing & App Filter Overrides",
@@ -1638,6 +1662,14 @@ label_tunnel_tls: '🔒 TLS encryption',
   'ja': {
     active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_direct_title: "直接接続", active_route_proxy_title: "プロキシ経由の接続",
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
+    edit_profile_icon_label: "ノードアイコン",
+    edit_profile_icon_emoji_placeholder: "絵文字を入力",
+    edit_profile_icon_choose_image: "画像を選択",
+    edit_profile_icon_default: "デフォルトに戻す",
+    edit_profile_icon_uploading: "アイコンを圧縮してアップロード中…",
+    edit_profile_icon_upload_failed: "アイコンのアップロードに失敗しました",
+    edit_profile_icon_invalid_emoji: "有効な絵文字を入力してください（最大16コードポイント）。",
+    edit_profile_icon_image_too_large: "画像が大きすぎるか、対応していません。",
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
     edit_sec_3_title: "🛡️ セキュリティ & フィンガープリント検証",
     edit_sec_4_title: "🌐 ルーティング & アプリ分離オーバーライド",
@@ -2172,6 +2204,14 @@ label_tunnel_tls: '🔒 TLS 暗号化',
   'de': {
     active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_title: "Direkte Verbindung", active_route_proxy_title: "Über Proxy geleitete Verbindung",
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
+    edit_profile_icon_label: "Knotensymbol",
+    edit_profile_icon_emoji_placeholder: "Emoji eingeben",
+    edit_profile_icon_choose_image: "Bild auswählen",
+    edit_profile_icon_default: "Standard wiederherstellen",
+    edit_profile_icon_uploading: "Symbol wird komprimiert und hochgeladen…",
+    edit_profile_icon_upload_failed: "Symbol konnte nicht hochgeladen werden",
+    edit_profile_icon_invalid_emoji: "Gültiges Emoji eingeben (maximal 16 Codepoints).",
+    edit_profile_icon_image_too_large: "Bild ist zu groß oder wird nicht unterstützt.",
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
     edit_sec_3_title: "🛡️ Sicherheit & Fingerabdruckprüfung",
     edit_sec_4_title: "🌐 Routing- & App-Filter-Überschreibungen",
@@ -2708,6 +2748,14 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
   'fr': {
     active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_title: "Connexion directe", active_route_proxy_title: "Connexion via proxy",
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
+    edit_profile_icon_label: "Icône du nœud",
+    edit_profile_icon_emoji_placeholder: "Saisir un emoji",
+    edit_profile_icon_choose_image: "Choisir une image",
+    edit_profile_icon_default: "Rétablir par défaut",
+    edit_profile_icon_uploading: "Compression et envoi de l’icône…",
+    edit_profile_icon_upload_failed: "Échec de l’envoi de l’icône",
+    edit_profile_icon_invalid_emoji: "Saisissez un emoji valide (16 points de code maximum).",
+    edit_profile_icon_image_too_large: "Image trop volumineuse ou non prise en charge.",
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
     edit_sec_3_title: "🛡️ Sécurité & Vérification d'empreinte",
     edit_sec_4_title: "🌐 Routage & Remplacement de filtre d'app",
@@ -3649,6 +3697,14 @@ function applyI18n() {
   // Section Headers
   const sec1 = document.getElementById('t-edit-sec-1-title');
   if (sec1) sec1.textContent = t('edit_sec_1_title');
+  const iconLabel = document.getElementById('t-edit-icon-label');
+  if (iconLabel) iconLabel.textContent = t('edit_profile_icon_label');
+  const iconImageButton = document.getElementById('t-edit-icon-image');
+  if (iconImageButton) iconImageButton.textContent = t('edit_profile_icon_choose_image');
+  const iconDefaultButton = document.getElementById('t-edit-icon-default');
+  if (iconDefaultButton) iconDefaultButton.textContent = t('edit_profile_icon_default');
+  const iconEmojiInput = document.getElementById('edit-node-icon-emoji');
+  if (iconEmojiInput) iconEmojiInput.placeholder = t('edit_profile_icon_emoji_placeholder');
   const sec2 = document.getElementById('t-edit-sec-2-title');
   if (sec2) sec2.textContent = t('edit_sec_2_title');
   const sec3 = document.getElementById('t-edit-sec-3-title');
