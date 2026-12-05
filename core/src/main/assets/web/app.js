@@ -209,6 +209,24 @@ const I18N = {
     btn_refresh: '🔄 刷新',
     th_target: '目标地址 (Target)',
     conntrack_domain_note: "域名可能由应用请求提供或由流量嗅探恢复；当前数据不包含可验证的来源标记。",
+    conntrack_geo_note: "GeoSite / GeoIP 标签仅显示当前已配置规则的实际命中；IP 定位为数据库估算，需要 City 数据库。",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "估算位置",
+    conntrack_geo_unavailable: "IP 定位不可用",
+    conntrack_geo_asn: "ASN",
+    conntrack_geo_asn_pending: "Base ASN indisponible pour le moment.",
+    conntrack_geo_asn_source: "Données ASN : DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN-Datenbank ist noch nicht verfügbar.",
+    conntrack_geo_asn_source: "ASN-Daten: DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN データベースを利用できません。",
+    conntrack_geo_asn_source: "ASN データ：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN 数据库尚不可用。",
+    conntrack_geo_asn_source: "ASN 数据：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN 資料庫尚不可用。",
+    conntrack_geo_asn_source: "ASN 資料：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN database is not available yet.",
+    conntrack_geo_asn_source: "ASN data: DB-IP Lite",
     conntrack_load_failed: "连接信息加载失败，请稍后重试。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '传输流量 (↑ / ↓)',
@@ -735,6 +753,12 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_refresh: '🔄 重新整理',
     th_target: '目標位址 (Target)',
     conntrack_domain_note: "網域可能由應用程式請求提供或由流量嗅探還原；目前資料不包含可驗證的來源標記。",
+    conntrack_geo_note: "GeoSite / GeoIP 標籤僅顯示目前已設定規則的實際命中；IP 定位為資料庫估算，需要 City 資料庫。",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "估算位置",
+    conntrack_geo_unavailable: "IP 定位無法使用",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "連線資訊載入失敗，請稍後再試。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '傳輸流量 (↑ / ↓)',
@@ -1260,6 +1284,12 @@ label_tunnel_tls: '🔒 TLS 加密',
     btn_refresh: '🔄 Refresh',
     th_target: 'Target Address',
     conntrack_domain_note: "A hostname may come from the app request or traffic sniffing; the current data does not identify a verifiable source.",
+    conntrack_geo_note: "GeoSite / GeoIP labels show actual matches among configured routing tags only. IP location is database-estimated and requires the City database.",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "Approximate",
+    conntrack_geo_unavailable: "IP location unavailable",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Failed to load connection details. Please try again.",
     th_proxy: 'Outbound Route',
     th_traffic: 'Traffic (↑ / ↓)',
@@ -1787,6 +1817,12 @@ label_tunnel_tls: '🔒 TLS encryption',
     btn_refresh: '🔄 更新',
     th_target: '接続先アドレス',
     conntrack_domain_note: "ホスト名はアプリの要求または通信のスニッフィングから取得される場合があります。現在のデータでは出所を検証できません。",
+    conntrack_geo_note: "GeoSite / GeoIP は設定済みルーティングタグの実際の一致のみ表示します。IP 位置は City データベースによる推定です。",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "推定",
+    conntrack_geo_unavailable: "IP 位置情報を利用できません",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "接続情報を読み込めませんでした。しばらくしてから再試行してください。",
     th_proxy: '送信プロキシ',
     th_traffic: '通信量 (↑ / ↓)',
@@ -2312,6 +2348,12 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     btn_refresh: '🔄 Aktualisieren',
     th_target: 'Zieladresse',
     conntrack_domain_note: "Ein Hostname kann aus der App-Anfrage oder durch Traffic-Sniffing stammen; die aktuellen Daten weisen keine überprüfbare Quelle aus.",
+    conntrack_geo_note: "GeoSite / GeoIP zeigen nur tatsächliche Treffer der konfigurierten Routing-Tags. Die IP-Position ist eine Schätzung aus der City-Datenbank.",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "Geschätzt",
+    conntrack_geo_unavailable: "IP-Standort nicht verfügbar",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Verbindungsdaten konnten nicht geladen werden. Bitte erneut versuchen.",
     th_proxy: 'Ausgangs-Proxy',
     th_traffic: 'Verkehr (↑ / ↓)',
@@ -2839,6 +2881,12 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     btn_refresh: '🔄 Actualiser',
     th_target: 'Adresse cible',
     conntrack_domain_note: "Un nom d’hôte peut provenir de la requête de l’application ou du sniffing du trafic ; les données actuelles ne permettent pas d’en vérifier la source.",
+    conntrack_geo_note: "GeoSite / GeoIP affichent uniquement les correspondances réelles des règles configurées. La localisation IP est estimée par la base City.",
+    conntrack_geo_site: "GeoSite",
+    conntrack_geo_ip: "GeoIP",
+    conntrack_geo_approx: "Approximatif",
+    conntrack_geo_unavailable: "Localisation IP indisponible",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Échec du chargement des informations de connexion. Veuillez réessayer.",
     th_proxy: 'Proxy sortant',
     th_traffic: 'Trafic (↑ / ↓)',
@@ -3288,6 +3336,8 @@ function applyI18n() {
   document.getElementById('th-target').textContent = t('th_target');
   const conntrackDomainNote = document.getElementById('t-conntrack-domain-note');
   if (conntrackDomainNote) conntrackDomainNote.textContent = t('conntrack_domain_note');
+  const conntrackGeoNote = document.getElementById('t-conntrack-geo-note');
+  if (conntrackGeoNote) conntrackGeoNote.textContent = t('conntrack_geo_note');
   document.getElementById('th-proxy').textContent = t('th_proxy');
   document.getElementById('th-traffic').textContent = t('th_traffic');
   document.getElementById('th-duration').textContent = t('th_duration');
@@ -4075,7 +4125,10 @@ function gotoConnsLastPage() {
     const target = String(c.target_addr || c.TargetAddr || '').toLowerCase();
     const host = connectionTargetHost(c).toLowerCase();
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
-    return !q || target.includes(q) || host.includes(q) || proxy.includes(q);
+    const geo = c.geo || {};
+    const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
+    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
+    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / CONNS_PAGE_SIZE));
   connsCurrentPage = totalPages;
@@ -4090,7 +4143,10 @@ function renderConnections() {
     const target = String(c.target_addr || c.TargetAddr || '').toLowerCase();
     const host = connectionTargetHost(c).toLowerCase();
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
-    return !q || target.includes(q) || host.includes(q) || proxy.includes(q);
+    const geo = c.geo || {};
+    const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
+    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
+    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
 
   const total = filtered.length;
@@ -4133,6 +4189,38 @@ function renderConnections() {
     const address = rawTarget && rawTarget !== host && rawTarget !== domain
       ? '<div class="connection-target-address">' + escapeHtml(rawTarget) + '</div>' : '';
     const proxy = escapeHtml(c.proxy_addr || c.ProxyAddr || 'Direct');
+    const geo = c.geo || {};
+    const siteTags = geo.geoSiteTags || geo.geo_site_tags || [];
+    const ipTags = geo.geoIpTags || geo.geo_ip_tags || [];
+    const location = geo.location || {};
+    const countryCode = location.countryCode || location.country_code || '';
+    const countryFlag = /^[A-Z]{2}$/.test(countryCode)
+      ? String.fromCodePoint(0x1F1E6 + countryCode.charCodeAt(0) - 65, 0x1F1E6 + countryCode.charCodeAt(1) - 65)
+      : '';
+    let country = countryCode;
+    try {
+      if (countryCode && typeof Intl.DisplayNames === 'function') {
+        country = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'region' }).of(countryCode) || countryCode;
+      }
+    } catch (_) {}
+    const place = [location.city || '', country].filter(Boolean).join(', ');
+    const resolvedIp = geo.resolvedIp || geo.resolved_ip || '';
+    const locationText = [resolvedIp, place].filter(Boolean).join(' · ');
+    const asnNumber = geo.asnNumber || geo.asn_number || location.asnNumber || location.asn_number || '';
+    const asnOrganization = geo.asnOrganization || geo.asn_organization || location.asnOrganization || location.asn_organization || '';
+    const asnText = [asnNumber ? 'AS' + asnNumber : '', asnOrganization].filter(Boolean).join(' · ');
+    const asnPending = !(geo.asnDatabaseAvailable || geo.asn_database_available);
+    const asnHtml = (asnText
+      ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>'
+      : (asnPending ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
+      '<div class="connection-geo-source"><a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div>';
+    const locationHtml = '<div class="connection-geo-location">' + (countryFlag ? countryFlag + ' ' : '📍 ') + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
+      (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
+    const siteHtml = siteTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geosite">' + escapeHtml(t('conntrack_geo_site')) + '</span>' +
+      siteTags.map(tag => '<span class="geo-chip geosite">' + escapeHtml(tag) + '</span>').join('') + '</div>' : '';
+    const ipHtml = ipTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geoip">' + escapeHtml(t('conntrack_geo_ip')) + '</span>' +
+      ipTags.map(tag => '<span class="geo-chip geoip">' + escapeHtml(tag) + '</span>').join('') + '</div>' : '';
+    const geoHtml = '<div class="connection-geo">' + locationHtml + asnHtml + siteHtml + ipHtml + '</div>';
     const rb = c.read_bytes || c.ReadBytes || 0;
     const wb = c.write_bytes || c.WriteBytes || 0;
 
@@ -4153,6 +4241,7 @@ function renderConnections() {
         <td>
           <span style="color:var(--text);font-weight:700">🌐 ${target}</span>
           ${address}
+          ${geoHtml}
         </td>
         <td><span style="color:var(--text-muted);font-size:0.75rem">${proxy}</span></td>
         <td><span style="color:var(--primary)">↑ ${formatBytes(wb)}</span>  <span style="color:var(--success)">↓ ${formatBytes(rb)}</span></td>

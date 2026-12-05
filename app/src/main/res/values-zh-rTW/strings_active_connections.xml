@@ -21,4 +21,14 @@
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">合計 %1$s</string>
     <string name="active_connections_domain_source_note">網域：%1$s · 可能來自應用程式請求或流量嗅探，目前無法區分來源</string>
+    <string name="active_connections_geo_heading">網路歸屬與規則比對</string>
+    <string name="active_connections_location_unknown">📍 暫無 IP 定位資訊</string>
+    <string name="active_connections_location_db_missing">📍 尚未下載城市級 GeoIP 資料庫</string>
+    <string name="active_connections_location_approximate">IP 資料庫估算位置</string>
+    <string name="active_connections_geosite">GeoSite 比對</string>
+    <string name="active_connections_geoip">GeoIP 比對</string>
+    <string name="active_connections_geo_no_match">未命中目前已設定的分流標籤</string>
+    <string name="active_connections_asn">ASN</string>
+    <string name="active_connections_asn_db_missing">ASN 資料庫尚不可用。資料來源：DB-IP Lite（https://db-ip.com/）。</string>
+    <string name="active_connections_asn_source">ASN 資料：DB-IP Lite（https://db-ip.com/）。</string>
 </resources>

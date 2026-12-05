@@ -30,6 +30,17 @@ data class ActiveConnection(
     val startedAtMillis: Long,
     val readBytes: Long,
     val writeBytes: Long,
+    /** Individually verified matches from the currently configured routing tags. */
+    val geoSiteTags: List<String> = emptyList(),
+    val geoIpTags: List<String> = emptyList(),
+    /** IP address already known to the proxy engine; never resolved by this model. */
+    val resolvedIp: String = "",
+    /** Offline City-MMDB result, if a matching IP and local database are available. */
+    val geoPoint: GeoPoint? = null,
+    val geoLocationDatabaseAvailable: Boolean = false,
+    val geoAsnNumber: Long? = null,
+    val geoAsnOrganization: String? = null,
+    val geoAsnDatabaseAvailable: Boolean = false,
 ) {
     /** 可用于地理查询的目标主机（IP 字面量或域名）；完全取不到时为空串。 */
     val host: String get() = targetHost.ifBlank { hostOf(targetAddr) }
