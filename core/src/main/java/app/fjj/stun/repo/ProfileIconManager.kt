@@ -26,7 +26,9 @@ object ProfileIconManager {
             throw IllegalStateException("Unable to create icon storage")
         }
         val target = File(directory, "$digest.webp")
-        if (target.isFile && target.length() == bytes.size.toLong()) return digest
+        if (target.isFile && target.length() == bytes.size.toLong() &&
+            runCatching { target.readBytes().contentEquals(bytes) }.getOrDefault(false)
+        ) return digest
 
         val temporary = File(directory, ".$digest.tmp")
         try {
@@ -34,12 +36,11 @@ object ProfileIconManager {
                 output.write(bytes)
                 output.fd.sync()
             }
+            if (target.exists() && !target.delete()) {
+                throw IllegalStateException("Unable to replace invalid icon file")
+            }
             if (!temporary.renameTo(target)) {
-                if (target.isFile && target.length() == bytes.size.toLong()) {
-                    temporary.delete()
-                } else {
-                    throw IllegalStateException("Unable to commit icon file")
-                }
+                throw IllegalStateException("Unable to commit icon file")
             }
         } finally {
             if (temporary.exists()) temporary.delete()
