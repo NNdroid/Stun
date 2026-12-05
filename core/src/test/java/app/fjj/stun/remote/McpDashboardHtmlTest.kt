@@ -79,7 +79,7 @@ class McpDashboardHtmlTest {
         for (must in listOf("title", "security_title", "auth_none", "protocol_mode")) {
             assertTrue("STRINGS 应含基础键 $must，实际只有 ${keys.size} 条", must in keys)
         }
-        // 6 种语言（en/zh/ja/de/fr）
+        // 6 种语言（en/zh/zh-TW/ja/de/fr）
         assertTrue("STRINGS 应至少 40 条，实际 ${keys.size}", keys.size >= 40)
     }
 
