@@ -2,6 +2,7 @@
 <resources>
     <string name="nav_active_connections">Aktive Verbindungen</string>
     <string name="active_connections_title">Aktive Verbindungen</string>
+    <string name="active_connections_unknown_target">Unbekanntes Ziel</string>
     <string name="active_connections_scope_note">Es werden nur über Stun weitergeleitete Verbindungen angezeigt.</string>
     <string name="active_connections_status_connected">Datenverkehr wird live überwacht</string>
     <string name="active_connections_status_reconnecting">Verbindung wird wiederhergestellt</string>
