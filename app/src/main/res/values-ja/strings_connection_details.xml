@@ -52,4 +52,7 @@
     <string name="connection_auxiliary_info_subtitle">その他の技術情報とサーバー通知</string>
     <string name="connection_last_connected_short">前回：%1$s</string>
     <string name="connection_globe_reset_view">視点をリセット</string>
+    <string name="connection_quality_details_title">接続品質統計</string>
+    <string name="connection_quality_stats_format">平均 RTT：%1$s · 最小：%2$s · 最大：%3$s\nジッター：%4$s · 損失率：%5$.1f%% · P95：%6$s\n成功サンプル：%7$d/%8$d</string>
+    <string name="connection_quality_trend_desc">直近 30 分間の RTT 推移</string>
 </resources>

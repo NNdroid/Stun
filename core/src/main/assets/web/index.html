@@ -79,6 +79,23 @@
       </div>
     </div>
 
+    <div class="card" id="quality-card" style="display:none">
+      <div class="card-header">
+        <span id="t-quality-title" class="card-title">📶 连接质量</span>
+        <span id="quality-samples" class="server-banner-version">0/0</span>
+      </div>
+      <div class="overview-grid quality-grid">
+        <div class="stat-box"><span id="t-quality-current" class="stat-label">当前 RTT</span><span id="quality-current" class="stat-value primary">—</span></div>
+        <div class="stat-box"><span id="t-quality-average" class="stat-label">平均 RTT</span><span id="quality-average" class="stat-value">—</span></div>
+        <div class="stat-box"><span id="t-quality-jitter" class="stat-label">抖动</span><span id="quality-jitter" class="stat-value">—</span></div>
+        <div class="stat-box"><span id="t-quality-loss" class="stat-label">丢包率</span><span id="quality-loss" class="stat-value">—</span></div>
+        <div class="stat-box"><span id="t-quality-min" class="stat-label">最小 RTT</span><span id="quality-min" class="stat-value">—</span></div>
+        <div class="stat-box"><span id="t-quality-max" class="stat-label">最大 RTT</span><span id="quality-max" class="stat-value">—</span></div>
+        <div class="stat-box"><span id="t-quality-p95" class="stat-label">P95 RTT</span><span id="quality-p95" class="stat-value">—</span></div>
+      </div>
+      <canvas id="quality-trend" class="quality-trend" height="72" aria-label="30-minute RTT trend"></canvas>
+    </div>
+
     <div class="card">
       <div class="card-header">
         <span id="t-quick-profiles" class="card-title">🚀 快捷节点列表</span>

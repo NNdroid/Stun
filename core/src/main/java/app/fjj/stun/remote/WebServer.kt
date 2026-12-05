@@ -364,7 +364,19 @@ object WebServer {
                     "filterMode" to SettingsManager.getFilterMode(appContext),
                     "filterAppsCount" to filterCount,
                     "sshServerVersion" to (handshake?.serverVersion ?: ""),
-                    "sshBanner" to (handshake?.banner ?: "")
+                    "sshBanner" to (handshake?.banner ?: ""),
+                    "qualityStats" to mapOf(
+                        "currentMs" to (StunRepository.connectionQualityStats.value?.currentMs ?: -1L),
+                        "averageMs" to (StunRepository.connectionQualityStats.value?.averageMs ?: -1L),
+                        "minMs" to (StunRepository.connectionQualityStats.value?.minMs ?: -1L),
+                        "maxMs" to (StunRepository.connectionQualityStats.value?.maxMs ?: -1L),
+                        "jitterMs" to (StunRepository.connectionQualityStats.value?.jitterMs ?: -1L),
+                        "lossPercent" to (StunRepository.connectionQualityStats.value?.lossPercent ?: 0.0),
+                        "p95Ms" to (StunRepository.connectionQualityStats.value?.p95Ms ?: -1L),
+                        "successfulSamples" to (StunRepository.connectionQualityStats.value?.successfulSamples ?: 0),
+                        "totalSamples" to (StunRepository.connectionQualityStats.value?.totalSamples ?: 0)
+                    ),
+                    "latencyTrend" to (StunRepository.latencyTrend.value ?: emptyList<Long>())
                 )
                 call.respond(HttpStatusCode.OK, statusMap)
             }

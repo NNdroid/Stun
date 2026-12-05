@@ -61,6 +61,8 @@ object LatencyProber {
      * 60s 对"感知连接质量变化"仍足够灵敏。
      */
     private const val INTERVAL_MS = 60_000L
+    private const val SAMPLES_PER_ROUND = 5
+    private const val SAMPLE_GAP_MS = 300L
 
     private const val TIMEOUT_MS = 8_000L
     private const val PING_URL = "http://cp.cloudflare.com/generate_204"
@@ -74,13 +76,26 @@ object LatencyProber {
             while (isActive) {
                 try {
                     val profile = ProfileManager.getSelectedProfile(context)
-                    val res = probe(profile, context)
-                    StunRepository.latencyMs.postValue(res?.totalMs ?: -1L)
-                    if (res != null) {
-                        StunRepository.recordLatencySample(res.totalMs)
-                        lastBreakdown = res
+                    var latestSuccess: PingResults.Breakdown? = null
+                    repeat(SAMPLES_PER_ROUND) { index ->
+                        if (!isActive) return@launch
+                        val result = probe(profile, context)
+                        // pingNodes is synchronous and may finish after stop() cancelled this job.
+                        // Never let that stale result repopulate a cleared session history.
+                        if (!isActive) return@launch
+                        StunRepository.recordLatencyAttempt(result?.totalMs)
+                        if (result != null) {
+                            latestSuccess = result
+                            lastBreakdown = result
+                            StunRepository.latencyMs.postValue(result.totalMs)
+                        } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
+                            // Mark the current round unavailable only if every attempt failed.
+                            StunRepository.latencyMs.postValue(-1L)
+                        }
+                        if (index < SAMPLES_PER_ROUND - 1) delay(SAMPLE_GAP_MS)
                     }
-                    StunRepository.recomputeConnectionQuality()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                 }
                 delay(INTERVAL_MS)

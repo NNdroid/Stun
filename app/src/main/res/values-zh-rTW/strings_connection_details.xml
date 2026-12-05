@@ -52,4 +52,7 @@
     <string name="connection_auxiliary_info_subtitle">其他技術資訊與伺服器提示</string>
     <string name="connection_last_connected_short">上次：%1$s</string>
     <string name="connection_globe_reset_view">復位視角</string>
+    <string name="connection_quality_details_title">連線品質統計</string>
+    <string name="connection_quality_stats_format">平均 RTT：%1$s · 最小：%2$s · 最大：%3$s\n抖動：%4$s · 丟包率：%5$.1f%% · P95：%6$s\n成功樣本：%7$d/%8$d</string>
+    <string name="connection_quality_trend_desc">最近約 30 分鐘的 RTT 趨勢</string>
 </resources>

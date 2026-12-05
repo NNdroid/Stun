@@ -9,10 +9,27 @@ import myssh.TunnelEventCallback
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.QualityCalculator
 import app.fjj.stun.util.QualityScore
+
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+
+/** Rolling connection-quality statistics for the active VPN session. */
+data class ConnectionQualityStats(
+    val currentMs: Long = -1L,
+    val averageMs: Long = -1L,
+    val minMs: Long = -1L,
+    val maxMs: Long = -1L,
+    val jitterMs: Long = -1L,
+    val lossPercent: Double = 0.0,
+    val p95Ms: Long = -1L,
+    val successfulSamples: Int = 0,
+    val totalSamples: Int = 0,
+    val updatedAtMs: Long = 0L,
+) {
+    companion object { val unknown = ConnectionQualityStats() }
+}
 
 object StunRepository {
     private const val MAX_LOG_SIZE = 100000
@@ -87,17 +104,21 @@ object StunRepository {
     // ── 连接质量综合评分（②功能）──
     // 最近 N 个延迟样本（环形）+ 本会话出口变化次数，供 QualityCalculator 算 jitter / 出口稳定性。
     private val qualityLock = Any()
-    private val latencyHistory = ArrayDeque<Long>()
-    private const val LATENCY_HISTORY_MAX = 12
+    private val latencyAttempts = ArrayDeque<Long?>()
+    // 5 attempts per round × 30 rounds = approximately 30 minutes of history.
+    private const val LATENCY_ATTEMPTS_MAX = 150
     private var exitChangeCount = 0
     val connectionQuality = MutableLiveData(QualityScore.unknown)
+    val connectionQualityStats = MutableLiveData(ConnectionQualityStats.unknown)
+    val latencyTrend = MutableLiveData<List<Long>>(emptyList())
 
-    fun recordLatencySample(ms: Long) {
-        if (ms < 0) return
+    /** Record every attempt, including failures, so packet loss is not hidden. */
+    fun recordLatencyAttempt(ms: Long?) {
         synchronized(qualityLock) {
-            latencyHistory.addLast(ms)
-            while (latencyHistory.size > LATENCY_HISTORY_MAX) latencyHistory.removeFirst()
+            latencyAttempts.addLast(ms?.takeIf { it > 0L })
+            while (latencyAttempts.size > LATENCY_ATTEMPTS_MAX) latencyAttempts.removeFirst()
         }
+        recomputeConnectionQuality()
     }
 
     /** 出口 IP 发生变化时记一次（由 HomeFragment 在 ExitInfoStore.save 返回 true 处调用）。 */
@@ -107,23 +128,50 @@ object StunRepository {
 
     fun clearConnectionQuality() {
         synchronized(qualityLock) {
-            latencyHistory.clear()
+            latencyAttempts.clear()
             exitChangeCount = 0
         }
         connectionQuality.postValue(QualityScore.unknown)
+        connectionQualityStats.postValue(ConnectionQualityStats.unknown)
+        latencyTrend.postValue(emptyList())
     }
 
-    /** 用当前延迟 + 延迟历史(jitter) + 出口变化次数回算综合评分并广播。 */
+    /** Rebuild the rolling statistics and composite score from the same bounded sample window. */
     fun recomputeConnectionQuality() {
-        val lat = latencyMs.value ?: -1L
-        if (lat < 0) {
+        val (attempts, changes) = synchronized(qualityLock) {
+            latencyAttempts.toList() to exitChangeCount
+        }
+        val samples = attempts.filterNotNull()
+        val lat = samples.lastOrNull() ?: -1L
+        latencyTrend.postValue(samples)
+        if (lat < 0L || samples.isEmpty()) {
             connectionQuality.postValue(QualityScore.unknown)
+            connectionQualityStats.postValue(ConnectionQualityStats.unknown.copy(
+                totalSamples = attempts.size,
+                successfulSamples = samples.size,
+                lossPercent = if (attempts.isEmpty()) 0.0 else
+                    (attempts.count { it == null } * 100.0 / attempts.size),
+            ))
             return
         }
-        val (samples, changes) = synchronized(qualityLock) {
-            latencyHistory.toList() to exitChangeCount
-        }
+        val sorted = samples.sorted()
         val jitter = QualityCalculator.jitter(samples)
+        val p95Index = (kotlin.math.ceil(sorted.size * 0.95).toInt() - 1).coerceAtLeast(0)
+        val loss = if (attempts.isEmpty()) 0.0 else
+            attempts.count { it == null } * 100.0 / attempts.size
+        connectionQualityStats.postValue(ConnectionQualityStats(
+            currentMs = lat,
+            averageMs = samples.average().toLong(),
+            minMs = sorted.first(),
+            maxMs = sorted.last(),
+            // One successful sample cannot establish variation; keep jitter unknown until a pair exists.
+            jitterMs = if (samples.size >= 2) jitter else -1L,
+            lossPercent = loss,
+            p95Ms = sorted[p95Index],
+            successfulSamples = samples.size,
+            totalSamples = attempts.size,
+            updatedAtMs = System.currentTimeMillis(),
+        ))
         connectionQuality.postValue(QualityCalculator.compute(lat, jitter, changes))
     }
     // Go 引擎对象句柄：gomobile 绑定的唯一公开入口，所有控制调用（load/start/stop/ping/回调）走它

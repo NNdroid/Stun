@@ -54,4 +54,7 @@
     <string name="connection_auxiliary_info_subtitle">Autres détails techniques et messages du serveur</string>
     <string name="connection_last_connected_short">Dernière : %1$s</string>
     <string name="connection_globe_reset_view">Réinitialiser la vue</string>
+    <string name="connection_quality_details_title">Statistiques de qualité de connexion</string>
+    <string name="connection_quality_stats_format">RTT moyen : %1$s · Min. : %2$s · Max. : %3$s\nGigue : %4$s · Perte : %5$.1f%% · P95 : %6$s\nMesures réussies : %7$d/%8$d</string>
+    <string name="connection_quality_trend_desc">Évolution du RTT sur les 30 dernières minutes</string>
 </resources>

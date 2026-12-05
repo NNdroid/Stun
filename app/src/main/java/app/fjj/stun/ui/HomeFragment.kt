@@ -623,6 +623,7 @@ class HomeFragment : Fragment() {
             details.tvGlobeLatency.text = latency
             renderFavoriteState(details, profile)
             renderQuality(details)
+            renderQualityStats(details, StunRepository.connectionQualityStats.value ?: ConnectionQualityStats.unknown)
         }
         updateStatusContentDescription()
     }
@@ -1412,6 +1413,35 @@ class HomeFragment : Fragment() {
         StunRepository.connectionQuality.observe(viewLifecycleOwner) { _ ->
             connectionDetailsBinding?.let { renderQuality(it) }
         }
+        StunRepository.connectionQualityStats.observe(viewLifecycleOwner) { stats ->
+            connectionDetailsBinding?.let { renderQualityStats(it, stats) }
+        }
+        StunRepository.latencyTrend.observe(viewLifecycleOwner) { samples ->
+            connectionDetailsBinding?.ivDetailLatencyTrend?.setSamples(samples)
+        }
+    }
+
+    private fun renderQualityStats(
+        details: BottomSheetConnectionDetailsBinding,
+        stats: ConnectionQualityStats,
+    ) {
+        if (stats.totalSamples == 0) {
+            details.tvDetailQualityStats.visibility = View.GONE
+            return
+        }
+        details.tvDetailQualityStats.visibility = View.VISIBLE
+        details.ivDetailLatencyTrend.setSamples(StunRepository.latencyTrend.value.orEmpty())
+        details.tvDetailQualityStats.text = getString(
+            R.string.connection_quality_stats_format,
+            stats.averageMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.minMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.maxMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.jitterMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.lossPercent,
+            stats.p95Ms.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.successfulSamples,
+            stats.totalSamples,
+        )
     }
 
     private fun renderQuality(details: BottomSheetConnectionDetailsBinding) {
@@ -2265,6 +2295,11 @@ class HomeFragment : Fragment() {
                     "http://cp.cloudflare.com/generate_204",
                     8000L,
                 )
+                if (testConnected) {
+                    val sample = PingResults.breakdown(response, profileId)
+                    StunRepository.recordLatencyAttempt(sample?.totalMs)
+                    if (sample != null) StunRepository.latencyMs.postValue(sample.totalMs)
+                }
                 val result = parsePingResults(response)[profileId]
                     ?: ctx.getString(CoreR.string.latency_network_error)
                 if (!isActive) return@launch
