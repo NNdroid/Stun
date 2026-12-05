@@ -13,6 +13,8 @@ import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import app.fjj.stun.backup.WebDavBackupManager
 import app.fjj.stun.backup.WebDavSyncMode
+import app.fjj.stun.geo.ActiveConnectionGeoLookup
+import app.fjj.stun.geo.hostOf
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileArgReader
 import app.fjj.stun.repo.ProfileFields
@@ -695,10 +697,34 @@ object WebServer {
                     myssh.Myssh.getRouterStats()
                 } catch (_: Exception) { null }
 
+                // The same cached, DNS-free enrichment is used by the mobile
+                // connection cards and the TV WebUI. Do not make one lookup per
+                // poll for a host already present in ActiveConnectionGeoLookup's cache.
+                val enrichedConnections = try {
+                    val rawConnections = gson.fromJson(connsJsonStr, List::class.java) as? List<*> ?: emptyList<Any>()
+                    rawConnections.mapNotNull { item ->
+                        val source = item as? Map<*, *> ?: return@mapNotNull null
+                        val connection = LinkedHashMap<String, Any?>()
+                        source.forEach { (key, value) -> if (key is String) connection[key] = value }
+                        val explicitHost = connection["target_host"] as? String
+                        val rawTarget = connection["target_addr"] as? String ?: ""
+                        val host = explicitHost?.takeIf { it.isNotBlank() } ?: hostOf(rawTarget)
+                        if (host.isNotBlank()) {
+                            val geo = ActiveConnectionGeoLookup.lookup(appContext, host)
+                            connection["geo"] = runCatching {
+                                gson.fromJson(gson.toJson(geo), Any::class.java)
+                            }.getOrNull()
+                        }
+                        connection
+                    }
+                } catch (_: Exception) {
+                    emptyList<Map<String, Any?>>()
+                }
+
                 val resMap = mapOf(
                     "activeConns" to (trafficStats?.activeConns ?: 0L),
                     "totalConns" to (trafficStats?.totalConns ?: 0L),
-                    "connections" to try { gson.fromJson(connsJsonStr, Any::class.java) } catch (_: Exception) { emptyList<Any>() },
+                    "connections" to enrichedConnections,
                     "domains" to try { gson.fromJson(domainsJsonStr, Any::class.java) } catch (_: Exception) { emptyList<Any>() },
                     "routeQueryCount" to (routerStats?.queryCount ?: 0L),
                     "routeCacheHitCount" to (routerStats?.cacheHitCount ?: 0L),
