@@ -5,6 +5,7 @@ import android.os.SystemClock
 import com.google.gson.JsonParser
 import app.fjj.stun.repo.SettingsManager
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
 
 /**
  * Enriches active proxy targets with the currently configured routing-tag matches
@@ -36,6 +37,10 @@ object ActiveConnectionGeoLookup {
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
     private val resolverLock = Any()
+    private val asnDownloadLock = Any()
+    @Volatile private var asnDownloadInFlight = false
+    @Volatile private var asnLastAttemptAt = 0L
+    private const val ASN_DOWNLOAD_RETRY_INTERVAL_MS = 15 * 60 * 1_000L
 
     @Volatile
     private var resolver: GeoResolver = NullGeoResolver
@@ -51,10 +56,36 @@ object ActiveConnectionGeoLookup {
 
     fun invalidate() = cache.clear()
 
+    /**
+     * Ensure the optional ASN database is fetched without blocking active-connection
+     * polling or the TV WebUI request thread. Failed downloads are retried at most
+     * once every 15 minutes; partial downloads are retained and retried selectively.
+     */
+    private fun ensureAsnDatabase(context: Context) {
+        if (SettingsManager.missingGeoAsnDbs(context).isEmpty()) return
+        synchronized(asnDownloadLock) {
+            val now = SystemClock.elapsedRealtime()
+            if (asnDownloadInFlight || now - asnLastAttemptAt < ASN_DOWNLOAD_RETRY_INTERVAL_MS) return
+            asnDownloadInFlight = true
+            asnLastAttemptAt = now
+        }
+        thread(name = "stun-asn-db-download") {
+            try {
+                SettingsManager.downloadGeoAsnSync(context)
+            } catch (error: Exception) {
+                android.util.Log.w("ActiveConnectionGeo", "ASN database update failed", error)
+            } finally {
+                invalidate()
+                synchronized(asnDownloadLock) { asnDownloadInFlight = false }
+            }
+        }
+    }
+
     fun lookup(context: Context, host: String): ActiveConnectionGeoInfo {
         val key = host.trim().lowercase()
         if (key.isEmpty()) return ActiveConnectionGeoInfo()
 
+        ensureAsnDatabase(context.applicationContext)
         val now = SystemClock.elapsedRealtime()
         cache[key]?.let { entry ->
             if (now - entry.cachedAt < CACHE_TTL_MS) return entry.value
