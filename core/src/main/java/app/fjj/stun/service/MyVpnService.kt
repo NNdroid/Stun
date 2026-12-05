@@ -76,6 +76,7 @@ class MyVpnService : VpnService() {
     private var connectivityManager: ConnectivityManager? = null
     private var physicalNetworkCallback: ConnectivityManager.NetworkCallback? = null
     private val physicalNetworks = ConcurrentHashMap.newKeySet<Network>()
+    @Volatile private var mostRecentlyAvailablePhysicalNetwork: Network? = null
     @Volatile private var physicalNetwork: Network? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
 
@@ -244,7 +245,9 @@ class MyVpnService : VpnService() {
             override fun onAvailable(network: Network) {
                 super.onAvailable(network)
                 StunLogger.i(TAG, "Non-VPN network available: $network")
-                physicalNetworks.add(network)
+                if (physicalNetworks.add(network)) {
+                    mostRecentlyAvailablePhysicalNetwork = network
+                }
                 refreshPhysicalNetwork("available:$network")
             }
 
@@ -269,6 +272,9 @@ class MyVpnService : VpnService() {
             override fun onLost(network: Network) {
                 super.onLost(network)
                 physicalNetworks.remove(network)
+                if (mostRecentlyAvailablePhysicalNetwork == network) {
+                    mostRecentlyAvailablePhysicalNetwork = null
+                }
                 StunLogger.w(TAG, "Non-VPN network lost: $network")
                 refreshPhysicalNetwork("lost:$network")
             }
@@ -338,6 +344,7 @@ class MyVpnService : VpnService() {
         val active = manager.activeNetwork
         val selected = when {
             active != null && candidates.contains(active) -> active
+            mostRecentlyAvailablePhysicalNetwork != null && candidates.contains(mostRecentlyAvailablePhysicalNetwork) -> mostRecentlyAvailablePhysicalNetwork
             physicalNetwork != null && candidates.contains(physicalNetwork) -> physicalNetwork
             else -> candidates.maxWithOrNull(
                 compareBy<Network> { physicalNetworkScore(manager, it) }.thenBy { it.toString() }
@@ -390,6 +397,7 @@ class MyVpnService : VpnService() {
         }
         physicalNetworkCallback = null
         physicalNetworks.clear()
+        mostRecentlyAvailablePhysicalNetwork = null
         physicalNetwork = null
     }
 
