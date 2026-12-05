@@ -137,6 +137,61 @@ class WebUiI18nCoverageTest {
         }
     }
 
+    private fun androidActiveConnectionStrings(path: String): Map<String, String> {
+        val candidates = listOf(
+            File("../app/src/main/res/$path"),
+            File("app/src/main/res/$path"),
+            File("../../app/src/main/res/$path"),
+        )
+        val source = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find Android active connection strings: $candidates")
+        return Regex("""<string name="([^"]+)">([\\s\\S]*?)</string>""")
+            .findAll(source)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+    }
+
+    @Test
+    fun `Android active connection strings are complete in all six locales`() {
+        val paths = listOf(
+            "values/strings_active_connections.xml",
+            "values-zh-rCN/strings_active_connections.xml",
+            "values-zh-rTW/strings_active_connections.xml",
+            "values-ja/strings_active_connections.xml",
+            "values-de/strings_active_connections.xml",
+            "values-fr/strings_active_connections.xml",
+        )
+        val translations = paths.associateWith(::androidActiveConnectionStrings)
+        val baseline = translations.values.first().keys
+        for ((path, values) in translations) {
+            assertEquals("$path has missing or extra active connection strings", baseline, values.keys)
+        }
+        val requiredIconKeys = listOf(
+            "active_connections_title", "active_connections_count",
+            "active_connections_download", "active_connections_upload",
+            "active_connections_geo_heading", "active_connections_location_unknown",
+            "active_connections_geosite", "active_connections_geoip",
+            "active_connections_asn", "active_connections_status_connected",
+            "active_connections_status_reconnecting", "active_connections_status_disconnected",
+        )
+        for ((path, values) in translations) {
+            for (key in requiredIconKeys) {
+                assertTrue("$path:$key is missing its semantic icon", values.getValue(key).any { it.code > 0x7F })
+            }
+        }
+    }
+
+    @Test
+    fun `TV connection rows expose accessible semantic icons`() {
+        val start = appJs.indexOf("function renderConnections()")
+        val end = appJs.indexOf("\\nfunction renderDomainActivity", start)
+        assertTrue("renderConnections is missing", start >= 0 && end > start)
+        val renderer = appJs.substring(start, end)
+        for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
+            assertTrue("TV connection rows are missing icon $icon", renderer.contains(icon))
+        }
+        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\\"true\\""))
+    }
+
     @Test
     fun `connection tracking renderer escapes domain and address data`() {
         val start = appJs.indexOf("function renderConnections()")
