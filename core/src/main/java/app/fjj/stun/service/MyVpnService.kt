@@ -349,10 +349,12 @@ class MyVpnService : VpnService() {
         val manager = connectivityManager ?: return
         val candidates = physicalNetworks.filter { isUsablePhysicalNetwork(manager, it) }
         val active = manager.activeNetwork
+        val recentPhysical = mostRecentlyAvailablePhysicalNetwork
+        val currentPhysical = physicalNetwork
         val selected = when {
             active != null && candidates.contains(active) -> active
-            mostRecentlyAvailablePhysicalNetwork != null && candidates.contains(mostRecentlyAvailablePhysicalNetwork) -> mostRecentlyAvailablePhysicalNetwork
-            physicalNetwork != null && candidates.contains(physicalNetwork) -> physicalNetwork
+            recentPhysical != null && candidates.contains(recentPhysical) -> recentPhysical
+            currentPhysical != null && candidates.contains(currentPhysical) -> currentPhysical
             else -> candidates.maxWithOrNull(
                 compareBy<Network> { physicalNetworkScore(manager, it) }.thenBy { it.toString() }
             )
