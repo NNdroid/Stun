@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_active_connections">Connexions actives</string>
+    <string name="active_connections_title">Connexions actives</string>
+    <string name="active_connections_status_connected">Trafic surveillé en temps réel</string>
+    <string name="active_connections_status_disconnected">Tunnel déconnecté</string>
+    <string name="active_connections_count">Actives</string>
+    <string name="active_connections_download">Téléchargement</string>
+    <string name="active_connections_upload">Envoi</string>
+    <string name="active_connections_rate_format">%1$s</string>
+    <string name="active_connections_traffic_initial">Trafic des sessions actives</string>
+    <string name="active_connections_traffic_format">Sessions actives · ↓ %1$s · ↑ %2$s</string>
+    <string name="active_connections_search">Rechercher un hôte ou une adresse</string>
+    <string name="active_connections_result_count">%1$d affichées · %2$d actives</string>
+    <string name="active_connections_empty">Aucune session active pour le moment.</string>
+    <string name="active_connections_connect_hint">Connectez-vous à un nœud pour voir les sessions actives.</string>
+    <string name="active_connections_duration_format">Connectée · %1$s</string>
+    <string name="active_connections_direction_format">%1$s · %2$s</string>
+    <string name="active_connections_total_format">Total %1$s</string>
+</resources>
