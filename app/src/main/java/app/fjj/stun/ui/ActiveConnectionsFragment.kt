@@ -257,8 +257,8 @@ private class ActiveConnectionAdapter :
             when (connection.route) {
                 "direct" -> {
                     binding.tvConnectionRoute.visibility = View.VISIBLE
-                    binding.tvConnectionRoute.text = getString(R.string.active_connections_route_direct)
-                    binding.tvConnectionRoute.contentDescription = getString(R.string.active_connections_route_direct_description)
+                    binding.tvConnectionRoute.text = context.getString(R.string.active_connections_route_direct)
+                    binding.tvConnectionRoute.contentDescription = context.getString(R.string.active_connections_route_direct_description)
                     binding.tvConnectionRoute.setBackgroundResource(R.drawable.bg_route_direct)
                     binding.tvConnectionRoute.setTextColor(
                         MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSecondaryContainer)
@@ -266,8 +266,8 @@ private class ActiveConnectionAdapter :
                 }
                 "proxy" -> {
                     binding.tvConnectionRoute.visibility = View.VISIBLE
-                    binding.tvConnectionRoute.text = getString(R.string.active_connections_route_proxy)
-                    binding.tvConnectionRoute.contentDescription = getString(R.string.active_connections_route_proxy_description)
+                    binding.tvConnectionRoute.text = context.getString(R.string.active_connections_route_proxy)
+                    binding.tvConnectionRoute.contentDescription = context.getString(R.string.active_connections_route_proxy_description)
                     binding.tvConnectionRoute.setBackgroundResource(R.drawable.bg_route_proxy)
                     binding.tvConnectionRoute.setTextColor(
                         MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnTertiaryContainer)
