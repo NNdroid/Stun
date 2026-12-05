@@ -44,6 +44,7 @@ class MainActivity : BaseActivity() {
             navigateTo(HomeFragment(), R.id.nav_home)
         } else {
             val restoredItem = when (supportFragmentManager.findFragmentById(R.id.fragment_container)) {
+                is ActiveConnectionsFragment -> R.id.nav_connections
                 is SettingsFragment -> R.id.nav_settings
                 is LogsFragment -> R.id.nav_logs
                 is AboutFragment -> R.id.nav_about
@@ -118,6 +119,10 @@ class MainActivity : BaseActivity() {
             navigateTo(HomeFragment(), R.id.nav_home)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
         }
+        binding.navView.findViewById<View>(R.id.nav_connections).setOnClickListener {
+            navigateTo(ActiveConnectionsFragment(), R.id.nav_connections)
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }
         binding.navView.findViewById<View>(R.id.nav_settings).setOnClickListener {
             navigateTo(SettingsFragment(), R.id.nav_settings)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -152,6 +157,7 @@ class MainActivity : BaseActivity() {
     private fun updateNavigationSelection(selectedItemId: Int) {
         val rows = listOf(
             R.id.nav_home to R.id.nav_home_indicator,
+            R.id.nav_connections to R.id.nav_connections_indicator,
             R.id.nav_settings to R.id.nav_settings_indicator,
             R.id.nav_logs to R.id.nav_logs_indicator,
             R.id.nav_about to R.id.nav_about_indicator
