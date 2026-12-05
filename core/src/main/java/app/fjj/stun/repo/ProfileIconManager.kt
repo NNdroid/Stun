@@ -66,6 +66,7 @@ object ProfileIconManager {
         return bytes.takeIf { sha256(it) == digest && isValidWebp(it) }
     }
 
+    @Synchronized
     fun loadBitmap(context: Context, digest: String): Bitmap? {
         if (!hashPattern.matches(digest)) return null
         bitmapCache.get(digest)?.let { return it }
