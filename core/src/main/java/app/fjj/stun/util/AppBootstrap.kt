@@ -71,6 +71,10 @@ object AppBootstrap {
      */
     fun start(context: Context) {
         val app = context.applicationContext
+        if (!UserUnlockState.isUserUnlocked(app)) {
+            android.util.Log.i(TAG, "Direct Boot: deferring asset deployment and CE migrations until user unlock")
+            return
+        }
         synchronized(lock) {
             if (assetsJob != null) return
             val deferred = CompletableDeferred<Unit>()
@@ -130,6 +134,9 @@ object AppBootstrap {
      * 没 [start] 过（例如服务被系统单独拉起、或单测）就就地启动，行为一致。
      */
     suspend fun awaitAssets(context: Context) {
+        check(UserUnlockState.isUserUnlocked(context)) {
+            "VPN asset initialization is unavailable until credential-encrypted storage is unlocked"
+        }
         val job = synchronized(lock) { assetsJob } ?: run {
             start(context)
             synchronized(lock) { assetsJob }
@@ -146,6 +153,10 @@ object AppBootstrap {
      */
     fun warmUpKeystore(context: Context) {
         val app = context.applicationContext
+        if (!UserUnlockState.isUserUnlocked(app)) {
+            android.util.Log.i(TAG, "Direct Boot: deferring Keystore and preference warm-up until user unlock")
+            return
+        }
         // 先**同步**登记 context（两次字段赋值）：真正的初始化在 IO 上，但 KeystoreUtils
         // 的自愈重试要靠 appContext 已就位 —— 否则「预热还没跑完就有代码来加解密」会误报未初始化。
         KeystoreUtils.rememberContext(app)
