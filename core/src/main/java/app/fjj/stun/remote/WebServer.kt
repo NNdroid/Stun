@@ -427,6 +427,15 @@ object WebServer {
                     // ProfileManager.sanitize is only a last-resort guard for Gson
                     // import paths that bypass ProfileFields; it must not silently
                     // rewrite what a user just typed in the editor.
+                    if (updated.iconType == Profile.ICON_TYPE_IMAGE &&
+                        ProfileIconManager.loadWebp(appContext, updated.iconValue) == null
+                    ) {
+                        return@post call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to "invalid_icon", "message" to "Custom icon resource is missing or invalid")
+                        )
+                    }
+
                     val fieldErrors = ProfileValidation.errorsOf(updated)
                     if (fieldErrors.isNotEmpty()) {
                         return@post call.respond(
