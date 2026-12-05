@@ -778,4 +778,16 @@
     <string name="tv_boot_autostart_enabled">已啟用開機背景自啟</string>
     <string name="tv_boot_autostart_disabled">已關閉開機背景自啟</string>
     <string name="tv_boot_autostart_failed">開機自啟設定更新失敗</string>
+    <string name="profile_icon">節點圖示</string>
+    <string name="profile_icon_change">修改</string>
+    <string name="profile_icon_default">正在使用預設圖示</string>
+    <string name="profile_icon_emoji">選擇 Emoji</string>
+    <string name="profile_icon_image">選擇圖片</string>
+    <string name="profile_icon_use_default">還原預設圖示</string>
+    <string name="profile_icon_emoji_title">選擇 Emoji</string>
+    <string name="profile_icon_emoji_hint">輸入 Emoji</string>
+    <string name="profile_icon_invalid_emoji">請輸入有效的 Emoji。</string>
+    <string name="profile_icon_emoji_selected">Emoji：%1$s</string>
+    <string name="profile_icon_image_selected">自訂圖片圖示</string>
+    <string name="profile_icon_import_failed">圖片匯入失敗：%1$s</string>
 </resources>
