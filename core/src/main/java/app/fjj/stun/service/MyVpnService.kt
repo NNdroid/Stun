@@ -469,6 +469,7 @@ class MyVpnService : VpnService() {
                 // 的语义（没有任何普通 App 被送入 VPN），同时确保 Stun 自身不会进入 TUN。
                 builder.addAllowedApplication("android")
                 StunLogger.w(TAG, "App allow-list contained only this app; keeping VPN closed to third-party apps")
+                StunLogger.i(TAG, "VPN owner package is excluded by allow-list semantics: $packageName")
             } else {
                 var added = 0
                 allowed.forEach { app ->
@@ -484,15 +485,20 @@ class MyVpnService : VpnService() {
                     builder.addAllowedApplication("android")
                     StunLogger.w(TAG, "No valid app allow-list entries; keeping VPN closed to third-party apps")
                 }
+                StunLogger.i(TAG, "VPN owner package is excluded by allow-list semantics: $packageName")
             }
             return
         }
 
-        // 空过滤列表在原有语义中代表“不筛选”，但 Stun 自身仍必须排除。
+        // Empty filtering still means "include all other apps", but the VPN owner
+        // must never be routed into its own TUN. If Android rejects this exclusion,
+        // fail TUN establishment instead of silently risking an outer-socket loop.
         try {
             builder.addDisallowedApplication(packageName)
+            StunLogger.i(TAG, "VPN explicitly excludes its own package from TUN routing: $packageName")
         } catch (e: Exception) {
-            StunLogger.e(TAG, "Failed to exclude own package from VPN: $packageName", e)
+            StunLogger.e(TAG, "Cannot exclude VPN owner from TUN routing; refusing to establish VPN", e)
+            throw IllegalStateException("Failed to exclude VPN owner package from VPN routing: $packageName", e)
         }
 
         if (!filter.isEmpty) {
@@ -517,16 +523,18 @@ class MyVpnService : VpnService() {
                 SettingsManager.getSocks5AuthUser(this) to SettingsManager.getSocks5AuthPass(this)
             } else null
             FileOutputStream(confFile).use { it.write(VpnConfigBuilder.buildHevSocks5TunnelConfig(SOCKS_PORT, socks5Creds).toByteArray()) }
-            
-            serviceScope.launch {
-                try {
-                    TTunnelService.TTunnelStartService(confFile.absolutePath, fd)
-                } catch (e: Exception) {
-                    StunLogger.e(TAG, "HEV Crash", e)
-                }
-            }
+
+            // This method is called by VpnStartupSequence on the IO session loop.
+            // Invoke JNI synchronously so startup cannot report CONNECTED while the
+            // native start request is still queued in an unobserved child coroutine.
+            // TTunnelStartService is a void JNI API: return means the native start
+            // request was accepted, not that every forwarded flow is already healthy.
+            StunLogger.i(TAG, "Submitting HEV native start request: fd=$fd config=${confFile.absolutePath}")
+            TTunnelService.TTunnelStartService(confFile.absolutePath, fd)
+            StunLogger.i(TAG, "HEV native start request returned: fd=$fd")
         } catch (e: IOException) {
-            StunLogger.e(TAG, "Failed to write HEV config")
+            StunLogger.e(TAG, "Failed to write HEV config; aborting VPN startup", e)
+            throw IllegalStateException("Failed to write HEV configuration", e)
         }
     }
 

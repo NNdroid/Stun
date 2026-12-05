@@ -127,6 +127,27 @@ class VpnSocketProtectionTest {
     }
 
     @Test
+    fun `HEV startup failure is propagated and VPN startup is not reported successful`() {
+        val events = mutableListOf<String>()
+        val failure = runCatching {
+            VpnStartupSequence.run(
+                establishTun = {
+                    events += "tun"
+                    "tun-fd"
+                },
+                startEngine = { events += "go" },
+                startForwarder = {
+                    events += "hev"
+                    throw IllegalStateException("HEV native start failed")
+                },
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(listOf("tun", "go", "hev"), events)
+    }
+
+    @Test
     fun `TUN establishment failure prevents Go and HEV startup`() {
         val events = mutableListOf<String>()
         val failure = runCatching {
