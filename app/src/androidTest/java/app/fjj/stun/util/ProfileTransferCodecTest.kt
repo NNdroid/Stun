@@ -5,8 +5,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.qr.AnimatedQrProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -39,7 +41,14 @@ class ProfileTransferCodecTest {
 
         val json = ProfileTransferCodec.encodeProfiles(context, listOf(imageProfile, emojiProfile))
         assertTrue(json.contains("\"encoding\":\"base64\""))
-        val restored = ProfileTransferCodec.decodeProfiles(context, json)
+        val encrypted = ShareCryptoUtils.encrypt(json, "123456")
+        assertNotNull(encrypted)
+        assertTrue(encrypted!!.length > AnimatedQrProtocol.SINGLE_QR_MAX_BYTES)
+        val animatedSession = AnimatedQrProtocol.split(encrypted.toByteArray(Charsets.UTF_8))
+        assertTrue(animatedSession.totalFrames > 1)
+        val decrypted = ShareCryptoUtils.decrypt(encrypted, "123456")
+        assertNotNull(decrypted)
+        val restored = ProfileTransferCodec.decodeProfiles(context, decrypted!!)
 
         assertEquals(2, restored.size)
         assertEquals(Profile.ICON_TYPE_IMAGE, restored[0].iconType)
