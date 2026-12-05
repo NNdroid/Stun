@@ -452,7 +452,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
             RemoteSyncManager.sendRemoteControl(device.host, device.port, action, profileId)
         },
         pushAndStart = { profile ->
-            if (RemoteSyncManager.pushProfileToDevice(device.host, device.port, profile) == PushResult.SUCCESS) {
+            if (RemoteSyncManager.pushProfileToDevice(requireContext().applicationContext, device.host, device.port, profile) == PushResult.SUCCESS) {
                 // 用 start_vpn 真正启动（与 BT 通道对齐）：未连接的设备上 select_profile 只选中
                 // 不启动，「推送并启动」会静默变「只推送」；并检查返回值 —— 推送成功但启动
                 // 失败不能报成功。start_vpn 在接收端也会先把选中节点设为该 id。
