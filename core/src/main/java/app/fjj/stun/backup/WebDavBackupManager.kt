@@ -361,7 +361,7 @@ object WebDavBackupManager {
 
         // 节点恒定参与，不受勾选影响（它是必需载荷，见 pushSnapshot / restore）
         val profiles = ProfileManager.getProfiles(context)
-        define(PROFILES_SYNC_ID, PROFILES_FILE_NAME, Gson().toJson(profiles), null, profiles.size)
+        define(PROFILES_SYNC_ID, PROFILES_FILE_NAME, ProfileTransferCodec.encodeProfiles(context, profiles), null, profiles.size)
         selected.forEach { section ->
             val json = try {
                 section.export(context)
@@ -511,7 +511,7 @@ object WebDavBackupManager {
 
     /** 节点载荷的应用：按 id 合并（同 id 保本机设备态字段，新节点清掉本机没有的网卡绑定）。 */
     private fun applyProfilesJson(context: Context, json: String): Int {
-        val profiles = parseProfiles(json)
+        val profiles = parseProfiles(context, json)
         // 网卡名只在枚举得出来的时候才用来做判断（见 dropForeignBindInterface）
         val localInterfaces = localInterfaceNames()
         var merged = 0
@@ -777,14 +777,6 @@ object WebDavBackupManager {
         if (e.statusCode == 404) Fetched.Missing else throw e
     }
 
-    private fun parseProfiles(json: String): List<Profile> = try {
-        val type = object : TypeToken<List<Profile>>() {}.type
-        Gson().fromJson<List<Profile>>(json, type).orEmpty()
-    } catch (_: Exception) {
-        try {
-            listOfNotNull(Gson().fromJson(json, Profile::class.java))
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    private fun parseProfiles(context: Context, json: String): List<Profile> =
+        ProfileTransferCodec.decodeProfiles(context, json)
 }
