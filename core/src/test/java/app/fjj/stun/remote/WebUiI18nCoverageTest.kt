@@ -134,6 +134,27 @@ class WebUiI18nCoverageTest {
         }
     }
 
+    private fun dbWebAsset(name: String): String {
+        val candidates = listOf(
+            File("../dbwebui/src/main/assets/dbweb/$name"),
+            File("dbwebui/src/main/assets/dbweb/$name"),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find DB WebUI asset $name: ${candidates.map { it.absolutePath }}")
+    }
+
+    @Test
+    fun `DB WebUI theme tooltip is translated in all six locales`() {
+        val js = dbWebAsset("app.js")
+        for (key in listOf("theme_auto", "theme_light", "theme_dark")) {
+            val count = Regex("""(?m)^\\s*${key}\\s*:""").findAll(js).count()
+            assertEquals("$key must exist in all six DB WebUI locales", 6, count)
+        }
+        assertTrue("applyTheme must use translated theme labels", js.contains("btn.title = t(mode === 'auto'"))
+        assertTrue("changing the DB WebUI language must refresh the theme tooltip",
+            js.contains("applyI18n(); applyTheme(themeMode);"))
+    }
+
     @Test
     fun `initial status and empty-state text is localized before API responses arrive`() {
         val apply = applyI18nRegion()
