@@ -4239,13 +4239,13 @@ function renderConnections() {
     return `
       <tr>
         <td>
-          <span style="color:var(--text);font-weight:700">🌐 ${target}</span>
+          <span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span>
           ${address}
           ${geoHtml}
         </td>
-        <td><span style="color:var(--text-muted);font-size:0.75rem">${proxy}</span></td>
-        <td><span style="color:var(--primary)">↑ ${formatBytes(wb)}</span>  <span style="color:var(--success)">↓ ${formatBytes(rb)}</span></td>
-        <td><span style="color:var(--accent);font-size:0.75rem">${durationStr}</span></td>
+        <td><span style="color:var(--text-muted);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">🔀</span> ${proxy}</span></td>
+        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> ${formatBytes(wb)}</span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> ${formatBytes(rb)}</span></td>
+        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> ${durationStr}</span></td>
       </tr>
     `;
   }).join('');
