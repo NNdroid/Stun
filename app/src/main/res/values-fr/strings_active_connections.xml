@@ -20,4 +20,5 @@
     <string name="active_connections_duration_format">Connectée · %1$s</string>
     <string name="active_connections_direction_format">%1$s · %2$s</string>
     <string name="active_connections_total_format">Total %1$s</string>
+    <string name="active_connections_domain_source_note">Domaine : %1$s · fourni par l’application ou détecté par sniffing ; source exacte inconnue</string>
 </resources>
