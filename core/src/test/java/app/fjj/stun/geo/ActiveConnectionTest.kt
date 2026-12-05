@@ -56,12 +56,13 @@ class ActiveConnectionTest {
     @Test
     fun `旧版快照或未知传输协议不进行猜测`() {
         val list = ActiveConnections.parse(
-            """[{"id":1,"target_addr":"example.com:443"},{"id":2,"protocol":"quic","target_addr":"example.net:443"}]"""
+            """[{"id":1,"target_addr":"example.com:443"},{"id":2,"protocol":"quic","route":"bypass","target_addr":"example.net:443"}]"""
         )
         assertEquals(2, list.size)
         assertEquals("", list[0].protocol)
         assertEquals("", list[1].protocol)
         assertEquals("", list[0].route)
+        assertEquals("", list[1].route)
         assertEquals("", list[1].route)
     }
 
