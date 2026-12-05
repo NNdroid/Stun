@@ -29,4 +29,5 @@
     <string name="active_connections_geoip">GeoIP 匹配</string>
     <string name="active_connections_geo_no_match">未命中当前已配置的分流标签</string>
     <string name="active_connections_asn">ASN</string>
+    <string name="active_connections_asn_db_missing">ASN 数据库尚不可用。数据来源：DB-IP Lite（https://db-ip.com/）。</string>
 </resources>
