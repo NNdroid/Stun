@@ -658,3 +658,29 @@ input:checked + .toggle-slider:before{
 @media (prefers-reduced-motion: no-preference) {
   .connection-protocol-badge { transition: background-color 140ms ease, border-color 140ms ease; }
 }
+
+
+/* Explicit outbound route badges, independent from TCP/UDP transport. */
+.connection-route-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  line-height: 1.45;
+}
+.connection-route-direct {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 13%, var(--card-bg, transparent));
+  border-color: color-mix(in srgb, var(--success) 32%, transparent);
+}
+.connection-route-proxy {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--card-bg, transparent));
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
