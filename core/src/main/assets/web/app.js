@@ -4064,6 +4064,9 @@ async function toggleVpn() {
 
 // ── 连接跟踪 Conntrack 逻辑与分页 ──
 async function loadConntrack() {
+  // Avoid overlapping 2-second polls; late responses can otherwise overwrite newer snapshots.
+  if (loadConntrack.inFlight) return;
+  loadConntrack.inFlight = true;
   const tbody = document.getElementById('conns-table-body');
   try {
     const res = await fetch('/api/conntrack?token=' + token);
@@ -4082,6 +4085,8 @@ async function loadConntrack() {
     if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);padding:24px">' + escapeHtml(t('conntrack_load_failed')) + '</td></tr>';
     const domains = document.getElementById('domain-ranking-list');
     if (domains) domains.textContent = t('conntrack_load_failed');
+  } finally {
+    loadConntrack.inFlight = false;
   }
 }
 
@@ -4366,7 +4371,7 @@ function renderDomainActivity(domains) {
 
   domains.forEach((domain, index) => {
     const name = String(domain.domain || domain.Domain || '-');
-    const key = name + '|' + index;
+    const key = name;
     const tx = domain.tx_rate || domain.TxRate || 0;
     const rx = domain.rx_rate || domain.RxRate || 0;
     let item = existing.get(key);
