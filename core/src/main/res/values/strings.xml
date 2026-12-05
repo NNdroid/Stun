@@ -787,4 +787,5 @@
     <string name="profile_icon_emoji_selected">Emoji: %1$s</string>
     <string name="profile_icon_image_selected">Custom image icon</string>
     <string name="profile_icon_import_failed">Could not import image: %1$s</string>
+    <string name="profiles_imported_count">Imported %1$d profile(s).</string>
 </resources>
