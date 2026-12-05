@@ -189,7 +189,7 @@ class WebUiI18nCoverageTest {
         for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
             assertTrue("TV connection rows are missing icon $icon", renderer.contains(icon))
         }
-        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\\"true\\""))
+        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
     }
 
     @Test
