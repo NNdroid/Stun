@@ -574,3 +574,6 @@ input:checked + .toggle-slider:before{
   border-radius:20px;
   box-shadow:0 25px 60px -10px rgba(0,0,0,0.6);
 }
+
+/* Secondary raw target address shown below a hostname in connection tracking. */
+.connection-target-address { color: var(--text-muted); font-size: 0.72rem; margin-top: 3px; overflow-wrap: anywhere; }
