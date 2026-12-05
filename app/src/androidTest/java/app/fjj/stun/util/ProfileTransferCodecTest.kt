@@ -12,6 +12,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
+import java.util.Random
 
 @RunWith(AndroidJUnit4::class)
 class ProfileTransferCodecTest {
@@ -20,6 +21,12 @@ class ProfileTransferCodecTest {
     @Test
     fun imageAndEmojiIconsRoundTripThroughTransferJson() {
         val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val random = Random(42)
+        for (y in 0 until 128) {
+            for (x in 0 until 128) {
+                bitmap.setPixel(x, y, 0xff000000.toInt() or random.nextInt(0x1000000))
+            }
+        }
         val imageBytes = ByteArrayOutputStream().use { output ->
             assertTrue(bitmap.compress(Bitmap.CompressFormat.WEBP, 85, output))
             output.toByteArray()
