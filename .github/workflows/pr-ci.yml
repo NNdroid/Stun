@@ -247,7 +247,6 @@ jobs:
           set -euo pipefail
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
           for variant in debug release; do
-            upper="${variant^}"
             CORE_AAR="core/build/outputs/aar/core-$variant.aar"
             MYSSH_AAR="core/libs/myssh.$variant-slim.aar"
             test -s "$CORE_AAR"
