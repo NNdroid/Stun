@@ -508,7 +508,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
             device,
             JSONObject()
                 .put("action", "push_profile")
-                .put("payload", Gson().toJson(profile))
+                .put("payload", ProfileTransferCodec.encodeProfile(requireContext().applicationContext, profile))
         )?.optString("status") == "success"
         if (!pushed) return false
         // 车机端的 start_vpn 会走它自己的 VPN 授权/通知权限流程（与在车机上手动点连接一致）。
