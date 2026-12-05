@@ -463,8 +463,9 @@ class MainActivity : FragmentActivity() {
         // Keep the drawer inside the available window width on phones in landscape,
         // while retaining the TV-sized panel on larger displays.
         val density = resources.displayMetrics.density
-        val availableWidth = (resources.displayMetrics.widthPixels - (24f * density).toInt())
-            .coerceAtLeast(1)
+        val windowWidth = window.decorView.width
+            .takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val availableWidth = (windowWidth - (24f * density).toInt()).coerceAtLeast(1)
         val desiredWidth = (320f * density).toInt()
         val sidebarWidth = minOf(desiredWidth, availableWidth)
         binding.profileOptionsSidebar.layoutParams =
