@@ -1,7 +1,6 @@
 package app.fjj.stun.repo
 
 import android.graphics.Bitmap
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -18,7 +17,7 @@ import java.util.Random
 
 @RunWith(RobolectricTestRunner::class)
 class ProfileIconManagerTest {
-    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val context: Context get() = org.robolectric.RuntimeEnvironment.getApplication()
 
     private fun createWebp(): ByteArray {
         val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
