@@ -190,7 +190,9 @@ class ActiveConnectionsFragment : Fragment() {
                     it.geoSiteTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
                     it.geoIpTags.any { tag -> tag.contains(query, ignoreCase = true) } ||
                     it.geoPoint?.city.orEmpty().contains(query, ignoreCase = true) ||
-                    it.geoPoint?.countryCode.orEmpty().contains(query, ignoreCase = true)
+                    it.geoPoint?.countryCode.orEmpty().contains(query, ignoreCase = true) ||
+                    it.geoPoint?.asnNumber?.toString().orEmpty().contains(query, ignoreCase = true) ||
+                    it.geoPoint?.asnOrganization.orEmpty().contains(query, ignoreCase = true)
             }
         }.sortedWith(compareByDescending<ActiveConnection> { it.startedAtMillis }.thenBy { it.id })
         adapter.submitList(filtered)
@@ -291,9 +293,11 @@ private class ActiveConnectionAdapter :
                 if (connection.geoSiteTags.isEmpty() && connection.geoIpTags.isEmpty()) View.VISIBLE else View.GONE
 
             val point = connection.geoPoint
-            val country = point?.countryCode?.let { code ->
+            val countryCode = point?.countryCode.orEmpty()
+            val country = countryCode.takeIf { it.isNotBlank() }?.let { code ->
                 Locale("", code).getDisplayCountry(Locale.getDefault()).takeIf { it.isNotBlank() }
             }.orEmpty()
+            val flag = countryCode.toCountryFlagEmoji()
             val place = listOfNotNull(point?.city?.takeIf { it.isNotBlank() }, country.takeIf { it.isNotBlank() })
                 .joinToString(", ")
             val ip = connection.resolvedIp.ifBlank {
@@ -303,8 +307,14 @@ private class ActiveConnectionAdapter :
             binding.tvConnectionLocation.text = if (locationText.isBlank()) {
                 context.getString(R.string.active_connections_location_unknown)
             } else {
-                "📍 $locationText"
+                listOf(flag, locationText).filter { it.isNotBlank() }.joinToString(" ")
             }
+            val asnParts = buildList {
+                point?.asnNumber?.let { add("AS$it") }
+                point?.asnOrganization?.takeIf { it.isNotBlank() }?.let(::add)
+            }
+            binding.tvConnectionAsn.visibility = if (asnParts.isEmpty()) View.GONE else View.VISIBLE
+            binding.tvConnectionAsn.text = asnParts.joinToString(" · ")
 
             val locationNote = when {
                 point?.approximate == true -> R.string.active_connections_location_approximate
@@ -385,4 +395,12 @@ private fun formatBytes(bytes: Long): String {
         unit++
     }
     return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
+}
+
+
+private fun String.toCountryFlagEmoji(): String {
+    if (length != 2 || any { it !in 'A'..'Z' }) return ""
+    val first = 0x1F1E6 + (this[0] - 'A')
+    val second = 0x1F1E6 + (this[1] - 'A')
+    return String(Character.toChars(first)) + String(Character.toChars(second))
 }
