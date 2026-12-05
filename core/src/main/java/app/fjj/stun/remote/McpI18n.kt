@@ -108,6 +108,7 @@ object McpI18n {
             "oauth_approve" to "✅ Approve & Connect",
             "oauth_cancel" to "Cancel",
             "oauth_code" to "Authorization Code"
+            "theme_toggle_title" to "Toggle theme",
         ),
         "zh" to mapOf(
             "title" to "Stun 全功能 MCP & Gemini 本地控制服务",
@@ -171,6 +172,7 @@ object McpI18n {
             "oauth_approve" to "✅ 允许授权并连接 (Approve & Connect)",
             "oauth_cancel" to "取消授权",
             "oauth_code" to "授权码 (Code)"
+            "theme_toggle_title" to "切换主题",
         ),
         "ja" to mapOf(
             "title" to "Stun 高機能 MCP & Gemini サーバー",
@@ -234,6 +236,7 @@ object McpI18n {
             "oauth_approve" to "✅ 承認して接続 (Approve & Connect)",
             "oauth_cancel" to "キャンセル",
             "oauth_code" to "認証コード (Code)"
+            "theme_toggle_title" to "テーマを切り替え",
         ),
         "de" to mapOf(
             "title" to "Stun Model Context Protocol (MCP) & Gemini Server",
@@ -297,6 +300,7 @@ object McpI18n {
             "oauth_approve" to "✅ Genehmigen & Verbinden",
             "oauth_cancel" to "Abbrechen",
             "oauth_code" to "Autorisierungscode"
+            "theme_toggle_title" to "Design umschalten",
         ),
         "fr" to mapOf(
             "title" to "Serveur Stun Model Context Protocol (MCP) & Gemini",
@@ -360,6 +364,7 @@ object McpI18n {
             "oauth_approve" to "✅ Approuver & connecter",
             "oauth_cancel" to "Annuler",
             "oauth_code" to "Code d'autorisation"
+            "theme_toggle_title" to "Changer de thème",
         )
     )
 }
