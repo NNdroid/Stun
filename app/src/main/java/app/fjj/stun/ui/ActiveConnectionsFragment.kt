@@ -254,6 +254,25 @@ private class ActiveConnectionAdapter :
                 }
                 else -> binding.tvConnectionProtocol.visibility = View.GONE
             }
+            when (connection.route) {
+                "direct" -> {
+                    binding.tvConnectionRoute.visibility = View.VISIBLE
+                    binding.tvConnectionRoute.text = "DIRECT"
+                    binding.tvConnectionRoute.setBackgroundResource(R.drawable.bg_route_direct)
+                    binding.tvConnectionRoute.setTextColor(
+                        MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnSecondaryContainer)
+                    )
+                }
+                "proxy" -> {
+                    binding.tvConnectionRoute.visibility = View.VISIBLE
+                    binding.tvConnectionRoute.text = "PROXY"
+                    binding.tvConnectionRoute.setBackgroundResource(R.drawable.bg_route_proxy)
+                    binding.tvConnectionRoute.setTextColor(
+                        MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorOnTertiaryContainer)
+                    )
+                }
+                else -> binding.tvConnectionRoute.visibility = View.GONE
+            }
             binding.tvConnectionTarget.text = connection.host.ifBlank {
                 connection.targetAddr.ifBlank { context.getString(R.string.active_connections_unknown_target) }
             }
