@@ -48,7 +48,7 @@ class WebUiSettingsGroupSaveTest {
             "socks5" to listOf("socks5AuthUser", "socks5AuthPass"),
         )
         for ((group, fields) in expected) {
-            assertTrue("Missing field group $group", Regex("""(?m)^  $group: \\[""").containsMatchIn(groups))
+            assertTrue("Missing field group $group", Regex("""(?m)^  $group: \[""").containsMatchIn(groups))
             for (field in fields) assertTrue("$group does not include $field", groups.contains("'$field'"))
         }
         assertTrue("Group save must build a new scoped payload", js.contains("const payload = {};"))
