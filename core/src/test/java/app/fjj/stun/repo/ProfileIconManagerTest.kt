@@ -1,6 +1,5 @@
 package app.fjj.stun.repo
 
-import android.graphics.Bitmap
 import android.app.Application
 import android.content.Context
 import org.junit.Assert.assertArrayEquals
@@ -13,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.ByteArrayOutputStream
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -26,6 +24,7 @@ class ProfileIconManagerTest {
             "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==",
             android.util.Base64.DEFAULT
         )
+
     @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
         val bytes = createWebp()
