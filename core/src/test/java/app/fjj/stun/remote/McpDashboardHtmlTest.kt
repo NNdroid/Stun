@@ -101,7 +101,7 @@ class McpDashboardHtmlTest {
         for (lang in listOf("en", "zh", "zh-TW", "ja", "de", "fr")) {
             val block = Regex("""(?s)"$lang"\s+to\s+mapOf\((.*?)\n\s*\)""")
                 .find(body)?.groupValues?.get(1)
-            assertTrue("$lang is missing theme_toggle_title", block?.contains("\\"theme_toggle_title\\" to") == true)
+            assertTrue("$lang is missing theme_toggle_title", block?.contains("\"theme_toggle_title\" to") == true)
         }
     }
 
