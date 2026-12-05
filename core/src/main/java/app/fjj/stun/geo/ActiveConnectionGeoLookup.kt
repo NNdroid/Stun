@@ -65,7 +65,7 @@ object ActiveConnectionGeoLookup {
         if (SettingsManager.missingGeoAsnDbs(context).isEmpty()) return
         synchronized(asnDownloadLock) {
             val now = SystemClock.elapsedRealtime()
-            if (asnDownloadInFlight || now - asnLastAttemptAt < ASN_DOWNLOAD_RETRY_INTERVAL_MS) return
+            if (asnDownloadInFlight || (asnLastAttemptAt > 0L && now - asnLastAttemptAt < ASN_DOWNLOAD_RETRY_INTERVAL_MS)) return
             asnDownloadInFlight = true
             asnLastAttemptAt = now
         }
