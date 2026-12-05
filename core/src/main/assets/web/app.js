@@ -214,6 +214,7 @@ const I18N = {
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "估算位置",
     conntrack_geo_unavailable: "IP 定位不可用",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "连接信息加载失败，请稍后重试。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '传输流量 (↑ / ↓)',
@@ -745,6 +746,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "估算位置",
     conntrack_geo_unavailable: "IP 定位無法使用",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "連線資訊載入失敗，請稍後再試。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '傳輸流量 (↑ / ↓)',
@@ -1275,6 +1277,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "Approximate",
     conntrack_geo_unavailable: "IP location unavailable",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Failed to load connection details. Please try again.",
     th_proxy: 'Outbound Route',
     th_traffic: 'Traffic (↑ / ↓)',
@@ -1807,6 +1810,7 @@ label_tunnel_tls: '🔒 TLS encryption',
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "推定",
     conntrack_geo_unavailable: "IP 位置情報を利用できません",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "接続情報を読み込めませんでした。しばらくしてから再試行してください。",
     th_proxy: '送信プロキシ',
     th_traffic: '通信量 (↑ / ↓)',
@@ -2337,6 +2341,7 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "Geschätzt",
     conntrack_geo_unavailable: "IP-Standort nicht verfügbar",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Verbindungsdaten konnten nicht geladen werden. Bitte erneut versuchen.",
     th_proxy: 'Ausgangs-Proxy',
     th_traffic: 'Verkehr (↑ / ↓)',
@@ -2869,6 +2874,7 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     conntrack_geo_ip: "GeoIP",
     conntrack_geo_approx: "Approximatif",
     conntrack_geo_unavailable: "Localisation IP indisponible",
+    conntrack_geo_asn: "ASN",
     conntrack_load_failed: "Échec du chargement des informations de connexion. Veuillez réessayer.",
     th_proxy: 'Proxy sortant',
     th_traffic: 'Trafic (↑ / ↓)',
@@ -4109,7 +4115,7 @@ function gotoConnsLastPage() {
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
     const geo = c.geo || {};
     const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
-    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '');
+    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
     return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / CONNS_PAGE_SIZE));
@@ -4127,7 +4133,7 @@ function renderConnections() {
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
     const geo = c.geo || {};
     const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
-    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '');
+    const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
     return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
 
@@ -4176,6 +4182,9 @@ function renderConnections() {
     const ipTags = geo.geoIpTags || geo.geo_ip_tags || [];
     const location = geo.location || {};
     const countryCode = location.countryCode || location.country_code || '';
+    const countryFlag = /^[A-Z]{2}$/.test(countryCode)
+      ? String.fromCodePoint(0x1F1E6 + countryCode.charCodeAt(0) - 65, 0x1F1E6 + countryCode.charCodeAt(1) - 65)
+      : '';
     let country = countryCode;
     try {
       if (countryCode && typeof Intl.DisplayNames === 'function') {
@@ -4185,13 +4194,17 @@ function renderConnections() {
     const place = [location.city || '', country].filter(Boolean).join(', ');
     const resolvedIp = geo.resolvedIp || geo.resolved_ip || '';
     const locationText = [resolvedIp, place].filter(Boolean).join(' · ');
-    const locationHtml = '<div class="connection-geo-location">📍 ' + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
+    const asnNumber = location.asnNumber || location.asn_number || '';
+    const asnOrganization = location.asnOrganization || location.asn_organization || '';
+    const asnText = [asnNumber ? 'AS' + asnNumber : '', asnOrganization].filter(Boolean).join(' · ');
+    const asnHtml = asnText ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>' : '';
+    const locationHtml = '<div class="connection-geo-location">' + (countryFlag ? countryFlag + ' ' : '📍 ') + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
       (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
     const siteHtml = siteTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geosite">' + escapeHtml(t('conntrack_geo_site')) + '</span>' +
       siteTags.map(tag => '<span class="geo-chip geosite">' + escapeHtml(tag) + '</span>').join('') + '</div>' : '';
     const ipHtml = ipTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geoip">' + escapeHtml(t('conntrack_geo_ip')) + '</span>' +
       ipTags.map(tag => '<span class="geo-chip geoip">' + escapeHtml(tag) + '</span>').join('') + '</div>' : '';
-    const geoHtml = '<div class="connection-geo">' + locationHtml + siteHtml + ipHtml + '</div>';
+    const geoHtml = '<div class="connection-geo">' + locationHtml + asnHtml + siteHtml + ipHtml + '</div>';
     const rb = c.read_bytes || c.ReadBytes || 0;
     const wb = c.write_bytes || c.WriteBytes || 0;
 
