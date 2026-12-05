@@ -145,7 +145,7 @@ class WebUiI18nCoverageTest {
         )
         val source = candidates.firstOrNull { it.isFile }?.readText()
             ?: throw AssertionError("Cannot find Android active connection strings: $candidates")
-        return Regex("""<string name="([^"]+)">([\\s\\S]*?)</string>""")
+        return Regex("""<string name="([^"]+)">([\s\S]*?)</string>""")
             .findAll(source)
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
@@ -183,7 +183,7 @@ class WebUiI18nCoverageTest {
     @Test
     fun `TV connection rows expose accessible semantic icons`() {
         val start = appJs.indexOf("function renderConnections()")
-        val end = appJs.indexOf("\\nfunction renderDomainActivity", start)
+        val end = appJs.indexOf("\nfunction renderDomainActivity", start)
         assertTrue("renderConnections is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
         for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
