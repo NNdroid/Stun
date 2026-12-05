@@ -613,11 +613,16 @@ object WebServer {
                 if (!call.checkToken(appContext)) return@post
                 try {
                     val body = call.receive<Map<String, String>>()
-                    val content = body["content"]?.trim()
+                    val rawContent = body["content"]?.trim()
                         ?: return@post call.respond(
                         HttpStatusCode.BadRequest,
                         mapOf("error" to "empty_content", "message" to "导入内容不能为空")
                     )
+                    val content = when {
+                        rawContent.startsWith("stun://", ignoreCase = true) -> rawContent.substring(7).trim()
+                        rawContent.startsWith("stun:", ignoreCase = true) -> rawContent.substring(5).removePrefix("//").trim()
+                        else -> rawContent
+                    }
                     val pin = body["pin"]?.trim() ?: ""
 
                     val isEncrypted = ShareCryptoUtils.isEncryptedPayload(content)
