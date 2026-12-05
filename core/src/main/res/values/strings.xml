@@ -545,6 +545,9 @@
     <string name="udp_custom_psk">UDP Custom PSK (Pre-shared Key)</string>
     <string name="udp_custom_magic">Magic String (Default: UDPC)</string>
     <string name="udp_custom_psk_hint">Enter server authentication key (leave empty if none)</string>
+    <string name="udp_custom_generate_psk">Generate 32-byte random PSK</string>
+    <string name="udp_custom_psk_security_hint">Use a random key of at least 32 bytes. Update the server with the same key.</string>
+    <string name="udp_custom_psk_generated">Generated 32-byte PSK. Update the server with the same key before connecting.</string>
     <string name="dns_tunnel_edns0">EDNS0 (1232-byte answers, server must match)</string>
     <string name="udp_custom_sockets">UDP Sockets (0 = default 1)</string>
     <string name="udp_custom_send_window">Send Window (0 = default 256)</string>

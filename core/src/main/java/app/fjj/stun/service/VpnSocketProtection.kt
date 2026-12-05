@@ -3,44 +3,68 @@ package app.fjj.stun.service
 import java.util.concurrent.TimeUnit
 
 /**
- * Logs every VpnService.protect(fd) decision at the Android boundary.
- *
- * Kept free of Android framework types so the fail-closed behavior and diagnostics
- * can be verified by local JVM tests, including the app's minimum API (28).
+ * Runs the Android VPN exemption and physical-network bind on the raw socket
+ * before Go's Dialer proceeds to connect(). The bind callback returns the exact
+ * network it used so diagnostics cannot race a later network handover.
  */
 internal class VpnSocketProtection(
     private val apiLevel: Int,
     private val underlyingNetwork: () -> String,
     private val protectSocket: (Int) -> Boolean,
+    private val bindSocket: (Int) -> String?,
     private val log: (String, Throwable?) -> Unit,
 ) {
     fun protect(fd: Int): Boolean {
         val startedAt = System.nanoTime()
-        val network = runCatching(underlyingNetwork).getOrDefault("unavailable")
-        return try {
-            val protected = protectSocket(fd)
-            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
-            log(
-                "VpnService.protect: fd=$fd result=$protected api=$apiLevel underlying=$network elapsed_ms=$elapsedMs",
-                null,
-            )
-            protected
+        val observedNetwork = runCatching(underlyingNetwork).getOrDefault("unavailable")
+
+        val protected = try {
+            protectSocket(fd)
         } catch (error: Exception) {
-            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
             log(
-                "VpnService.protect threw: fd=$fd api=$apiLevel underlying=$network elapsed_ms=$elapsedMs",
+                "VpnService.protect threw: fd=$fd api=$apiLevel underlying=$observedNetwork",
                 error,
             )
-            false
+            return false
         }
+        if (!protected) {
+            log(
+                "VpnService.protect: fd=$fd result=false api=$apiLevel underlying=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
+                null,
+            )
+            return false
+        }
+
+        val boundNetwork = try {
+            bindSocket(fd)
+        } catch (error: Exception) {
+            log(
+                "Network.bindSocket threw: fd=$fd api=$apiLevel observed_network=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
+                error,
+            )
+            return false
+        }
+        if (boundNetwork.isNullOrBlank()) {
+            log(
+                "Network.bindSocket: fd=$fd result=false api=$apiLevel observed_network=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
+                null,
+            )
+            return false
+        }
+
+        log(
+            "Socket protected and bound: fd=$fd protect=true bind=true network=$boundNetwork api=$apiLevel elapsed_ms=${elapsedMs(startedAt)}",
+            null,
+        )
+        return true
     }
+
+    private fun elapsedMs(startedAt: Long): Long =
+        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt)
 }
 
 /**
  * Enforces the startup invariant: TUN -> Go engine -> HEV forwarder.
- *
- * Go may dial the outer tunnel immediately during startEngine, so the TUN must
- * already exist and the SocketProtector must already be registered by the caller.
  */
 internal object VpnStartupSequence {
     fun <T> run(

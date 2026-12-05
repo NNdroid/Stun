@@ -524,6 +524,9 @@
     <string name="udp_custom_psk">UDP Custom PSK</string>
     <string name="udp_custom_magic">Chaîne Magic (Par défaut: UDPC)</string>
     <string name="udp_custom_psk_hint">Entrer clé auth serveur (laisser vide si aucune)</string>
+    <string name="udp_custom_generate_psk">Générer une clé PSK aléatoire de 32 octets</string>
+    <string name="udp_custom_psk_security_hint">Utilisez une clé aléatoire d’au moins 32 octets. Configurez la même clé sur le serveur.</string>
+    <string name="udp_custom_psk_generated">Clé PSK de 32 octets générée. Configurez la même clé sur le serveur avant de vous connecter.</string>
     <string name="dns_tunnel_edns0">EDNS0 (réponses 1232 octets, doit correspondre au serveur)</string>
     <string name="udp_custom_sockets">Sockets UDP (0 = par défaut 1)</string>
     <string name="udp_custom_send_window">Fenêtre d\'envoi (0 = par défaut 256)</string>

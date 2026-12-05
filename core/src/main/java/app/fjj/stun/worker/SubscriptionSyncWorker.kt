@@ -26,6 +26,10 @@ class SubscriptionSyncWorker(appContext: Context, workerParams: WorkerParameters
 
         /** 调度周期订阅同步。重复调用即重排（ExistingPeriodicWorkPolicy.UPDATE）。 */
         fun schedule(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i(TAG, "Skipping subscription WorkManager scheduling until user unlock")
+                return
+            }
             val periodMs = PERIOD_MINUTES * 60_000L
             // 首次延迟对齐到下一个 15min 边界
             val delayMs = periodMs - (System.currentTimeMillis() % periodMs)
@@ -43,6 +47,10 @@ class SubscriptionSyncWorker(appContext: Context, workerParams: WorkerParameters
         }
 
         fun cancel(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i(TAG, "Skipping subscription WorkManager cancellation until user unlock")
+                return
+            }
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
     }

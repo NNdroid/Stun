@@ -28,6 +28,7 @@ import app.fjj.stun.ui.viewmodel.ProfileEditViewModel
 import app.fjj.stun.ui.UserFeedback
 import app.fjj.stun.util.ClipboardUtils
 import app.fjj.stun.util.ProfileKeyValidator
+import app.fjj.stun.util.UdpCustomPskGenerator
 import app.fjj.stun.util.revealAboveBottomPadding
 import androidx.activity.viewModels
 import android.content.ClipData
@@ -689,6 +690,17 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         return ViewProfileUdpCustomOptionsBinding.bind(binding.stubUdpCustomContainer.inflate()).also { options ->
             udpCustomOptionsBinding = options
             options.etUdpCustomPsk.setText(currentProfile.udpCustomPsk)
+            options.layoutUdpCustomPsk.helperText = getString(CoreR.string.udp_custom_psk_security_hint)
+            options.btnGenerateUdpCustomPsk.setOnClickListener {
+                val generated = UdpCustomPskGenerator.generate()
+                options.etUdpCustomPsk.setText(generated)
+                options.etUdpCustomPsk.setSelection(generated.length)
+                Toast.makeText(
+                    this,
+                    CoreR.string.udp_custom_psk_generated,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
             options.etUdpCustomMagic.setText(currentProfile.udpCustomMagic.ifBlank { "UDPC" })
             options.etUdpCustomPaths.setText(currentProfile.udpCustomPaths.takeIf { it > 0 }?.toString().orEmpty())
             options.etUdpCustomSockets.setText(currentProfile.udpCustomSockets.takeIf { it > 0 }?.toString().orEmpty())

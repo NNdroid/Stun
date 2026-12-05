@@ -8,8 +8,12 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import kotlinx.coroutines.launch
 import myssh.LogReceiver
+import app.fjj.stun.util.UserUnlockAwareApplication
+import app.fjj.stun.util.UserUnlockState
+import java.util.concurrent.atomic.AtomicBoolean
 
-class StunApp : Application(), Configuration.Provider {
+class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplication {
+    private val startupInitialized = AtomicBoolean(false)
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
@@ -28,6 +32,20 @@ class StunApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        if (!UserUnlockState.isUserUnlocked(this)) {
+            android.util.Log.i(TAG, "Direct Boot: deferring CE-backed application initialization until user unlock")
+            return
+        }
+        initializeUnlockedRuntime()
+    }
+
+    override fun onUserUnlocked() {
+        if (!UserUnlockState.isUserUnlocked(this)) return
+        initializeUnlockedRuntime()
+    }
+
+    private fun initializeUnlockedRuntime() {
+        if (!startupInitialized.compareAndSet(false, true)) return
 
         startupStep("动态 SOCKS5 HTTP 路由") { app.fjj.stun.util.StunHttpClient.initialize(this@StunApp) }
 

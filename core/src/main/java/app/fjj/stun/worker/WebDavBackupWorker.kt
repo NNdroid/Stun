@@ -24,6 +24,10 @@ class WebDavBackupWorker(appContext: Context, workerParams: WorkerParameters) :
 
         /** 按设置中的间隔调度（未开启自动备份时取消）。间隔变更后重复调用即重排。 */
         fun schedule(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i("WebDavBackup", "Skipping WebDAV WorkManager scheduling until user unlock")
+                return
+            }
             val wm = WorkManager.getInstance(context)
             if (!SettingsManager.isWebDavAutoBackupEnabled(context)) {
                 wm.cancelUniqueWork(WORK_NAME)

@@ -2,12 +2,15 @@ package app.fjj.stun.service
 
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.SettingsManager
+import app.fjj.stun.repo.StunLogger
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
 
 object VpnConfigBuilder {
+    private const val TAG = "VpnConfigBuilder"
+
 
     /** 将旧版编辑器接受的 SHA-256 hex 转为 myssh 使用的 OpenSSH 指纹格式。 */
     internal fun normalizeSshFingerprint(value: String): String {
@@ -52,6 +55,16 @@ object VpnConfigBuilder {
         )
         val geoipDirect = splitDirectTags(
             if (profile.dnsOverride) profile.geoipDirect else SettingsManager.getGeoipDirect(context),
+        )
+        if (geositeDirect.isEmpty()) {
+            StunLogger.w(TAG, "direct_site_tags is empty; domain traffic will not use geosite direct routing")
+        }
+        if (geoipDirect.isEmpty()) {
+            StunLogger.w(TAG, "direct_ip_tags is empty; IP traffic will not use geoip direct routing")
+        }
+        StunLogger.i(
+            TAG,
+            "Geo routing tags: direct_site_tags=${geositeDirect.joinToString()} direct_ip_tags=${geoipDirect.joinToString()} profileOverride=${profile.dnsOverride}"
         )
 
         return JSONObject().apply {
@@ -198,7 +211,15 @@ object VpnConfigBuilder {
                 if (profile.icmpCustomIdRange.isNotBlank()) put("icmp_custom_id_range", profile.icmpCustomIdRange)
             }
             if (profile.tunnelType == Profile.TUNNEL_TYPE_UDP_CUSTOM) {
-                put("udp_custom_psk", profile.udpCustomPsk.ifBlank { profile.pass })
+                val udpPsk = profile.udpCustomPsk.ifBlank { profile.pass }
+                val udpPskBytes = udpPsk.toByteArray(Charsets.UTF_8).size
+                if (udpPskBytes < 32) {
+                    StunLogger.w(
+                        TAG,
+                        "udp_custom PSK is only $udpPskBytes bytes; use a random secret of at least 32 bytes and update the peer with the same value"
+                    )
+                }
+                put("udp_custom_psk", udpPsk)
                 put("udp_custom_magic", profile.udpCustomMagic)
                 put("udp_custom_public_key", profile.udpCustomPublicKey.ifBlank { profile.noisePublicKey })
                 put("udp_custom_paths", profile.udpCustomPaths)

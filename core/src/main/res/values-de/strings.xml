@@ -538,6 +538,9 @@
     <string name="udp_custom_psk">UDP Custom PSK (Pre-shared Key)</string>
     <string name="udp_custom_magic">Magic String (Standard: UDPC)</string>
     <string name="udp_custom_psk_hint">Server-Authentifizierungsschlüssel eingeben (leer lassen, falls keiner)</string>
+    <string name="udp_custom_generate_psk">Zufälligen 32-Byte-PSK erzeugen</string>
+    <string name="udp_custom_psk_security_hint">Verwenden Sie einen zufälligen Schlüssel mit mindestens 32 Byte. Hinterlegen Sie denselben Schlüssel auf dem Server.</string>
+    <string name="udp_custom_psk_generated">32-Byte-PSK erzeugt. Legen Sie vor dem Verbinden denselben Schlüssel auf dem Server fest.</string>
     <string name="dns_tunnel_edns0">EDNS0 (1232-Byte-Antworten, muss zum Server passen)</string>
     <string name="udp_custom_sockets">UDP-Sockets (0 = Standard 1)</string>
     <string name="udp_custom_send_window">Sendefenster (0 = Standard 256)</string>

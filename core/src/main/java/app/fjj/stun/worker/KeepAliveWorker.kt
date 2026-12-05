@@ -32,6 +32,10 @@ class KeepAliveWorker(appContext: Context, workerParams: WorkerParameters) :
 
         /** 调度保活任务。重复调用即重排（UPDATE），所以"开启"可以放心反复点。 */
         fun schedule(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i(TAG, "Skipping keep-alive WorkManager scheduling until user unlock")
+                return
+            }
             val request = PeriodicWorkRequestBuilder<KeepAliveWorker>(PERIOD_MINUTES, TimeUnit.MINUTES)
                 .build()
             WorkManager.getInstance(context)
@@ -40,6 +44,10 @@ class KeepAliveWorker(appContext: Context, workerParams: WorkerParameters) :
         }
 
         fun cancel(context: Context) {
+            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(context)) {
+                StunLogger.i(TAG, "Skipping keep-alive WorkManager cancellation until user unlock")
+                return
+            }
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
             StunLogger.i(TAG, "Cancelled keep-alive worker")
         }
