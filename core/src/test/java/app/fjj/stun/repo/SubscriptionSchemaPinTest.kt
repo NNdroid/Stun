@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v26：myssh 24195a2 的三个 xhttp 调优项；
+ * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v27：节点图标元数据；v26：myssh 24195a2 的三个 xhttp 调优项；
  * v25：订阅升格为独立表 + 关联键由 URL 换成 subId）。
  *
  * ## 为什么需要它
