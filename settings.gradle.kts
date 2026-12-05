@@ -14,6 +14,8 @@ pluginManagement {
             content {
                 includeGroup("org.gradle.toolchains.foojay-resolver-convention")
                 includeGroup("org.gradle.toolchains.foojay-resolver")
+                // Foojay resolver implementation artifact is published under this group.
+                includeGroup("org.gradle.toolchains")
             }
         }
         mavenCentral()
