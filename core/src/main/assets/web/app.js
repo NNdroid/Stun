@@ -4143,6 +4143,70 @@ function gotoConnsLastPage() {
   renderConnections();
 }
 
+function connectionStableKey(connection, duplicateIndex = 0) {
+  const id = connection.id ?? connection.ID ?? connection.conn_id ?? connection.ConnID ??
+    connection.connection_id ?? connection.ConnectionID;
+  if (id !== undefined && id !== null && String(id) !== '') return 'id:' + String(id);
+  const protocol = String(connection.protocol || connection.Protocol || '').toLowerCase();
+  const target = String(connection.target_addr || connection.TargetAddr || '');
+  const proxy = String(connection.proxy_addr || connection.ProxyAddr || '');
+  const started = String(connection.start_time || connection.StartTime || '');
+  return [protocol, target, proxy, started, duplicateIndex].join('|');
+}
+
+function patchLiveConnectionRows(tbody, incomingRows) {
+  const existing = new Map(
+    Array.from(tbody.querySelectorAll('tr[data-connection-key]'))
+      .map(row => [row.dataset.connectionKey, row])
+  );
+  const ordered = [];
+
+  for (const nextRow of incomingRows) {
+    const key = nextRow.dataset.connectionKey;
+    const current = existing.get(key);
+    if (!current) {
+      ordered.push(nextRow);
+      continue;
+    }
+    existing.delete(key);
+
+    const staticMarkup = row => {
+      const clone = row.cloneNode(true);
+      clone.querySelectorAll('[data-live-value]').forEach(node => { node.textContent = ''; });
+      return clone.innerHTML;
+    };
+
+    if (staticMarkup(current) !== staticMarkup(nextRow)) {
+      current.replaceWith(nextRow);
+      ordered.push(nextRow);
+      continue;
+    }
+
+    // Update only changing counters/timers; preserve the row and all of its subtrees.
+    nextRow.querySelectorAll('[data-live-value]').forEach(nextValue => {
+      const name = nextValue.dataset.liveValue;
+      const currentValue = current.querySelector('[data-live-value="' + name + '"]');
+      if (currentValue && currentValue.textContent !== nextValue.textContent) {
+        currentValue.textContent = nextValue.textContent;
+      }
+    });
+    ordered.push(current);
+  }
+
+  // Move only rows whose order actually changed; unchanged rows remain attached.
+  let cursor = tbody.firstElementChild;
+  for (const row of ordered) {
+    if (row !== cursor) tbody.insertBefore(row, cursor);
+    cursor = row.nextElementSibling;
+  }
+  while (cursor) {
+    const next = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = next;
+  }
+  existing.forEach(row => row.remove());
+}
+
 function renderConnections() {
   const tbody = document.getElementById('conns-table-body');
   if (!tbody) return;
@@ -4184,7 +4248,10 @@ function renderConnections() {
   if (btnLast) btnLast.disabled = (connsCurrentPage >= totalPages);
 
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + escapeHtml(t('no_active_conns')) + '</td></tr>';
+    if (tbody.dataset.emptyState !== 'true') {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">' + escapeHtml(t('no_active_conns')) + '</td></tr>';
+      tbody.dataset.emptyState = 'true';
+    }
     return;
   }
 
@@ -4194,6 +4261,7 @@ function renderConnections() {
   const html = pageItems.map(c => {
     const rawTarget = String(c.target_addr || c.TargetAddr || '');
     const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
+    const route = String(c.route || c.Route || '').toLowerCase();
     const protocolBadge = protocol === 'tcp' || protocol === 'udp'
       ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
       : '';
@@ -4254,20 +4322,23 @@ function renderConnections() {
     }
 
     return `
-      <tr>
+      <tr data-connection-key="${escapeHtml(connectionStableKey(c))}">
         <td>
           <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
           ${address}
           ${geoHtml}
         </td>
         <td><span style="color:var(--text-muted);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">🔀</span> ${proxy}</span></td>
-        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> ${formatBytes(wb)}</span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> ${formatBytes(rb)}</span></td>
-        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> ${durationStr}</span></td>
+        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> <span data-live-value="upload">${formatBytes(wb)}</span></span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> <span data-live-value="download">${formatBytes(rb)}</span></span></td>
+        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> <span data-live-value="duration">${durationStr.replace(/&lt;/g, '<').replace(/&gt;/g, '>')}</span></span></td>
       </tr>
     `;
   }).join('');
 
-  tbody.innerHTML = html;
+  const template = document.createElement('template');
+  template.innerHTML = html.trim();
+  patchLiveConnectionRows(tbody, Array.from(template.content.querySelectorAll('tr')));
+  tbody.dataset.emptyState = 'false';
 }
 
 function renderDomainActivity(domains) {
