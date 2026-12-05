@@ -44,6 +44,8 @@ object SettingsManager {
     // 这份要带经纬度给 Kotlin 侧画点。两份文件、两套 URL，别互相顶掉。
     private const val KEY_GEO_CITY_IPV4_URL = "geo_city_ipv4_url"
     private const val KEY_GEO_CITY_IPV6_URL = "geo_city_ipv6_url"
+    private const val KEY_GEO_ASN_IPV4_URL = "geo_asn_ipv4_url"
+    private const val KEY_GEO_ASN_IPV6_URL = "geo_asn_ipv6_url"
     private const val KEY_UPDATE_INTERVAL = "update_interval"
     private const val KEY_GEOSITE_DIRECT = "geosite_direct"
     private const val KEY_GEOIP_DIRECT = "geoip_direct"
@@ -142,10 +144,16 @@ object SettingsManager {
     // 默认走 GitHub Release：国内不通时在设置里换镜像即可（URL 可配就是为这个留的）。
     const val GEO_CITY_IPV4_FILE = "geoip-city-ipv4.mmdb"
     const val GEO_CITY_IPV6_FILE = "geoip-city-ipv6.mmdb"
+    const val GEO_ASN_IPV4_FILE = "geoip-asn-ipv4.mmdb"
+    const val GEO_ASN_IPV6_FILE = "geoip-asn-ipv6.mmdb"
     const val DEFAULT_GEO_CITY_IPV4_URL =
         "https://github.com/sapics/ip-location-db/releases/download/latest/geolite2-city-ipv4.mmdb"
     const val DEFAULT_GEO_CITY_IPV6_URL =
         "https://github.com/sapics/ip-location-db/releases/download/latest/geolite2-city-ipv6.mmdb"
+    const val DEFAULT_GEO_ASN_IPV4_URL =
+        "https://github.com/sapics/ip-location-db/releases/download/latest/dbip-asn-ipv4.mmdb"
+    const val DEFAULT_GEO_ASN_IPV6_URL =
+        "https://github.com/sapics/ip-location-db/releases/download/latest/dbip-asn-ipv6.mmdb"
 
     /** 地理库下载：几十兆的东西，连接卡住不能把界面永远挂在"下载中"。 */
     private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 15_000
@@ -781,6 +789,61 @@ object SettingsManager {
             onComplete?.invoke(error)
         }
     }
+
+    /** Optional ASN database used for autonomous-system number and organization lookups. */
+    enum class GeoAsnDb(val fileName: String) {
+        IPV4(GEO_ASN_IPV4_FILE),
+        IPV6(GEO_ASN_IPV6_FILE),
+    }
+
+    fun geoAsnFile(context: Context, db: GeoAsnDb): File = File(context.cacheDir, db.fileName)
+
+    fun getGeoAsnUrl(context: Context, db: GeoAsnDb): String {
+        val (key, default) = when (db) {
+            GeoAsnDb.IPV4 -> KEY_GEO_ASN_IPV4_URL to DEFAULT_GEO_ASN_IPV4_URL
+            GeoAsnDb.IPV6 -> KEY_GEO_ASN_IPV6_URL to DEFAULT_GEO_ASN_IPV6_URL
+        }
+        return getPrefs(context).getString(key, default) ?: default
+    }
+
+    fun geoAsnReady(context: Context, db: GeoAsnDb): Boolean =
+        geoAsnFile(context, db).let { it.isFile && it.length() > 0L }
+
+    fun missingGeoAsnDbs(context: Context): List<GeoAsnDb> =
+        GeoAsnDb.entries.filterNot { geoAsnReady(context, it) }
+
+    fun downloadGeoAsnSync(
+        context: Context,
+        dbs: List<GeoAsnDb> = missingGeoAsnDbs(context),
+        onProgress: ((GeoAsnDb, Long, Long) -> Unit)? = null,
+    ): List<GeoAsnDb> {
+        val written = mutableListOf<GeoAsnDb>()
+        for (db in dbs) {
+            val target = geoAsnFile(context, db)
+            val temp = File(context.cacheDir, "${db.fileName}.tmp")
+            try {
+                downloadFile(getGeoAsnUrl(context, db), temp.absolutePath) { read, total ->
+                    onProgress?.invoke(db, read, total)
+                }
+                if (!temp.isFile || temp.length() <= 0L) {
+                    throw IllegalStateException("downloaded ${db.fileName} is empty")
+                }
+                target.delete()
+                if (!temp.renameTo(target)) {
+                    throw IllegalStateException("cannot replace ${target.absolutePath}")
+                }
+                written += db
+                StunLogger.i(TAG, "geo ASN db ready: ${db.fileName} (${target.length()} bytes)")
+            } catch (e: Exception) {
+                StunLogger.e(TAG, "download geo ASN db failed: ${db.fileName}", e)
+                throw e
+            } finally {
+                temp.delete()
+            }
+        }
+        return written
+    }
+
 
     fun getGeositeDirectTags(context: Context) : List<String> {
         return getGeositeDirect(context).split(",")
