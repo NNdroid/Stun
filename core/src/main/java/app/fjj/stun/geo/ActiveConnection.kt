@@ -34,9 +34,20 @@ data class ActiveConnection(
     /** 可用于地理查询的目标主机（IP 字面量或域名）；完全取不到时为空串。 */
     val host: String get() = targetHost.ifBlank { hostOf(targetAddr) }
 
+    /**
+     * 目标主机中可展示为域名的部分。不会触发 DNS。
+     * native 嗅探成功时会把域名作为 SOCKS5 目标传入 Go；但当前快照不携带来源标记，
+     * 因此这里只标识“目标域名”，不声称它一定来自嗅探。
+     */
+    val domain: String get() = domainNameOf(host)
+
     /** 该连接跑过的总字节数，弧线粗细与脉冲速度的输入。 */
     val totalBytes: Long get() = readBytes + writeBytes
 }
+
+/** 返回可作为域名展示的 host；IP 字面量、空值和 IPv6 不会被误报为域名。 */
+fun domainNameOf(host: String): String =
+    host.takeIf { value -> value.isNotBlank() && ':' !in value && value.any(Char::isLetter) }.orEmpty()
 
 /**
  * 从 `host[:port]` 形式的地址里切出 host。**绝不触发 DNS。**
