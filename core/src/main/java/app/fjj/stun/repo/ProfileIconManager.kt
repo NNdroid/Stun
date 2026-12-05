@@ -22,7 +22,6 @@ object ProfileIconManager {
     private val hashPattern = Regex("^[0-9a-f]{64}$")
 
     @Synchronized
-    @Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
         require(isValidWebp(bytes)) { "Invalid or oversized WebP icon" }
         val digest = sha256(bytes)
