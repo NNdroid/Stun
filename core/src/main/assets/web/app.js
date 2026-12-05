@@ -4197,7 +4197,7 @@ function renderConnections() {
       ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
       : '';
     const routeBadge = route === 'direct' || route === 'proxy'
-      ? '<span class="connection-route-badge connection-route-' + route + '" title="' + t(route === 'direct' ? 'active_route_direct_title' : 'active_route_proxy_title') + '">' + route.toUpperCase() + '</span>'
+      ? '<span class="connection-route-badge connection-route-' + route + '" title="' + t(route === 'direct' ? 'active_route_direct_title' : 'active_route_proxy_title') + '">' + t(route === 'direct' ? 'active_route_direct' : 'active_route_proxy') + '</span>'
       : '';
     const host = connectionTargetHost(c);
     const domain = isDomainTarget(host) ? host : '';
