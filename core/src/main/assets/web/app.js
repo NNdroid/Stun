@@ -4144,10 +4144,11 @@ function renderConnections() {
     const target = String(c.target_addr || c.TargetAddr || '').toLowerCase();
     const host = connectionTargetHost(c).toLowerCase();
     const proxy = String(c.proxy_addr || c.ProxyAddr || '').toLowerCase();
+    const protocol = String(c.protocol || c.Protocol || '').toLowerCase();
     const geo = c.geo || {};
     const geoTags = [...(geo.geoSiteTags || geo.geo_site_tags || []), ...(geo.geoIpTags || geo.geo_ip_tags || [])].join(' ').toLowerCase();
     const geoLocation = String(geo.resolvedIp || geo.resolved_ip || '') + ' ' + String(geo.location?.city || '') + ' ' + String(geo.location?.countryCode || geo.location?.country_code || '') + ' ' + String(geo.location?.asnNumber || geo.location?.asn_number || '') + ' ' + String(geo.location?.asnOrganization || geo.location?.asn_organization || '');
-    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
+    return !q || target.includes(q) || host.includes(q) || proxy.includes(q) || protocol.includes(q) || geoTags.includes(q) || geoLocation.toLowerCase().includes(q);
   });
 
   const total = filtered.length;
