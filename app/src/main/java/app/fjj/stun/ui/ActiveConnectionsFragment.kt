@@ -69,7 +69,7 @@ class ActiveConnectionsFragment : Fragment() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.root.updatePadding(left = bars.left, right = bars.right)
             binding.appBar.updatePadding(top = bars.top)
-            binding.rvConnections.updatePadding(bottom = bars.bottom + resources.getDimensionPixelSize(CoreR.dimen.space_4))
+            binding.rvConnections.updatePadding(bottom = bars.bottom + resources.getDimensionPixelSize(R.dimen.space_4))
             insets
         }
 
@@ -99,8 +99,8 @@ class ActiveConnectionsFragment : Fragment() {
                     )
                     binding.tvConnectionStatus.setTextColor(
                         requireContext().getColor(
-                            if (connected) CoreR.color.connection_state_online
-                            else CoreR.color.connection_state_offline
+                            if (connected) R.color.connection_state_online
+                            else R.color.connection_state_offline
                         )
                     )
                     binding.layoutConnectionEmpty.visibility =
