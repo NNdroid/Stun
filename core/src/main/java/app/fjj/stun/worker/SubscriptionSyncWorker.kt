@@ -57,6 +57,10 @@ class SubscriptionSyncWorker(appContext: Context, workerParams: WorkerParameters
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
+        if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(ctx)) {
+            StunLogger.w(TAG, "User storage is locked; retrying subscription sync after unlock")
+            return Result.retry()
+        }
         // 用户可在订阅面板关掉后台自动同步；关掉时 worker 直接空转退出（调度仍保留，便于再开）。
         if (!app.fjj.stun.repo.SettingsManager.isSubscriptionAutoSyncEnabled(ctx)) {
             StunLogger.i(TAG, "Background subscription sync disabled by user; skipping")
