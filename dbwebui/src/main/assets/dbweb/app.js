@@ -429,7 +429,7 @@ async function importBackupFile(input){
 document.addEventListener('DOMContentLoaded', async ()=>{
   currentLang = detectLang(); applyI18n(); applyTheme(themeMode);
   document.getElementById('lang-select').value = currentLang;
-  document.getElementById('lang-select').onchange = (e)=>{ currentLang = e.target.value; localStorage.setItem('dbweb_lang', currentLang); applyI18n(); if(!document.getElementById('app-view').hidden){ renderTableList(); if(!document.getElementById('tab-backup').hidden) loadBackups(); } };
+  document.getElementById('lang-select').onchange = (e)=>{ currentLang = e.target.value; localStorage.setItem('dbweb_lang', currentLang); applyI18n(); applyTheme(themeMode); if(!document.getElementById('app-view').hidden){ renderTableList(); if(!document.getElementById('tab-backup').hidden) loadBackups(); } };
   // 循环 auto→light→dark→auto：保证每次点击都有可见变化（auto 且系统深色时，旧顺序第一下会变成 dark 而画面不动）
   document.getElementById('theme-btn').onclick = ()=>{ themeMode = (themeMode==='auto')?'light':(themeMode==='light'?'dark':'auto'); localStorage.setItem('dbweb_theme', themeMode); applyTheme(themeMode); };
 
