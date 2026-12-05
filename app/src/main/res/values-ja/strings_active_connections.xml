@@ -3,6 +3,7 @@
     <string name="nav_active_connections">アクティブな接続</string>
     <string name="active_connections_title">アクティブな接続</string>
     <string name="active_connections_status_connected">通信をリアルタイム監視中</string>
+    <string name="active_connections_status_reconnecting">再接続中</string>
     <string name="active_connections_status_disconnected">トンネル未接続</string>
     <string name="active_connections_count">接続数</string>
     <string name="active_connections_download">ダウンロード</string>
