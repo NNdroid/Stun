@@ -15,28 +15,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ProfileIconManagerTest {
     private val context: Context get() = org.robolectric.RuntimeEnvironment.getApplication()
 
-    private fun createWebp(): ByteArray {
-        val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
-        val random = Random(7)
-        for (y in 0 until 128) {
-            for (x in 0 until 128) {
-                bitmap.setPixel(x, y, 0xff000000.toInt() or random.nextInt(0x1000000))
-            }
-        }
-        return ByteArrayOutputStream().use { output ->
-            assertTrue(bitmap.compress(Bitmap.CompressFormat.WEBP, 82, output))
-            bitmap.recycle()
-            output.toByteArray()
-        }
-    }
-
+    private fun createWebp(): ByteArray =
+        android.util.Base64.decode(
+            "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==",
+            android.util.Base64.DEFAULT
+        )
     @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
         val bytes = createWebp()
