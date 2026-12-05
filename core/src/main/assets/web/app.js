@@ -4472,9 +4472,16 @@ function renderProfiles(profiles) {
     const pid = jsArg(p.id);
     const pname = jsArg(p.name);
     const badge = escapeHtml((p.tunnelType === 'kcptun' ? 'KCP' : (p.tunnelType || 'TLS')).toUpperCase());
+    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:9px;overflow:hidden;font-size:21px;vertical-align:middle';
+    const profileIcon = p.iconType === 'emoji' && p.iconValue
+      ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
+      : p.iconType === 'image' && p.iconUrl
+        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
+        : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     return `
     <div class="profile-card ${p.isSelected ? 'selected' : ''}">
       <div class="profile-header">
+        ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
         <span class="profile-name">${escapeHtml(p.name)}</span>
         <span class="profile-badge">${badge}</span>

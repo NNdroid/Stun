@@ -7,12 +7,14 @@ import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.util.AppUtils
 import com.google.android.material.card.MaterialCardView
 import java.util.Locale
@@ -59,6 +61,7 @@ class ProfileAdapterTV(
         val tvName: TextView = view.findViewById(R.id.tvName)
         val tvAddr: TextView = view.findViewById(R.id.tvAddr)
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
+        val ivAvatarImage: ImageView = view.findViewById(R.id.ivAvatarImage)
         val tvType: TextView = view.findViewById(R.id.tvType)
         val tvSubBadge: TextView = view.findViewById(R.id.tvSubBadge)
         val tvTraffic: TextView = view.findViewById(R.id.tvTraffic)
@@ -109,7 +112,23 @@ class ProfileAdapterTV(
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
-        holder.tvAvatar.text = getFlagOrMonogram(profile.name)
+        val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+            ProfileIconManager.loadBitmap(context, profile.iconValue)
+        } else null
+        if (iconBitmap != null) {
+            holder.tvAvatar.visibility = View.GONE
+            holder.ivAvatarImage.setImageBitmap(iconBitmap)
+            holder.ivAvatarImage.visibility = View.VISIBLE
+        } else {
+            holder.ivAvatarImage.setImageDrawable(null)
+            holder.ivAvatarImage.visibility = View.GONE
+            holder.tvAvatar.visibility = View.VISIBLE
+            holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
+                profile.iconValue
+            } else {
+                getFlagOrMonogram(profile.name)
+            }
+        }
         holder.tvType.text = profileTypeLabel(profile)
 
         // 子特征徽标：UDP 的 magic/PSK、DNS/KCP 的加密方式、其余是认证方式
