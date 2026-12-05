@@ -26,6 +26,7 @@ object ProfileIconManager {
     }
 
     @Synchronized
+    @Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
         require(isValidWebp(bytes)) { "Invalid or oversized WebP icon" }
         val digest = sha256(bytes)
@@ -56,6 +57,7 @@ object ProfileIconManager {
         return digest
     }
 
+    @Synchronized
     fun loadWebp(context: Context, digest: String): ByteArray? {
         if (!hashPattern.matches(digest)) return null
         val file = File(iconDirectory(context), "$digest.webp")
@@ -78,6 +80,7 @@ object ProfileIconManager {
         return decoded
     }
 
+    @Synchronized
     fun delete(context: Context, digest: String): Boolean {
         if (!hashPattern.matches(digest)) return false
         bitmapCache.remove(digest)
@@ -86,6 +89,7 @@ object ProfileIconManager {
     }
 
     /** Remove only validly named, unreferenced resources; unrelated files are untouched. */
+    @Synchronized
     fun collectUnreferenced(context: Context, referencedHashes: Set<String>): Int {
         val files = iconDirectory(context).listFiles() ?: return 0
         var removed = 0
