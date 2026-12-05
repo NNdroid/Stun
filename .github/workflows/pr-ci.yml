@@ -267,6 +267,7 @@ jobs:
       - name: Compile all app modules (release)
         run: |
           ./gradlew \
+            :core:assembleRelease \
             :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
             :wear:assembleRelease :xr:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
