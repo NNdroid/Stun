@@ -24,6 +24,7 @@ import app.fjj.stun.remote.RemoteDeviceInfo
 import app.fjj.stun.remote.RemoteSyncManager
 import app.fjj.stun.remote.TvStatusResponse
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.util.ProfileTransferCodec
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -368,7 +369,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
         Toast.makeText(requireContext(), getString(CoreR.string.tv_waiting_confirmation), Toast.LENGTH_SHORT).show()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val result = RemoteSyncManager.pushProfileToDevice(device.host, device.port, profile)
+            val result = RemoteSyncManager.pushProfileToDevice(requireContext().applicationContext, device.host, device.port, profile)
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
                 if (result == PushResult.SUCCESS) {
@@ -386,7 +387,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
         Toast.makeText(requireContext(), getString(CoreR.string.car_bt_scanning), Toast.LENGTH_SHORT).show()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val payload = Gson().toJson(profile)
+            val payload = ProfileTransferCodec.encodeProfile(requireContext().applicationContext, profile)
             val reqJson = JSONObject().apply {
                 put("action", "push_profile")
                 put("payload", payload)
