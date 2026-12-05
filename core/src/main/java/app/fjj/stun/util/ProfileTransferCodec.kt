@@ -27,9 +27,11 @@ object ProfileTransferCodec {
     private val gson = Gson()
 
     fun encodeProfile(context: Context, profile: Profile): String {
-        val json = encodeElement(context, profile).toString()
+        val (element, iconBytes) = encodeElement(context, profile)
+        require(iconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
+        val json = element.toString()
         require(json.toByteArray(StandardCharsets.UTF_8).size <= MAX_TRANSFER_JSON_BYTES) {
-            "Profile transfer exceeds the 8 MiB limit"
+            "Profile transfer exceeds the 4 MiB limit"
         }
         return json
     }
@@ -37,17 +39,24 @@ object ProfileTransferCodec {
     fun encodeProfiles(context: Context, profiles: List<Profile>): String {
         require(profiles.size <= MAX_PROFILE_COUNT) { "Too many profiles to share" }
         val array = JsonArray()
-        profiles.forEach { array.add(encodeElement(context, it)) }
+        var totalIconBytes = 0
+        profiles.forEach { profile ->
+            val (element, iconBytes) = encodeElement(context, profile)
+            totalIconBytes += iconBytes
+            require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
+            array.add(element)
+        }
         val json = array.toString()
         require(json.toByteArray(StandardCharsets.UTF_8).size <= MAX_TRANSFER_JSON_BYTES) {
-            "Profile transfer exceeds the 8 MiB limit"
+            "Profile transfer exceeds the 4 MiB limit"
         }
         return json
     }
 
-    private fun encodeElement(context: Context, profile: Profile): JsonObject {
+    private fun encodeElement(context: Context, profile: Profile): Pair<JsonObject, Int> {
         val element = JsonParser.parseString(gson.toJson(profile)).asJsonObject
         val icon = JsonObject()
+        var imageBytes = 0
         when (profile.iconType) {
             Profile.ICON_TYPE_DEFAULT -> icon.addProperty("type", Profile.ICON_TYPE_DEFAULT)
             Profile.ICON_TYPE_EMOJI -> {
@@ -59,6 +68,7 @@ object ProfileTransferCodec {
                 require(ProfileValidation.isValidIconHash(profile.iconValue)) { "Invalid profile icon reference" }
                 val bytes = ProfileIconManager.loadWebp(context, profile.iconValue)
                     ?: throw IllegalStateException("Profile image icon is missing or invalid")
+                imageBytes = bytes.size
                 icon.addProperty("type", Profile.ICON_TYPE_IMAGE)
                 icon.addProperty("format", "webp")
                 icon.addProperty("encoding", "base64")
@@ -67,7 +77,7 @@ object ProfileTransferCodec {
             else -> throw IllegalArgumentException("Unsupported profile icon type")
         }
         element.add("icon", icon)
-        return element
+        return element to imageBytes
     }
 
     /**
