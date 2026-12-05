@@ -89,6 +89,7 @@ internal object McpDashboardHtml {
     <div class="lang-bar">
         <a class="lang-btn ${if (lang == "en") "active" else ""}" href="?lang=en">English</a>
         <a class="lang-btn ${if (lang == "zh") "active" else ""}" href="?lang=zh">简体中文</a>
+        <a class="lang-btn ${if (lang == "zh-TW") "active" else ""}" href="?lang=zh-TW">繁體中文</a>
         <a class="lang-btn ${if (lang == "ja") "active" else ""}" href="?lang=ja">日本語</a>
         <a class="lang-btn ${if (lang == "de") "active" else ""}" href="?lang=de">Deutsch</a>
         <a class="lang-btn ${if (lang == "fr") "active" else ""}" href="?lang=fr">Français</a>
