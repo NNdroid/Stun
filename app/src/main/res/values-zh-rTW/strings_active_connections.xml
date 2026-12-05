@@ -30,4 +30,5 @@
     <string name="active_connections_geo_no_match">未命中目前已設定的分流標籤</string>
     <string name="active_connections_asn">ASN</string>
     <string name="active_connections_asn_db_missing">ASN 資料庫尚不可用。資料來源：DB-IP Lite（https://db-ip.com/）。</string>
+    <string name="active_connections_asn_source">ASN 資料：DB-IP Lite（https://db-ip.com/）。</string>
 </resources>
