@@ -370,9 +370,10 @@ class MyVpnService : VpnService() {
         )
         updateUnderlyingNetworks()
 
-        // A changed physical route invalidates the old outer tunnel. New sockets
-        // will bind to the selected Network; force the engine to redial promptly.
-        if (selected != null && vpnInterface != null) {
+        // Any physical-route change (including loss of every physical network)
+        // invalidates the old outer tunnel. New sockets bind to the selected Network;
+        // when it is null they fail closed until a physical route returns.
+        if (vpnInterface != null) {
             runCatching { StunRepository.proxy.notifyNetworkChanged() }
                 .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change", it) }
         }
