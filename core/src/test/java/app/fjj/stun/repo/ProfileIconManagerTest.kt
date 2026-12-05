@@ -1,6 +1,7 @@
 package app.fjj.stun.repo
 
 import android.graphics.Bitmap
+import android.app.Application
 import android.content.Context
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -11,11 +12,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Random
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class ProfileIconManagerTest {
     private val context: Context get() = org.robolectric.RuntimeEnvironment.getApplication()
 
