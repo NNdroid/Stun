@@ -94,6 +94,25 @@ class McpDashboardHtmlTest {
     }
 
     @Test
+    fun everyMcpLocaleContainsTheSameTranslationKeys() {
+        val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
+        val body = src.substring(src.indexOf("private val STRINGS"))
+        val localeBlocks = Regex("""(?s)"(en|zh|zh-TW|ja|de|fr)"\\s+to\\s+mapOf\\((.*?)\\n\\s*\\)""")
+            .findAll(body).associate { match ->
+                val locale = match.groupValues[1]
+                val keys = Regex("""(?m)^\\s*"([a-z0-9_]+)"\\s+to\\s+""")
+                    .findAll(match.groupValues[2]).map { it.groupValues[1] }.toList()
+                locale to keys
+            }
+        assertEquals("MCP dashboard must have six locale maps", 6, localeBlocks.size)
+        val baseline = localeBlocks.getValue("en").toSet()
+        for ((locale, keys) in localeBlocks) {
+            assertEquals("$locale contains duplicate keys", keys.size, keys.toSet().size)
+            assertEquals("$locale is missing MCP translations", baseline, keys.toSet())
+        }
+    }
+
+    @Test
     fun themeTooltipIsLocalizedInEverySupportedLanguage() {
         assertTrue("MCP dashboard theme tooltip must use McpI18n", templateBody.contains("theme_toggle_title"))
         val src = read("core/src/main/java/app/fjj/stun/remote/McpI18n.kt")
