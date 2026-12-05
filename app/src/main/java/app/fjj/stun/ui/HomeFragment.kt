@@ -303,9 +303,11 @@ class HomeFragment : Fragment() {
                 require(profiles.isNotEmpty()) { "No profiles found" }
                 require(profiles.all { it.sshAddr.isNotBlank() }) { "Missing sshAddr" }
 
-                val existing = ProfileManager.getProfiles(appContext)
-                val imported = profiles.filterNot { incoming ->
-                    existing.any { it.name == incoming.name && it.sshAddr == incoming.sshAddr }
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
+                val imported = profiles.filter { incoming ->
+                    seen.add(incoming.name to incoming.sshAddr)
                 }
                 if (imported.isEmpty()) {
                     withContext(Dispatchers.Main) {
