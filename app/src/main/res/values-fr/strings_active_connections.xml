@@ -3,6 +3,7 @@
     <string name="nav_active_connections">Connexions actives</string>
     <string name="active_connections_title">Connexions actives</string>
     <string name="active_connections_status_connected">Trafic surveillé en temps réel</string>
+    <string name="active_connections_status_reconnecting">Reconnexion en cours</string>
     <string name="active_connections_status_disconnected">Tunnel déconnecté</string>
     <string name="active_connections_count">Actives</string>
     <string name="active_connections_download">Téléchargement</string>
