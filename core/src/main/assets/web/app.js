@@ -215,6 +215,18 @@ const I18N = {
     conntrack_geo_approx: "估算位置",
     conntrack_geo_unavailable: "IP 定位不可用",
     conntrack_geo_asn: "ASN",
+    conntrack_geo_asn_pending: "Base ASN indisponible pour le moment.",
+    conntrack_geo_asn_source: "Données ASN : DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN-Datenbank ist noch nicht verfügbar.",
+    conntrack_geo_asn_source: "ASN-Daten: DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN データベースを利用できません。",
+    conntrack_geo_asn_source: "ASN データ：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN 数据库尚不可用。",
+    conntrack_geo_asn_source: "ASN 数据：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN 資料庫尚不可用。",
+    conntrack_geo_asn_source: "ASN 資料：DB-IP Lite",
+    conntrack_geo_asn_pending: "ASN database is not available yet.",
+    conntrack_geo_asn_source: "ASN data: DB-IP Lite",
     conntrack_load_failed: "连接信息加载失败，请稍后重试。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '传输流量 (↑ / ↓)',
@@ -4194,10 +4206,14 @@ function renderConnections() {
     const place = [location.city || '', country].filter(Boolean).join(', ');
     const resolvedIp = geo.resolvedIp || geo.resolved_ip || '';
     const locationText = [resolvedIp, place].filter(Boolean).join(' · ');
-    const asnNumber = location.asnNumber || location.asn_number || '';
-    const asnOrganization = location.asnOrganization || location.asn_organization || '';
+    const asnNumber = geo.asnNumber || geo.asn_number || location.asnNumber || location.asn_number || '';
+    const asnOrganization = geo.asnOrganization || geo.asn_organization || location.asnOrganization || location.asn_organization || '';
     const asnText = [asnNumber ? 'AS' + asnNumber : '', asnOrganization].filter(Boolean).join(' · ');
-    const asnHtml = asnText ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>' : '';
+    const asnPending = !(geo.asnDatabaseAvailable || geo.asn_database_available);
+    const asnHtml = (asnText
+      ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>'
+      : (asnPending ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
+      '<div class="connection-geo-source"><a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div>';
     const locationHtml = '<div class="connection-geo-location">' + (countryFlag ? countryFlag + ' ' : '📍 ') + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
       (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
     const siteHtml = siteTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geosite">' + escapeHtml(t('conntrack_geo_site')) + '</span>' +
