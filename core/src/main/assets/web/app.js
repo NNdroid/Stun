@@ -31,6 +31,7 @@ let webdavSyncMode = 'upload';
 
 const I18N = {
   'zh-CN': {
+    active_route_direct: "直连", active_route_proxy: "代理", active_route_direct_title: "直连连接", active_route_proxy_title: "代理转发连接",
     edit_sec_1_title: "🖥️ 基础连接与 SSH 认证",
     edit_sec_2_title: "🚀 传输协议与专属配置",
     edit_sec_3_title: "🛡️ 安全加密与指纹校验",
@@ -565,6 +566,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日志）",
   },
   'zh-TW': {
+    active_route_direct: "直連", active_route_proxy: "代理", active_route_direct_title: "直連連線", active_route_proxy_title: "代理轉發連線",
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
     edit_sec_3_title: "🛡️ 安全加密與指紋校驗",
@@ -1098,6 +1100,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日誌）",
   },
   'en': {
+    active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_title: "Direct connection", active_route_proxy_title: "Proxied connection",
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
     edit_sec_3_title: "🛡️ Security & Fingerprint Verification",
@@ -1633,6 +1636,7 @@ label_tunnel_tls: '🔒 TLS encryption',
     opt_log_all: "ALL (all logs)",
   },
   'ja': {
+    active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_direct_title: "直接接続", active_route_proxy_title: "プロキシ経由の接続",
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
     edit_sec_3_title: "🛡️ セキュリティ & フィンガープリント検証",
@@ -2166,6 +2170,7 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     opt_log_all: "ALL（すべてのログ）",
   },
   'de': {
+    active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_title: "Direkte Verbindung", active_route_proxy_title: "Über Proxy geleitete Verbindung",
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
     edit_sec_3_title: "🛡️ Sicherheit & Fingerabdruckprüfung",
@@ -2701,6 +2706,7 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     opt_log_all: "ALL (alle Protokolle)",
   },
   'fr': {
+    active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_title: "Connexion directe", active_route_proxy_title: "Connexion via proxy",
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
     edit_sec_3_title: "🛡️ Sécurité & Vérification d'empreinte",
@@ -4191,7 +4197,7 @@ function renderConnections() {
       ? '<span class="connection-protocol-badge connection-protocol-' + protocol + '" title="' + protocol.toUpperCase() + ' transport">' + protocol.toUpperCase() + '</span>'
       : '';
     const routeBadge = route === 'direct' || route === 'proxy'
-      ? '<span class="connection-route-badge connection-route-' + route + '" title="' + (route === 'direct' ? 'Direct connection' : 'Proxied connection') + '">' + route.toUpperCase() + '</span>'
+      ? '<span class="connection-route-badge connection-route-' + route + '" title="' + t(route === 'direct' ? 'active_route_direct_title' : 'active_route_proxy_title') + '">' + route.toUpperCase() + '</span>'
       : '';
     const host = connectionTargetHost(c);
     const domain = isDomainTarget(host) ? host : '';
