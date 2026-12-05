@@ -19,6 +19,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileArgReader
 import app.fjj.stun.repo.ProfileFields
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileSecrets
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.repo.SettingsManager
@@ -387,9 +388,24 @@ object WebServer {
                     )
                     jsonMap["isSelected"] = (p.id == selectedId)
                     jsonMap["subName"] = SubscriptionManager.subscriptionNameFor(appContext, p.subId)
+                    jsonMap["iconUrl"] = if (
+                        p.iconType == Profile.ICON_TYPE_IMAGE &&
+                        ProfileValidation.isValidIconHash(p.iconValue)
+                    ) "/api/profile-icons/${p.iconValue}" else null
                     jsonMap
                 }
                 call.respond(HttpStatusCode.OK, profiles)
+            }
+
+            // Serve images separately instead of inlining Base64 into every profile-list refresh.
+            get("/api/profile-icons/{digest}") {
+                if (!call.checkToken(appContext)) return@get
+                val digest = call.parameters["digest"].orEmpty()
+                val bytes = ProfileIconManager.loadWebp(appContext, digest)
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
+                call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 
             post("/api/profiles/update") {
