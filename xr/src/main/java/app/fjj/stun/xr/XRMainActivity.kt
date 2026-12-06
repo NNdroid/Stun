@@ -52,6 +52,7 @@ import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.GridSpans
 import app.fjj.stun.util.PingResults
+import app.fjj.stun.util.RootShell
 import app.fjj.stun.xr.databinding.ActivityXrMainBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
