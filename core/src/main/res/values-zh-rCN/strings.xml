@@ -813,4 +813,5 @@
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
     <string name="xr_spatial_quick_control">快捷控制</string>
     <string name="xr_spatial_current_node">当前节点</string>
+    <string name="wear_complication_label">Stun 连接状态</string>
 </resources>
