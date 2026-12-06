@@ -775,6 +775,12 @@
     <string name="tv_boot_autostart_enabled">Boot auto-start enabled</string>
     <string name="tv_boot_autostart_disabled">Boot auto-start disabled</string>
     <string name="tv_boot_autostart_failed">Could not update boot auto-start</string>
+    <string name="tv_vpn_boot_autoconnect_on">VPN boot auto-connect: ON</string>
+    <string name="tv_vpn_boot_autoconnect_off">VPN boot auto-connect: OFF</string>
+    <string name="tv_vpn_boot_autoconnect_hint">After boot and user unlock, reconnect the previously selected VPN node. Requires VPN permission to have been granted already; does not launch the app. TProxy mode is not affected.</string>
+    <string name="tv_vpn_boot_autoconnect_enabled">VPN boot auto-connect enabled</string>
+    <string name="tv_vpn_boot_autoconnect_disabled">VPN boot auto-connect disabled</string>
+    <string name="tv_vpn_boot_autoconnect_failed">Could not update VPN boot auto-connect setting</string>
     <string name="profile_icon">Node icon</string>
     <string name="profile_icon_change">Change</string>
     <string name="profile_icon_default">Using the default icon</string>
