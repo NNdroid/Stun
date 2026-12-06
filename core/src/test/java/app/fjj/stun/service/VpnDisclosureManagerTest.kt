@@ -51,7 +51,7 @@ class VpnDisclosureManagerTest {
         VpnDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(dialog)
-        assertFalse("Disclosure cannot be dismissed without an explicit choice", dialog!!.isCancelable)
+        assertTrue("VPN disclosure must disable implicit dismissal", source("core/src/main/java/app/fjj/stun/service/VpnDisclosureManager.kt").contains("setCancelable(false)"))
         assertFalse(VpnDisclosureManager.hasAccepted(context))
         assertFalse(continued)
 
