@@ -301,6 +301,58 @@ class XRMainActivity : AppCompatActivity() {
 
     private fun startSelectedService() =
         VpnControls.start(this) { vpnLauncher.launch(it) }
+
+    private var latencyTestJob: kotlinx.coroutines.Job? = null
+
+    private fun pingAllNodes() {
+        // 进行中再点直接忽略：8s 窗口内连点会叠出两轮并发 pingNodes
+        if (latencyTestJob?.isActive == true) return
+        latencyTestJob = lifecycleScope.launch(Dispatchers.IO) {
+            val profiles = ProfileManager.getProfiles(this@XRMainActivity)
+            if (profiles.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@XRMainActivity, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
+
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@XRMainActivity, getString(CoreR.string.speed_test_started), Toast.LENGTH_SHORT).show()
+                binding.btnXrPingAll.isEnabled = false
+            }
+
+            try {
+                val reqArray = JSONArray()
+                profiles.forEach { p ->
+                    val configJson = VpnConfigBuilder.buildMySshConfig(this@XRMainActivity, p)
+                    reqArray.put(JSONObject().put("id", p.id).put("config", JSONObject(configJson)))
+                }
+                val jsonResStr = StunRepository.proxy.pingNodes(reqArray.toString(), "http://cp.cloudflare.com/generate_204", 8000L)
+                val results = PingResults.parse(this@XRMainActivity, jsonResStr)
+
+                withContext(Dispatchers.Main) {
+                    // 整轮结果一次性回填（缺的补网络错误），N 个节点只触发一次重绘
+                    val filled = profiles.associate {
+                        it.id to (results[it.id] ?: getString(CoreR.string.latency_network_error))
+                    }
+                    adapter.updateDelays(filled)
+                    Toast.makeText(this@XRMainActivity, getString(CoreR.string.speed_test_completed), Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                withContext(Dispatchers.Main) {
+                    UserFeedback.error(this@XRMainActivity, binding.root,
+                    getString(CoreR.string.speed_test_error, e.message))
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    if (!(isFinishing || isDestroyed)) {
+                        binding.btnXrPingAll.isEnabled = true
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -381,59 +433,6 @@ private fun XRSpatialQuickPanel(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
-                }
-            }
-        }
-    }
-}
-
-    private var latencyTestJob: kotlinx.coroutines.Job? = null
-
-    private fun pingAllNodes() {
-        // 进行中再点直接忽略：8s 窗口内连点会叠出两轮并发 pingNodes
-        if (latencyTestJob?.isActive == true) return
-        latencyTestJob = lifecycleScope.launch(Dispatchers.IO) {
-            val profiles = ProfileManager.getProfiles(this@XRMainActivity)
-            if (profiles.isEmpty()) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@XRMainActivity, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
-                }
-                return@launch
-            }
-
-            withContext(Dispatchers.Main) {
-                Toast.makeText(this@XRMainActivity, getString(CoreR.string.speed_test_started), Toast.LENGTH_SHORT).show()
-                binding.btnXrPingAll.isEnabled = false
-            }
-
-            try {
-                val reqArray = JSONArray()
-                profiles.forEach { p ->
-                    val configJson = VpnConfigBuilder.buildMySshConfig(this@XRMainActivity, p)
-                    reqArray.put(JSONObject().put("id", p.id).put("config", JSONObject(configJson)))
-                }
-                val jsonResStr = StunRepository.proxy.pingNodes(reqArray.toString(), "http://cp.cloudflare.com/generate_204", 8000L)
-                val results = PingResults.parse(this@XRMainActivity, jsonResStr)
-
-                withContext(Dispatchers.Main) {
-                    // 整轮结果一次性回填（缺的补网络错误），N 个节点只触发一次重绘
-                    val filled = profiles.associate {
-                        it.id to (results[it.id] ?: getString(CoreR.string.latency_network_error))
-                    }
-                    adapter.updateDelays(filled)
-                    Toast.makeText(this@XRMainActivity, getString(CoreR.string.speed_test_completed), Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    UserFeedback.error(this@XRMainActivity, binding.root,
-                    getString(CoreR.string.speed_test_error, e.message))
-                }
-            } finally {
-                withContext(Dispatchers.Main) {
-                    if (!(isFinishing || isDestroyed)) {
-                        binding.btnXrPingAll.isEnabled = true
-                    }
                 }
             }
         }
