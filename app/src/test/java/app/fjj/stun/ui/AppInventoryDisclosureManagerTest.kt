@@ -2,6 +2,7 @@ package app.fjj.stun.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -41,6 +42,20 @@ class AppInventoryDisclosureManagerTest {
     fun disclosureExplainsWebUiAppIconExposure() {
         val message = context.getString(app.fjj.stun.core.R.string.app_inventory_disclosure_message)
         assertTrue(message.contains("WebUI client may also request app icons"))
+    }
+
+    @Test
+    fun phoneDoesNotRequestUnusedBatteryOptimizationExemption() {
+        var directory = File(System.getProperty("user.dir") ?: ".")
+        val manifest = generateSequence(directory) { it.parentFile }
+            .map { File(it, "app/src/main/AndroidManifest.xml") }
+            .firstOrNull { it.isFile }
+            ?.readText()
+            ?: error("Phone AndroidManifest.xml not found")
+        assertFalse(
+            "The app has no ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS flow; do not declare this restricted permission",
+            manifest.contains("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS")
+        )
     }
 
     @Test
