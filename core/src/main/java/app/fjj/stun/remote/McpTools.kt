@@ -4,7 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 
 /**
- * MCP「工具清单」的**唯一事实来源**（27 个 tool 的 name / description / inputSchema）。
+ * MCP「工具清单」的**唯一事实来源**（31 个 tool 的 name / description / inputSchema）。
  *
  * ## 为什么要单独成文件
  * 原来这 277 行是 `StunMcpServer` 里的一个私有方法，而那个对象有 3300+ 行、同时管着
@@ -388,6 +388,19 @@ internal object McpTools {
             add("pin", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Encryption PIN (letters+digits, ≥4)") })
         }, listOf("pin"))
 
+
+        // Current application capabilities: live connection tracking and TV boot controls.
+        addTool("get_active_connections", "Inspect live TCP/UDP proxy sessions, target domains/IPs, DIRECT/PROXY routing, GeoSite/GeoIP matches, offline city/country and ASN enrichment, byte counters, domain activity and routing-cache statistics. Does not perform DNS lookups.", JsonObject().apply {
+            add("limit", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 1); addProperty("maximum", 1024); addProperty("description", "Maximum sessions returned (default 256, range 1..1024)") })
+            add("protocol", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("tcp"); add("udp") }); addProperty("description", "Optional transport filter") })
+            add("route", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("direct"); add("proxy") }); addProperty("description", "Optional outbound route filter") })
+            add("domainOnly", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Return only sessions whose target host is a domain name") })
+        })
+        addTool("get_boot_autostart_status", "Read TV boot-time auto-start settings for the Web Console and proxy service, including receiver availability and the last proxy boot-start result. These are separate from starting a VPN immediately.", JsonObject())
+        addTool("set_boot_autostart", "On supported Android TV builds, enable or disable boot-time auto-start for the Web Console and/or proxy service. This only changes what is restored after device reboot; it does not start or stop the current VPN. At least one setting must be supplied.", JsonObject().apply {
+            add("webConsoleEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the Web Console should start after device boot") })
+            add("proxyEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the selected proxy service should reconnect after device boot") })
+        })
         return JsonObject().apply { add("tools", toolsArray) }
     }
 
