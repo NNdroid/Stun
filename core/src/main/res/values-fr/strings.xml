@@ -783,4 +783,17 @@
     <string name="profile_icon_image_selected">Icône d’image personnalisée</string>
     <string name="profile_icon_import_failed">Impossible d’importer l’image : %1$s</string>
     <string name="profiles_imported_count">%1$d profil(s) importé(s).</string>
+    <string name="profile_background_customize">Personnaliser le fond de la carte</string>
+    <string name="profile_background_editor_title">Apparence de la carte</string>
+    <string name="profile_background_preview">Aperçu du nœud</string>
+    <string name="profile_background_default">Thème</string>
+    <string name="profile_background_solid">Uni</string>
+    <string name="profile_background_gradient">Dégradé</string>
+    <string name="profile_background_image">Image</string>
+    <string name="profile_background_choose_image">Choisir une image de fond</string>
+    <string name="profile_background_color_start">Couleur de début (#RRGGBB)</string>
+    <string name="profile_background_color_end">Couleur de fin (#RRGGBB)</string>
+    <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
+    <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
+    <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
 </resources>

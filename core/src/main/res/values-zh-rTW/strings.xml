@@ -797,4 +797,17 @@
     <string name="profile_icon_image_selected">自訂圖片圖示</string>
     <string name="profile_icon_import_failed">圖片匯入失敗：%1$s</string>
     <string name="profiles_imported_count">已匯入 %1$d 個節點。</string>
+    <string name="profile_background_customize">自訂卡片背景</string>
+    <string name="profile_background_editor_title">節點卡片外觀</string>
+    <string name="profile_background_preview">節點預覽</string>
+    <string name="profile_background_default">跟隨主題</string>
+    <string name="profile_background_solid">純色</string>
+    <string name="profile_background_gradient">漸層</string>
+    <string name="profile_background_image">圖片</string>
+    <string name="profile_background_choose_image">選擇背景圖片</string>
+    <string name="profile_background_color_start">起始顏色（#RRGGBB）</string>
+    <string name="profile_background_color_end">結束顏色（#RRGGBB）</string>
+    <string name="profile_background_angle">漸層方向：%1$d°</string>
+    <string name="profile_background_invalid_color">請輸入有效的 #RRGGBB 顏色。</string>
+    <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
 </resources>

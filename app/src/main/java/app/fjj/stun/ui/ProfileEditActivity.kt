@@ -2,6 +2,9 @@ package app.fjj.stun.ui
 
 import android.os.Bundle
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
@@ -28,6 +31,7 @@ import app.fjj.stun.databinding.ViewProfileUdpCustomOptionsBinding
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.ui.viewmodel.ProfileEditViewModel
 import app.fjj.stun.ui.UserFeedback
@@ -63,6 +67,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private val profileIconPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) importProfileIcon(uri)
     }
+    private val profileBackgroundPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) importProfileBackground(uri)
+    }
+    private var backgroundDraft: Profile? = null
+    private var backgroundPreviewUpdater: (() -> Unit)? = null
     private var kcpOptionsBinding: ViewProfileKcpOptionsBinding? = null
     private var udpCustomOptionsBinding: ViewProfileUdpCustomOptionsBinding? = null
     private val authTypes = arrayOf(Profile.AUTH_TYPE_PASSWORD, Profile.AUTH_TYPE_PRIVATEKEY)
@@ -320,6 +329,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
 
     private fun setupListeners() {
         binding.btnProfileIcon.setOnClickListener { showProfileIconOptions() }
+        binding.btnProfileBackground.setOnClickListener { showProfileBackgroundEditor() }
         // Dropdown changes
         binding.spinnerTunnelType.setOnItemClickListener { _, _, _, _ -> updateUIBasedOnSettings() }
         binding.switchTunnelTls.setOnCheckedChangeListener { _, _ -> updateUIBasedOnSettings() }
@@ -1187,6 +1197,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         collect(binding.root)
         values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}"
+        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}"
         return values.sorted().joinToString("\\u0000")
     }
 
@@ -1321,6 +1332,250 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             else -> {
                 binding.tvProfileIconPreview.text = "🌐"
                 binding.tvProfileIconSummary.text = getString(CoreR.string.profile_icon_default)
+            }
+        }
+    }
+
+    private fun showProfileBackgroundEditor() {
+        backgroundDraft = currentProfile.copy()
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(18).toFloat()
+            cardElevation = dp(3).toFloat()
+            strokeWidth = dp(1)
+            strokeColor = Color.GRAY
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(118)).apply { bottomMargin = dp(16) }
+        }
+        val frame = android.widget.FrameLayout(this)
+        val previewImage = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        val scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0.28f; visibility = View.GONE }
+        val previewText = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        val previewTitle = android.widget.TextView(this).apply {
+            text = currentProfile.name.ifBlank { getString(CoreR.string.profile_background_preview) }
+            textSize = 17f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val previewAddress = android.widget.TextView(this).apply {
+            text = currentProfile.sshAddr
+            textSize = 12f
+            alpha = 0.86f
+            maxLines = 1
+        }
+        previewText.addView(previewTitle)
+        previewText.addView(previewAddress)
+        frame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
+        frame.addView(scrim, android.widget.FrameLayout.LayoutParams(-1, -1))
+        frame.addView(previewText, android.widget.FrameLayout.LayoutParams(-1, -1))
+        previewCard.addView(frame)
+        content.addView(previewCard)
+
+        val modeRow = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val modes = listOf(
+            Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
+            Profile.BACKGROUND_TYPE_SOLID to getString(CoreR.string.profile_background_solid),
+            Profile.BACKGROUND_TYPE_GRADIENT to getString(CoreR.string.profile_background_gradient),
+            Profile.BACKGROUND_TYPE_IMAGE to getString(CoreR.string.profile_background_image)
+        )
+        val modeButtons = mutableMapOf<String, com.google.android.material.button.MaterialButton>()
+        modes.forEach { (type, label) ->
+            val button = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = label
+                textSize = 10f
+                isAllCaps = false
+                minWidth = 0
+                setPadding(dp(5), 0, dp(5), 0)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) }
+                setOnClickListener {
+                    backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundType = type)
+                    updatePreview()
+                    if (type == Profile.BACKGROUND_TYPE_IMAGE && backgroundDraft?.backgroundImageHash.isNullOrBlank()) {
+                        profileBackgroundPicker.launch("image/*")
+                    }
+                }
+            }
+            modeButtons[type] = button
+            modeRow.addView(button)
+        }
+        content.addView(modeRow)
+
+        fun colorInput(initial: String, hint: String) = TextInputEditText(this).apply {
+            setText(initial)
+            this.hint = hint
+            textSize = 14f
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setSingleLine(true)
+        }
+        val startColor = colorInput(backgroundDraft?.backgroundColor ?: "#263449", getString(CoreR.string.profile_background_color_start))
+        val endColor = colorInput(backgroundDraft?.backgroundColorEnd ?: "#111827", getString(CoreR.string.profile_background_color_end))
+        val colorRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
+        }
+        colorRow.addView(startColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
+        colorRow.addView(endColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f))
+        content.addView(colorRow)
+        val angleLabel = android.widget.TextView(this).apply { textSize = 12f; setPadding(0, dp(8), 0, 0) }
+        val angle = android.widget.SeekBar(this).apply { max = 360; progress = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360) }
+        content.addView(angleLabel)
+        content.addView(angle)
+        val chooseImage = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(CoreR.string.profile_background_choose_image)
+            isAllCaps = false
+            setOnClickListener { profileBackgroundPicker.launch("image/*") }
+        }
+        content.addView(chooseImage)
+
+        fun parseColor(value: String, fallback: Int): Int =
+            if (Regex("^#[0-9a-fA-F]{6}$").matches(value.trim())) runCatching { Color.parseColor(value.trim()) }.getOrDefault(fallback) else fallback
+
+        fun updatePreview() {
+            val draft = backgroundDraft ?: currentProfile
+            modeButtons.forEach { (type, button) ->
+                button.isSelected = type == draft.backgroundType
+                button.alpha = if (button.isSelected) 1f else 0.68f
+            }
+            val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
+            endColor.visibility = if (gradient) View.VISIBLE else View.GONE
+            angleLabel.visibility = if (gradient) View.VISIBLE else View.GONE
+            angle.visibility = if (gradient) View.VISIBLE else View.GONE
+            chooseImage.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
+            angleLabel.text = getString(CoreR.string.profile_background_angle, angle.progress)
+            val fallback = Color.DKGRAY
+            val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
+            val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
+            previewImage.setImageDrawable(null)
+            when (draft.backgroundType) {
+                Profile.BACKGROUND_TYPE_SOLID -> {
+                    previewCard.setCardBackgroundColor(start)
+                    previewImage.visibility = View.GONE
+                    scrim.visibility = View.GONE
+                }
+                Profile.BACKGROUND_TYPE_GRADIENT -> {
+                    previewCard.setCardBackgroundColor(Color.TRANSPARENT)
+                    val orientation = when (angle.progress / 45) {
+                        0 -> GradientDrawable.Orientation.LEFT_RIGHT
+                        1 -> GradientDrawable.Orientation.BL_TR
+                        2 -> GradientDrawable.Orientation.BOTTOM_TOP
+                        3 -> GradientDrawable.Orientation.BR_TL
+                        4 -> GradientDrawable.Orientation.RIGHT_LEFT
+                        5 -> GradientDrawable.Orientation.TR_BL
+                        6 -> GradientDrawable.Orientation.TOP_BOTTOM
+                        else -> GradientDrawable.Orientation.TL_BR
+                    }
+                    previewImage.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
+                    previewImage.visibility = View.VISIBLE
+                    scrim.visibility = View.GONE
+                }
+                Profile.BACKGROUND_TYPE_IMAGE -> {
+                    val bitmap = ProfileBackgroundManager.loadBitmap(this, draft.backgroundImageHash)
+                    if (bitmap != null) {
+                        previewCard.setCardBackgroundColor(Color.TRANSPARENT)
+                        previewImage.setImageDrawable(BitmapDrawable(resources, bitmap))
+                        previewImage.visibility = View.VISIBLE
+                        scrim.visibility = View.VISIBLE
+                    } else {
+                        previewCard.setCardBackgroundColor(fallback)
+                        previewImage.visibility = View.GONE
+                        scrim.visibility = View.GONE
+                    }
+                }
+                else -> {
+                    previewCard.setCardBackgroundColor(fallback)
+                    previewImage.visibility = View.GONE
+                    scrim.visibility = View.GONE
+                }
+            }
+            val average = Color.rgb((Color.red(start) + Color.red(end)) / 2, (Color.green(start) + Color.green(end)) / 2, (Color.blue(start) + Color.blue(end)) / 2)
+            val luminance = (0.2126 * Color.red(average) + 0.7152 * Color.green(average) + 0.0722 * Color.blue(average)) / 255.0
+            val textColor = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || luminance < 0.48) Color.WHITE else Color.BLACK
+            previewTitle.setTextColor(textColor)
+            previewAddress.setTextColor(textColor)
+        }
+        backgroundPreviewUpdater = { updatePreview() }
+        startColor.doAfterTextChanged {
+            backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundColor = it?.toString()?.trim().orEmpty())
+            updatePreview()
+        }
+        endColor.doAfterTextChanged {
+            backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundColorEnd = it?.toString()?.trim().orEmpty())
+            updatePreview()
+        }
+        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
+                updatePreview()
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+        })
+        updatePreview()
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.profile_background_editor_title)
+            .setView(content)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val draft = backgroundDraft ?: currentProfile
+                val start = startColor.text?.toString()?.trim().orEmpty()
+                val end = endColor.text?.toString()?.trim().orEmpty()
+                if (draft.backgroundType in listOf(Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT) &&
+                    (!Regex("^#[0-9a-fA-F]{6}$").matches(start) ||
+                        (draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT && !Regex("^#[0-9a-fA-F]{6}$").matches(end)))
+                ) {
+                    Toast.makeText(this, CoreR.string.profile_background_invalid_color, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                currentProfile = currentProfile.copy(
+                    backgroundType = draft.backgroundType,
+                    backgroundColor = start.ifBlank { draft.backgroundColor },
+                    backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
+                    backgroundGradientAngle = angle.progress,
+                    backgroundImageHash = draft.backgroundImageHash
+                )
+                dialog.dismiss()
+            }
+        }
+        dialog.setOnDismissListener { backgroundPreviewUpdater = null; backgroundDraft = null }
+        dialog.show()
+    }
+
+    private fun importProfileBackground(uri: Uri) {
+        binding.btnProfileBackground.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val digest = withContext(Dispatchers.IO) {
+                    ProfileBackgroundManager.importImage(this@ProfileEditActivity, uri)
+                }
+                backgroundDraft = (backgroundDraft ?: currentProfile).copy(
+                    backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
+                    backgroundImageHash = digest
+                )
+                backgroundPreviewUpdater?.invoke()
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@ProfileEditActivity,
+                    getString(CoreR.string.profile_background_import_failed, error.localizedMessage ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                binding.btnProfileBackground.isEnabled = true
             }
         }
     }
