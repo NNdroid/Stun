@@ -297,34 +297,35 @@ jobs:
             echo "PASS: $abi native libraries present ($count)"
           done
 
-          mapfile -t libraries < <(grep -E '^base/lib/(armeabi-v7a|arm64-v8a)/[^/]+[.]so$' <<< "$entries" | sort)
-          if (( \${#libraries[@]} == 0 )); then
+          library_count="$(grep -Ec '^base/lib/(armeabi-v7a|arm64-v8a)/[^/]+[.]so$' <<< "$entries" || true)"
+          if (( library_count == 0 )); then
             echo "::error::TV AAB contains no native shared libraries to validate"
             exit 1
           fi
 
-          for entry in "\${libraries[@]}"; do
+          while IFS= read -r entry; do
             tmp="$(mktemp --suffix=.so)"
             unzip -p "$AAB" "$entry" > "$tmp"
-            mapfile -t aligns < <("$READELF" -lW "$tmp" | awk '$1 == "LOAD" { print $NF }')
-            if (( \${#aligns[@]} == 0 )); then
+            headers="$("$READELF" -lW "$tmp")"
+            load_count="$(awk '$1 == "LOAD" { count++ } END { print count+0 }' <<< "$headers")"
+            if (( load_count == 0 )); then
               echo "::error::No ELF LOAD segments found in $entry"
               exit 1
             fi
-            for align in "\${aligns[@]}"; do
-              if [[ ! "$align" =~ ^0x([[:xdigit:]]+)$ ]]; then
+            while IFS= read -r align; do
+              if [[ ! "$align" =~ ^0x[[:xdigit:]]+$ ]]; then
                 echo "::error::Unrecognized ELF alignment '$align' in $entry"
                 exit 1
               fi
-              alignment=$((16#\${BASH_REMATCH[1]}))
+              alignment=$((align))
               if (( alignment < 16384 )); then
                 echo "::error::16 KB page-size violation: $entry has PT_LOAD alignment $align"
                 exit 1
               fi
-            done
+            done < <(awk '$1 == "LOAD" { print $NF }' <<< "$headers")
             rm -f "$tmp"
             echo "PASS: $entry (PT_LOAD alignment >= 16 KB)"
-          done
+          done < <(grep -E '^base/lib/(armeabi-v7a|arm64-v8a)/[^/]+[.]so$' <<< "$entries" | sort)
 
           echo "PASS: Android TV AAB contains armeabi-v7a + arm64-v8a and all native LOAD segments are 16 KB aligned"
 
