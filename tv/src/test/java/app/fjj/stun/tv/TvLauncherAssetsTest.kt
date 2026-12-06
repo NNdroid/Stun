@@ -64,6 +64,10 @@ class TvLauncherAssetsTest {
 
         val background = source("tv/src/main/res/drawable/tv_banner_background.xml").readText()
         val foreground = source("tv/src/main/res/drawable/tv_banner_foreground.xml").readText()
+        assertEquals("banner foreground must have exactly one vector root", 1,
+            Regex("</vector>").findAll(foreground).count())
+        assertEquals("banner background must have exactly one vector root", 1,
+            Regex("</vector>").findAll(background).count())
         for (layer in listOf(background, foreground)) {
             assertTrue(layer.contains("android:width=\"160dp\""))
             assertTrue(layer.contains("android:height=\"90dp\""))
