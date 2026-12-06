@@ -1562,7 +1562,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             endTarget.alpha = if (endTarget.isEnabled) 1f else 0.48f
             val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
             colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
-            endColor.visibility = if (gradient) View.VISIBLE else View.GONE
+            endColorField.visibility = if (gradient) View.VISIBLE else View.GONE
             angleLabel.visibility = if (gradient) View.VISIBLE else View.GONE
             angle.visibility = if (gradient) View.VISIBLE else View.GONE
             chooseImage.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
