@@ -2652,7 +2652,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             val localizedKey = "tool_$name"
             val localized = McpI18n.get(localizedKey, lang)
             val description = if (localized == localizedKey) tool.get("description").asString else localized
-            "<div class=\"tool-item\"><div class=\"tool-name\">${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
+            "<div class='tool-item'><div class='tool-name'>${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
         }
 
         return McpDashboardHtml.render(
