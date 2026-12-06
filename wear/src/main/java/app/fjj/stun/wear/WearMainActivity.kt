@@ -243,7 +243,10 @@ class WearMainActivity : AppCompatActivity() {
             runCatching {
                 val profiles = ProfileTransferCodec.decodeProfiles(applicationContext, json)
                 require(profiles.isNotEmpty()) { "No profiles found in the selected data" }
-                require(profiles.all { it.sshAddr.isNotBlank() }) { "Imported profile is missing its server address" }
+                if (profiles.any { it.sshAddr.isBlank() }) {
+                    ProfileManager.addProfiles(applicationContext, emptyList())
+                    throw IllegalArgumentException("Imported profile is missing its server address")
+                }
 
                 val existing = ProfileManager.getProfiles(applicationContext)
                     .map { it.name to it.sshAddr }
