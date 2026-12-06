@@ -273,4 +273,31 @@ class WebUiI18nCoverageTest {
             assertTrue("applyI18n does not translate $id with $key", apply.contains("t('$key'"))
         }
     }
+
+    @Test
+    fun `MCP authentication secret follows the selected authentication mode`() {
+        assertTrue("MCP secret group must start hidden", indexHtml.contains("id=\"mcp-auth-secret-group\"") && indexHtml.contains("id=\"mcp-auth-secret-group\" class=\"form-group\" style=\"grid-column: 1 / -1\" hidden"))
+        assertTrue("Changing the MCP auth mode must update the field immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
+        val start = appJs.indexOf("function updateMcpAuthFields()")
+        val end = appJs.indexOf("\\n}", start)
+        assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
+        val renderer = appJs.substring(start, end)
+        assertTrue("No-auth mode must hide the secret field", renderer.contains("secretGroup.hidden = mode === 0"))
+        assertTrue("The selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
+    }
+
+    @Test
+    fun `SOCKS5 password supports accessible localized show and hide`() {
+        assertTrue("SOCKS5 password must be masked by default", Regex("id=\"input-socks5-auth-pass\"[^>]*type=\"password\"").containsMatchIn(indexHtml))
+        assertTrue("SOCKS5 password visibility button is missing", indexHtml.contains("id=\"btn-socks5-auth-toggle\"") && indexHtml.contains("onclick=\"toggleSocks5PasswordVisibility()\""))
+        assertTrue("Password toggle must only switch input type", appJs.contains("input.type = input.type === 'password' ? 'text' : 'password'"))
+        assertTrue("Password toggle must update its accessible label", appJs.contains("button.setAttribute('aria-label', label)"))
+        val apply = applyI18nRegion()
+        assertTrue("Password toggle label must refresh when locale changes", apply.contains("updateSocks5PasswordVisibility()"))
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            assertTrue("$locale is missing show_password", "show_password" in allKeys.getValue(locale))
+            assertTrue("$locale is missing hide_password", "hide_password" in allKeys.getValue(locale))
+        }
+    }
 }
