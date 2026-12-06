@@ -778,6 +778,12 @@
     <string name="tv_boot_autostart_enabled">已啟用開機背景自啟</string>
     <string name="tv_boot_autostart_disabled">已關閉開機背景自啟</string>
     <string name="tv_boot_autostart_failed">開機自啟設定更新失敗</string>
+    <string name="tv_vpn_boot_autoconnect_on">VPN 開機自動連線：開</string>
+    <string name="tv_vpn_boot_autoconnect_off">VPN 開機自動連線：關</string>
+    <string name="tv_vpn_boot_autoconnect_hint">裝置開機並完成使用者解鎖後，嘗試使用上次選取的節點連線 VPN。需事先完成 VPN 授權；不會啟動應用程式介面。透明代理模式不受此設定影響。</string>
+    <string name="tv_vpn_boot_autoconnect_enabled">已啟用 VPN 開機自動連線</string>
+    <string name="tv_vpn_boot_autoconnect_disabled">已關閉 VPN 開機自動連線</string>
+    <string name="tv_vpn_boot_autoconnect_failed">VPN 開機自動連線設定更新失敗</string>
     <string name="profile_icon">節點圖示</string>
     <string name="profile_icon_change">修改</string>
     <string name="profile_icon_default">正在使用預設圖示</string>
