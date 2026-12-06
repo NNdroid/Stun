@@ -119,7 +119,7 @@ class WebUiI18nCoverageTest {
     }
 
     @Test
-    fun `connection geo labels country flags ASN and attribution are localized`() {
+    fun `connection geo labels country code ASN and attribution are localized`() {
         val apply = applyI18nRegion()
         assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\"t-conntrack-geo-note\""))
         assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
