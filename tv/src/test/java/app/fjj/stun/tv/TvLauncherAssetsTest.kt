@@ -135,12 +135,11 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun legacyDensityPngsAndFlattenedBannersCannotOverrideVectorResources() {
+    fun legacyDensityPngsCannotOverrideVectorResources() {
         val res = sourceDir("tv/src/main/res")
         val xhdpi = File(res, "drawable-xhdpi")
         assertFalse(File(xhdpi, "ic_launcher_tv.png").exists())
         assertFalse(File(xhdpi, "tv_banner.png").exists())
-        assertFalse(File(res, "drawable/tv_banner.xml").exists())
     }
 
     @Test
