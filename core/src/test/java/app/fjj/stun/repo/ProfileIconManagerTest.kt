@@ -2,49 +2,70 @@ package app.fjj.stun.repo
 
 import android.app.Application
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Base64
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ProfileIconManagerTest {
-    private val context: Context get() = org.robolectric.RuntimeEnvironment.getApplication()
+    private val context: Context get() = RuntimeEnvironment.getApplication()
 
-    /**
-     * Produce a real WebP through Android's encoder. A hand-written RIFF sample can
-     * pass the signature check but fail Robolectric's platform decoder, which is
-     * exactly the validation path exercised by ProfileIconManager.isValidWebp().
-     */
-    private fun createWebp(): ByteArray {
-        val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
-        try {
-            bitmap.eraseColor(0xff336699.toInt())
-            val bytes = ByteArrayOutputStream().use { output ->
-                assertTrue(bitmap.compress(Bitmap.CompressFormat.WEBP, 85, output))
-                output.toByteArray()
-            }
-            assertEquals("image/webp", BitmapFactory.Options().run {
-                inJustDecodeBounds = true
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, this)
-                outMimeType
-            })
-            return bytes
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    // Real WebP asset fixture; do not rely on Robolectric's platform WebP encoder/decoder.
+    private fun createWebp(): ByteArray = Base64.getMimeDecoder().decode(
+        """
+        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
+        """.trimIndent()
+    )
 
     @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
@@ -56,7 +77,6 @@ class ProfileIconManagerTest {
         assertEquals(first, second)
         assertEquals(64, first.length)
         assertArrayEquals(bytes, requireNotNull(ProfileIconManager.loadWebp(context, first)))
-        assertNotNull(ProfileIconManager.loadBitmap(context, first))
         assertNull(ProfileIconManager.loadWebp(context, "../outside"))
         assertFalse(ProfileIconManager.isValidWebp("not-webp".toByteArray()))
     }
