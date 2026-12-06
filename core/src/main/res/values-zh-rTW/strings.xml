@@ -837,6 +837,7 @@
 <string name="car_auto_next_profiles">下一組節點</string>
 <string name="car_auto_previous_profiles">上一組節點</string>
 <string name="car_auto_pair_hint">請先在手機藍牙設定中與 AAOS 車機配對，然後重新整理。</string>
+    <string name="car_auto_public_ip">出口 IP：%1$s</string>
 <string name="vpn_disclosure_title">Stun 如何使用 VPN 服務</string>
 <string name="vpn_disclosure_message">Stun 使用 Android VPN 服務，將你設定檔所選取的流量透過你設定的遠端節點轉送。為了套用路由規則並顯示作用中的連線，Stun 會在本裝置上讀取及處理連線中繼資料，包括目的地 IP 位址、DNS 名稱，以及可取得時的 TLS 伺服器名稱（SNI）。所選流量及路由所需的連線資料會透過已設定的通道傳送至所選節點。SSH 工作階段會加密通道內傳輸的資料；部分自訂傳輸也會額外使用 Noise 加密。依據你選擇的傳輸方式以及代理或 CDN 設定，中介服務提供者可能會看到連線中繼資料，例如端點、主機名稱或要求路徑、要求標頭、連線時間及資料量。遠端節點營運者可能會看到目的地中繼資料，以及未受端對端加密保護的流量，並可能依照其自身規則記錄或保留這些資料。Stun 無法控制這些服務提供者或其資料處理方式。如果你不同意，請選擇「暫不」；VPN 將不會啟動。</string>
 <string name="vpn_disclosure_accept">同意並繼續</string>
