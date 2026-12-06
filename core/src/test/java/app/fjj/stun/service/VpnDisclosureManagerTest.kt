@@ -1,6 +1,8 @@
 package app.fjj.stun.service
 
 import android.content.Context
+import app.fjj.stun.repo.SettingsManager
+import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -21,6 +23,7 @@ class VpnDisclosureManagerTest {
     fun clearConsent() {
         context.getSharedPreferences("stun_vpn_disclosure", Context.MODE_PRIVATE)
             .edit().clear().commit()
+        SettingsManager.saveServiceMode(context, SettingsManager.SERVICE_MODE_VPN)
     }
 
     @Test
@@ -33,6 +36,54 @@ class VpnDisclosureManagerTest {
         assertFalse(VpnDisclosureManager.hasAccepted(context))
         VpnDisclosureManager.accept(context)
         assertTrue(VpnDisclosureManager.hasAccepted(context))
+    }
+
+    @Test
+    fun disclosureIsRequiredOnlyForVpnMode() {
+        assertTrue(VpnDisclosureManager.requiresAcceptance(context))
+        VpnDisclosureManager.accept(context)
+        assertFalse(VpnDisclosureManager.requiresAcceptance(context))
+
+        context.getSharedPreferences("stun_vpn_disclosure", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        SettingsManager.saveServiceMode(context, SettingsManager.SERVICE_MODE_TPROXY)
+        assertFalse(VpnDisclosureManager.requiresAcceptance(context))
+    }
+
+    private fun source(path: String): String {
+        var directory = File(System.getProperty("user.dir") ?: ".")
+        repeat(8) {
+            val candidate = File(directory, path)
+            if (candidate.isFile) return candidate.readText()
+            directory = directory.parentFile ?: return@repeat
+        }
+        error("Missing repository source: $path")
+    }
+
+    @Test
+    fun remoteVpnStartEndpointsRequireDisclosureBeforeDispatch() {
+        val webServer = source("core/src/main/java/app/fjj/stun/remote/WebServer.kt")
+        val route = webServer.substringAfter("post(\"/api/vpn/toggle\")")
+            .substringBefore("get(\"/api/app-icon\")")
+        val webGate = route.indexOf("VpnDisclosureManager.requiresAcceptance")
+        assertTrue("WebUI must check consent before invoking remote VPN control", webGate >= 0)
+        assertTrue(route.indexOf("onVpnControlRequested") > webGate)
+        assertTrue(route.indexOf("ContextCompat.startForegroundService") > webGate)
+
+        val mcpServer = source("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt")
+        val start = mcpServer.substringAfter("\"start_vpn\" ->")
+            .substringBefore("\"stop_vpn\" ->")
+        val restart = mcpServer.substringAfter("\"restart_vpn\" ->")
+            .substringBefore("\"list_profiles\" ->")
+        val select = mcpServer.substringAfter("\"select_profile\" ->")
+            .substringBefore("\"test_node_latency\" ->")
+        assertTrue("MCP start must gate disclosure", start.contains("VpnDisclosureManager.requiresAcceptance"))
+        val restartGate = restart.indexOf("VpnDisclosureManager.requiresAcceptance")
+        val restartStop = restart.indexOf("stopVpn(context)")
+        assertTrue("MCP restart must gate before stopping the tunnel", restartGate >= 0 && restartStop > restartGate)
+        val selectGate = select.indexOf("VpnDisclosureManager.requiresAcceptance")
+        val selectStop = select.indexOf("stopVpn(context)")
+        assertTrue("MCP profile switching must gate before stopping the tunnel", selectGate >= 0 && selectStop > selectGate)
     }
 
     @Test
