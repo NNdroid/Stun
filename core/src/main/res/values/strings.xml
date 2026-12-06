@@ -816,6 +816,7 @@
     <string name="car_auto_no_devices">No Stun devices found on this network.</string>
     <string name="car_auto_searching">Loading paired Bluetooth devices…</string>
     <string name="car_auto_open_device">Open remote status and controls</string>
+    <string name="car_auto_bluetooth_device">Bluetooth device %1$s</string>
     <string name="car_auto_vpn_status">VPN status: %1$s</string>
     <string name="car_auto_current_profile">Current profile: %1$s</string>
     <string name="car_auto_remote_unavailable">Unable to reach this paired device over Bluetooth. Make sure Stun is running on the car.</string>
