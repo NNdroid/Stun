@@ -192,7 +192,7 @@ class MainActivity : FragmentActivity() {
         binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
     }
 
-    // ── VPN service boot auto-connect (independent from app/WebUI auto-start) ──
+    // ── Proxy service boot auto-start (independent from app/WebUI auto-start) ──
     private fun setupProxyBootAutoStartControl() {
         binding.btnProxyBootAutoStart.setOnClickListener {
             val enabled = !SettingsManager.isProxyBootAutoStartEnabled(this)
