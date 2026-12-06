@@ -6,11 +6,34 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.xr.compose.platform.LocalSpatialCapabilities
 import androidx.xr.compose.spatial.Subspace
 import androidx.xr.compose.subspace.SpatialPanel
+import androidx.xr.compose.subspace.SpatialRow
 import androidx.xr.compose.subspace.layout.SubspaceModifier
 import androidx.xr.compose.subspace.layout.height
 import androidx.xr.compose.subspace.layout.width
@@ -18,6 +41,7 @@ import androidx.xr.compose.subspace.layout.movable
 import androidx.xr.compose.subspace.layout.resizable
 import androidx.lifecycle.lifecycleScope
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
@@ -43,6 +67,11 @@ class XRMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterXR
     private var isVpnRunning = false
     private var isVpnTransitioning = false
+    // Compose state for the independent spatial quick-control panel.
+    private var spatialVpnState by mutableStateOf(VpnState.DISCONNECTED)
+    private var spatialTxRate by mutableStateOf(0L)
+    private var spatialRxRate by mutableStateOf(0L)
+    private var spatialProfileName by mutableStateOf("")
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -84,16 +113,40 @@ class XRMainActivity : AppCompatActivity() {
      */
     private fun installAdaptiveContent() {
         setContent {
-            if (LocalSpatialCapabilities.current.isSpatialUiEnabled) {
+            val runtime = XRDeviceRuntime.create(LocalSpatialCapabilities.current.isSpatialUiEnabled)
+            if (XRDeviceRuntime.supports(runtime, DeviceOperation.SHOW_SPATIAL_CONTROLS)) {
                 Subspace {
-                    SpatialPanel(
-                        SubspaceModifier
-                            .width(1400.dp)
-                            .height(824.dp)
-                            .movable()
-                            .resizable()
-                    ) {
-                        AndroidView(factory = { binding.root })
+                    SpatialRow {
+                        // Main workspace keeps the existing profile list and full VPN controls.
+                        SpatialPanel(
+                            SubspaceModifier
+                                .width(1400.dp)
+                                .height(824.dp)
+                                .movable()
+                                .resizable()
+                        ) {
+                            AndroidView(
+                                factory = { binding.root },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        // A separate glanceable panel keeps connection state and one-tap controls
+                        // visible while the larger workspace is moved or resized independently.
+                        SpatialPanel(
+                            SubspaceModifier
+                                .width(420.dp)
+                                .height(560.dp)
+                                .movable()
+                                .resizable()
+                        ) {
+                            XRSpatialQuickPanel(
+                                vpnState = spatialVpnState,
+                                profileName = spatialProfileName,
+                                txRate = spatialTxRate,
+                                rxRate = spatialRxRate,
+                                onToggle = ::handleStartStop
+                            )
+                        }
                     }
                 }
             } else {
@@ -105,7 +158,13 @@ class XRMainActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = ProfileAdapterXR(
             onProfileClick = { profile ->
-                if (!isVpnRunning && !isVpnTransitioning) {
+                if (!XRDeviceRuntime.supports(
+                        XRDeviceRuntime.create(spatialUiEnabled = false),
+                        DeviceOperation.SELECT_PROFILE
+                    )
+                ) {
+                    UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+                } else if (!isVpnRunning && !isVpnTransitioning) {
                     SettingsManager.setSelectedProfileId(this, profile.id)
                     loadProfiles()
                     Toast.makeText(this, getString(CoreR.string.main_selected, profile.name), Toast.LENGTH_SHORT).show()
@@ -134,16 +193,19 @@ class XRMainActivity : AppCompatActivity() {
 
     private fun observeData() {
         StunRepository.vpnState.observe(this) { state ->
+            spatialVpnState = state ?: VpnState.DISCONNECTED
             updateVpnUi(state)
         }
 
         StunRepository.txRate.observe(this) { rate ->
+            spatialTxRate = if (isVpnRunning) rate else 0L
             if (isVpnRunning) {
                 binding.tvXrUpSpeed.text = getString(CoreR.string.traffic_up_format, AppUtils.formatBytes(rate))
             }
         }
 
         StunRepository.rxRate.observe(this) { rate ->
+            spatialRxRate = if (isVpnRunning) rate else 0L
             if (isVpnRunning) {
                 binding.tvXrDownSpeed.text = getString(CoreR.string.traffic_down_format, AppUtils.formatBytes(rate))
             }
@@ -188,6 +250,7 @@ class XRMainActivity : AppCompatActivity() {
             val selectedId = SettingsManager.getSelectedProfileId(this@XRMainActivity)
             withContext(Dispatchers.Main) {
                 adapter.updateProfiles(profiles, selectedId)
+                spatialProfileName = profiles.firstOrNull { it.id == selectedId }?.name.orEmpty()
                 // 空列表提示（XR 没有添加节点的入口，首跑必须告诉用户去手机端推）
                 binding.tvXrEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             }
@@ -209,6 +272,8 @@ class XRMainActivity : AppCompatActivity() {
             }
             VpnState.CONNECTING, VpnState.RECONNECTING -> {
                 isVpnRunning = false
+                spatialTxRate = 0L
+                spatialRxRate = 0L
                 isVpnTransitioning = true
                 binding.btnXrPower.isEnabled = false
                 // 禁用态给视觉反馈（原来只挡点击，界面毫无变化）
@@ -221,6 +286,8 @@ class XRMainActivity : AppCompatActivity() {
             }
             else -> {
                 isVpnRunning = false
+                spatialTxRate = 0L
+                spatialRxRate = 0L
                 isVpnTransitioning = false
                 binding.btnXrPower.isEnabled = true
                 binding.btnXrPower.alpha = 1f
@@ -236,8 +303,27 @@ class XRMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleStartStop() =
+    private fun handleStartStop() {
+        val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+        val operation = if (
+            state == VpnState.CONNECTED || state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        ) {
+            DeviceOperation.STOP_ACTIVE_SERVICE
+        } else if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!XRDeviceRuntime.supports(
+                XRDeviceRuntime.create(spatialUiEnabled = false),
+                operation
+            )
+        ) {
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            return
+        }
         VpnControls.handleStartStop(this) { checkAndRequestNotificationPermission() }
+    }
 
     private fun checkAndRequestNotificationPermission() {
         if (VpnControls.needsNotificationPermission(this)) {
@@ -247,8 +333,22 @@ class XRMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startSelectedService() =
+    private fun startSelectedService() {
+        val operation = if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!XRDeviceRuntime.supports(
+                XRDeviceRuntime.create(spatialUiEnabled = false),
+                operation
+            )
+        ) {
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            return
+        }
         VpnControls.start(this) { vpnLauncher.launch(it) }
+    }
 
     private var latencyTestJob: kotlinx.coroutines.Job? = null
 
@@ -297,6 +397,90 @@ class XRMainActivity : AppCompatActivity() {
                     if (!(isFinishing || isDestroyed)) {
                         binding.btnXrPingAll.isEnabled = true
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun XRSpatialQuickPanel(
+    vpnState: VpnState,
+    profileName: String,
+    txRate: Long,
+    rxRate: Long,
+    onToggle: () -> Unit,
+) {
+    val connected = vpnState == VpnState.CONNECTED
+    val transitioning = vpnState == VpnState.CONNECTING || vpnState == VpnState.RECONNECTING
+    val statusLabel = when (vpnState) {
+        VpnState.CONNECTED -> stringResource(CoreR.string.main_connected)
+        VpnState.CONNECTING, VpnState.RECONNECTING -> stringResource(CoreR.string.main_connecting)
+        VpnState.ERROR -> stringResource(CoreR.string.error_unknown)
+        else -> stringResource(CoreR.string.main_disconnected)
+    }
+    val canToggle = !transitioning && (connected || profileName.isNotBlank())
+
+    MaterialTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(CoreR.string.xr_spatial_quick_control),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = if (connected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface
+                )
+                if (profileName.isNotBlank()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(CoreR.string.xr_spatial_current_node),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = profileName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(CoreR.string.traffic_up_format, AppUtils.formatBytes(txRate)))
+                        Text(stringResource(CoreR.string.traffic_down_format, AppUtils.formatBytes(rxRate)))
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Button(
+                    onClick = onToggle,
+                    enabled = canToggle,
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (connected) CoreR.string.disconnect
+                            else CoreR.string.connect
+                        ),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

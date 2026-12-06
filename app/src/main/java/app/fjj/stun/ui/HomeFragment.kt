@@ -303,7 +303,10 @@ class HomeFragment : Fragment() {
             try {
                 val profiles = ProfileTransferCodec.decodeProfiles(appContext, jsonString)
                 require(profiles.isNotEmpty()) { "No profiles found" }
-                require(profiles.all { it.sshAddr.isNotBlank() }) { "Missing sshAddr" }
+                if (profiles.any { it.sshAddr.isBlank() }) {
+                    ProfileManager.addProfiles(appContext, emptyList())
+                    throw IllegalArgumentException("Missing sshAddr")
+                }
 
                 val seen = ProfileManager.getProfiles(appContext)
                     .map { it.name to it.sshAddr }
@@ -311,15 +314,15 @@ class HomeFragment : Fragment() {
                 val imported = profiles.filter { incoming ->
                     seen.add(incoming.name to incoming.sshAddr)
                 }
+                ProfileManager.addProfiles(
+                    appContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
                 if (imported.isEmpty()) {
                     withContext(Dispatchers.Main) {
                         Toast.makeText(appContext, getString(CoreR.string.profile_already_exists), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
-                }
-
-                imported.forEach { profile ->
-                    ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
                 }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
@@ -2597,13 +2600,14 @@ class HomeFragment : Fragment() {
                 val seen = ProfileManager.getProfiles(appContext)
                     .map { it.name to it.sshAddr }
                     .toMutableSet()
-                var count = 0
-                profiles.forEach { profile ->
-                    if (seen.add(profile.name to profile.sshAddr)) {
-                        ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
-                        count++
-                    }
+                val imported = profiles.filter { profile ->
+                    seen.add(profile.name to profile.sshAddr)
                 }
+                ProfileManager.addProfiles(
+                    appContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
+                val count = imported.size
                 withContext(Dispatchers.Main) {
                     Toast.makeText(appContext, appContext.getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show()
                 }

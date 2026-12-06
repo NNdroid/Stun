@@ -70,6 +70,12 @@ if (ciBuild) {
 // debug 仍用调试密钥、release 仍产 unsigned 包，本地构建完全不受影响。
 val ciSignStoreFile = providers.gradleProperty("android.injected.signing.store.file").orNull
 
+// Compose compiler mapping augmentation is optional R8 metadata, not required by the XR UI.
+// Keep minification enabled without making the build depend on a separate mapping artifact.
+composeCompiler {
+    includeComposeMappingFile = false
+}
+
 android {
     signingConfigs {
         if (ciSignStoreFile != null) {
@@ -202,6 +208,9 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.xr.compose)
 
     implementation(libs.androidx.lifecycle.livedata.ktx)

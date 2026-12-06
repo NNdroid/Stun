@@ -188,6 +188,8 @@
     <string name="action_import_export">Sauvegarde &amp; Restauration</string>
     <string name="action_export">Exporter config</string>
     <string name="action_import">Importer config</string>
+    <string name="wear_import_hint">Aucun nœud. Importez un lien Stun ou un fichier de configuration.</string>
+    <string name="wear_import_invalid_payload">Le fichier sélectionné ou le lien Stun est invalide ou non pris en charge.</string>
     <string name="action_push_to_tv">Envoyer vers TV</string>
     <string name="push_success">Profil envoyé avec succès vers TV</string>
     <string name="push_failed">Échec de l\'envoi. Assurez-vous que l\'app TV est ouverte et sur le même réseau.</string>
@@ -645,8 +647,6 @@
     <string name="wear_tile_connected">VPN Actif</string>
     <string name="wear_tile_disconnected">VPN Inactif</string>
     <string name="xr_app_name">Stun XR</string>
-    <string name="xr_horizon_switch_to_2d">Passer au panneau 2D</string>
-    <string name="xr_horizon_switch_to_immersive">Entrer en mode immersif</string>
     <string name="xr_spatial_dashboard">Panneau Spatial</string>
     <string name="xr_spatial_status_connected">Protection Spatiale Active</string>
     <string name="xr_spatial_status_connecting">Protection spatiale en cours de connexion...</string>
@@ -798,6 +798,10 @@
     <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
     <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
+    <string name="xr_spatial_quick_control">Commandes rapides</string>
+    <string name="xr_spatial_current_node">Nœud actuel</string>
+    <string name="xr_horizon_switch_to_2d">Passer au panneau 2D</string>
+    <string name="xr_horizon_switch_to_immersive">Entrer en mode immersif</string>
     <string name="xr_horizon_vpn_status">État du VPN : %1$s</string>
     <string name="xr_horizon_current_profile">Nœud actuel : %1$s</string>
     <string name="xr_horizon_upload">Envoi</string>

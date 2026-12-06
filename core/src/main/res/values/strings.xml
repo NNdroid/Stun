@@ -205,6 +205,8 @@
     <string name="action_import_export">Backup &amp; Restore</string>
     <string name="action_export">Export Config</string>
     <string name="action_import">Import Config</string>
+    <string name="wear_import_hint">No nodes yet. Import a Stun link or configuration file.</string>
+    <string name="wear_import_invalid_payload">The selected file or Stun link is invalid or unsupported.</string>
     <string name="action_push_to_tv">Send to TV</string>
     <string name="push_success">Profile sent to TV successfully</string>
     <string name="push_failed">Failed to send profile. Ensure TV app is open and on same network.</string>
@@ -666,8 +668,6 @@
     <string name="wear_tile_connected">VPN Active</string>
     <string name="wear_tile_disconnected">VPN Off</string>
     <string name="xr_app_name">Stun XR</string>
-    <string name="xr_horizon_switch_to_2d">Switch to 2D panel</string>
-    <string name="xr_horizon_switch_to_immersive">Enter immersive mode</string>
     <string name="xr_spatial_dashboard">Spatial Panel</string>
     <string name="xr_spatial_status_connected">Spatial Protection Active</string>
     <string name="xr_spatial_status_connecting">Spatial Protection Connecting...</string>
@@ -809,6 +809,10 @@
     <string name="profile_background_angle">Gradient direction: %1$d°</string>
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
+    <string name="xr_spatial_quick_control">Quick controls</string>
+    <string name="xr_spatial_current_node">Current node</string>
+    <string name="xr_horizon_switch_to_2d">Switch to 2D panel</string>
+    <string name="xr_horizon_switch_to_immersive">Enter immersive mode</string>
     <string name="xr_horizon_vpn_status">VPN status: %1$s</string>
     <string name="xr_horizon_current_profile">Current node: %1$s</string>
     <string name="xr_horizon_upload">Upload</string>

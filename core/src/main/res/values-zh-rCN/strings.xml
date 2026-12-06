@@ -189,6 +189,8 @@
     <string name="action_import_export">备份与还原</string>
     <string name="action_export">导出配置</string>
     <string name="action_import">导入配置</string>
+    <string name="wear_import_hint">尚无节点。请导入 Stun 链接或配置文件。</string>
+    <string name="wear_import_invalid_payload">所选文件或 Stun 链接无效或不受支持。</string>
     <string name="action_push_to_tv">推送至 TV</string>
     <string name="push_success">成功推送至 TV</string>
     <string name="push_failed">推送失败。请确保 TV 端已打开且在同一网络下。</string>
@@ -660,8 +662,6 @@
     <string name="wear_tile_connected">代理已开启</string>
     <string name="wear_tile_disconnected">代理已关闭</string>
     <string name="xr_app_name">Stun 空间版</string>
-    <string name="xr_horizon_switch_to_2d">切换到 2D 面板</string>
-    <string name="xr_horizon_switch_to_immersive">进入沉浸模式</string>
     <string name="xr_spatial_dashboard">悬浮空间仪表盘</string>
     <string name="xr_spatial_status_connected">空间安全代理中</string>
     <string name="xr_spatial_status_connecting">空间安全代理连接中...</string>
@@ -811,6 +811,10 @@
     <string name="profile_background_angle">渐变方向：%1$d°</string>
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
+    <string name="xr_spatial_quick_control">快捷控制</string>
+    <string name="xr_spatial_current_node">当前节点</string>
+    <string name="xr_horizon_switch_to_2d">切换到 2D 面板</string>
+    <string name="xr_horizon_switch_to_immersive">进入沉浸模式</string>
     <string name="xr_horizon_vpn_status">VPN 状态：%1$s</string>
     <string name="xr_horizon_current_profile">当前节点：%1$s</string>
     <string name="xr_horizon_upload">上传</string>

@@ -188,6 +188,8 @@
     <string name="action_import_export">Sichern &amp; Wiederherstellen</string>
     <string name="action_export">Konfig exportieren</string>
     <string name="action_import">Konfig importieren</string>
+    <string name="wear_import_hint">Noch keine Knoten. Importiere einen Stun-Link oder eine Konfigurationsdatei.</string>
+    <string name="wear_import_invalid_payload">Die ausgewählte Datei oder der Stun-Link ist ungültig oder wird nicht unterstützt.</string>
     <string name="action_push_to_tv">An TV senden</string>
     <string name="push_success">Profil erfolgreich an TV gesendet</string>
     <string name="push_failed">Senden fehlgeschlagen. Sicherstellen, dass die TV-App offen und im selben Netzwerk ist.</string>
@@ -659,8 +661,6 @@
     <string name="wear_tile_connected">VPN Aktiv</string>
     <string name="wear_tile_disconnected">VPN Aus</string>
     <string name="xr_app_name">Stun XR</string>
-    <string name="xr_horizon_switch_to_2d">Zum 2D-Panel wechseln</string>
-    <string name="xr_horizon_switch_to_immersive">Immersiven Modus öffnen</string>
     <string name="xr_spatial_dashboard">Raum-Panel</string>
     <string name="xr_spatial_status_connected">Räumlicher Schutz Aktiv</string>
     <string name="xr_spatial_status_connecting">Räumlicher Schutz verbindet...</string>
@@ -812,6 +812,10 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="xr_spatial_quick_control">Schnellsteuerung</string>
+    <string name="xr_spatial_current_node">Aktueller Knoten</string>
+    <string name="xr_horizon_switch_to_2d">Zum 2D-Panel wechseln</string>
+    <string name="xr_horizon_switch_to_immersive">Immersiven Modus öffnen</string>
     <string name="xr_horizon_vpn_status">VPN-Status: %1$s</string>
     <string name="xr_horizon_current_profile">Aktueller Knoten: %1$s</string>
     <string name="xr_horizon_upload">Upload</string>
