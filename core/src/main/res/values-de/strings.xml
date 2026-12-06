@@ -824,4 +824,6 @@
     <string name="car_auto_current_profile">Aktuelles Profil: %1$s</string>
     <string name="car_auto_remote_unavailable">Dieses gekoppelte Gerät ist über Bluetooth nicht erreichbar. Stelle sicher, dass Stun im Fahrzeug läuft.</string>
     <string name="car_auto_control_failed">Fernsteuerung fehlgeschlagen. Öffne Stun auf dem Zielgerät und versuche es erneut.</string>
+    <string name="car_auto_next_profiles">Weitere Knoten</string>
+    <string name="car_auto_previous_profiles">Vorherige Knoten</string>
 </resources>
