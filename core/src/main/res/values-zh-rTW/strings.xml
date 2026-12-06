@@ -217,11 +217,11 @@
     <string name="main_profile_switch_disabled">切換節點前請先中斷連接。</string>
 
     <string name="service_mode">工作模式</string>
-    <string name="service_mode_vpn">VPN 模式</string>
+    <string name="service_mode_vpn">proxy service 模式</string>
     <string name="service_mode_tproxy">透明代理 (Root)</string>
 
     <string name="app_filtering">應用程式分流</string>
-    <string name="app_filtering_subtitle">選擇哪些應用透過 VPN 連線。</string>
+    <string name="app_filtering_subtitle">選擇哪些應用透過 proxy service 連線。</string>
     <string name="filter_mode">過濾模式</string>
     <string name="filter_apps_hint">請輸入應用程式包名 (逗號分隔)</string>
     <string name="override_app_filtering">覆蓋全域分流設定</string>
@@ -249,7 +249,7 @@
     <string name="profile_added">已新增節點: %1$s</string>
     <string name="profile_already_exists">相同位址的節點已存在</string>
     <string name="invalid_qr">無效的行動條碼格式</string>
-    <string name="vpn_permission_denied">VPN 權限申請被拒絕</string>
+    <string name="vpn_permission_denied">proxy service 權限申請被拒絕</string>
     <string name="notification_permission_required">需要通知權限以保持背景執行。</string>
     <string name="notification_permission_denied_continue">通知權限未開啟；連線仍會繼續，但不會顯示通知詳情。</string>
     <string name="error_root_required">透明代理模式需要 Root 權限。</string>
@@ -401,7 +401,7 @@
     <string name="tv_stop_sync">停止同步服務</string>
     <string name="tv_start_sync">開啟同步服務</string>
     <string name="tv_select_node_hint">請先選擇一個節點</string>
-    <string name="tv_vpn_permission_denied">VPN 權限被拒絕</string>
+    <string name="tv_vpn_permission_denied">proxy service 權限被拒絕</string>
     <string name="tv_push_confirm_title">收到節點推送請求</string>
     <string name="tv_push_confirm_message">來自裝置: [%1$s]\n節點名稱: 「%2$s」\n伺服器: %3$s\n協定類型: %4$s\n\n是否確認接收並儲存至電視？</string>
     <string name="tv_push_accepted">已成功接收節點: %1$s</string>
@@ -420,13 +420,13 @@
     <string name="tv_action_control">遠端控制此裝置</string>
     <string name="tv_remote_connected">已連線</string>
     <string name="tv_remote_disconnected">未連線</string>
-    <string name="tv_remote_start_vpn">啟動電視 VPN</string>
-    <string name="tv_remote_stop_vpn">斷開電視 VPN</string>
+    <string name="tv_remote_start_vpn">啟動電視 proxy service</string>
+    <string name="tv_remote_stop_vpn">斷開電視 proxy service</string>
     <string name="tv_remote_reconnecting">連線中…</string>
     <string name="tv_remote_disconnecting">斷開中…</string>
     <string name="tv_remote_starting">啟動中…</string>
     <string name="tv_remote_reconnect">重新連線</string>
-    <string name="tv_remote_reconnecting_action">正在重啟電視 VPN…</string>
+    <string name="tv_remote_reconnecting_action">正在重啟電視 proxy service…</string>
     <string name="tv_remote_switch_node">切換電視節點</string>
     <string name="tv_remote_push_and_start">推送並啟動目前節點</string>
     <string name="tv_remote_traffic_live">即時流量</string>
@@ -438,7 +438,7 @@
     <string name="tv_remote_node_switched">已切換電視節點至：%1$s</string>
     <string name="tv_waiting_confirmation">正在等待電視端確認…</string>
     <string name="mcp_server_title">MCP 智能體控制服務</string>
-    <string name="mcp_server_summary">允許 Codex、Claude Code 等 MCP 客戶端遠端控制 VPN 與查詢節點</string>
+    <string name="mcp_server_summary">允許 Codex、Claude Code 等 MCP 客戶端遠端控制 proxy service 與查詢節點</string>
     <string name="mcp_server_port">MCP 服務連接埠</string>
     <string name="mcp_server_copy_config">複製 Codex / Claude Code 配置</string>
     <string name="mcp_server_config_copied">MCP 智能體配置已複製到剪貼簿</string>
@@ -639,7 +639,7 @@
     <string name="car_dashboard_title">車載儀表板</string>
     <string name="car_power_button_connect">一鍵開啟</string>
     <string name="car_power_button_disconnect">中斷代理</string>
-    <string name="car_vpn_consent_required">需要 VPN 授權——請先在本機開啟 Stun 並允許建立連線</string>
+    <string name="car_vpn_consent_required">需要 proxy service 授權——請先在本機開啟 Stun 並允許建立連線</string>
     <string name="car_status_protected">安全代理中</string>
     <string name="car_status_unprotected">未開啟代理</string>
     <string name="car_bt_sync_on">藍牙遙控：已開啟</string>
@@ -664,7 +664,7 @@
     <string name="xr_spatial_dashboard">懸浮空間儀表板</string>
     <string name="xr_spatial_status_connected">空間安全代理中</string>
     <string name="xr_spatial_status_connecting">空間安全代理連線中...</string>
-    <string name="car_automotive_unavailable">車機系統無法建立本地 VPN，請在手機端使用。</string>
+    <string name="car_automotive_unavailable">車機系統無法建立本地 proxy service，請在手機端使用。</string>
     <string name="xr_spatial_status_disconnected">空間未開啟代理</string>
 
     <!-- Sh&rtcuts & Gemini App Actions -->
@@ -710,8 +710,8 @@
     <string name="bandwidth_download">下載</string>
     <string name="bandwidth_upload">上傳</string>
     <string name="bandwidth_test_done">下載 %1$s · 上傳 %2$s</string>
-    <string name="bandwidth_test_hint">透過節點通道測量真實的下載/上傳吞吐。請先連線 VPN。</string>
-    <string name="bandwidth_test_need_vpn">請先連線 VPN 後再開始測速。</string>
+    <string name="bandwidth_test_hint">透過節點通道測量真實的下載/上傳吞吐。請先連線 proxy service。</string>
+    <string name="bandwidth_test_need_vpn">請先連線 proxy service 後再開始測速。</string>
     <string name="bandwidth_test_idle">點擊開始進行測速。</string>
     <string name="bandwidth_test_running">測速中…</string>
     <string name="bandwidth_test_start">開始測試</string>
@@ -778,12 +778,12 @@
     <string name="tv_boot_autostart_enabled">已啟用開機背景自啟</string>
     <string name="tv_boot_autostart_disabled">已關閉開機背景自啟</string>
     <string name="tv_boot_autostart_failed">開機自啟設定更新失敗</string>
-    <string name="tv_vpn_boot_autoconnect_on">VPN 開機自動連線：開</string>
-    <string name="tv_vpn_boot_autoconnect_off">VPN 開機自動連線：關</string>
-    <string name="tv_vpn_boot_autoconnect_hint">裝置開機並完成使用者解鎖後，嘗試使用上次選取的節點連線 VPN。需事先完成 VPN 授權；不會啟動應用程式介面。透明代理模式不受此設定影響。</string>
-    <string name="tv_vpn_boot_autoconnect_enabled">已啟用 VPN 開機自動連線</string>
-    <string name="tv_vpn_boot_autoconnect_disabled">已關閉 VPN 開機自動連線</string>
-    <string name="tv_vpn_boot_autoconnect_failed">VPN 開機自動連線設定更新失敗</string>
+    <string name="tv_proxy_boot_autostart_on">proxy service 開機自動連線：開</string>
+    <string name="tv_proxy_boot_autostart_off">proxy service 開機自動連線：關</string>
+    <string name="tv_proxy_boot_autostart_hint">裝置開機並完成使用者解鎖後，嘗試使用上次選取的節點連線 proxy service。需事先完成 proxy service 授權；不會啟動應用程式介面。透明代理模式不受此設定影響。</string>
+    <string name="tv_proxy_boot_autostart_enabled">已啟用 proxy service 開機自動連線</string>
+    <string name="tv_proxy_boot_autostart_disabled">已關閉 proxy service 開機自動連線</string>
+    <string name="tv_proxy_boot_autostart_failed">proxy service 開機自動連線設定更新失敗</string>
     <string name="profile_icon">節點圖示</string>
     <string name="profile_icon_change">修改</string>
     <string name="profile_icon_default">正在使用預設圖示</string>
