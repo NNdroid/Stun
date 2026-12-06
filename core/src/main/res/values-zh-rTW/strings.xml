@@ -643,7 +643,7 @@
     <string name="car_power_button_disconnect">中斷代理</string>
     <string name="car_vpn_consent_required">從車載介面連線前，請先在手機上開啟 Stun，閱讀 VPN 資料使用說明並授予 VPN 權限。</string>
     <string name="vpn_disclosure_title">Stun 如何使用 VPN 服務</string>
-    <string name="vpn_disclosure_message">Stun 使用 Android VPN 服務，將設定檔選定的流量透過你設定的遠端節點轉送。為了套用路由規則並顯示作用中的連線，Stun 會在本機處理連線中繼資料，例如目的地 IP 位址、DNS 名稱，以及可取得時的 TLS 伺服器名稱（SNI）。這些資訊用於路由比對與連線顯示。裝置到所選節點之間的通道會經過加密。遠端節點的營運者可能看見目的地中繼資料，以及未受端對端加密保護的流量，並可能自行記錄或保留這些資料。Stun 無法控制遠端節點及其資料處理方式。如果不同意，請選擇「暫不」；VPN 將不會啟動。</string>
+    <string name="vpn_disclosure_message">Stun 使用 Android VPN 服務，將你設定檔所選取的流量透過你設定的遠端節點轉送。為了套用路由規則並顯示作用中的連線，Stun 會在本裝置上處理連線中繼資料，包括目的地 IP 位址、DNS 名稱，以及可取得時的 TLS 伺服器名稱（SNI）。這些資訊用於路由與連線顯示。本裝置與所選節點之間的通道會經過加密。遠端節點營運者可能會看到目的地中繼資料，以及未受端對端加密保護的流量，並可能依照其自身規則記錄或保留這些資料。Stun 無法控制該節點或其資料處理方式。如果你不同意，請選擇「暫不」；VPN 將不會啟動。</string>
     <string name="vpn_disclosure_accept">同意並繼續</string>
     <string name="vpn_disclosure_decline">暫不</string>
     <string name="car_status_protected">安全代理中</string>
