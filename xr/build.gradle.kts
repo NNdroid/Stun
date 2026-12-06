@@ -212,6 +212,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.xr.compose)
+    // Runtime capability detection for Meta Horizon OS (Quest / VR Glasses).
+    implementation("com.meta.metavrx.util:util:1.0.0")
 
     implementation(libs.androidx.lifecycle.livedata.ktx)
 
