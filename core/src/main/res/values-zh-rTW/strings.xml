@@ -824,4 +824,6 @@
     <string name="car_auto_current_profile">目前設定：%1$s</string>
     <string name="car_auto_remote_unavailable">無法透過藍牙連線此裝置。請確認車機上的 Stun 正在執行。</string>
     <string name="car_auto_control_failed">遠端控制失敗。請在目標裝置上開啟 Stun 後再試一次。</string>
+    <string name="car_auto_next_profiles">下一組節點</string>
+    <string name="car_auto_previous_profiles">上一組節點</string>
 </resources>
