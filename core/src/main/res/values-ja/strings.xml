@@ -809,4 +809,14 @@
     <string name="profile_background_angle">グラデーション方向：%1$d°</string>
     <string name="profile_background_invalid_color">有効な #RRGGBB カラーを入力してください。</string>
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
+    <string name="action_refresh">更新</string>
+    <string name="car_auto_native_hint">この車両のローカル VPN を管理するには、車両ランチャーから Stun を開いてください。</string>
+    <string name="car_auto_projection_required">Android Auto に接続して、近くの Stun デバイスを検出・操作してください。</string>
+    <string name="car_auto_no_devices">このネットワークに Stun デバイスが見つかりません。</string>
+    <string name="car_auto_searching">Stun デバイスを検索中…</string>
+    <string name="car_auto_open_device">リモート状態と操作を表示</string>
+    <string name="car_auto_vpn_status">VPN 状態: %1$s</string>
+    <string name="car_auto_current_profile">現在のプロファイル: %1$s</string>
+    <string name="car_auto_remote_unavailable">デバイスの状態を取得できません。ネットワークと Stun サービスを確認してください。</string>
+    <string name="car_auto_control_failed">リモート操作に失敗しました。対象デバイスで Stun を開いて再試行してください。</string>
 </resources>
