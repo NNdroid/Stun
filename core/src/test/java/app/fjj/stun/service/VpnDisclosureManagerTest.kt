@@ -55,7 +55,7 @@ class VpnDisclosureManagerTest {
         assertFalse(VpnDisclosureManager.hasAccepted(context))
         assertFalse(continued)
 
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).callOnClick()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
 
         assertTrue(VpnDisclosureManager.hasAccepted(context))
         assertTrue(continued)
