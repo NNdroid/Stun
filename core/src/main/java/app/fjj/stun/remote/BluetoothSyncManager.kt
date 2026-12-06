@@ -353,16 +353,11 @@ object BluetoothSyncManager {
                             }
                         }
                         action == "select_profile" -> {
-                            val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-                            val canChange = state == VpnState.DISCONNECTED || state == VpnState.ERROR
-                            val exists = !profileId.isNullOrBlank() &&
-                                ProfileManager.getProfiles(context).any { it.id == profileId }
-                            if (canChange && exists) {
-                                SettingsManager.setSelectedProfileId(context, profileId!!)
-                            } else {
-                                ok = false
-                                message = if (!canChange) "vpn_busy" else "profile_not_found"
-                            }
+                            // Selecting a profile changes persistent device state. Require an
+                            // explicit host policy callback rather than guessing from a partial
+                            // status provider when no host has registered one.
+                            ok = false
+                            message = "unsupported_action"
                         }
                         else -> {
                             ok = false
