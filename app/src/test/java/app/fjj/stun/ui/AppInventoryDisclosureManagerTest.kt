@@ -19,6 +19,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Robolectric
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -62,6 +64,7 @@ class AppInventoryDisclosureManagerTest {
         assertFalse(continued)
 
         dialog!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(AppInventoryDisclosureManager.hasAccepted(context))
         assertTrue(continued)
