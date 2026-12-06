@@ -33,7 +33,9 @@ class CarDeviceRuntimeTest {
 
         assertEquals(DevicePlatform.ANDROID_AUTOMOTIVE, runtime.platform)
         assertTrue(CarDeviceRuntime.supports(runtime, DeviceOperation.START_VPN))
-        assertTrue(CarDeviceRuntime.supports(runtime, DeviceOperation.START_TPROXY))
+        assertFalse(CarDeviceRuntime.supports(runtime, DeviceOperation.START_TPROXY))
+        val rootedRuntime = CarDeviceRuntime.automotive(isRooted = true)
+        assertTrue(CarDeviceRuntime.supports(rootedRuntime, DeviceOperation.START_TPROXY))
         assertFalse(CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE))
     }
 
@@ -41,6 +43,7 @@ class CarDeviceRuntimeTest {
     fun nativeActivityKeepsLocalVpnAvailableOnPhoneAndAAOSBuilds() {
         val phone = CarDeviceRuntime.localHost(isAutomotive = false)
         val automotive = CarDeviceRuntime.localHost(isAutomotive = true)
+        assertFalse(CarDeviceRuntime.supports(automotive, DeviceOperation.START_TPROXY))
 
         assertEquals(DevicePlatform.PHONE, phone.platform)
         assertEquals(DevicePlatform.ANDROID_AUTOMOTIVE, automotive.platform)
