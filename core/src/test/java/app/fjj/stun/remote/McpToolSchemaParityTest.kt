@@ -83,6 +83,33 @@ class McpToolSchemaParityTest {
 
     // ─────────────────── 断言 ───────────────────
 
+
+    @Test
+    fun everyRegisteredToolHasAnExecutionBranch() {
+        val source = stripComments(repoFile("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt"))
+        val registered = tools().map { it.get("name").asString }.toSet()
+        val dispatched = Regex("""(?m)^\\s*"([a-z0-9_]+)"\\s*->""")
+            .findAll(source).map { it.groupValues[1] }.toSet()
+        val missing = registered - dispatched
+        assertTrue(
+            "已注册但没有执行处理器的 MCP tools：$missing。新增能力必须在注册与执行入口同时实现。",
+            missing.isEmpty(),
+        )
+    }
+
+    @Test
+    fun everyRegisteredResourceAndPromptHasAReadHandler() {
+        val source = stripComments(repoFile("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt"))
+        val resourceUris = McpCapabilityRegistry.resourcesList().getAsJsonArray("resources")
+            .map { it.asJsonObject.get("uri").asString }
+        val promptNames = McpCapabilityRegistry.promptsList().getAsJsonArray("prompts")
+            .map { it.asJsonObject.get("name").asString }
+        val missingResources = resourceUris.filterNot { source.contains("\\"$it\\" ->") }
+        val missingPrompts = promptNames.filterNot { source.contains("\\"$it\\" ->") }
+        assertTrue("已注册但没有读取处理器的 resources：$missingResources", missingResources.isEmpty())
+        assertTrue("已注册但没有生成处理器的 prompts：$missingPrompts", missingPrompts.isEmpty())
+    }
+
     @Test
     fun everySchemaPropertyIsActuallyRead() {
         val reads = readKeys()
