@@ -181,17 +181,9 @@ class WebUiI18nCoverageTest {
         for ((path, values) in translations) {
             assertEquals("$path has missing or extra active connection strings", baseline, values.keys)
         }
-        val requiredIconKeys = listOf(
-            "active_connections_title", "active_connections_count",
-            "active_connections_download", "active_connections_upload",
-            "active_connections_geo_heading", "active_connections_location_unknown",
-            "active_connections_geosite", "active_connections_geoip",
-            "active_connections_asn", "active_connections_status_connected",
-            "active_connections_status_reconnecting", "active_connections_status_disconnected",
-        )
         for ((path, values) in translations) {
-            for (key in requiredIconKeys) {
-                assertFalse("$path:$key must use text only; icons belong in drawable resources", containsEmoji(values.getValue(key)))
+            for ((key, value) in values) {
+                assertFalse("$path:$key must use text only; icons belong in drawable resources", containsEmoji(value))
             }
         }
         val summaryLayout = appSource("res/layout/fragment_active_connections.xml")
@@ -205,6 +197,28 @@ class WebUiI18nCoverageTest {
         val fragment = appSource("java/app/fjj/stun/ui/ActiveConnectionsFragment.kt")
         assertFalse("country flags must not be rendered as emoji", fragment.contains("toCountryFlagEmoji"))
         assertTrue("country code remains visible as plain text", fragment.contains("countryLabel"))
+    }
+
+    @Test
+    fun `WebUI active connection headings contain text only and receive separate icons`() {
+        val keys = setOf(
+            "stat_active_conns", "stat_total_conns", "stat_route_hit_rate",
+            "conntrack_title", "domain_ranking_title", "btn_refresh",
+        )
+        val localizedLines = appJs.lineSequence().filter { line ->
+            keys.any { key -> Regex("""^\\s*$key:\\s*'""").containsMatchIn(line) }
+        }.toList()
+        assertEquals("All six locales must provide all six connection labels", 36, localizedLines.size)
+        for (line in localizedLines) {
+            assertFalse("WebUI active connection labels must not contain emoji: $line", containsEmoji(line))
+        }
+        for (id in listOf("t-stat-active-conns", "t-stat-total-conns", "t-stat-route-hit-rate", "t-conntrack-title", "t-domain-ranking-title", "t-btn-refresh-conns")) {
+            assertTrue("WebUI label $id must be rebound with a separate icon", appJs.contains("setConnectionLabel('$id'"))
+        }
+        val activeTabStart = indexHtml.indexOf("id=\\"tab-conntrack\\"")
+        val activeTabEnd = indexHtml.indexOf("</section>", activeTabStart)
+        assertTrue("active connection tab is missing", activeTabStart >= 0 && activeTabEnd > activeTabStart)
+        assertFalse("active connection static labels must not contain emoji", containsEmoji(indexHtml.substring(activeTabStart, activeTabEnd)))
     }
 
     @Test
