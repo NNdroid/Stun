@@ -1451,31 +1451,41 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "get_app_filter_list" -> {
-                val pm = context.packageManager
-                val installed = pm.getInstalledApplications(0)
-                val filterAppsStr = SettingsManager.getFilterApps(context)
-                val selectedSet = filterAppsStr.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                val filterMode = SettingsManager.getFilterMode(context)
-
-                val appList = JsonArray()
-                installed.forEach { app ->
-                    val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                    val label = try { pm.getApplicationLabel(app).toString() } catch (_: Exception) { app.packageName }
-                    appList.add(JsonObject().apply {
-                        addProperty("packageName", app.packageName)
-                        addProperty("appName", label)
-                        addProperty("isSystemApp", isSystem)
-                        addProperty("isSelectedInFilter", selectedSet.contains(app.packageName))
+                if (!AppInventoryConsent.hasAccepted(context)) {
+                    gson.toJson(JsonObject().apply {
+                        addProperty("error", "app_inventory_consent_required")
+                        addProperty(
+                            "message",
+                            "Open Stun's per-app routing screen and review the app-inventory disclosure before requesting installed-app details."
+                        )
                     })
-                }
+                } else {
+                    val pm = context.packageManager
+                    val installed = pm.getInstalledApplications(0)
+                    val filterAppsStr = SettingsManager.getFilterApps(context)
+                    val selectedSet = filterAppsStr.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                    val filterMode = SettingsManager.getFilterMode(context)
 
-                val result = JsonObject().apply {
-                    addProperty("filterMode", if (filterMode == 1) "ALLOW_SELECTED_ONLY" else "DISALLOW_SELECTED")
-                    addProperty("totalApps", installed.size)
-                    addProperty("selectedCount", selectedSet.size)
-                    add("apps", appList)
+                    val appList = JsonArray()
+                    installed.forEach { app ->
+                        val isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        val label = try { pm.getApplicationLabel(app).toString() } catch (_: Exception) { app.packageName }
+                        appList.add(JsonObject().apply {
+                            addProperty("packageName", app.packageName)
+                            addProperty("appName", label)
+                            addProperty("isSystemApp", isSystem)
+                            addProperty("isSelectedInFilter", selectedSet.contains(app.packageName))
+                        })
+                    }
+
+                    val result = JsonObject().apply {
+                        addProperty("filterMode", if (filterMode == 1) "ALLOW_SELECTED_ONLY" else "DISALLOW_SELECTED")
+                        addProperty("totalApps", installed.size)
+                        addProperty("selectedCount", selectedSet.size)
+                        add("apps", appList)
+                    }
+                    gson.toJson(result)
                 }
-                gson.toJson(result)
             }
 
             "set_app_filter" -> {
