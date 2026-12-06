@@ -9,7 +9,7 @@ import org.junit.Test
  * **MCP tool 的 inputSchema 与实现的一致性**护栏（覆盖全部 tool，不只 create_profile）。
  *
  * ## 为什么要钉这个
- * `McpTools` 里 `inputSchema` 是**对外契约**：AI 客户端（Claude / Codex）严格照它填参。
+ * `McpCapabilityRegistry` 里 `inputSchema` 是**对外契约**：AI 客户端（Claude / Codex）严格照它填参。
  * 若schema 声明了参数而服务端分支从不读取，用户传了会被**静默丢弃** —— 没有报错、
  * 没有警告，只表现为"设置没生效"。
  *
@@ -18,7 +18,7 @@ import org.junit.Test
  * `udpCustomMtuProbe`）。两次都只能靠人肉比对发现 —— 所以这里改成机器钉死。
  *
  * ## 断言为什么用「源码正则」而不是「跑一遍每个 tool」
- * 实现侧分散在 `StunMcpServer.handleToolsCall`（22 个tool）和 `McpProfileArgs`
+ * 实现侧分散在 `StunMcpServer.handleToolsCall`（直接分支）和 `McpProfileArgs`
  * （create/update 两个）两处，且大多需要真实 `Context` 才能跑。正则扫源码是
  * 唯一能在纯 JVM 里覆盖全部 tool 的办法。代价是**解析必须精确**—— 见下面的注释。
  */
@@ -27,7 +27,7 @@ class McpToolSchemaParityTest {
     // ─────────────────── 提取工具清单 ───────────────────
 
     private fun tools(): List<JsonObject> =
-        McpTools.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
+        McpCapabilityRegistry.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
 
     private fun toolsWithParams(): List<JsonObject> =
         tools().filter { schemaProperties(it).isNotEmpty() }
@@ -82,6 +82,33 @@ class McpToolSchemaParityTest {
         ).toSet()
 
     // ─────────────────── 断言 ───────────────────
+
+
+    @Test
+    fun everyRegisteredToolHasAnExecutionBranch() {
+        val source = stripComments(repoFile("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt"))
+        val registered = tools().map { it.get("name").asString }.toSet()
+        val dispatched = Regex("""(?m)^\s*"([a-z0-9_]+)"\s*->""")
+            .findAll(source).map { it.groupValues[1] }.toSet()
+        val missing = registered - dispatched
+        assertTrue(
+            "已注册但没有执行处理器的 MCP tools：$missing。新增能力必须在注册与执行入口同时实现。",
+            missing.isEmpty(),
+        )
+    }
+
+    @Test
+    fun everyRegisteredResourceAndPromptHasAReadHandler() {
+        val source = stripComments(repoFile("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt"))
+        val resourceUris = McpCapabilityRegistry.resourcesList().getAsJsonArray("resources")
+            .map { it.asJsonObject.get("uri").asString }
+        val promptNames = McpCapabilityRegistry.promptsList().getAsJsonArray("prompts")
+            .map { it.asJsonObject.get("name").asString }
+        val missingResources = resourceUris.filterNot { source.contains("\"$it\" ->") }
+        val missingPrompts = promptNames.filterNot { source.contains("\"$it\" ->") }
+        assertTrue("已注册但没有读取处理器的 resources：$missingResources", missingResources.isEmpty())
+        assertTrue("已注册但没有生成处理器的 prompts：$missingPrompts", missingPrompts.isEmpty())
+    }
 
     @Test
     fun everySchemaPropertyIsActuallyRead() {
