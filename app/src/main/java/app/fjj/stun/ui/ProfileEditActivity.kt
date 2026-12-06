@@ -1622,6 +1622,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 button.alpha = if (button.isChecked) 1f else 0.78f
             }
             val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            if (!gradient) {
+                paletteTarget = 0
+                startTarget.isChecked = true
+                endTarget.isChecked = false
+            }
             endTarget.isEnabled = gradient
             endTarget.visibility = if (gradient) View.VISIBLE else View.GONE
             endTarget.alpha = if (gradient) 1f else 0.48f
