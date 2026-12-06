@@ -837,4 +837,5 @@
 <string name="car_auto_next_profiles">下一組節點</string>
 <string name="car_auto_previous_profiles">上一組節點</string>
 <string name="car_auto_pair_hint">請先在手機藍牙設定中與 AAOS 車機配對，然後重新整理。</string>
+    <string name="car_auto_public_ip">出口 IP：%1$s</string>
 </resources>
