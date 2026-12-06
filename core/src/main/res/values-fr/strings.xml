@@ -805,6 +805,7 @@
     <string name="car_auto_no_devices">Aucun appareil Stun trouvé sur ce réseau.</string>
     <string name="car_auto_searching">Chargement des appareils Bluetooth associés…</string>
     <string name="car_auto_open_device">Afficher l’état et les commandes à distance</string>
+    <string name="car_auto_bluetooth_device">Appareil Bluetooth %1$s</string>
     <string name="car_auto_vpn_status">État du VPN : %1$s</string>
     <string name="car_auto_current_profile">Profil actuel : %1$s</string>
     <string name="car_auto_remote_unavailable">Impossible de joindre cet appareil associé via Bluetooth. Vérifiez que Stun fonctionne dans le véhicule.</string>
