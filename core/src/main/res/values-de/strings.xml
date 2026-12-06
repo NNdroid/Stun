@@ -812,6 +812,7 @@
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
     <string name="action_refresh">Aktualisieren</string>
     <string name="car_auto_no_paired_devices">Keine gekoppelten Bluetooth-Geräte gefunden. Kopple zuerst das Stun-Fahrzeuggerät.</string>
+    <string name="car_auto_select_device_hint">Wähle ein gekoppeltes Bluetooth-Gerät aus, um Stun im Fahrzeug zu verbinden.</string>
     <string name="car_auto_bluetooth_permission_denied">Erlaube den Bluetooth-Zugriff auf Geräte in der Nähe, um ein gekoppeltes Stun-Fahrzeuggerät zu steuern.</string>
     <string name="car_auto_native_hint">Öffne Stun über den Fahrzeug-Launcher, um das lokale VPN dieses Geräts zu verwalten.</string>
     <string name="car_auto_projection_required">Verbinde Android Auto, um Stun-Geräte in der Nähe zu finden und zu steuern.</string>
