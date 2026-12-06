@@ -126,7 +126,10 @@ class XRMainActivity : AppCompatActivity() {
                                 .movable()
                                 .resizable()
                         ) {
-                            AndroidView(factory = { binding.root })
+                            AndroidView(
+                                factory = { binding.root },
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                         // A separate glanceable panel keeps connection state and one-tap controls
                         // visible while the larger workspace is moved or resized independently.
