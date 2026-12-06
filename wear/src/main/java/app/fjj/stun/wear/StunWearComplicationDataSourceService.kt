@@ -1,14 +1,12 @@
 package app.fjj.stun.wear
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Intent
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
-import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import app.fjj.stun.core.R as CoreR
@@ -71,15 +69,4 @@ class StunWearComplicationDataSourceService : SuspendingComplicationDataSourceSe
         VpnState.DISCONNECTED -> getString(CoreR.string.wear_tile_disconnected)
     }
 
-    companion object {
-        /** Called on VPN state transitions; updates only active watch-face slots using this source. */
-        fun requestUpdate(context: android.content.Context) {
-            runCatching {
-                ComplicationDataSourceUpdateRequester.create(
-                    context.applicationContext,
-                    ComponentName(context, StunWearComplicationDataSourceService::class.java)
-                ).requestUpdateAll()
-            }
-        }
-    }
 }
