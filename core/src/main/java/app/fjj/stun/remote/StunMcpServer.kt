@@ -6,6 +6,8 @@ import android.content.pm.ApplicationInfo
 import android.os.BatteryManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import app.fjj.stun.geo.ActiveConnectionGeoLookup
+import app.fjj.stun.geo.ActiveConnections
 import app.fjj.stun.repo.LogLevel
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
@@ -1576,6 +1578,48 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                 gson.toJson(arr)
             }
 
+            "get_active_connections" -> {
+                val limit = (args.get("limit")?.asInt ?: 256).coerceIn(1, 1024)
+                val protocol = args.get("protocol")?.asString?.lowercase().orEmpty()
+                val route = args.get("route")?.asString?.lowercase().orEmpty()
+                val domainOnly = args.get("domainOnly")?.asBoolean ?: false
+                gson.toJson(buildActiveConnectionsJson(context, limit, protocol, route, domainOnly))
+            }
+
+            "get_boot_autostart_status" -> gson.toJson(buildBootAutoStartStatus(context))
+
+            "set_boot_autostart" -> {
+                val setWebConsole = args.has("webConsoleEnabled")
+                val setProxy = args.has("proxyEnabled")
+                if (!setWebConsole && !setProxy) {
+                    "Error: supply webConsoleEnabled and/or proxyEnabled."
+                } else if (setWebConsole && !SettingsManager.isWebConsoleBootAutoStartAvailable(context)) {
+                    "Error: Web Console boot auto-start is not available in this app variant (TV receiver missing)."
+                } else if (setProxy && !SettingsManager.isProxyBootAutoStartAvailable(context)) {
+                    "Error: Proxy boot auto-start is not available in this app variant (TV receiver missing)."
+                } else {
+                    val previousWeb = SettingsManager.isWebConsoleBootAutoStartEnabled(context)
+                    val previousProxy = SettingsManager.isProxyBootAutoStartEnabled(context)
+                    val webOk = !setWebConsole || SettingsManager.saveWebConsoleBootAutoStartEnabled(
+                        context, args.get("webConsoleEnabled").asBoolean
+                    )
+                    if (!webOk) {
+                        "Error: failed to update Web Console boot auto-start; no other setting was changed."
+                    } else {
+                        val proxyOk = !setProxy || SettingsManager.saveProxyBootAutoStartEnabled(
+                            context, args.get("proxyEnabled").asBoolean
+                        )
+                        if (!proxyOk) {
+                            val rollbackOk = !setWebConsole ||
+                                SettingsManager.saveWebConsoleBootAutoStartEnabled(context, previousWeb)
+                            "Error: failed to update proxy boot auto-start. Web Console rollback ${if (rollbackOk) "succeeded" else "failed"}. Current state: ${gson.toJson(buildBootAutoStartStatus(context))}"
+                        } else {
+                            "Boot auto-start settings updated: ${gson.toJson(buildBootAutoStartStatus(context))}"
+                        }
+                    }
+                }
+            }
+
             "get_device_info" -> {
                 val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
                 val batteryPct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -1899,6 +1943,13 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         })
 
         resources.add(JsonObject().apply {
+            addProperty("uri", "stun://connections")
+            addProperty("name", "Live Proxy Connections")
+            addProperty("description", "Current TCP/UDP sessions with target domains, routing decisions, GeoSite/GeoIP matches, offline location, ASN and traffic counters.")
+            addProperty("mimeType", "application/json")
+        })
+
+        resources.add(JsonObject().apply {
             addProperty("uri", "stun://backup")
             addProperty("name", "WebDAV Backup Status")
             addProperty("description", "WebDAV cloud backup configuration and the list of available backup snapshots on the server.")
@@ -1965,6 +2016,13 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     addProperty("text", logsText)
                 })
             }
+            "stun://connections" -> {
+                contents.add(JsonObject().apply {
+                    addProperty("uri", uri)
+                    addProperty("mimeType", "application/json")
+                    addProperty("text", gson.toJson(buildActiveConnectionsJson(context)))
+                })
+            }
             "stun://backup" -> {
                 val cfg = JsonObject().apply {
                     addProperty("url", SettingsManager.getWebDavUrl(context))
@@ -2024,6 +2082,11 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         })
 
         prompts.add(JsonObject().apply {
+            addProperty("name", "diagnose_active_connections")
+            addProperty("description", "Inspect live TCP/UDP sessions, target domains, routing decisions, GeoSite/GeoIP and ASN data, and domain activity.")
+        })
+
+        prompts.add(JsonObject().apply {
             addProperty("name", "configure_split_tunneling")
             addProperty("description", "Inspect installed apps on the phone and help configure per-app proxy rules.")
         })
@@ -2054,6 +2117,15 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     })
                 })
             }
+            "diagnose_active_connections" -> {
+                messages.add(JsonObject().apply {
+                    addProperty("role", "user")
+                    add("content", JsonObject().apply {
+                        addProperty("type", "text")
+                        addProperty("text", "Call get_active_connections to inspect current TCP/UDP sessions, target domains and IPs, DIRECT/PROXY routing, GeoSite/GeoIP matches, offline location and ASN enrichment. Distinguish unavailable database data from a negative match, do not claim that a target domain was DNS-resolved by this inspection, and summarize notable domains, routes, traffic and possible anomalies.")
+                    })
+                })
+            }
             "configure_split_tunneling" -> {
                 messages.add(JsonObject().apply {
                     addProperty("role", "user")
@@ -2071,6 +2143,92 @@ url = "$scheme://$targetHost/mcp"$headersBlock
     // =========================================================================
     // Helpers
     // =========================================================================
+
+    private fun buildBootAutoStartStatus(context: Context): JsonObject = JsonObject().apply {
+        addProperty("webConsoleAvailable", SettingsManager.isWebConsoleBootAutoStartAvailable(context))
+        addProperty("webConsoleEnabled", SettingsManager.isWebConsoleBootAutoStartEnabled(context))
+        addProperty("proxyAvailable", SettingsManager.isProxyBootAutoStartAvailable(context))
+        addProperty("proxyEnabled", SettingsManager.isProxyBootAutoStartEnabled(context))
+        addProperty("proxyLastBootResult", SettingsManager.getProxyBootAutoStartResult(context))
+    }
+
+    /**
+     * Shared MCP tool/resource snapshot for the same connection data shown in the
+     * phone monitor and TV WebUI. Geo enrichment uses the existing cached, DNS-free
+     * lookup pipeline; domain labels are the proxy engine's observed target hosts.
+     */
+    private fun buildActiveConnectionsJson(
+        context: Context,
+        limit: Int = 256,
+        protocolFilter: String = "",
+        routeFilter: String = "",
+        domainOnly: Boolean = false,
+    ): JsonObject {
+        val rawConnections = runCatching { myssh.Myssh.getActiveConnectionsJSON() }.getOrDefault("[]")
+        val all = ActiveConnections.parseAll(rawConnections)
+        val filtered = all.filter { connection ->
+            (protocolFilter.isBlank() || connection.protocol == protocolFilter) &&
+                (routeFilter.isBlank() || connection.route == routeFilter) &&
+                (!domainOnly || connection.domain.isNotBlank())
+        }
+        val selected = filtered.take(limit.coerceIn(1, 1024))
+        val geoByHost = runCatching {
+            ActiveConnectionGeoLookup.lookupAll(context.applicationContext, selected.map { it.host })
+        }.getOrDefault(emptyMap())
+        val connectionArray = JsonArray()
+        selected.forEach { connection ->
+            val geo = geoByHost[connection.host]
+            val point = geo?.location
+            connectionArray.add(JsonObject().apply {
+                addProperty("id", connection.id)
+                addProperty("targetAddr", connection.targetAddr)
+                addProperty("targetHost", connection.host)
+                addProperty("domain", connection.domain)
+                addProperty("proxyAddr", connection.proxyAddr)
+                addProperty("protocol", connection.protocol.ifBlank { "unknown" })
+                addProperty("route", connection.route.ifBlank { "unknown" })
+                addProperty("startedAtMillis", connection.startedAtMillis)
+                if (connection.startedAtMillis > 0L) {
+                    addProperty("durationMs", (System.currentTimeMillis() - connection.startedAtMillis).coerceAtLeast(0L))
+                }
+                addProperty("readBytes", connection.readBytes)
+                addProperty("writeBytes", connection.writeBytes)
+                addProperty("totalBytes", connection.totalBytes)
+                add("geoSiteTags", gson.toJsonTree(geo?.geoSiteTags ?: emptyList<String>()))
+                add("geoIpTags", gson.toJsonTree(geo?.geoIpTags ?: emptyList<String>()))
+                addProperty("resolvedIp", geo?.resolvedIp.orEmpty())
+                addProperty("geoLocationDatabaseAvailable", geo?.locationDatabaseAvailable ?: false)
+                addProperty("geoAsnDatabaseAvailable", geo?.asnDatabaseAvailable ?: false)
+                if (point != null) {
+                    add("location", JsonObject().apply {
+                        addProperty("latitude", point.latitude)
+                        addProperty("longitude", point.longitude)
+                        point.countryCode?.let { addProperty("countryCode", it) }
+                        point.city?.let { addProperty("city", it) }
+                        addProperty("approximate", point.approximate)
+                    })
+                }
+                geo?.asnNumber?.let { addProperty("asnNumber", it) }
+                geo?.asnOrganization?.let { addProperty("asnOrganization", it) }
+            })
+        }
+        val domainActivity = runCatching {
+            JsonParser.parseString(myssh.Myssh.getDomainActivityJSON())
+        }.getOrElse { JsonArray() }
+        val trafficStats = runCatching { myssh.Myssh.getTrafficStats() }.getOrNull()
+        val routerStats = runCatching { myssh.Myssh.getRouterStats() }.getOrNull()
+        return JsonObject().apply {
+            addProperty("activeConnections", trafficStats?.activeConns ?: all.size.toLong())
+            addProperty("totalConnections", trafficStats?.totalConns ?: 0L)
+            addProperty("matchedConnections", filtered.size)
+            addProperty("returnedConnections", selected.size)
+            add("connections", connectionArray)
+            add("domainActivity", domainActivity)
+            addProperty("routeQueryCount", routerStats?.queryCount ?: 0L)
+            addProperty("routeCacheHitCount", routerStats?.cacheHitCount ?: 0L)
+            addProperty("routeHitRate", routerStats?.hitRate ?: 0.0)
+        }
+    }
 
     private fun buildStatusJson(context: Context): JsonObject {
         val selected = ProfileManager.getSelectedProfile(context)
