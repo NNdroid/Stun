@@ -97,7 +97,7 @@ object SettingsManager {
     private const val KEY_WEB_CONSOLE_EVER_STARTED = "web_console_ever_started"
     // TV boot policy is device-local and must never be restored from a cloud backup.
     private const val KEY_WEB_CONSOLE_BOOT_AUTOSTART = "web_console_boot_autostart"
-    private const val KEY_VPN_BOOT_AUTO_CONNECT = "vpn_boot_auto_connect"
+    private const val KEY_PROXY_BOOT_AUTO_START = "vpn_boot_auto_connect"
 
     // ── 远程控制监听面（本机角色，两个都是设备态）──
     // 刻意放进 [DEVICE_PREF_NAME] 而不是 `stun_settings`：后者全量参与 WebDAV 云备份
@@ -125,7 +125,7 @@ object SettingsManager {
     private const val KEY_WEB_PERMANENT_TOKEN = "web_permanent_token"
     private const val KEY_WEB_CUSTOM_TOKEN = "web_custom_token"
 
-    const val SERVICE_MODE_VPN = 0
+    const val SERVICE_MODE_proxy service = 0
     const val SERVICE_MODE_TPROXY = 1
 
     private const val KEY_MCP_SERVER_ENABLED = "mcp_server_enabled"
@@ -544,7 +544,7 @@ object SettingsManager {
     fun getFilterMode(context: Context): Int = getPrefs(context).getInt(KEY_FILTER_MODE, 0)
     fun saveFilterMode(context: Context, mode: Int) = getPrefs(context).edit { putInt(KEY_FILTER_MODE, mode) }
 
-    fun getServiceMode(context: Context): Int = getPrefs(context).getInt(KEY_SERVICE_MODE, SERVICE_MODE_VPN)
+    fun getServiceMode(context: Context): Int = getPrefs(context).getInt(KEY_SERVICE_MODE, SERVICE_MODE_proxy service)
     fun saveServiceMode(context: Context, mode: Int) = getPrefs(context).edit { putInt(KEY_SERVICE_MODE, mode) }
 
     fun getLanguage(context: Context): String = getPrefs(context).getString(KEY_LANGUAGE, "auto") ?: "auto"
@@ -628,55 +628,55 @@ object SettingsManager {
         }
     }
 
-    /** Whether the TV VPN service should reconnect after BOOT_COMPLETED. */
-    private fun vpnBootAutoConnectReceiver(context: Context) =
-        ComponentName(context, "app.fjj.stun.tv.VpnBootAutoConnectReceiver")
+    /** Whether the TV proxy service service should reconnect after BOOT_COMPLETED. */
+    private fun proxyBootAutoStartReceiver(context: Context) =
+        ComponentName(context, "app.fjj.stun.tv.ProxyBootAutoStartReceiver")
 
-    /** True only in the TV APK, where the VPN boot receiver is packaged. */
-    fun isVpnBootAutoConnectAvailable(context: Context): Boolean = runCatching {
+    /** True only in the TV APK, where the proxy service boot receiver is packaged. */
+    fun isProxyBootAutoStartAvailable(context: Context): Boolean = runCatching {
         context.packageManager.getReceiverInfo(
-            vpnBootAutoConnectReceiver(context),
+            proxyBootAutoStartReceiver(context),
             PackageManager.MATCH_DISABLED_COMPONENTS
         )
     }.isSuccess
 
-    fun isVpnBootAutoConnectEnabled(context: Context): Boolean =
-        devicePrefs(context).getBoolean(KEY_VPN_BOOT_AUTO_CONNECT, false)
+    fun isProxyBootAutoStartEnabled(context: Context): Boolean =
+        devicePrefs(context).getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
 
     /** Persist opt-in and receiver state atomically; this setting never syncs through WebDAV. */
-    fun saveVpnBootAutoConnectEnabled(context: Context, enabled: Boolean): Boolean {
-        if (!isVpnBootAutoConnectAvailable(context)) return false
+    fun saveProxyBootAutoStartEnabled(context: Context, enabled: Boolean): Boolean {
+        if (!isProxyBootAutoStartAvailable(context)) return false
         val prefs = devicePrefs(context)
-        val previous = prefs.getBoolean(KEY_VPN_BOOT_AUTO_CONNECT, false)
-        if (!prefs.edit().putBoolean(KEY_VPN_BOOT_AUTO_CONNECT, enabled).commit()) return false
+        val previous = prefs.getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
+        if (!prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, enabled).commit()) return false
         return try {
             context.packageManager.setComponentEnabledSetting(
-                vpnBootAutoConnectReceiver(context),
+                proxyBootAutoStartReceiver(context),
                 if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
             )
             true
         } catch (t: Throwable) {
-            prefs.edit().putBoolean(KEY_VPN_BOOT_AUTO_CONNECT, previous).commit()
-            Log.e(TAG, "Failed to update VPN boot auto-connect receiver state", t)
+            prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, previous).commit()
+            Log.e(TAG, "Failed to update Proxy service boot auto-start receiver state", t)
             false
         }
     }
 
     /** Reconcile the persisted preference with PackageManager after upgrades. */
-    fun syncVpnBootAutoConnectReceiver(context: Context) {
-        if (!isVpnBootAutoConnectAvailable(context)) return
-        val enabled = isVpnBootAutoConnectEnabled(context)
+    fun syncProxyBootAutoStartReceiver(context: Context) {
+        if (!isProxyBootAutoStartAvailable(context)) return
+        val enabled = isProxyBootAutoStartEnabled(context)
         try {
             context.packageManager.setComponentEnabledSetting(
-                vpnBootAutoConnectReceiver(context),
+                proxyBootAutoStartReceiver(context),
                 if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP
             )
         } catch (t: Throwable) {
-            Log.e(TAG, "Failed to synchronize VPN boot auto-connect receiver state", t)
+            Log.e(TAG, "Failed to synchronize Proxy service boot auto-start receiver state", t)
         }
     }
 
