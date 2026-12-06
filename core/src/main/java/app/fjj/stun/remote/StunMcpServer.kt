@@ -6,8 +6,12 @@ import android.content.pm.ApplicationInfo
 import android.os.BatteryManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import app.fjj.stun.geo.ActiveConnectionGeoLookup
+import app.fjj.stun.geo.ActiveConnections
 import app.fjj.stun.repo.LogLevel
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.ProfileSecrets
@@ -62,6 +66,7 @@ import java.net.URI
 import java.security.KeyStore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -259,11 +264,13 @@ object StunMcpServer {
         val targetHost = host ?: "${getLocalIpAddress()}:$serverPort"
         val authMode = context?.let { SettingsManager.getMcpAuthMode(it) } ?: SettingsManager.MCP_AUTH_MODE_NONE
         val apiKey = context?.let { SettingsManager.getMcpApiKey(it) } ?: ""
-        fun tomlString(value: String): String = value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\r", "\\r")
-            .replace("\n", "\\n")
+        fun tomlString(value: String): String {
+            return value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+        }
 
         val authorization = buildAuthorizationHeader(authMode, apiKey, maskSecrets)
         val headersBlock = authorization?.let {
@@ -1158,8 +1165,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Complete Tools Definition (27 Tools) ───
 
-    /** 工具清单已抽到 [McpTools]（纯 Gson 依赖，可单独读与测）。这里只做委托。 */
-    private fun handleToolsList(): JsonObject = McpTools.toolsList()
+    /** 工具清单已抽到 [McpCapabilityRegistry]（纯 Gson 依赖，可单独读与测）。这里只做委托。 */
+    private fun handleToolsList(): JsonObject = McpCapabilityRegistry.toolsList()
     // ─── Log query helpers (get_logs) ───
 
     /**
@@ -1576,6 +1583,96 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                 gson.toJson(arr)
             }
 
+            "get_active_connections" -> {
+                val limit = (args.get("limit")?.asInt ?: 256).coerceIn(1, 1024)
+                val protocol = args.get("protocol")?.asString?.lowercase().orEmpty()
+                val route = args.get("route")?.asString?.lowercase().orEmpty()
+                val domainOnly = args.get("domainOnly")?.asBoolean ?: false
+                gson.toJson(buildActiveConnectionsJson(context, limit, protocol, route, domainOnly))
+            }
+
+            "get_boot_autostart_status" -> gson.toJson(buildBootAutoStartStatus(context))
+
+            "set_boot_autostart" -> {
+                val setWebConsole = args.has("webConsoleEnabled")
+                val setProxy = args.has("proxyEnabled")
+                if (!setWebConsole && !setProxy) {
+                    "Error: supply webConsoleEnabled and/or proxyEnabled."
+                } else if (setWebConsole && !SettingsManager.isWebConsoleBootAutoStartAvailable(context)) {
+                    "Error: Web Console boot auto-start is not available in this app variant (TV receiver missing)."
+                } else if (setProxy && !SettingsManager.isProxyBootAutoStartAvailable(context)) {
+                    "Error: Proxy boot auto-start is not available in this app variant (TV receiver missing)."
+                } else {
+                    val previousWeb = SettingsManager.isWebConsoleBootAutoStartEnabled(context)
+                    val webOk = !setWebConsole || SettingsManager.saveWebConsoleBootAutoStartEnabled(
+                        context, args.get("webConsoleEnabled").asBoolean
+                    )
+                    if (!webOk) {
+                        "Error: failed to update Web Console boot auto-start; no other setting was changed."
+                    } else {
+                        val proxyOk = !setProxy || SettingsManager.saveProxyBootAutoStartEnabled(
+                            context, args.get("proxyEnabled").asBoolean
+                        )
+                        if (!proxyOk) {
+                            val rollbackOk = !setWebConsole ||
+                                SettingsManager.saveWebConsoleBootAutoStartEnabled(context, previousWeb)
+                            "Error: failed to update proxy boot auto-start. Web Console rollback ${if (rollbackOk) "succeeded" else "failed"}. Current state: ${gson.toJson(buildBootAutoStartStatus(context))}"
+                        } else {
+                            "Boot auto-start settings updated: ${gson.toJson(buildBootAutoStartStatus(context))}"
+                        }
+                    }
+                }
+            }
+
+            "upload_profile_image" -> {
+                val profileId = args.get("profileId")?.asString.orEmpty()
+                val imageType = args.get("imageType")?.asString?.lowercase().orEmpty()
+                val rawPayload = args.get("imageBase64")?.asString.orEmpty().trim()
+                val profile = ProfileManager.getProfileById(context, profileId)
+                if (profile == null) {
+                    "Error: profile not found: $profileId"
+                } else if (imageType != "icon" && imageType != "background") {
+                    "Error: imageType must be icon or background."
+                } else if (rawPayload.isBlank()) {
+                    "Error: imageBase64 is required."
+                } else if (rawPayload.startsWith("data:", ignoreCase = true) &&
+                    !rawPayload.startsWith("data:image/webp;base64,", ignoreCase = true)
+                ) {
+                    "Error: only WebP image data is accepted."
+                } else {
+                    val encoded = rawPayload.substringAfter("base64,", rawPayload).trim()
+                    val maxBytes = if (imageType == "icon") ProfileIconManager.MAX_IMAGE_BYTES
+                        else ProfileBackgroundManager.MAX_IMAGE_BYTES
+                    val maxEncodedChars = ((maxBytes + 2) / 3) * 4
+                    if (encoded.length > maxEncodedChars) {
+                        "Error: encoded image exceeds the $maxBytes-byte $imageType limit."
+                    } else {
+                        val bytes = runCatching { Base64.getDecoder().decode(encoded) }.getOrNull()
+                        if (bytes == null || bytes.isEmpty() || bytes.size > maxBytes) {
+                            "Error: invalid Base64 or image exceeds the $maxBytes-byte $imageType limit."
+                        } else if (imageType == "icon" && !ProfileIconManager.isDecodableWebp(bytes)) {
+                            "Error: icon must be a decodable WebP image no larger than 512 px."
+                        } else if (imageType == "background" && !ProfileBackgroundManager.isDecodableWebp(bytes)) {
+                            "Error: background must be a decodable WebP image no larger than 640 px."
+                        } else {
+                            val hash = if (imageType == "icon") {
+                                ProfileIconManager.saveWebp(context, bytes).also {
+                                    profile.iconType = Profile.ICON_TYPE_IMAGE
+                                    profile.iconValue = it
+                                }
+                            } else {
+                                ProfileBackgroundManager.saveWebp(context, bytes).also {
+                                    profile.backgroundType = Profile.BACKGROUND_TYPE_IMAGE
+                                    profile.backgroundImageHash = it
+                                }
+                            }
+                            ProfileManager.updateProfile(context, profile)
+                            "Profile $imageType image updated successfully: profileId=$profileId, sha256=$hash"
+                        }
+                    }
+                }
+            }
+
             "get_device_info" -> {
                 val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
                 val batteryPct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -1860,53 +1957,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Resources Definition & Read ───
 
-    private fun handleResourcesList(): JsonObject {
-        val resources = JsonArray()
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://status")
-            addProperty("name", "Stun VPN Status")
-            addProperty("description", "Real-time snapshot of VPN connection status, bandwidth, and traffic metrics.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://profiles")
-            addProperty("name", "Stun Node Profiles")
-            addProperty("description", "List of all saved server nodes and protocols. Credentials are masked as \"*****\".")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://settings")
-            addProperty("name", "Stun Global Settings")
-            addProperty("description", "Global DNS, UDPGW, and routing settings.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://app-filter")
-            addProperty("name", "Stun Split-Tunneling App Filter")
-            addProperty("description", "Per-app proxy mode and selected package names.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://logs/recent")
-            addProperty("name", "Recent Stun Logs")
-            addProperty("description", "Recent runtime log entries.")
-            addProperty("mimeType", "text/plain")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://backup")
-            addProperty("name", "WebDAV Backup Status")
-            addProperty("description", "WebDAV cloud backup configuration and the list of available backup snapshots on the server.")
-            addProperty("mimeType", "application/json")
-        })
-
-        return JsonObject().apply { add("resources", resources) }
-    }
+    private fun handleResourcesList(): JsonObject = McpCapabilityRegistry.resourcesList()
 
     private suspend fun handleResourcesRead(context: Context, params: JsonObject): JsonObject {
         val uri = params.get("uri")?.asString ?: ""
@@ -1965,6 +2016,13 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     addProperty("text", logsText)
                 })
             }
+            "stun://connections" -> {
+                contents.add(JsonObject().apply {
+                    addProperty("uri", uri)
+                    addProperty("mimeType", "application/json")
+                    addProperty("text", gson.toJson(buildActiveConnectionsJson(context)))
+                })
+            }
             "stun://backup" -> {
                 val cfg = JsonObject().apply {
                     addProperty("url", SettingsManager.getWebDavUrl(context))
@@ -2010,26 +2068,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Prompts ───
 
-    private fun handlePromptsList(): JsonObject {
-        val prompts = JsonArray()
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "diagnose_vpn")
-            addProperty("description", "Analyze current connection metrics and error logs to diagnose connectivity issues.")
-        })
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "pick_best_node")
-            addProperty("description", "Test all nodes latency and recommend the fastest node.")
-        })
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "configure_split_tunneling")
-            addProperty("description", "Inspect installed apps on the phone and help configure per-app proxy rules.")
-        })
-
-        return JsonObject().apply { add("prompts", prompts) }
-    }
+    private fun handlePromptsList(): JsonObject = McpCapabilityRegistry.promptsList()
 
     private fun handlePromptsGet(params: JsonObject): JsonObject {
         val name = params.get("name")?.asString ?: ""
@@ -2054,6 +2093,15 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     })
                 })
             }
+            "diagnose_active_connections" -> {
+                messages.add(JsonObject().apply {
+                    addProperty("role", "user")
+                    add("content", JsonObject().apply {
+                        addProperty("type", "text")
+                        addProperty("text", "Call get_active_connections to inspect current TCP/UDP sessions, target domains and IPs, DIRECT/PROXY routing, GeoSite/GeoIP matches, offline location and ASN enrichment. Distinguish unavailable database data from a negative match, do not claim that a target domain was DNS-resolved by this inspection, and summarize notable domains, routes, traffic and possible anomalies.")
+                    })
+                })
+            }
             "configure_split_tunneling" -> {
                 messages.add(JsonObject().apply {
                     addProperty("role", "user")
@@ -2071,6 +2119,92 @@ url = "$scheme://$targetHost/mcp"$headersBlock
     // =========================================================================
     // Helpers
     // =========================================================================
+
+    private fun buildBootAutoStartStatus(context: Context): JsonObject = JsonObject().apply {
+        addProperty("webConsoleAvailable", SettingsManager.isWebConsoleBootAutoStartAvailable(context))
+        addProperty("webConsoleEnabled", SettingsManager.isWebConsoleBootAutoStartEnabled(context))
+        addProperty("proxyAvailable", SettingsManager.isProxyBootAutoStartAvailable(context))
+        addProperty("proxyEnabled", SettingsManager.isProxyBootAutoStartEnabled(context))
+        addProperty("proxyLastBootResult", SettingsManager.getProxyBootAutoStartResult(context))
+    }
+
+    /**
+     * Shared MCP tool/resource snapshot for the same connection data shown in the
+     * phone monitor and TV WebUI. Geo enrichment uses the existing cached, DNS-free
+     * lookup pipeline; domain labels are the proxy engine's observed target hosts.
+     */
+    private fun buildActiveConnectionsJson(
+        context: Context,
+        limit: Int = 256,
+        protocolFilter: String = "",
+        routeFilter: String = "",
+        domainOnly: Boolean = false,
+    ): JsonObject {
+        val rawConnections = runCatching { myssh.Myssh.getActiveConnectionsJSON() }.getOrDefault("[]")
+        val all = ActiveConnections.parseAll(rawConnections)
+        val filtered = all.filter { connection ->
+            (protocolFilter.isBlank() || connection.protocol == protocolFilter) &&
+                (routeFilter.isBlank() || connection.route == routeFilter) &&
+                (!domainOnly || connection.domain.isNotBlank())
+        }
+        val selected = filtered.take(limit.coerceIn(1, 1024))
+        val geoByHost = runCatching {
+            ActiveConnectionGeoLookup.lookupAll(context.applicationContext, selected.map { it.host })
+        }.getOrDefault(emptyMap())
+        val connectionArray = JsonArray()
+        selected.forEach { connection ->
+            val geo = geoByHost[connection.host]
+            val point = geo?.location
+            connectionArray.add(JsonObject().apply {
+                addProperty("id", connection.id)
+                addProperty("targetAddr", connection.targetAddr)
+                addProperty("targetHost", connection.host)
+                addProperty("domain", connection.domain)
+                addProperty("proxyAddr", connection.proxyAddr)
+                addProperty("protocol", connection.protocol.ifBlank { "unknown" })
+                addProperty("route", connection.route.ifBlank { "unknown" })
+                addProperty("startedAtMillis", connection.startedAtMillis)
+                if (connection.startedAtMillis > 0L) {
+                    addProperty("durationMs", (System.currentTimeMillis() - connection.startedAtMillis).coerceAtLeast(0L))
+                }
+                addProperty("readBytes", connection.readBytes)
+                addProperty("writeBytes", connection.writeBytes)
+                addProperty("totalBytes", connection.totalBytes)
+                add("geoSiteTags", gson.toJsonTree(geo?.geoSiteTags ?: emptyList<String>()))
+                add("geoIpTags", gson.toJsonTree(geo?.geoIpTags ?: emptyList<String>()))
+                addProperty("resolvedIp", geo?.resolvedIp.orEmpty())
+                addProperty("geoLocationDatabaseAvailable", geo?.locationDatabaseAvailable ?: false)
+                addProperty("geoAsnDatabaseAvailable", geo?.asnDatabaseAvailable ?: false)
+                if (point != null) {
+                    add("location", JsonObject().apply {
+                        addProperty("latitude", point.latitude)
+                        addProperty("longitude", point.longitude)
+                        point.countryCode?.let { addProperty("countryCode", it) }
+                        point.city?.let { addProperty("city", it) }
+                        addProperty("approximate", point.approximate)
+                    })
+                }
+                geo?.asnNumber?.let { addProperty("asnNumber", it) }
+                geo?.asnOrganization?.let { addProperty("asnOrganization", it) }
+            })
+        }
+        val domainActivity = runCatching {
+            JsonParser.parseString(myssh.Myssh.getDomainActivityJSON())
+        }.getOrElse { JsonArray() }
+        val trafficStats = runCatching { myssh.Myssh.getTrafficStats() }.getOrNull()
+        val routerStats = runCatching { myssh.Myssh.getRouterStats() }.getOrNull()
+        return JsonObject().apply {
+            addProperty("activeConnections", trafficStats?.activeConns ?: all.size.toLong())
+            addProperty("totalConnections", trafficStats?.totalConns ?: 0L)
+            addProperty("matchedConnections", filtered.size)
+            addProperty("returnedConnections", selected.size)
+            add("connections", connectionArray)
+            add("domainActivity", domainActivity)
+            addProperty("routeQueryCount", routerStats?.queryCount ?: 0L)
+            addProperty("routeCacheHitCount", routerStats?.cacheHitCount ?: 0L)
+            addProperty("routeHitRate", routerStats?.hitRate ?: 0.0)
+        }
+    }
 
     private fun buildStatusJson(context: Context): JsonObject {
         val selected = ProfileManager.getSelectedProfile(context)
@@ -2436,6 +2570,16 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 
+        val toolDefinitions = McpCapabilityRegistry.toolsList().getAsJsonArray("tools")
+        val toolCardsHtml = toolDefinitions.joinToString("\n") { element ->
+            val tool = element.asJsonObject
+            val name = tool.get("name").asString
+            val localizedKey = "tool_$name"
+            val localized = McpI18n.get(localizedKey, lang)
+            val description = if (localized == localizedKey) tool.get("description").asString else localized
+            "<div class='tool-item'><div class='tool-name'>${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
+        }
+
         return McpDashboardHtml.render(
             t = { key -> McpI18n.get(key, lang) },
             lang = lang,
@@ -2450,6 +2594,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             configJson = htmlEscape(getClaudeConfigJson(context, scheme, host, maskSecrets = true)),
             codexConfigToml = htmlEscape(getCodexConfigToml(context, scheme, host, maskSecrets = true)),
             serverPort = serverPort,
+            toolCount = toolDefinitions.size(),
+            toolCardsHtml = toolCardsHtml,
         )
     }
 
