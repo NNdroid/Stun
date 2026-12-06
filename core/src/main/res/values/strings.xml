@@ -808,13 +808,15 @@
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
     <string name="action_refresh">Refresh</string>
+    <string name="car_auto_no_paired_devices">No paired Bluetooth devices found. Pair the Stun car device first.</string>
+    <string name="car_auto_bluetooth_permission_denied">Allow Bluetooth nearby-device access to control a paired Stun car device.</string>
     <string name="car_auto_native_hint">Use the Stun app from the vehicle launcher to manage this device's local VPN.</string>
     <string name="car_auto_projection_required">Connect to Android Auto to discover and control nearby Stun devices.</string>
     <string name="car_auto_no_devices">No Stun devices found on this network.</string>
-    <string name="car_auto_searching">Searching for Stun devices…</string>
+    <string name="car_auto_searching">Loading paired Bluetooth devices…</string>
     <string name="car_auto_open_device">Open remote status and controls</string>
     <string name="car_auto_vpn_status">VPN status: %1$s</string>
     <string name="car_auto_current_profile">Current profile: %1$s</string>
-    <string name="car_auto_remote_unavailable">Unable to read this device's status. Check its network and Stun service.</string>
+    <string name="car_auto_remote_unavailable">Unable to reach this paired device over Bluetooth. Make sure Stun is running on the car.</string>
     <string name="car_auto_control_failed">Remote control failed. Open Stun on the target device and try again.</string>
 </resources>
