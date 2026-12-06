@@ -17,6 +17,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Robolectric
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -56,6 +58,7 @@ class VpnDisclosureManagerTest {
         assertFalse(continued)
 
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(VpnDisclosureManager.hasAccepted(context))
         assertTrue(continued)
