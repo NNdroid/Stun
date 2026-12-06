@@ -55,7 +55,7 @@ class TVApp : Application(), Configuration.Provider {
         // interactive launch, while BootAutoStartReceiver does so only when the user opted in.
         RemoteControlHost.enableLanSync()
         SettingsManager.syncWebConsoleBootAutoStartReceiver(this)
-        SettingsManager.syncVpnBootAutoConnectReceiver(this)
+        SettingsManager.syncProxyBootAutoStartReceiver(this)
 
         // The remote status provider must remain process-scoped so Service/Worker recovery does not
         // depend on an Activity instance. Previously it captured MainActivity and was cleared on destroy.
