@@ -116,6 +116,18 @@ class TvLauncherAssetsTest {
         assertTrue(manifest.contains("android.hardware.touchscreen"))
         assertTrue(manifest.contains("android:required=\"false\""))
         assertTrue(manifest.contains("android.intent.category.LEANBACK_LAUNCHER"))
+        assertTrue("TV must not require android.hardware.faketouch", manifest.contains("android:name=\"android.hardware.faketouch\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.telephony", manifest.contains("android:name=\"android.hardware.telephony\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera", manifest.contains("android:name=\"android.hardware.camera\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera.autofocus", manifest.contains("android:name=\"android.hardware.camera.autofocus\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera.flash", manifest.contains("android:name=\"android.hardware.camera.flash\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.nfc", manifest.contains("android:name=\"android.hardware.nfc\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.location", manifest.contains("android:name=\"android.hardware.location\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.location.gps", manifest.contains("android:name=\"android.hardware.location.gps\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.microphone", manifest.contains("android:name=\"android.hardware.microphone\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.sensor", manifest.contains("android:name=\"android.hardware.sensor\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.wifi", manifest.contains("android:name=\"android.hardware.wifi\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.bluetooth_le", manifest.contains("android:name=\"android.hardware.bluetooth_le\" android:required=\"false\""))
     }
 
     @Test

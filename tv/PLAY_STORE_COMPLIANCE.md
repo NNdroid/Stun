@@ -5,7 +5,7 @@ This checklist separates repository-enforced requirements from Play Console and 
 ## Enforced in this repository
 
 - [x] TV entry point declares `android.software.leanback` as required.
-- [x] Touchscreen is optional; the TV build does not require touch input.
+- [x] Touchscreen and unsupported TV hardware features (faketouch, telephony, camera/autofocus/flash, NFC, location/GPS, microphone, sensors, Wi-Fi, and BLE) are declared optional so Play does not filter Ethernet-only or headless TV devices.
 - [x] TV launcher activity is landscape and uses `LEANBACK_LAUNCHER`.
 - [x] TV launcher icon is an adaptive vector icon with separate foreground/background layers. The fox artwork is derived from the phone vector artwork and constrained to the 72dp safe zone of a 108dp canvas.
 - [x] TV banner is an adaptive 16:9 vector banner with separate background/foreground layers, a full-bleed opaque background, and the exact `Stun TV` brand wordmark. Each 160dp × 90dp layer rasterizes to 320 × 180 px at xhdpi.
