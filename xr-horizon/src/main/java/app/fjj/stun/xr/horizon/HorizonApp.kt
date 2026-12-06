@@ -6,7 +6,6 @@ import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.util.AppBootstrap
-import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
 import myssh.LogReceiver
 
@@ -25,7 +24,7 @@ class HorizonApp : Application(), Configuration.Provider {
         runCatching { app.fjj.stun.util.CrashHandler.init(this) }
         runCatching { LocaleHelper.applyLocale(this) }
         runCatching { initLogger() }
-        Thread { runCatching { KeystoreUtils.init(this) } }.apply { isDaemon = true; start() }
+        AppBootstrap.warmUpKeystore(this)
         runCatching {
             StunRepository.setupLogBridge()
             StunRepository.registerEngineCallback(this)
