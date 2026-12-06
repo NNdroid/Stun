@@ -2,6 +2,7 @@ package app.fjj.stun.car
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.Locale
 
 class CarRemoteVpnStatusTest {
 
@@ -29,5 +30,16 @@ class CarRemoteVpnStatusTest {
     @Test
     fun parsingIsCaseAndWhitespaceInsensitive() {
         assertEquals(CarRemoteVpnStatus.CONNECTED, parseCarRemoteVpnStatus(" connected "))
+    }
+
+    @Test
+    fun parsingIsIndependentOfTheDeviceLocale() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("tr", "TR"))
+            assertEquals(CarRemoteVpnStatus.DISCONNECTED, parseCarRemoteVpnStatus("disconnected"))
+        } finally {
+            Locale.setDefault(original)
+        }
     }
 }
