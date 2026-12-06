@@ -93,6 +93,9 @@ class CarApp : Application(), Configuration.Provider {
                     if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
                         !VpnDisclosureManager.hasAccepted(this)
                     ) return@runCatching false
+                    if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
+                        VpnService.prepare(this) != null
+                    ) return@runCatching false
                     if (profileId != null) {
                         if (ProfileManager.getProfiles(this).none { it.id == profileId }) {
                             return@runCatching false
@@ -108,6 +111,9 @@ class CarApp : Application(), Configuration.Provider {
                 "restart_vpn" -> {
                     if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
                         !VpnDisclosureManager.hasAccepted(this)
+                    ) return@runCatching false
+                    if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
+                        VpnService.prepare(this) != null
                     ) return@runCatching false
                     VpnControls.stop(this)
                     // Let the asynchronous ACTION_STOP reach the service before observing state;
@@ -150,7 +156,7 @@ class CarApp : Application(), Configuration.Provider {
         // This path runs from the Application process without an Activity. It cannot display
         // the required prominent disclosure, so never report a successful start before consent.
         if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
-            !VpnDisclosureManager.hasAccepted(this)
+            (!VpnDisclosureManager.hasAccepted(this) || VpnService.prepare(this) != null)
         ) return false
         var consentRequired = false
         VpnControls.start(this) { consentRequired = true }
