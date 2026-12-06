@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.VpnService
 import android.os.Build
 import androidx.core.content.ContextCompat
 import app.fjj.stun.repo.Profile
@@ -18,6 +19,7 @@ import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
+import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.util.ShareCryptoUtils
@@ -332,16 +334,39 @@ object BluetoothSyncManager {
 
                     when {
                         handler != null -> ok = handler(action, profileId)
-                        // 宿主回调只在宿主界面活着时注册。没它时只保留启停这条最小回落 ——
-                        // 真正起停服务不需要界面，但 restart_vpn / select_profile 依赖宿主的
-                        // 过渡态防抖和 UI 刷新，不能假装成功。回一个独立 message，让日志（以及
-                        // 将来的界面）能区分「动作被拒」与「宿主界面没开」，后者过去会笼统报
-                        // "Action not supported by this device"，被误读成设备不支持该动作。
-                        action == "start_vpn" -> startOrStopService(context, "start", profileId ?: "")
-                        action == "stop_vpn" -> startOrStopService(context, "stop", "")
+                        // The bonded Bluetooth channel is already authenticated by the OS pairing.
+                        // Keep safe service-level fallbacks available when the target Activity is not
+                        // visible; never start a VPN before the user has granted VpnService consent.
+                        action == "start_vpn" -> {
+                            ok = startOrStopService(context, "start", profileId ?: "")
+                            if (!ok) message = "vpn_consent_required_or_profile_missing"
+                        }
+                        action == "stop_vpn" -> {
+                            ok = startOrStopService(context, "stop", "")
+                        }
+                        action == "restart_vpn" -> {
+                            ok = startOrStopService(context, "stop", "")
+                            if (ok) {
+                                delay(600L)
+                                ok = startOrStopService(context, "start", profileId ?: "")
+                                if (!ok) message = "vpn_consent_required_or_profile_missing"
+                            }
+                        }
+                        action == "select_profile" -> {
+                            val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+                            val canChange = state == VpnState.DISCONNECTED || state == VpnState.ERROR
+                            val exists = !profileId.isNullOrBlank() &&
+                                ProfileManager.getProfiles(context).any { it.id == profileId }
+                            if (canChange && exists) {
+                                SettingsManager.setSelectedProfileId(context, profileId!!)
+                            } else {
+                                ok = false
+                                message = if (!canChange) "vpn_busy" else "profile_not_found"
+                            }
+                        }
                         else -> {
                             ok = false
-                            message = "Open the app to accept remote control"
+                            message = "unsupported_action"
                         }
                     }
 
@@ -388,9 +413,14 @@ object BluetoothSyncManager {
 
                 "toggle_vpn" -> {
                     // 旧动作，兼容老手机 APK：语义是「选中（可选）并启动/停止」。
-                    startOrStopService(context, req.optString("serviceMode", "start"), req.optString("profileId", ""))
+                    val ok = startOrStopService(
+                        context,
+                        req.optString("serviceMode", "start"),
+                        req.optString("profileId", "")
+                    )
                     JSONObject().apply {
-                        put("status", "success")
+                        put("status", if (ok) "success" else "error")
+                        if (!ok) put("message", "vpn_consent_required_or_profile_missing")
                         put("vpnState", currentVpnStateName())
                     }.toString()
                 }
@@ -435,12 +465,16 @@ object BluetoothSyncManager {
      * 旧 `toggle_vpn` 的直启实现：不经宿主回调、不做任何 UI 联动，按当前服务模式直接起/停前台服务。
      * 保留给未注册 [onRemoteControlRequested] 的宿主（以及老手机 APK 的 `toggle_vpn`）。
      */
-    private fun startOrStopService(context: Context, serviceCmd: String, profileId: String) {
+    private fun startOrStopService(context: Context, serviceCmd: String, profileId: String): Boolean {
         if (profileId.isNotEmpty()) {
+            if (ProfileManager.getProfiles(context).none { it.id == profileId }) return false
             SettingsManager.setSelectedProfileId(context, profileId)
         }
 
         val isTProxy = SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY
+        if (serviceCmd == "start" && !isTProxy && VpnService.prepare(context) != null) {
+            return false
+        }
         val intentClass = if (isTProxy) MyTransparentProxyService::class.java else MyVpnService::class.java
         val intentAction = if (serviceCmd == "start") {
             if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
@@ -451,6 +485,7 @@ object BluetoothSyncManager {
             context,
             Intent(context, intentClass).apply { action = intentAction }
         )
+        return true
     }
 
     /** 没有宿主 [tvStatusProvider] 时的最小状态（与 RemoteSyncManager 的 /api/status 回落一致）。 */
