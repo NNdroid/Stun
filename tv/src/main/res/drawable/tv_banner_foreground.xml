@@ -2,6 +2,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
     <!-- The mascot uses the same paths, gradient stops and highlights as the phone launcher icon. -->
     <group android:translateX="22" android:translateY="17" android:scaleX="1.2" android:scaleY="1.2">
         <group android:pivotX="54" android:pivotY="54" android:scaleX="0.8" android:scaleY="0.8">
@@ -39,4 +40,5 @@
         <path android:fillColor="#FFFFFF" android:pathData="M169,2 L176,2 L184,38 L192,2 L199,2 L188,52 L180,52 Z" />
     </group>
     <path android:fillColor="#FB8C00" android:pathData="M143,120 h130 v3 h-130 z" />
+</vector>
 </vector>
