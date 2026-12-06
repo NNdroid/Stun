@@ -75,7 +75,7 @@ class AppInventoryDisclosureManagerTest {
     @Test
     fun disclosureExplainsWebUiAppIconExposure() {
         val message = context.getString(app.fjj.stun.core.R.string.app_inventory_disclosure_message)
-        assertTrue(message.contains("WebUI client may also request app icons"))
+        assertTrue(message.contains("WebUI clients may additionally receive app version details and request app icons"))
     }
 
     @Test
