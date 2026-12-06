@@ -777,6 +777,12 @@
     <string name="tv_boot_autostart_enabled">已启用开机后台自启</string>
     <string name="tv_boot_autostart_disabled">已关闭开机后台自启</string>
     <string name="tv_boot_autostart_failed">开机自启设置更新失败</string>
+    <string name="tv_vpn_boot_autoconnect_on">VPN 开机自动连接：开</string>
+    <string name="tv_vpn_boot_autoconnect_off">VPN 开机自动连接：关</string>
+    <string name="tv_vpn_boot_autoconnect_hint">设备开机并完成用户解锁后，尝试使用上次选中的节点连接 VPN。需事先完成 VPN 授权；不会启动应用界面。透明代理模式不受此设置影响。</string>
+    <string name="tv_vpn_boot_autoconnect_enabled">已启用 VPN 开机自动连接</string>
+    <string name="tv_vpn_boot_autoconnect_disabled">已关闭 VPN 开机自动连接</string>
+    <string name="tv_vpn_boot_autoconnect_failed">VPN 开机自动连接设置更新失败</string>
     <string name="profile_icon">节点图标</string>
     <string name="profile_icon_change">修改</string>
     <string name="profile_icon_default">正在使用默认图标</string>
