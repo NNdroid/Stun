@@ -98,6 +98,7 @@ object SettingsManager {
     // TV boot policy is device-local and must never be restored from a cloud backup.
     private const val KEY_WEB_CONSOLE_BOOT_AUTOSTART = "web_console_boot_autostart"
     private const val KEY_PROXY_BOOT_AUTO_START = "proxy_boot_auto_start"
+    private const val KEY_PROXY_BOOT_AUTO_START_RESULT = "proxy_boot_auto_start_result"
 
     // ── 远程控制监听面（本机角色，两个都是设备态）──
     // 刻意放进 [DEVICE_PREF_NAME] 而不是 `stun_settings`：后者全量参与 WebDAV 云备份
@@ -642,6 +643,14 @@ object SettingsManager {
 
     fun isProxyBootAutoStartEnabled(context: Context): Boolean =
         devicePrefs(context).getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
+
+    /** Last boot-start stage, not a claim that the tunnel is connected. */
+    fun getProxyBootAutoStartResult(context: Context): String =
+        devicePrefs(context).getString(KEY_PROXY_BOOT_AUTO_START_RESULT, "never") ?: "never"
+
+    fun saveProxyBootAutoStartResult(context: Context, result: String) {
+        devicePrefs(context).edit().putString(KEY_PROXY_BOOT_AUTO_START_RESULT, result).apply()
+    }
 
     /** Persist opt-in and receiver state atomically; this setting never syncs through WebDAV. */
     fun saveProxyBootAutoStartEnabled(context: Context, enabled: Boolean): Boolean {
