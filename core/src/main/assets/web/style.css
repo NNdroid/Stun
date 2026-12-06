@@ -773,3 +773,8 @@ input:checked + .toggle-slider:before{
   .edit-background-preview-icon{width:40px;height:40px;flex-basis:40px;font-size:22px}
   .edit-background-preview .edit-background-preview-badge{display:none}
 }
+
+.edit-background-preview .edit-background-preview-icon{
+  font-size:25px;line-height:1;opacity:1;white-space:normal;
+  text-overflow:clip;overflow:hidden;
+}
