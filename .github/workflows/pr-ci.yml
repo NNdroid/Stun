@@ -282,7 +282,7 @@ jobs:
           trap 'rc=$?; echo "::error::Runtime payload verification aborted (exit=$rc, line=${LINENO}, command=${BASH_COMMAND})"; exit "$rc"' ERR
 
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-          MODULES=(app tv car wear xr)
+          MODULES=(app tv car wear xr xr-horizon)
           REQUIRED_CORE_FILES=(
             assets/scripts/tproxy.sh
             assets/scripts/watchdog.sh
@@ -407,6 +407,10 @@ jobs:
             done
 
             for module in "${MODULES[@]}"; do
+              module_abis=("${ABIS[@]}")
+              if [[ "$module" == "xr-horizon" ]]; then
+                module_abis=("arm64-v8a")
+              fi
               apk_dir="$module/build/outputs/apk/$variant"
               log "Discovering APKs: module=$module variant=$variant path=$apk_dir"
               if [[ ! -d "$apk_dir" ]]; then
@@ -435,8 +439,8 @@ jobs:
                 asset_count="$(grep -Ec '^assets/' <<< "$entries" || true)"
                 log "APK entries=$entry_count native_libraries=$native_count assets=$asset_count"
 
-                expected_abis=("${ABIS[@]}")
-                for abi in "${ABIS[@]}"; do
+                expected_abis=("${module_abis[@]}")
+                for abi in "${module_abis[@]}"; do
                   if [[ "$name" == *-"$abi"-* ]]; then
                     expected_abis=("$abi")
                     break
