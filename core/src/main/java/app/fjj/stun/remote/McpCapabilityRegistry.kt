@@ -15,7 +15,7 @@ import com.google.gson.JsonObject
  * 现在它是**纯数据**（只依赖 Gson，零内部状态、零 Android 依赖），可以单独读、单独测。
  *
  * ## 一致性由测试保证
- * `McpToolsSchemaTest` 会校验：
+ * `McpCapabilityRegistrySchemaTest` 会校验：
  *  - 工具数量与名称集合（防止"删了一个工具"这种无声回归）；
  *  - 每个工具的 `inputSchema` 至少是 object（有 `type` 与 `properties`），
  *    `required` 非空时必须是数组 —— MCP 客户端据此做表单，缺了会直接报错。
