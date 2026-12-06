@@ -6,10 +6,10 @@
     <string name="action_logs">Logs</string>
     <string name="action_speed_test">Test Latency</string>
     <string name="action_bandwidth_test">Bandwidth Test</string>
-    <string name="bandwidth_test_hint">Measures real download/upload throughput through the node tunnel. Connect the proxy service first.</string>
+    <string name="bandwidth_test_hint">Measures real download/upload throughput through the node tunnel. Connect the VPN first.</string>
     <!-- 测速面板状态行的「未连接」提示。刻意与上面的副标题分开：副标题解释「测的是什么」，
          这句只说「现在为什么不能测」。两者共用一条串会让同一句话在一屏里出现两次。 -->
-    <string name="bandwidth_test_need_vpn">Connect the proxy service first to run a speed test.</string>
+    <string name="bandwidth_test_need_vpn">Connect the VPN first to run a speed test.</string>
     <!-- 速率单位。不翻译（各语言的「Mbit/s」写法差异不值得为它开一套翻译，
          且与 Go 侧返回的 Mbps 数值口径必须一致）。 -->
     <string name="bandwidth_unit_mbps" translatable="false">Mbps</string>
@@ -230,14 +230,14 @@
     <string name="main_selected">Selected: %1$s</string>
     <string name="main_empty_profiles">No nodes found. Add one from the toolbox!</string>
     <string name="main_qr_fail">Failed to generate QR code</string>
-    <string name="main_profile_switch_disabled">Stop proxy service before switching nodes.</string>
+    <string name="main_profile_switch_disabled">Stop VPN before switching nodes.</string>
 
     <string name="service_mode">Work Mode</string>
-    <string name="service_mode_vpn">proxy service Mode</string>
+    <string name="service_mode_vpn">VPN Mode</string>
     <string name="service_mode_tproxy">Transparent Proxy (Root)</string>
 
     <string name="app_filtering">Split Tunneling</string>
-    <string name="app_filtering_subtitle">Choose which apps connect through the proxy service.</string>
+    <string name="app_filtering_subtitle">Choose which apps connect through the VPN.</string>
     <string name="filter_mode">Filtering Mode</string>
     <string name="filter_apps_hint">Package names (comma separated)</string>
     <string name="override_app_filtering">Override Global Split Tunneling</string>
@@ -265,7 +265,7 @@
     <string name="profile_added">Node added: %1$s</string>
     <string name="profile_already_exists">Node with same address already exists</string>
     <string name="invalid_qr">Invalid QR Code format</string>
-    <string name="vpn_permission_denied">proxy service Permission Denied</string>
+    <string name="vpn_permission_denied">VPN Permission Denied</string>
     <string name="notification_permission_required">Notification permission is required for stability.</string>
     <string name="notification_permission_denied_continue">Notifications are off; the connection will continue without notification details.</string>
     <string name="error_root_required">Transparent Proxy requires Root access.</string>
@@ -413,7 +413,7 @@
     <string name="tv_stop_sync">Stop Sync Server</string>
     <string name="tv_start_sync">Start Sync Server</string>
     <string name="tv_select_node_hint">Please select a node first</string>
-    <string name="tv_vpn_permission_denied">proxy service Permission Denied</string>
+    <string name="tv_vpn_permission_denied">VPN Permission Denied</string>
     <string name="tv_push_confirm_title">Node Push Request</string>
     <string name="tv_push_confirm_message">From Device: [%1$s]\nNode: 「%2$s」\nServer: %3$s\nProtocol: %4$s\n\nAccept and save to TV?</string>
     <string name="tv_push_accepted">Accepted node: %1$s</string>
@@ -432,13 +432,13 @@
     <string name="tv_action_control">Remote Control TV</string>
     <string name="tv_remote_connected">Connected</string>
     <string name="tv_remote_disconnected">Disconnected</string>
-    <string name="tv_remote_start_vpn">Start TV proxy service</string>
-    <string name="tv_remote_stop_vpn">Disconnect TV proxy service</string>
+    <string name="tv_remote_start_vpn">Start TV VPN</string>
+    <string name="tv_remote_stop_vpn">Disconnect TV VPN</string>
     <string name="tv_remote_reconnecting">Connecting…</string>
     <string name="tv_remote_disconnecting">Disconnecting…</string>
     <string name="tv_remote_starting">Starting…</string>
     <string name="tv_remote_reconnect">Restart / Reconnect</string>
-    <string name="tv_remote_reconnecting_action">Restarting TV proxy service…</string>
+    <string name="tv_remote_reconnecting_action">Restarting TV VPN…</string>
     <string name="tv_remote_switch_node">Switch TV Node</string>
     <string name="tv_remote_push_and_start">Push &amp; Start Current Node</string>
     <string name="tv_remote_traffic_live">Live Traffic</string>
@@ -606,7 +606,7 @@
     <string name="tv_profile_focus_hint">[OK] Switch Node  ·  [Menu/Long-press] Test &amp; Delete</string>
     <string name="tv_latency_testing">Testing...</string>
     <string name="tv_switch_confirm_title">Switch Node</string>
-    <string name="tv_switch_confirm_message">proxy service is connected. Switch to \"%1$s\" and reconnect?</string>
+    <string name="tv_switch_confirm_message">VPN is connected. Switch to \"%1$s\" and reconnect?</string>
     <string name="tv_web_no_auth_warning">Auth is off: any device on this network can control this TV.</string>
     <string name="auth_password_badge">Password</string>
     <string name="auth_private_key_badge">Private Key</string>
@@ -644,7 +644,7 @@
     <string name="car_dashboard_title">Car Dashboard</string>
     <string name="car_power_button_connect">CONNECT</string>
     <string name="car_power_button_disconnect">DISCONNECT</string>
-    <string name="car_vpn_consent_required">proxy service approval required — open Stun on this device and grant the connection permission first</string>
+    <string name="car_vpn_consent_required">VPN approval required — open Stun on this device and grant the connection permission first</string>
     <string name="car_status_protected">Protected</string>
     <string name="car_status_unprotected">Unprotected</string>
     <string name="car_bt_sync_on">Bluetooth Sync: ON</string>
@@ -663,13 +663,13 @@
     <!-- Wear&OS & XR Specific -->
     <string name="wear_app_name">Stun Wear</string>
     <string name="wear_tile_title">Stun Toggle</string>
-    <string name="wear_tile_connected">proxy service Active</string>
-    <string name="wear_tile_disconnected">proxy service Off</string>
+    <string name="wear_tile_connected">VPN Active</string>
+    <string name="wear_tile_disconnected">VPN Off</string>
     <string name="xr_app_name">Stun XR</string>
     <string name="xr_spatial_dashboard">Spatial Panel</string>
     <string name="xr_spatial_status_connected">Spatial Protection Active</string>
     <string name="xr_spatial_status_connecting">Spatial Protection Connecting...</string>
-    <string name="car_automotive_unavailable">proxy service cannot run on this Automotive head unit - use the phone app.</string>
+    <string name="car_automotive_unavailable">VPN cannot run on this Automotive head unit - use the phone app.</string>
     <string name="xr_spatial_status_disconnected">Spatial Protection Off</string>
 
     <!-- Sh&rtcuts & Gemini App Actions -->
@@ -775,12 +775,12 @@
     <string name="tv_boot_autostart_enabled">Boot auto-start enabled</string>
     <string name="tv_boot_autostart_disabled">Boot auto-start disabled</string>
     <string name="tv_boot_autostart_failed">Could not update boot auto-start</string>
-    <string name="tv_proxy_boot_autostart_on">Proxy service boot auto-start: ON</string>
-    <string name="tv_proxy_boot_autostart_off">Proxy service boot auto-start: OFF</string>
-    <string name="tv_proxy_boot_autostart_hint">After boot and user unlock, reconnect the previously selected proxy service node. Requires proxy service permission to have been granted already; does not launch the app. TProxy mode is not affected.</string>
-    <string name="tv_proxy_boot_autostart_enabled">Proxy service boot auto-start enabled</string>
-    <string name="tv_proxy_boot_autostart_disabled">Proxy service boot auto-start disabled</string>
-    <string name="tv_proxy_boot_autostart_failed">Could not update Proxy service boot auto-start setting</string>
+    <string name="tv_proxy_boot_autostart_on">VPN boot auto-start: ON</string>
+    <string name="tv_proxy_boot_autostart_off">VPN boot auto-start: OFF</string>
+    <string name="tv_proxy_boot_autostart_hint">After boot and user unlock, reconnect the previously selected VPN node. Requires VPN permission to have been granted already; does not launch the app. TProxy mode is not affected.</string>
+    <string name="tv_proxy_boot_autostart_enabled">VPN boot auto-start enabled</string>
+    <string name="tv_proxy_boot_autostart_disabled">VPN boot auto-start disabled</string>
+    <string name="tv_proxy_boot_autostart_failed">Could not update VPN boot auto-start setting</string>
     <string name="profile_icon">Node icon</string>
     <string name="profile_icon_change">Change</string>
     <string name="profile_icon_default">Using the default icon</string>
