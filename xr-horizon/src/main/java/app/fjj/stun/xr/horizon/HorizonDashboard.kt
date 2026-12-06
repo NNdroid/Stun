@@ -2,6 +2,7 @@ package app.fjj.stun.xr.horizon
 
 import android.content.Context
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.remote.TvStatusResponse
 import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.repo.SettingsManager
@@ -85,7 +86,16 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         else -> stringResource(CoreR.string.main_disconnected)
     }
     val canStart = status?.currentProfileId?.isNotBlank() == true
-    val canToggle = status != null && !transitioning && (connected || canStart)
+    val vpnOperation = if (connected) DeviceOperation.STOP_ACTIVE_SERVICE else
+        if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+    val canToggle = status != null && !transitioning && (connected || canStart) &&
+        HorizonDeviceRuntime.supports(vpnOperation)
+    val canSelectProfile = !connected && !transitioning && !selectingProfile &&
+        HorizonDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE)
 
     val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = colorScheme) {
@@ -112,11 +122,13 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 3.sp
                         )
-                        host.modeSwitchLabelRes?.let { labelRes ->
-                            TextButton(onClick = host::switchMode) {
-                                Text(stringResource(labelRes))
+                        host.modeSwitchLabelRes
+                            ?.takeIf { HorizonDeviceRuntime.supports(DeviceOperation.SHOW_SPATIAL_CONTROLS) }
+                            ?.let { labelRes ->
+                                TextButton(onClick = host::switchMode) {
+                                    Text(stringResource(labelRes))
+                                }
                             }
-                        }
                     }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -227,7 +239,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                 val selected = profile.id == status?.currentProfileId
                                 Card(
                                     modifier = Modifier.fillMaxWidth().clickable(
-                                        enabled = !connected && !transitioning && !selectingProfile
+                                        enabled = canSelectProfile
                                     ) {
                                         selectingProfile = true
                                         scope.launch {
