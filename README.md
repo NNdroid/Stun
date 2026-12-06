@@ -166,7 +166,7 @@ Stun supports a wide range of underlying transport protocols to bypass network r
    ```
 2. Open the project in Android Studio.
 3. Sync Gradle and build the project.
-4. Run the `app` module on your device or emulator. Platform builds (`tv`, `car`, `wear`, `xr`, `xr-horizon`) build from the same source tree. The Quest / Horizon OS target is arm64-only and requires a Horizon OS 69+ runtime.
+4. Run the `app` module on your device or emulator. Platform builds (`tv`, `car`, `wear`, `xr`, `xr-horizon`) build from the same source tree. The Quest / Horizon OS target is arm64-only and requires Meta VR OS SDK API 207+.
 
 ## ⚙️ Configuration
 
