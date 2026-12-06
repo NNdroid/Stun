@@ -313,13 +313,16 @@ class ProfileAdapter(
 
     private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
         val image = binding.ivCardBackground
+        var renderedCustom = false
         image.setImageDrawable(null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
+                image.clearColorFilter()
                 image.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)) })
                 image.visibility = View.VISIBLE
+                renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_GRADIENT -> {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
@@ -336,8 +339,10 @@ class ProfileAdapter(
                 }
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
+                image.clearColorFilter()
                 image.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
                 image.visibility = View.VISIBLE
+                renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
                 val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
@@ -345,13 +350,13 @@ class ProfileAdapter(
                     binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                     image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
                     image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                    image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     image.visibility = View.VISIBLE
-                } else { image.visibility = View.GONE; binding.cardView.setCardBackgroundColor(fallbackColor) }
+                    renderedCustom = true
+                } else { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
             }
             else -> { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
         }
-        if (profile.backgroundType != Profile.BACKGROUND_TYPE_DEFAULT) {
+        if (renderedCustom) {
             val contrast = cardContrastColor(profile, fallbackColor)
             listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
                 .forEach { it.setTextColor(contrast) }

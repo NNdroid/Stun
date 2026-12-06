@@ -1381,6 +1381,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         previewCard.addView(frame)
         content.addView(previewCard)
 
+        lateinit var updatePreview: () -> Unit
         val modeRow = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         val modes = listOf(
             Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
@@ -1427,6 +1428,29 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         colorRow.addView(startColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
         colorRow.addView(endColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f))
         content.addView(colorRow)
+        val paletteRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        listOf("#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309", "#111827", "#334155", "#64748B").forEach { hex ->
+            val swatch = View(this).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor(hex))
+                    setStroke(dp(1), Color.GRAY)
+                }
+                contentDescription = hex
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { startColor.setText(hex) }
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(26), dp(26)).apply {
+                    marginEnd = dp(10)
+                }
+            }
+            paletteRow.addView(swatch)
+        }
+        content.addView(paletteRow)
         val angleLabel = android.widget.TextView(this).apply { textSize = 12f; setPadding(0, dp(8), 0, 0) }
         val angle = android.widget.SeekBar(this).apply { max = 360; progress = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360) }
         content.addView(angleLabel)
@@ -1441,7 +1465,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         fun parseColor(value: String, fallback: Int): Int =
             if (Regex("^#[0-9a-fA-F]{6}$").matches(value.trim())) runCatching { Color.parseColor(value.trim()) }.getOrDefault(fallback) else fallback
 
-        fun updatePreview() {
+        updatePreview = {
             val draft = backgroundDraft ?: currentProfile
             modeButtons.forEach { (type, button) ->
                 button.isSelected = type == draft.backgroundType
@@ -1524,9 +1548,13 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         })
         updatePreview()
 
+        val scrollContent = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(content)
+        }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(CoreR.string.profile_background_editor_title)
-            .setView(content)
+            .setView(scrollContent)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()

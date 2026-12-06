@@ -101,21 +101,26 @@ object ProfileBackgroundManager {
                 ?: error("Unable to decode selected image")
         }
         try {
-            val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(out)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            val target = Rect(0, 0, out.width, out.height)
-            canvas.drawBitmap(bitmap, null, target, paint)
             var best: ByteArray? = null
-            for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
-                val stream = ByteArrayOutputStream()
-                @Suppress("DEPRECATION")
-                val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-                check(out.compress(format, quality, stream)) { "WebP encoding failed" }
-                val bytes = stream.toByteArray()
-                if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }
+            for (maxSide in listOf(640, 512, 384, 256, 192)) {
+                val scale = minOf(1.0, maxSide.toDouble() / maxOf(bitmap.width, bitmap.height))
+                val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(out)
+                canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
+                for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
+                    val stream = ByteArrayOutputStream()
+                    @Suppress("DEPRECATION")
+                    val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                    check(out.compress(format, quality, stream)) { "WebP encoding failed" }
+                    val bytes = stream.toByteArray()
+                    if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }
+                }
+                out.recycle()
+                if (best != null) break
             }
-            out.recycle()
             return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
         } finally { bitmap.recycle() }
     }

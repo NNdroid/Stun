@@ -68,12 +68,12 @@ class ProfileAdapterTV(
         val tvAddr: TextView = view.findViewById(R.id.tvAddr)
         val defaultNameColor: Int = tvName.currentTextColor
         val defaultAddrColor: Int = tvAddr.currentTextColor
-        val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         val ivAvatarImage: ImageView = view.findViewById(R.id.ivAvatarImage)
         val tvType: TextView = view.findViewById(R.id.tvType)
         val tvSubBadge: TextView = view.findViewById(R.id.tvSubBadge)
         val tvTraffic: TextView = view.findViewById(R.id.tvTraffic)
+        val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvDelay: TextView = view.findViewById(R.id.tvDelay)
         val tvSelectedBadge: TextView = view.findViewById(R.id.tvSelectedBadge)
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
@@ -212,6 +212,7 @@ class ProfileAdapterTV(
     private fun renderCardBackground(holder: ViewHolder, profile: Profile) {
         val view = holder.cardBackground
         val context = holder.itemView.context
+        var renderedCustom = false
         view.setImageDrawable(null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
@@ -245,11 +246,12 @@ class ProfileAdapterTV(
                     view.setImageDrawable(BitmapDrawable(context.resources, bitmap))
                     view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     view.visibility = View.VISIBLE
-                } else view.visibility = View.GONE
+                    renderedCustom = true
+                } else { view.visibility = View.GONE; view.clearColorFilter() }
             }
             else -> { view.visibility = View.GONE; view.clearColorFilter() }
         }
-        if (profile.backgroundType != Profile.BACKGROUND_TYPE_DEFAULT) {
+        if (renderedCustom) {
             val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE else {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
                 val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)

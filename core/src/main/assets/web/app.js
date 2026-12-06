@@ -6139,18 +6139,21 @@ async function uploadEditProfileBackground(event) {
   image.onload = async () => {
     try {
       if (!image.width || !image.height || image.width * image.height > 80000000) throw new Error('image dimensions exceed limit');
-      const scale = Math.min(1, 640 / Math.max(image.width, image.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('canvas unavailable');
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       let dataUrl = '';
-      for (const quality of [.86, .78, .70, .62, .54, .46, .38]) {
-        const candidate = canvas.toDataURL('image/webp', quality);
-        if (!candidate.startsWith('data:image/webp;base64,')) throw new Error('WebP encoding unavailable');
-        if (candidate.length <= 131136) { dataUrl = candidate; break; }
+      for (const maxSide of [640, 512, 384, 256, 192]) {
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const quality of [.86, .78, .70, .62, .54, .46, .38]) {
+          const candidate = canvas.toDataURL('image/webp', quality);
+          if (!candidate.startsWith('data:image/webp;base64,')) throw new Error('WebP encoding unavailable');
+          if (candidate.length <= 131136) { dataUrl = candidate; break; }
+        }
+        if (dataUrl) break;
       }
       if (!dataUrl) throw new Error('compressed background exceeds 96 KiB');
       showToast(t('edit_profile_background_uploading'));

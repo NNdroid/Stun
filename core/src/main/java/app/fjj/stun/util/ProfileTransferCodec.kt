@@ -14,11 +14,11 @@ import com.google.gson.JsonParser
 import java.nio.charset.StandardCharsets
 
 /**
- * Converts profile icon references to portable share data and restores them on import.
+ * Converts profile icon and card-background references to portable share data and restores them on import.
  *
  * The normal Profile JSON fields remain intact for older clients. The additional
  * "icon" object is ignored by older Gson models, while new clients use it to restore
- * the actual image bytes rather than a sender-local file/hash reference.
+ * the actual image bytes rather than a sender-local file/hash reference. The same applies to the\n * optional background image resource.
  */
 object ProfileTransferCodec {
     const val MAX_TRANSFER_JSON_BYTES = 4 * 1024 * 1024
@@ -194,6 +194,7 @@ object ProfileTransferCodec {
                         require(Regex("^#[0-9a-fA-F]{6}$").matches(color)) { "Invalid background color" }
                         objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_SOLID)
                         objectCopy.addProperty("backgroundColor", color)
+                        objectCopy.addProperty("backgroundImageHash", "")
                     }
                     Profile.BACKGROUND_TYPE_GRADIENT -> {
                         val start = background.get("color")?.asString.orEmpty()
@@ -203,6 +204,7 @@ object ProfileTransferCodec {
                         objectCopy.addProperty("backgroundColor", start)
                         objectCopy.addProperty("backgroundColorEnd", end)
                         objectCopy.addProperty("backgroundGradientAngle", background.get("angle")?.asInt?.coerceIn(0, 360) ?: 135)
+                        objectCopy.addProperty("backgroundImageHash", "")
                     }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
