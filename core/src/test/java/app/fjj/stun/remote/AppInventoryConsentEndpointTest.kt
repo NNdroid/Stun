@@ -24,6 +24,10 @@ class AppInventoryConsentEndpointTest {
         val inventoryRead = route.indexOf("loadInstalledAppsMeta")
         assertTrue("WebUI app-list endpoint must enforce consent", consentCheck >= 0)
         assertTrue("Consent must be checked before reading installed apps", inventoryRead > consentCheck)
+
+        val iconRoute = webServer.substringAfter("get(\"/api/app-icon\")")
+            .substringBefore("get(\"/api/apps\")")
+        assertTrue("WebUI app-icon endpoint must enforce consent", iconRoute.contains("AppInventoryConsent.hasAccepted"))
     }
 
     @Test
