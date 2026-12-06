@@ -1,0 +1,278 @@
+package app.fjj.stun.xr.horizon
+
+import android.content.Context
+import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.remote.TvStatusResponse
+import app.fjj.stun.remote.TvStatusSource
+import app.fjj.stun.repo.SettingsManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+interface HorizonVpnHost {
+    fun startVpn()
+    fun stopVpn()
+}
+
+@Composable
+fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
+    var status by remember { mutableStateOf<TvStatusResponse?>(null) }
+    var loadError by remember { mutableStateOf(false) }
+    var selectingProfile by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(context) {
+        while (isActive) {
+            try {
+                status = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                loadError = false
+            } catch (_: Exception) {
+                loadError = true
+            }
+            delay(1_000L)
+        }
+    }
+
+    val vpnState = status?.vpnState ?: "DISCONNECTED"
+    val connected = vpnState.equals("CONNECTED", ignoreCase = true)
+    val transitioning = vpnState.equals("CONNECTING", ignoreCase = true) ||
+        vpnState.equals("RECONNECTING", ignoreCase = true)
+    val stateLabel = when {
+        connected -> stringResource(CoreR.string.main_connected)
+        transitioning -> stringResource(CoreR.string.main_connecting)
+        else -> stringResource(CoreR.string.main_disconnected)
+    }
+    val canStart = status?.currentProfileId?.isNotBlank() == true
+    val canToggle = status != null && !transitioning && (connected || canStart)
+
+    MaterialTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(0.95f).fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "STUN",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.sp
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(CoreR.string.car_auto_vpn_status, stateLabel),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            status?.currentProfileName?.let { name ->
+                                Text(
+                                    text = stringResource(CoreR.string.car_auto_current_profile, name),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                            if (loadError) {
+                                Text(
+                                    text = stringResource(CoreR.string.car_auto_remote_unavailable),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { if (connected) host.stopVpn() else host.startVpn() },
+                        enabled = canToggle,
+                        modifier = Modifier.fillMaxWidth().height(68.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (connected) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (connected) CoreR.string.car_power_button_disconnect
+                                else CoreR.string.car_power_button_connect
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(CoreR.string.stats_upload),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = formatRate(status?.txRate ?: 0L),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(CoreR.string.stats_download),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = formatRate(status?.rxRate ?: 0L),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1.05f).fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(CoreR.string.nav_nodes),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (status?.profiles.isNullOrEmpty()) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(CoreR.string.main_empty_profiles),
+                                modifier = Modifier.padding(20.dp),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(status?.profiles.orEmpty(), key = { it.id }) { profile ->
+                                val selected = profile.id == status?.currentProfileId
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().clickable(
+                                        enabled = !connected && !transitioning && !selectingProfile
+                                    ) {
+                                        selectingProfile = true
+                                        scope.launch {
+                                            try {
+                                                withContext(Dispatchers.IO) {
+                                                    SettingsManager.setSelectedProfileId(context, profile.id)
+                                                }
+                                                status = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                                            } finally {
+                                                selectingProfile = false
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = profile.name,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                text = profile.tunnelType,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (selected) {
+                                            Text(
+                                                text = "✓",
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.titleLarge
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatRate(bytesPerSecond: Long): String {
+    val units = arrayOf("B/s", "KB/s", "MB/s", "GB/s")
+    var value = bytesPerSecond.coerceAtLeast(0L).toDouble()
+    var unit = 0
+    while (value >= 1024.0 && unit < units.lastIndex) {
+        value /= 1024.0
+        unit++
+    }
+    return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
+}
