@@ -3,6 +3,12 @@ package app.fjj.stun.repo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.os.Build
+import android.graphics.ImageDecoder
 import android.util.LruCache
 import android.net.Uri
 import java.io.ByteArrayOutputStream
@@ -229,57 +235,120 @@ object ProfileIconManager {
      */
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: throw IllegalArgumentException("Unable to open selected image")
-        val sourceWidth = bounds.outWidth
-        val sourceHeight = bounds.outHeight
-        require(sourceWidth > 0 && sourceHeight > 0) { "Selected file is not a supported image" }
-        require(sourceWidth.toLong() * sourceHeight.toLong() <= 100_000_000L) {
-            "Selected image dimensions are too large"
+        val decoded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(resolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                require(width > 0 && height > 0) { "Selected file is not a supported image" }
+                require(width.toLong() * height.toLong() <= 100_000_000L) {
+                    "Selected image dimensions are too large"
+                }
+                val scale = minOf(
+                    1.0,
+                    MAX_IMAGE_DIMENSION.toDouble() / maxOf(width, height).toDouble()
+                )
+                decoder.setTargetSize(
+                    (width * scale).toInt().coerceAtLeast(1),
+                    (height * scale).toInt().coerceAtLeast(1)
+                )
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.isMutableRequired = false
+            }
+        } else {
+            // Legacy decoder path for Android 8.1 and older.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            } ?: throw IllegalArgumentException("Unable to open selected image")
+            val width = bounds.outWidth
+            val height = bounds.outHeight
+            require(width > 0 && height > 0) { "Selected file is not a supported image" }
+            require(width.toLong() * height.toLong() <= 100_000_000L) {
+                "Selected image dimensions are too large"
+            }
+            var sampleSize = 1
+            while (maxOf(width / sampleSize, height / sampleSize) > MAX_IMAGE_DIMENSION) {
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: throw IllegalArgumentException("Unable to decode selected image")
         }
 
-        var sampleSize = 1
-        while (maxOf(sourceWidth / sampleSize, sourceHeight / sampleSize) > MAX_IMAGE_DIMENSION) {
-            sampleSize *= 2
-        }
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        val decoded = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        } ?: throw IllegalArgumentException("Unable to decode selected image")
-
-        var cropped: Bitmap? = null
+        var square: Bitmap? = null
         var scaled: Bitmap? = null
+        var circular: Bitmap? = null
         try {
             val side = minOf(decoded.width, decoded.height)
-            cropped = Bitmap.createBitmap(
+            square = Bitmap.createBitmap(
                 decoded,
                 (decoded.width - side) / 2,
                 (decoded.height - side) / 2,
                 side,
                 side
             )
-            scaled = Bitmap.createScaledBitmap(cropped, 128, 128, true)
+
+            // A real circular alpha mask, not a rounded-rectangle drawable. This keeps
+            // the corners transparent in the stored WebP and in exported/shared icons.
             var preferred: ByteArray? = null
             var fallback: ByteArray? = null
-            for (quality in listOf(88, 82, 76, 70, 64, 58, 52, 46)) {
-                val output = ByteArrayOutputStream()
-                if (!scaled.compress(Bitmap.CompressFormat.WEBP, quality, output)) {
-                    throw IllegalStateException("WebP encoding failed")
+            for (dimension in listOf(128, 112, 96, 80, 64)) {
+                scaled = Bitmap.createScaledBitmap(square, dimension, dimension, true)
+                circular = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(circular)
+                val path = Path().apply {
+                    addCircle(
+                        dimension / 2f,
+                        dimension / 2f,
+                        dimension / 2f,
+                        Path.Direction.CW
+                    )
                 }
-                val candidate = output.toByteArray()
-                if (candidate.size <= PREFERRED_IMAGE_BYTES) {
-                    preferred = candidate
-                    break
+                canvas.save()
+                canvas.clipPath(path)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(
+                    scaled,
+                    null,
+                    Rect(0, 0, dimension, dimension),
+                    paint
+                )
+                canvas.restore()
+
+                for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42)) {
+                    val output = ByteArrayOutputStream()
+                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        Bitmap.CompressFormat.WEBP_LOSSY
+                    } else {
+                        @Suppress("DEPRECATION")
+                        Bitmap.CompressFormat.WEBP
+                    }
+                    if (!circular.compress(format, quality, output)) {
+                        throw IllegalStateException("WebP encoding failed")
+                    }
+                    val candidate = output.toByteArray()
+                    if (candidate.size <= PREFERRED_IMAGE_BYTES) {
+                        preferred = candidate
+                        break
+                    }
+                    if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
                 }
-                if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
+                if (preferred != null) break
+                scaled.recycle()
+                scaled = null
+                circular.recycle()
+                circular = null
             }
+
             val bytes = preferred ?: fallback
-                ?: throw IllegalArgumentException("Compressed icon exceeds 64 KiB")
+                ?: throw IllegalArgumentException("Unable to compress icon below 64 KiB")
             return saveWebp(context, bytes)
         } finally {
-            if (scaled !== cropped) scaled?.recycle()
-            if (cropped !== decoded) cropped?.recycle()
+            scaled?.recycle()
+            circular?.recycle()
+            if (square !== decoded) square?.recycle()
             decoded.recycle()
         }
     }
