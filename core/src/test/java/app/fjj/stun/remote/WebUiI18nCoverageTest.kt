@@ -275,15 +275,66 @@ class WebUiI18nCoverageTest {
     }
 
     @Test
-    fun `MCP authentication secret follows the selected authentication mode`() {
-        assertTrue("MCP secret group must start hidden", indexHtml.contains("id=\"mcp-auth-secret-group\"") && indexHtml.contains("id=\"mcp-auth-secret-group\" class=\"form-group\" style=\"grid-column: 1 / -1\" hidden"))
-        assertTrue("Changing the MCP auth mode must update the field immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
+    fun `MCP authentication mode selects its own credential fields`() {
+        val requiredFields = listOf(
+            "mcp-auth-api-key-group", "input-mcp-api-key",
+            "mcp-auth-basic-group", "input-mcp-basic-user", "input-mcp-basic-pass",
+            "mcp-auth-oauth-group", "input-mcp-oauth-client-id", "input-mcp-oauth-client-secret"
+        )
+        requiredFields.forEach { id -> assertTrue("MCP field $id is missing", indexHtml.contains("id=\"$id\"")) }
+        assertTrue("Changing the MCP auth mode must update the fields immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
+
         val start = appJs.indexOf("function updateMcpAuthFields()")
-        val end = appJs.indexOf("\n}", start)
+        val end = appJs.indexOf("\\n}", start)
         assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
-        assertTrue("No-auth mode must hide the secret field", renderer.contains("secretGroup.hidden = !visible") && renderer.contains("secretGroup.style.display = visible ? 'flex' : 'none'"))
-        assertTrue("The selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
+        assertTrue("API Key must be shown only for mode 1", renderer.contains("['mcp-auth-api-key-group', 1]"))
+        assertTrue("Basic credentials must be shown only for mode 2", renderer.contains("['mcp-auth-basic-group', 2]"))
+        assertTrue("OAuth credentials must be shown only for mode 3", renderer.contains("['mcp-auth-oauth-group', 3]"))
+        assertTrue("Groups must be hidden when their mode is inactive", renderer.contains("group.hidden = !visible"))
+
+        val payloadFields = listOf("mcpApiKey", "mcpBasicUser", "mcpBasicPass", "mcpOAuthClientId", "mcpOAuthClientSecret")
+        payloadFields.forEach { key -> assertTrue("MCP payload is missing $key", appJs.contains("$key: document.getElementById")) }
+        assertTrue("The MCP save group must persist every mode's credentials",
+            appJs.contains("mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret']"))
+        assertTrue("Selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
+
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        val localizedKeys = listOf(
+            "label_mcp_api_key", "label_mcp_basic_user", "label_mcp_basic_pass",
+            "label_mcp_oauth_client_id", "label_mcp_oauth_client_secret",
+            "mcp_api_key_placeholder", "mcp_basic_user_placeholder", "mcp_basic_pass_placeholder",
+            "mcp_oauth_client_id_placeholder", "mcp_oauth_client_secret_placeholder"
+        )
+        for (locale in locales) {
+            localizedKeys.forEach { key -> assertTrue("$locale is missing $key", key in allKeys.getValue(locale)) }
+        }
+    }
+
+    @Test
+    fun `WebUI persists separate MCP credentials for API Key Basic and OAuth`() {
+        val candidates = listOf(
+            File("src/main/java/app/fjj/stun/remote/WebServer.kt"),
+            File("core/src/main/java/app/fjj/stun/remote/WebServer.kt"),
+        )
+        val server = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find WebServer.kt: $candidates")
+        val getFields = listOf(
+            "mcpApiKey" to "SettingsManager.getMcpApiKey(appContext)",
+            "mcpBasicUser" to "SettingsManager.getMcpBasicUser(appContext)",
+            "mcpBasicPass" to "SettingsManager.getMcpBasicPass(appContext)",
+            "mcpOAuthClientId" to "SettingsManager.getMcpOAuthClientId(appContext)",
+            "mcpOAuthClientSecret" to "SettingsManager.getMcpOAuthClientSecret(appContext)"
+        )
+        getFields.forEach { (key, getter) ->
+            assertTrue("Settings API is missing $key", server.contains("\\\"$key\\\" to $getter"))
+        }
+        val saveFields = listOf(
+            "setMcpApiKey", "setMcpBasicUser", "setMcpBasicPass",
+            "setMcpOAuthClientId", "setMcpOAuthClientSecret"
+        )
+        saveFields.forEach { setter -> assertTrue("MCP save path is missing $setter", server.contains("SettingsManager.$setter(appContext")) }
+        assertTrue("Legacy clients must remain compatible", server.contains("(body[\\\"mcpApiKey\\\"] as? String) ?: (body[\\\"mcpAuthSecret\\\"] as? String)"))
     }
 
     @Test
