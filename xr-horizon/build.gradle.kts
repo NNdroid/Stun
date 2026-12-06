@@ -51,6 +51,12 @@ if (ciBuild) {
 
 val ciSignStoreFile = providers.gradleProperty("android.injected.signing.store.file").orNull
 
+// Kotlin 2.2.10 does not publish compose-group-mapping:2.2.10.
+// This optional R8 stack-trace metadata is not required by the Horizon UI.
+composeCompiler {
+    includeComposeMappingFile = false
+}
+
 android {
     signingConfigs {
         if (ciSignStoreFile != null) {
