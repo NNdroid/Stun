@@ -561,6 +561,10 @@ label_tunnel_tls: '🔒 TLS 加密',
     ka_boot_autostart_active: '● 已启用；下次开机将尝试在后台启动 Web 控制台',
     ka_boot_autostart_pending: '● 已启用；首次启动 Web 控制台后生效',
     ka_boot_autostart_off: '○ 已关闭',
+    label_ka_proxy_boot_autostart: "代理服务开机自动启动",
+    desc_ka_proxy_boot_autostart: "设备启动并完成用户解锁后，按上次选择的节点和当前服务模式启动代理；VPN 模式需已获得 VPN 授权，TProxy 模式需可用的 Root 权限。不会打开应用界面。",
+    ka_proxy_boot_autostart_on: "● 已启用；下次开机将尝试启动代理服务",
+    ka_proxy_boot_autostart_off: "○ 已关闭",
     ka_enabled: '保活已开启',
     ka_disabled: '保活已关闭',
     ka_fail_generic: '操作失败，设备状态未改变',
@@ -1138,6 +1142,10 @@ label_tunnel_tls: '🔒 TLS 加密',
     ka_boot_autostart_active: '● 已啟用；下次開機將嘗試在背景啟動 Web 控制台',
     ka_boot_autostart_pending: '● 已啟用；首次啟動 Web 控制台後生效',
     ka_boot_autostart_off: '○ 已關閉',
+    label_ka_proxy_boot_autostart: "代理服務開機自動啟動",
+    desc_ka_proxy_boot_autostart: "裝置啟動並完成使用者解鎖後，依上次選取的節點和目前服務模式啟動代理；VPN 模式需已取得 VPN 授權，TProxy 模式需可用的 Root 權限。不會開啟應用程式介面。",
+    ka_proxy_boot_autostart_on: "● 已啟用；下次開機將嘗試啟動代理服務",
+    ka_proxy_boot_autostart_off: "○ 已關閉",
     ka_enabled: '保活已開啟',
     ka_disabled: '保活已關閉',
     ka_fail_generic: '操作失敗，裝置狀態未改變',
@@ -1717,6 +1725,10 @@ label_tunnel_tls: '🔒 TLS encryption',
     ka_boot_autostart_active: '● Enabled; the Web console will be attempted in the background after the next boot',
     ka_boot_autostart_pending: '● Enabled; takes effect after the Web console has been started once',
     ka_boot_autostart_off: '○ Disabled',
+    label_ka_proxy_boot_autostart: "Start proxy service on boot",
+    desc_ka_proxy_boot_autostart: "After boot and user unlock, start the proxy using the last selected node and current service mode. VPN requires prior consent; TProxy requires working root access. The app screen will not open.",
+    ka_proxy_boot_autostart_on: "● Enabled; proxy service will be attempted after the next boot",
+    ka_proxy_boot_autostart_off: "○ Disabled",
     ka_enabled: 'Keep-alive enabled',
     ka_disabled: 'Keep-alive disabled',
     ka_fail_generic: 'Operation failed; device state unchanged',
@@ -2294,6 +2306,10 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     ka_boot_autostart_active: '● 有効：次回起動時に Web コンソールをバックグラウンドで開始します',
     ka_boot_autostart_pending: '● 有効：Web コンソールを一度起動すると有効になります',
     ka_boot_autostart_off: '○ 無効',
+    label_ka_proxy_boot_autostart: "起動時にプロキシサービスを自動起動",
+    desc_ka_proxy_boot_autostart: "起動してユーザーのロック解除後、前回選択したノードと現在のサービスモードでプロキシを起動します。VPN は事前の許可、TProxy は有効な root 権限が必要です。アプリ画面は開きません。",
+    ka_proxy_boot_autostart_on: "● 有効：次回起動時にプロキシサービスの起動を試みます",
+    ka_proxy_boot_autostart_off: "○ 無効",
     ka_enabled: '自動復旧を有効にしました',
     ka_disabled: '自動復旧を無効にしました',
     ka_fail_generic: '操作に失敗しました。デバイスの状態は変更されていません',
@@ -2873,6 +2889,10 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     ka_boot_autostart_active: '● Aktiviert; die Web-Konsole wird beim nächsten Start im Hintergrund gestartet',
     ka_boot_autostart_pending: '● Aktiviert; wird wirksam, sobald die Web-Konsole einmal gestartet wurde',
     ka_boot_autostart_off: '○ Deaktiviert',
+    label_ka_proxy_boot_autostart: "Proxy-Dienst beim Booten starten",
+    desc_ka_proxy_boot_autostart: "Nach dem Start und Entsperren wird der Proxy mit dem zuletzt ausgewählten Knoten und dem aktuellen Dienstmodus gestartet. VPN benötigt eine vorherige Zustimmung; TProxy benötigt funktionierenden Root-Zugriff. Die App-Oberfläche wird nicht geöffnet.",
+    ka_proxy_boot_autostart_on: "● Aktiviert; der Proxy-Dienst wird beim nächsten Start gestartet",
+    ka_proxy_boot_autostart_off: "○ Deaktiviert",
     ka_enabled: 'Keep-alive aktiviert',
     ka_disabled: 'Keep-alive deaktiviert',
     ka_fail_generic: 'Vorgang fehlgeschlagen, Gerätezustand unverändert',
@@ -3452,6 +3472,10 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     ka_boot_autostart_active: '● Activé ; la console Web sera relancée en arrière-plan au prochain démarrage',
     ka_boot_autostart_pending: '● Activé ; prend effet après un premier démarrage de la console Web',
     ka_boot_autostart_off: '○ Désactivé',
+    label_ka_proxy_boot_autostart: "Démarrer le service proxy au démarrage",
+    desc_ka_proxy_boot_autostart: "Après le démarrage et le déverrouillage, lancer le proxy avec le dernier nœud sélectionné et le mode de service actuel. Le VPN nécessite une autorisation préalable ; TProxy nécessite un accès root fonctionnel. L’interface de l’application ne s’ouvrira pas.",
+    ka_proxy_boot_autostart_on: "● Activé ; le service proxy sera lancé au prochain démarrage",
+    ka_proxy_boot_autostart_off: "○ Désactivé",
     ka_enabled: 'Maintien activé',
     ka_disabled: 'Maintien désactivé',
     ka_fail_generic: "Échec de l'opération, état de l'appareil inchangé",
@@ -4059,7 +4083,9 @@ function applyI18n() {
    't-label-ka-shizuku|label_ka_shizuku',
    't-desc-ka-shizuku|desc_ka_shizuku',
    't-label-ka-boot-autostart|label_ka_boot_autostart',
-   't-desc-ka-boot-autostart|desc_ka_boot_autostart'].forEach(pair => {
+   't-desc-ka-boot-autostart|desc_ka_boot_autostart',
+   't-label-ka-proxy-boot-autostart|label_ka_proxy_boot_autostart',
+   't-desc-ka-proxy-boot-autostart|desc_ka_proxy_boot_autostart'].forEach(pair => {
     const [id, key] = pair.split('|');
     const el = document.getElementById(id);
     if (el) el.textContent = t(key);
@@ -7524,12 +7550,16 @@ function renderKeepAliveStatus(st) {
   const sSwitch = document.getElementById('switch-ka-shizuku');
   const bSwitch = document.getElementById('switch-ka-boot-autostart');
   const bRow = document.getElementById('ka-boot-autostart-row');
+  const pSwitch = document.getElementById('switch-ka-proxy-boot-autostart');
+  const pRow = document.getElementById('ka-proxy-boot-autostart-row');
   if (bRow) bRow.style.display = st.bootAutoStartAvailable ? 'flex' : 'none';
+  if (pRow) pRow.style.display = st.proxyBootAutoStartAvailable ? 'flex' : 'none';
   // 程序性回填 .checked 不会触发 onchange，所以这里覆盖不会反过来发请求。
   if (fSwitch) fSwitch.checked = !!st.foregroundEnabled;
   if (mSwitch) mSwitch.checked = !!st.magiskEnabled;
   if (sSwitch) sSwitch.checked = !!st.shizukuEnabled;
   if (bSwitch) bSwitch.checked = !!st.bootAutoStartEnabled;
+  if (pSwitch) pSwitch.checked = !!st.proxyBootAutoStartEnabled;
 
   // 远程控制常驻：开关意图 + 当前到底有几个监听面真的在跑。
   // listeners 由服务端报「意图/现状」，能看出"开了但没起来"（典型：蓝牙权限被拒）。
@@ -7555,6 +7585,9 @@ function renderKeepAliveStatus(st) {
       ? t('ka_boot_autostart_off')
       : (st.webConsoleEverStarted ? t('ka_boot_autostart_active') : t('ka_boot_autostart_pending'));
   }
+
+  const pState = document.getElementById('t-state-ka-proxy-boot-autostart');
+  if (pState) pState.textContent = st.proxyBootAutoStartEnabled ? t('ka_proxy_boot_autostart_on') : t('ka_proxy_boot_autostart_off');
 
   const sState = document.getElementById('t-state-ka-shizuku');
   if (sState) {
