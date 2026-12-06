@@ -38,8 +38,8 @@ fun stunTileDisconnectedSmallPreview(): TilePreviewData =
 
 @Preview(name = "已连接 · 大圆表盘", device = WearDevices.LARGE_ROUND, group = "Stun tile")
 fun stunTileConnectedLargePreview(): TilePreviewData =
-    previewData("已连接", StunTileResources.CONNECTED_COLOR)
+    previewData("已连接", StunTileResources.CONNECTED_COLOR, "断开连接")
 
 @Preview(name = "未连接 · 大圆表盘", device = WearDevices.LARGE_ROUND, group = "Stun tile")
 fun stunTileDisconnectedLargePreview(): TilePreviewData =
-    previewData("未连接", StunTileResources.DISCONNECTED_COLOR)
+    previewData("未连接", StunTileResources.DISCONNECTED_COLOR, "连接")
