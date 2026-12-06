@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
@@ -99,6 +100,8 @@ class WearMainActivity : AppCompatActivity() {
         adapter = ProfileAdapterWear(
             onProfileClick = { profile ->
                 when {
+                    !WearDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE) ->
+                        Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
                     isVpnTransitioning ->
                         Toast.makeText(this, getString(CoreR.string.main_profile_switch_disabled), Toast.LENGTH_SHORT).show()
                     // 与 TV 对齐：连接中点别的节点 → 确认后「切换 + 重连」
@@ -149,7 +152,11 @@ class WearMainActivity : AppCompatActivity() {
             handleStartStop()
         }
         binding.btnWearImport.setOnClickListener {
-            profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            if (WearDeviceRuntime.supports(DeviceOperation.IMPORT_PROFILE)) {
+                profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            } else {
+                Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -436,6 +443,21 @@ class WearMainActivity : AppCompatActivity() {
 
     private fun handleStartStop() {
         val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+        val operation = if (
+            currentState == VpnState.CONNECTED ||
+            currentState == VpnState.CONNECTING ||
+            currentState == VpnState.RECONNECTING
+        ) {
+            DeviceOperation.STOP_ACTIVE_SERVICE
+        } else if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!WearDeviceRuntime.supports(operation)) {
+            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            return
+        }
         when (currentState) {
             VpnState.CONNECTED -> stopVpnService()
             // 连接中再按 = 取消连接（此前按钮被禁用，卡死的重连无处可逃）
@@ -455,6 +477,15 @@ class WearMainActivity : AppCompatActivity() {
     }
 
     private fun startSelectedService() {
+        val operation = if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!WearDeviceRuntime.supports(operation)) {
+            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            return
+        }
         // 没选节点就拉服务只会空转重连（首跑点了电源没反应的根因）
         if (SettingsManager.getSelectedProfileId(this) == null) {
             Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
