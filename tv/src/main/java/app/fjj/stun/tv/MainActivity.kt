@@ -86,7 +86,7 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
 
-    /** proxy service 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
+    /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -192,7 +192,7 @@ class MainActivity : FragmentActivity() {
         binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
     }
 
-    // ── proxy service service boot auto-connect (independent from app/WebUI auto-start) ──
+    // ── VPN service boot auto-connect (independent from app/WebUI auto-start) ──
     private fun setupProxyBootAutoStartControl() {
         binding.btnProxyBootAutoStart.setOnClickListener {
             val enabled = !SettingsManager.isProxyBootAutoStartEnabled(this)
@@ -292,7 +292,7 @@ class MainActivity : FragmentActivity() {
      *
      * 此前蓝牙+局域网与 Web 控制台各写了一份 when，两份语义不一致：Web 那份无条件
      * handleConnectClick()，已连接时按「连接」会**断开**；蓝牙+局域网那份又绕过了
-     * proxy service 授权 / tproxy Root 的前置检查。现在只有一份，start 走同一个受保护入口。
+     * VPN 授权 / tproxy Root 的前置检查。现在只有一份，start 走同一个受保护入口。
      */
     private suspend fun handleRemoteAction(action: String, profileId: String?): Boolean =
         withContext(Dispatchers.Main) {
@@ -824,7 +824,7 @@ class MainActivity : FragmentActivity() {
         Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
     }
 
-    // ── proxy service / tproxy 启停 ─────────────────────────────────────────
+    // ── VPN / tproxy 启停 ─────────────────────────────────────────
     /**
      * 已连接或在连接途中（含自动重连）。这些状态下按钮点一下是「断开」，
      * 远端发 start 则应当空操作，切换节点需要先显式确认。
@@ -860,8 +860,8 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * 当前是透明代理还是 proxy service。TV 自己没有模式开关，值来自共享库（与 WebUI / MCP / 手机端
-     * 同一份 SharedPreferences），未设置时默认 proxy service —— 与改动前的行为一致。
+     * 当前是透明代理还是 VPN。TV 自己没有模式开关，值来自共享库（与 WebUI / MCP / 手机端
+     * 同一份 SharedPreferences），未设置时默认 VPN —— 与改动前的行为一致。
      */
     private fun isTProxyMode(): Boolean =
         SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY
@@ -878,7 +878,7 @@ class MainActivity : FragmentActivity() {
         startService(vpnIntent(MyTransparentProxyService.ACTION_STOP, MyVpnService.ACTION_STOP))
     }
 
-    /** tproxy 与 proxy service 是两套前台服务，start/stop 的 action 也各是各的，只能成套选。 */
+    /** tproxy 与 VPN 是两套前台服务，start/stop 的 action 也各是各的，只能成套选。 */
     private fun vpnIntent(tproxyAction: String, vpnAction: String): Intent {
         val tproxy = isTProxyMode()
         return Intent(this, if (tproxy) MyTransparentProxyService::class.java else MyVpnService::class.java)
