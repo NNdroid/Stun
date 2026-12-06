@@ -70,6 +70,13 @@ if (ciBuild) {
 // debug 仍用调试密钥、release 仍产 unsigned 包，本地构建完全不受影响。
 val ciSignStoreFile = providers.gradleProperty("android.injected.signing.store.file").orNull
 
+// Kotlin 2.2.10's Compose compiler plugin requests compose-group-mapping:2.2.10
+// for R8 mapping augmentation, but that artifact is not published. Spatial UI does not
+// depend on this optional deobfuscation metadata; keep R8/minification enabled.
+composeCompiler {
+    includeComposeMappingFile = false
+}
+
 android {
     signingConfigs {
         if (ciSignStoreFile != null) {
