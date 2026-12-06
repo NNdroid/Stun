@@ -3,16 +3,13 @@ package app.fjj.stun.xr.horizon
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import androidx.compose.ui.platform.ComposeView
 import com.meta.spatial.compose.ComposeFeature
-import com.meta.spatial.compose.ComposeViewPanelRegistration
+import com.meta.spatial.compose.composePanel
 import com.meta.spatial.core.SpatialFeature
+import com.meta.spatial.runtime.LayerConfig
 import com.meta.spatial.runtime.ReferenceSpace
 import com.meta.spatial.toolkit.AppSystemActivity
-import com.meta.spatial.toolkit.DpPerMeterDisplayOptions
-import com.meta.spatial.toolkit.PanelStyleOptions
-import com.meta.spatial.toolkit.QuadShapeOptions
-import com.meta.spatial.toolkit.UIPanelSettings
+import com.meta.spatial.toolkit.PanelRegistration
 import com.meta.spatial.vr.VRFeature
 import app.fjj.stun.service.VpnControls
 
@@ -21,24 +18,22 @@ class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
     override fun registerFeatures(): List<SpatialFeature> =
         listOf(VRFeature(this), ComposeFeature())
 
-    override fun registerPanels() = listOf(
-        ComposeViewPanelRegistration(
-            R.id.horizon_control_panel,
-            composeViewCreator = { _, context ->
-                ComposeView(context).apply {
-                    setContent {
-                        HorizonDashboard(this@HorizonImmersiveActivity, this@HorizonImmersiveActivity)
-                    }
-                }
-            },
-            settingsCreator = {
-                UIPanelSettings(
-                    shape = QuadShapeOptions(width = 2.2f, height = 1.45f),
-                    style = PanelStyleOptions(themeResourceId = R.style.PanelAppThemeTransparent),
-                    display = DpPerMeterDisplayOptions()
-                )
+    override fun registerPanels(): List<PanelRegistration> = listOf(
+        PanelRegistration(R.id.horizon_control_panel) {
+            config {
+                layoutWidthInDp = 1120f
+                layoutHeightInDp = 720f
+                layerConfig = LayerConfig()
+                enableTransparent = true
+                includeGlass = false
+                themeResourceId = R.style.PanelAppThemeTransparent
             }
-        )
+            composePanel {
+                setContent {
+                    HorizonDashboard(this@HorizonImmersiveActivity, this@HorizonImmersiveActivity)
+                }
+            }
+        }
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
