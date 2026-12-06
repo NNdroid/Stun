@@ -4657,6 +4657,21 @@ function patchLiveConnectionRows(tbody, incomingRows) {
   existing.forEach(row => row.remove());
 }
 
+const CONNECTION_ICON_PATHS = {
+  globe: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path>',
+  route: '<path d="M4 6h5l3 6h8M4 18h5l3-6"></path><circle cx="4" cy="6" r="1.5"></circle><circle cx="20" cy="12" r="1.5"></circle><circle cx="4" cy="18" r="1.5"></circle>',
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"></path>',
+  download: '<path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path>',
+  clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"></path>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>'
+};
+function connectionIconSvg(name) {
+  const paths = CONNECTION_ICON_PATHS[name];
+  return paths ? '<svg class="connection-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>' : '';
+}
+
 function renderConnections() {
   const tbody = document.getElementById('conns-table-body');
   if (!tbody) return;
@@ -4734,9 +4749,6 @@ function renderConnections() {
     const ipTags = geo.geoIpTags || geo.geo_ip_tags || [];
     const location = geo.location || {};
     const countryCode = location.countryCode || location.country_code || '';
-    const countryFlag = /^[A-Z]{2}$/.test(countryCode)
-      ? String.fromCodePoint(0x1F1E6 + countryCode.charCodeAt(0) - 65, 0x1F1E6 + countryCode.charCodeAt(1) - 65)
-      : '';
     let country = countryCode;
     try {
       if (countryCode && typeof Intl.DisplayNames === 'function') {
@@ -4745,16 +4757,16 @@ function renderConnections() {
     } catch (_) {}
     const place = [location.city || '', country].filter(Boolean).join(', ');
     const resolvedIp = geo.resolvedIp || geo.resolved_ip || '';
-    const locationText = [resolvedIp, place].filter(Boolean).join(' · ');
+    const locationText = [countryCode && /^[A-Za-z]{2}$/.test(countryCode) ? '[' + countryCode.toUpperCase() + ']' : '', resolvedIp, place].filter(Boolean).join(' · ');
     const asnNumber = geo.asnNumber || geo.asn_number || location.asnNumber || location.asn_number || '';
     const asnOrganization = geo.asnOrganization || geo.asn_organization || location.asnOrganization || location.asn_organization || '';
     const asnText = [asnNumber ? 'AS' + asnNumber : '', asnOrganization].filter(Boolean).join(' · ');
     const asnPending = !(geo.asnDatabaseAvailable || geo.asn_database_available);
     const asnHtml = (asnText
-      ? '<div class="connection-geo-asn"><span class="geo-icon" aria-hidden="true">🏢</span> ' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>'
+      ? '<div class="connection-geo-asn">' + connectionIconSvg('building') + ' ' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>'
       : (asnPending ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
-      '<div class="connection-geo-source"><span class="geo-icon" aria-hidden="true">🗄️</span> <a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div> ';
-    const locationHtml = '<div class="connection-geo-location"><span class="geo-icon" aria-hidden="true">' + (countryFlag || '📍') + '</span> ' + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
+      '<div class="connection-geo-source">' + connectionIconSvg('database') + ' <a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div> ';
+    const locationHtml = '<div class="connection-geo-location">' + connectionIconSvg('pin') + ' ' + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
       (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
     const siteHtml = siteTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geosite">' + escapeHtml(t('conntrack_geo_site')) + '</span>' +
       siteTags.map(tag => '<span class="geo-chip geosite">' + escapeHtml(tag) + '</span>').join('') + '</div>' : '';
@@ -4779,13 +4791,13 @@ function renderConnections() {
     return `
       <tr data-connection-key="${escapeHtml(stableKey)}">
         <td>
-          <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700"><span class="connection-icon connection-icon-target" aria-hidden="true">🌐</span> ${target}</span></div>
+          <div class="connection-target-line">${protocolBadge}${routeBadge}<span style="color:var(--text);font-weight:700">${connectionIconSvg('globe')} ${target}</span></div>
           ${address}
           ${geoHtml}
         </td>
-        <td><span style="color:var(--text-muted);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">🔀</span> ${proxy}</span></td>
-        <td><span style="color:var(--primary)"><span class="connection-icon" aria-hidden="true">⬆</span> <span data-live-value="upload">${formatBytes(wb)}</span></span>  <span style="color:var(--success)"><span class="connection-icon" aria-hidden="true">⬇</span> <span data-live-value="download">${formatBytes(rb)}</span></span></td>
-        <td><span style="color:var(--accent);font-size:0.75rem"><span class="connection-icon" aria-hidden="true">⏱️</span> <span data-live-value="duration">${durationStr.replace(/&lt;/g, '<').replace(/&gt;/g, '>')}</span></span></td>
+        <td><span style="color:var(--text-muted);font-size:0.75rem">${connectionIconSvg('route')} ${proxy}</span></td>
+        <td><span style="color:var(--primary)">${connectionIconSvg('upload')} <span data-live-value="upload">${formatBytes(wb)}</span></span>  <span style="color:var(--success)">${connectionIconSvg('download')} <span data-live-value="download">${formatBytes(rb)}</span></span></td>
+        <td><span style="color:var(--accent);font-size:0.75rem">${connectionIconSvg('clock')} <span data-live-value="duration">${durationStr.replace(/&lt;/g, '<').replace(/&gt;/g, '>')}</span></span></td>
       </tr>
     `;
   }).join('');
