@@ -253,13 +253,14 @@ private class CarRemoteDeviceScreen(
         }
 
         status?.let { remote ->
-            val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
-            val transitioning = remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
-                remote.vpnState.equals("RECONNECTING", ignoreCase = true)
-            val stateText = when {
-                connected -> carContext.getString(CoreR.string.main_connected)
-                transitioning -> carContext.getString(CoreR.string.main_connecting)
-                else -> carContext.getString(CoreR.string.main_disconnected)
+            val remoteState = parseCarRemoteVpnStatus(remote.vpnState)
+            val connected = remoteState == CarRemoteVpnStatus.CONNECTED
+            val transitioning = remoteState == CarRemoteVpnStatus.CONNECTING
+            val stateText = when (remoteState) {
+                CarRemoteVpnStatus.CONNECTED -> carContext.getString(CoreR.string.main_connected)
+                CarRemoteVpnStatus.CONNECTING -> carContext.getString(CoreR.string.main_connecting)
+                CarRemoteVpnStatus.DISCONNECTED -> carContext.getString(CoreR.string.main_disconnected)
+                CarRemoteVpnStatus.ERROR -> carContext.getString(CoreR.string.error_unknown)
             }
             list.addItem(
                 Row.Builder()
