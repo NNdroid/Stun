@@ -58,6 +58,9 @@ class KeepAliveSettingsParityTest {
         assertTrue("receiver must wait for credential-encrypted storage unlock", receiver.contains("UserUnlockState.isUserUnlocked"))
         assertTrue("VPN boot restore must re-check persisted VPN consent", receiver.contains("VpnService.prepare(app)"))
         assertTrue("boot start must catch platform background-start rejection", receiver.contains("saveProxyBootAutoStartResult(app, \"start_rejected\")"))
+        assertTrue("receiver must mark only its own start requests", receiver.contains("putExtra(MyVpnService.EXTRA_BOOT_AUTO_START, true)"))
+        assertTrue("VPN diagnostics must be scoped to boot-triggered requests", vpn.contains("getBooleanExtra(EXTRA_BOOT_AUTO_START, false)"))
+        assertTrue("TProxy diagnostics must be scoped to boot-triggered requests", tproxy.contains("isBootAutoStartRequest"))
         assertTrue("Android 14+ special-use FGS permission must be declared", manifest.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
         assertTrue("TV proxy services must declare specialUse FGS type", Regex("android:foregroundServiceType=\\\"specialUse\\\"").findAll(manifest).count() >= 2)
         for ((name, code) in listOf("VPN" to vpn, "TProxy" to tproxy)) {
