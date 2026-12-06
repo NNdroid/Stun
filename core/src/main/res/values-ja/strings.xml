@@ -836,4 +836,13 @@
 <string name="car_auto_next_profiles">次のノード</string>
 <string name="car_auto_previous_profiles">前のノード</string>
 <string name="car_auto_pair_hint">スマートフォンの Bluetooth 設定で AAOS の Stun デバイスをペア設定してから更新してください。</string>
+<string name="vpn_disclosure_title">Stun による VPN サービスの使用方法</string>
+<string name="vpn_disclosure_message">Stun は Android の VPN サービスを使用して、プロファイルで選択した通信を、設定したリモートノード経由で転送します。ルーティングルールの適用とアクティブな接続の表示のため、この端末上で接続メタデータ（宛先 IP アドレス、DNS 名、および取得可能な場合は TLS サーバー名（SNI）など）を読み取り、処理します。選択した通信とルーティングに必要な接続データは、設定したトンネルを通じて選択したノードに送信されます。SSH セッションがトンネル内のペイロードを暗号化し、一部のカスタムトランスポートでは Noise 暗号化も追加されます。選択したトランスポートやプロキシ/CDN の設定によっては、中継事業者が接続先、ホスト名やリクエストパス、リクエストヘッダー、通信時刻、データ量などの接続メタデータを確認できる場合があります。リモートノードの運営者は宛先メタデータやエンドツーエンド暗号化で保護されていない通信を確認でき、独自のログ記録や保存方針を適用する場合があります。Stun はこれらの事業者やデータ取り扱いを管理していません。同意しない場合は「今はしない」を選択してください。VPN は開始されません。</string>
+<string name="vpn_disclosure_accept">同意して続行</string>
+<string name="vpn_disclosure_decline">今はしない</string>
+<string name="app_inventory_disclosure_title">Stun によるアプリ一覧の使用について</string>
+<string name="app_inventory_disclosure_message">Stun は、この端末上のアプリ名とパッケージ ID を読み取り、VPN/プロキシ経由にするアプリ、または対象外にするアプリを選べるようにします。Usage Access を許可した場合、よく使うアプリを表示するため過去 7 日間の使用記録も読み取ります。この端末の WebUI または MCP サーバー経由でアプリ一覧を要求すると、現在の認証設定に従ってそのサービスへアクセスできるクライアントに、アプリ名、パッケージ ID、バージョン情報、システムアプリかどうか、フィルター選択状態が返される場合があります。使用記録はこの端末内でのみ処理され、WebUI/MCP クライアントには返されません。これらの一覧や使用履歴が Stun のクラウドサーバーや VPN リモートノードにアップロードされることはありません。同意しない場合は「今はしない」を選択してください。アプリ一覧へのアクセスとアプリ別フィルターは無効のままですが、Stun の他の機能は引き続き利用できます。</string>
+<string name="app_inventory_disclosure_accept">同意して続行</string>
+<string name="app_inventory_disclosure_decline">今はしない</string>
+<string name="app_inventory_consent_required">この WebUI を実行している端末で Stun を開き、アプリ別ルーティング画面でアプリ一覧の開示に同意してから、一覧を再読み込みしてください。</string>
 </resources>
