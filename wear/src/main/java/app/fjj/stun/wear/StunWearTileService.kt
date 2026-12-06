@@ -1,5 +1,6 @@
 package app.fjj.stun.wear
 
+import android.content.ComponentName
 import android.content.Context
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
@@ -55,14 +56,11 @@ internal fun buildStunTile(
         .build()
 
     // The status area opens the full app.
-    val launchAction = ActionBuilders.LaunchAction.Builder()
-        .setAndroidActivity(
-            ActionBuilders.AndroidActivity.Builder()
-                .setPackageName(packageName)
-                .setClassName("app.fjj.stun.wear.WearMainActivity")
-                .build()
-        )
-        .build()
+    val activityComponent = ComponentName(
+        packageName,
+        "app.fjj.stun.wear.WearMainActivity"
+    )
+    val launchAction = ActionBuilders.launchAction(activityComponent)
     val openModifier = ModifiersBuilders.Modifiers.Builder()
         .setClickable(
             ModifiersBuilders.Clickable.Builder()
@@ -74,18 +72,13 @@ internal fun buildStunTile(
 
     // The lower action opens the app with an explicit toggle request. WearMainActivity
     // reuses the normal VPN consent and notification permission flow before starting a service.
-    val toggleAction = ActionBuilders.LaunchAction.Builder()
-        .setAndroidActivity(
-            ActionBuilders.AndroidActivity.Builder()
-                .setPackageName(packageName)
-                .setClassName("app.fjj.stun.wear.WearMainActivity")
-                .addKeyToExtraMapping(
-                    WearMainActivity.EXTRA_TILE_ACTION,
-                    ActionBuilders.stringExtra(WearMainActivity.ACTION_TOGGLE_VPN)
-                )
-                .build()
+    val toggleAction = ActionBuilders.launchAction(
+        activityComponent,
+        mapOf(
+            WearMainActivity.EXTRA_TILE_ACTION to
+                ActionBuilders.stringExtra(WearMainActivity.ACTION_TOGGLE_VPN)
         )
-        .build()
+    )
     val toggleModifier = ModifiersBuilders.Modifiers.Builder()
         .setClickable(
             ModifiersBuilders.Clickable.Builder()
