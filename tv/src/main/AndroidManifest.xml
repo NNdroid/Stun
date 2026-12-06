@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -22,117 +23,84 @@
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.faketouch" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- TV-only, opaque 512x512 icon: Play rejects the transparent fox vector
-         used by the phone/car/wear/xr modules as a TV launcher icon. -->
+    <!-- API 28+ TV launcher: adaptive icon composed from the same fox artwork as the phone app. -->
     <application
         android:name=".TVApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/ic_launcher_tv"
-        android:banner="@drawable/tv_banner"
+        android:icon="@mipmap/ic_launcher_tv"
+        android:banner="@mipmap/tv_banner"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun.TV">
 
-        <!-- Independent opt-in receiver: reconnect the previously authorized proxy service, never launch an Activity. -->
         <receiver
             android:name=".ProxyBootAutoStartReceiver"
             android:enabled="false"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
 
-        <!-- Runs after user unlock; restores only the background Web console service, never an Activity. -->
         <receiver
             android:name=".BootAutoStartReceiver"
             android:enabled="false"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
 
-        <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
             tools:node="merge">
-            <meta-data
-                android:name="androidx.work.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
+            <meta-data android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup" tools:node="remove" />
         </provider>
 
-
-        <!-- 同 car/wear/xr：zxing-android-embedded 的 AAR manifest 声明了这个全屏扫码
-             Activity，manifest 组件声明是 R8 keep 根。本模块只用到 BarcodeEncoder（生成
-             二维码图，MainActivity.kt:191），源码 0 处引用扫码；TV 端通常没有摄像头。
-             不删它，扫码那一整条链（CaptureActivity / CaptureManager / CameraPreview /
-             DecoderThread / ViewfinderView + 配套 zxing 解码类）会被整个钉在 dex 里。
-             删掉这行即可恢复扫码能力。 -->
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity"
             tools:node="remove" />
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <service
-            android:name="app.fjj.stun.service.MyVpnService"
+        <service android:name="app.fjj.stun.service.MyVpnService"
             android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:permission="android.permission.BIND_VPN_SERVICE" >
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="VPN on TV." />
+            android:foregroundServiceType="systemExempted"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
         </service>
 
-        <service
-            android:name="app.fjj.stun.service.MyTransparentProxyService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="TProxy on TV." />
+        <service android:name="app.fjj.stun.service.MyTransparentProxyService"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled transparent-proxy mode; keeps the configured packet-redirection tunnel active while device traffic is routed through it." />
         </service>
 
-        <!-- Web 控制台前台保活：App 退后台后把进程顶在前台优先级，
-             避免 cached 进程被 ROM 裁掉导致 WebUI 打不开（见服务类说明）。 -->
-        <service
-            android:name="app.fjj.stun.service.WebConsoleKeepAliveService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keep web console reachable on TV." />
+        <service android:name="app.fjj.stun.service.WebConsoleKeepAliveService"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled local WebUI server; keeps remote management reachable while the user has enabled WebUI access." />
         </service>
 
-        <!-- Shizuku 桥：进程启动时由系统拉起这个 provider 才能拿到 Shizuku binder。
-             之前只有手机端声明了它 —— TV 上 ShizukuUtils.state() 永远返回 NOT_RUNNING，
-             WebUI 的「Shizuku 保活」开关联动误报「Shizuku 未在运行」（哪怕 Shizuku 在跑、
-             权限也授过了）。provider 的类来自 libs.rikka.shizuku.provider（tv 的 build.gradle
-             已显式引入，理由同 app）。 -->
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
+        <provider android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
-            android:multiprocess="false"
-            android:enabled="true"
-            android:exported="true"
+            android:multiprocess="false" android:enabled="true" android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-
     </application>
-
 </manifest>
