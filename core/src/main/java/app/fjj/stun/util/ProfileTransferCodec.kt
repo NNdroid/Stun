@@ -69,7 +69,7 @@ object ProfileTransferCodec {
                 val bytes = ProfileIconManager.loadWebp(context, profile.iconValue)
                     ?: throw IllegalStateException("Profile image icon is missing or invalid")
                 require(ProfileIconManager.isValidWebp(bytes)) {
-                    "Profile image icon cannot be decoded"
+                    "Profile image icon has an invalid WebP structure"
                 }
                 imageBytes = bytes.size
                 icon.addProperty("type", Profile.ICON_TYPE_IMAGE)
@@ -122,7 +122,7 @@ object ProfileTransferCodec {
                             "Profile icon data exceeds the size limit"
                         }
                         val bytes = Base64.decode(encoded, Base64.DEFAULT)
-                        require(ProfileIconManager.isValidWebp(bytes)) { "Invalid WebP profile icon" }
+                        require(ProfileIconManager.isDecodableWebp(bytes)) { "Invalid or undecodable WebP profile icon" }
                         totalIconBytes += bytes.size
                         require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
                         imageBytes = bytes
