@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import app.fjj.stun.car.databinding.ActivityCarMainBinding
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.remote.BluetoothSyncManager
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
@@ -36,6 +37,11 @@ class CarMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterCar
     private var isVpnRunning = false
     private var isVpnTransitioning = false
+    private val localRuntime by lazy {
+        CarDeviceRuntime.localHost(
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)
+        )
+    }
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -117,7 +123,9 @@ class CarMainActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = ProfileAdapterCar(
             onProfileClick = { profile ->
-                if (!isVpnRunning && !isVpnTransitioning) {
+                if (!CarDeviceRuntime.supports(localRuntime, DeviceOperation.SELECT_PROFILE)) {
+                    Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+                } else if (!isVpnRunning && !isVpnTransitioning) {
                     SettingsManager.setSelectedProfileId(this, profile.id)
                     loadProfiles()
                     Toast.makeText(this, getString(CoreR.string.main_selected, profile.name), Toast.LENGTH_SHORT).show()
@@ -239,8 +247,23 @@ class CarMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleStartStop() =
+    private fun handleStartStop() {
+        val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+        val operation = if (
+            state == VpnState.CONNECTED || state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        ) {
+            DeviceOperation.STOP_ACTIVE_SERVICE
+        } else if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!CarDeviceRuntime.supports(localRuntime, operation)) {
+            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            return
+        }
         VpnControls.handleStartStop(this) { checkAndRequestNotificationPermission() }
+    }
 
     private fun checkAndRequestNotificationPermission() {
         if (VpnControls.needsNotificationPermission(this)) {
@@ -250,8 +273,18 @@ class CarMainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startSelectedService() =
+    private fun startSelectedService() {
+        val operation = if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!CarDeviceRuntime.supports(localRuntime, operation)) {
+            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            return
+        }
         VpnControls.start(this) { vpnLauncher.launch(it) }
+    }
 
     private var latencyTestJob: kotlinx.coroutines.Job? = null
 
