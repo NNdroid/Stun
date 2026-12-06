@@ -103,7 +103,7 @@ class WebUiPayloadParityTest {
 
         val ACCEPTED_FIELDS = setOf(
             "id",
-            "name", "sshAddr", "user", "pass", "authType", "privateKey", "keyPass",
+            "name", "sshAddr", "user", "pass", "authType", "privateKey", "keyPass", "iconType", "iconValue",
             "tunnelType", "tunnelTlsEnabled", "proxyAddr", "customHost", "serverName",
             "customPath", "enableCustomPath", "httpPayload", "disableStatusCheck", "alpn",
             "proxyAuthRequired", "proxyAuthToken", "proxyAuthUser", "proxyAuthPass",

@@ -243,6 +243,13 @@ object ProfileFields {
         if (r.has("icmpCustomPublicKey")) existing.icmpCustomPublicKey = text(r, "icmpCustomPublicKey") ?: existing.icmpCustomPublicKey
         if (r.has("icmpCustomIdRange")) existing.icmpCustomIdRange = text(r, "icmpCustomIdRange") ?: existing.icmpCustomIdRange
         if (r.has("favorite")) existing.favorite = bool(r, "favorite") ?: existing.favorite
+        if (r.has("iconType")) {
+            existing.iconType = enum(
+                r, "iconType",
+                setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
+            ) ?: existing.iconType
+        }
+        if (r.has("iconValue")) existing.iconValue = str(r, "iconValue") ?: existing.iconValue
         if (r.has("proxyAuthRequired")) existing.proxyAuthRequired = bool(r, "proxyAuthRequired") ?: existing.proxyAuthRequired
         if (r.has("tunnelTlsEnabled")) existing.tunnelTlsEnabled = bool(r, "tunnelTlsEnabled") ?: existing.tunnelTlsEnabled
         if (r.has("disableStatusCheck")) existing.disableStatusCheck = bool(r, "disableStatusCheck") ?: existing.disableStatusCheck
@@ -323,6 +330,11 @@ object ProfileFields {
         p.name = str(r, "name") ?: d.name
         p.note = str(r, "note") ?: d.note
         p.favorite = bool(r, "favorite") ?: d.favorite
+        p.iconType = enum(
+            r, "iconType",
+            setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
+        ) ?: d.iconType
+        p.iconValue = str(r, "iconValue") ?: d.iconValue
         p.serverName = str(r, "serverName") ?: d.serverName
         p.alpn = str(r, "alpn") ?: d.alpn
         p.customHost = str(r, "customHost") ?: d.customHost

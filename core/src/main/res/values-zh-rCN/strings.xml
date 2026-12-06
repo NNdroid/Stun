@@ -777,4 +777,17 @@
     <string name="tv_boot_autostart_enabled">已启用开机后台自启</string>
     <string name="tv_boot_autostart_disabled">已关闭开机后台自启</string>
     <string name="tv_boot_autostart_failed">开机自启设置更新失败</string>
+    <string name="profile_icon">节点图标</string>
+    <string name="profile_icon_change">修改</string>
+    <string name="profile_icon_default">正在使用默认图标</string>
+    <string name="profile_icon_emoji">选择 Emoji</string>
+    <string name="profile_icon_image">选择图片</string>
+    <string name="profile_icon_use_default">恢复默认图标</string>
+    <string name="profile_icon_emoji_title">选择 Emoji</string>
+    <string name="profile_icon_emoji_hint">输入 Emoji</string>
+    <string name="profile_icon_invalid_emoji">请输入有效的 Emoji。</string>
+    <string name="profile_icon_emoji_selected">Emoji：%1$s</string>
+    <string name="profile_icon_image_selected">自定义图片图标</string>
+    <string name="profile_icon_import_failed">图片导入失败：%1$s</string>
+    <string name="profiles_imported_count">已导入 %1$d 个节点。</string>
 </resources>

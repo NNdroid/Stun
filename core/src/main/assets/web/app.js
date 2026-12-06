@@ -33,6 +33,14 @@ const I18N = {
   'zh-CN': {
     active_route_direct: "直连", active_route_proxy: "代理", active_route_direct_title: "直连连接", active_route_proxy_title: "代理转发连接",
     edit_sec_1_title: "🖥️ 基础连接与 SSH 认证",
+    edit_profile_icon_label: "节点图标",
+    edit_profile_icon_emoji_placeholder: "输入 Emoji",
+    edit_profile_icon_choose_image: "选择图片",
+    edit_profile_icon_default: "恢复默认",
+    edit_profile_icon_uploading: "正在压缩并上传图标…",
+    edit_profile_icon_upload_failed: "图标上传失败",
+    edit_profile_icon_invalid_emoji: "请输入有效的 Emoji（最多 16 个字符）。",
+    edit_profile_icon_image_too_large: "图片过大或无法处理。",
     edit_sec_2_title: "🚀 传输协议与专属配置",
     edit_sec_3_title: "🛡️ 安全加密与指纹校验",
     edit_sec_4_title: "🌐 节点独立分流与规则覆盖",
@@ -577,6 +585,14 @@ label_tunnel_tls: '🔒 TLS 加密',
   'zh-TW': {
     active_route_direct: "直連", active_route_proxy: "代理", active_route_direct_title: "直連連線", active_route_proxy_title: "代理轉發連線",
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
+    edit_profile_icon_label: "節點圖示",
+    edit_profile_icon_emoji_placeholder: "輸入 Emoji",
+    edit_profile_icon_choose_image: "選擇圖片",
+    edit_profile_icon_default: "還原預設",
+    edit_profile_icon_uploading: "正在壓縮並上傳圖示…",
+    edit_profile_icon_upload_failed: "圖示上傳失敗",
+    edit_profile_icon_invalid_emoji: "請輸入有效的 Emoji（最多 16 個字元）。",
+    edit_profile_icon_image_too_large: "圖片過大或無法處理。",
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
     edit_sec_3_title: "🛡️ 安全加密與指紋校驗",
     edit_sec_4_title: "🌐 節點獨立分流與規則覆蓋",
@@ -1120,6 +1136,14 @@ label_tunnel_tls: '🔒 TLS 加密',
   'en': {
     active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_title: "Direct connection", active_route_proxy_title: "Proxied connection",
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
+    edit_profile_icon_label: "Node icon",
+    edit_profile_icon_emoji_placeholder: "Enter an emoji",
+    edit_profile_icon_choose_image: "Choose image",
+    edit_profile_icon_default: "Restore default",
+    edit_profile_icon_uploading: "Compressing and uploading icon…",
+    edit_profile_icon_upload_failed: "Icon upload failed",
+    edit_profile_icon_invalid_emoji: "Enter a valid emoji (up to 16 code points).",
+    edit_profile_icon_image_too_large: "Image is too large or unsupported.",
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
     edit_sec_3_title: "🛡️ Security & Fingerprint Verification",
     edit_sec_4_title: "🌐 Routing & App Filter Overrides",
@@ -1665,6 +1689,14 @@ label_tunnel_tls: '🔒 TLS encryption',
   'ja': {
     active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_direct_title: "直接接続", active_route_proxy_title: "プロキシ経由の接続",
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
+    edit_profile_icon_label: "ノードアイコン",
+    edit_profile_icon_emoji_placeholder: "絵文字を入力",
+    edit_profile_icon_choose_image: "画像を選択",
+    edit_profile_icon_default: "デフォルトに戻す",
+    edit_profile_icon_uploading: "アイコンを圧縮してアップロード中…",
+    edit_profile_icon_upload_failed: "アイコンのアップロードに失敗しました",
+    edit_profile_icon_invalid_emoji: "有効な絵文字を入力してください（最大16コードポイント）。",
+    edit_profile_icon_image_too_large: "画像が大きすぎるか、対応していません。",
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
     edit_sec_3_title: "🛡️ セキュリティ & フィンガープリント検証",
     edit_sec_4_title: "🌐 ルーティング & アプリ分離オーバーライド",
@@ -2208,6 +2240,14 @@ label_tunnel_tls: '🔒 TLS 暗号化',
   'de': {
     active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_title: "Direkte Verbindung", active_route_proxy_title: "Über Proxy geleitete Verbindung",
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
+    edit_profile_icon_label: "Knotensymbol",
+    edit_profile_icon_emoji_placeholder: "Emoji eingeben",
+    edit_profile_icon_choose_image: "Bild auswählen",
+    edit_profile_icon_default: "Standard wiederherstellen",
+    edit_profile_icon_uploading: "Symbol wird komprimiert und hochgeladen…",
+    edit_profile_icon_upload_failed: "Symbol konnte nicht hochgeladen werden",
+    edit_profile_icon_invalid_emoji: "Gültiges Emoji eingeben (maximal 16 Codepoints).",
+    edit_profile_icon_image_too_large: "Bild ist zu groß oder wird nicht unterstützt.",
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
     edit_sec_3_title: "🛡️ Sicherheit & Fingerabdruckprüfung",
     edit_sec_4_title: "🌐 Routing- & App-Filter-Überschreibungen",
@@ -2753,6 +2793,14 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
   'fr': {
     active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_title: "Connexion directe", active_route_proxy_title: "Connexion via proxy",
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
+    edit_profile_icon_label: "Icône du nœud",
+    edit_profile_icon_emoji_placeholder: "Saisir un emoji",
+    edit_profile_icon_choose_image: "Choisir une image",
+    edit_profile_icon_default: "Rétablir par défaut",
+    edit_profile_icon_uploading: "Compression et envoi de l’icône…",
+    edit_profile_icon_upload_failed: "Échec de l’envoi de l’icône",
+    edit_profile_icon_invalid_emoji: "Saisissez un emoji valide (16 points de code maximum).",
+    edit_profile_icon_image_too_large: "Image trop volumineuse ou non prise en charge.",
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
     edit_sec_3_title: "🛡️ Sécurité & Vérification d'empreinte",
     edit_sec_4_title: "🌐 Routage & Remplacement de filtre d'app",
@@ -3703,6 +3751,14 @@ function applyI18n() {
   // Section Headers
   const sec1 = document.getElementById('t-edit-sec-1-title');
   if (sec1) sec1.textContent = t('edit_sec_1_title');
+  const iconLabel = document.getElementById('t-edit-icon-label');
+  if (iconLabel) iconLabel.textContent = t('edit_profile_icon_label');
+  const iconImageButton = document.getElementById('t-edit-icon-image');
+  if (iconImageButton) iconImageButton.textContent = t('edit_profile_icon_choose_image');
+  const iconDefaultButton = document.getElementById('t-edit-icon-default');
+  if (iconDefaultButton) iconDefaultButton.textContent = t('edit_profile_icon_default');
+  const iconEmojiInput = document.getElementById('edit-node-icon-emoji');
+  if (iconEmojiInput) iconEmojiInput.placeholder = t('edit_profile_icon_emoji_placeholder');
   const sec2 = document.getElementById('t-edit-sec-2-title');
   if (sec2) sec2.textContent = t('edit_sec_2_title');
   const sec3 = document.getElementById('t-edit-sec-3-title');
@@ -4700,9 +4756,16 @@ function renderProfiles(profiles) {
     const pid = jsArg(p.id);
     const pname = jsArg(p.name);
     const badge = escapeHtml((p.tunnelType === 'kcptun' ? 'KCP' : (p.tunnelType || 'TLS')).toUpperCase());
+    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:9px;overflow:hidden;font-size:21px;vertical-align:middle';
+    const profileIcon = p.iconType === 'emoji' && p.iconValue
+      ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
+      : p.iconType === 'image' && p.iconUrl
+        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
+        : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     return `
     <div class="profile-card ${p.isSelected ? 'selected' : ''}">
       <div class="profile-header">
+        ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
         <span class="profile-name">${escapeHtml(p.name)}</span>
         <span class="profile-badge">${badge}</span>
@@ -5610,6 +5673,10 @@ async function openEditModal(id) {
   document.getElementById('edit-node-ssh-addr').value = p.sshAddr || '';
   document.getElementById('edit-node-note').value = p.note || '';
   document.getElementById('edit-node-favorite').checked = !!p.favorite;
+  document.getElementById('edit-node-icon-type').value = p.iconType || 'default';
+  document.getElementById('edit-node-icon-value').value = p.iconValue || '';
+  document.getElementById('edit-node-icon-emoji').value = p.iconType === 'emoji' ? (p.iconValue || '') : '';
+  renderEditProfileIconPreview();
   document.getElementById('edit-node-auth-type').value = p.authType || 'password';
   document.getElementById('edit-node-user').value = p.user || '';
   document.getElementById('edit-node-pass').value = p.pass || '';
@@ -5800,6 +5867,123 @@ function toggleSelectAllNodeApps() {
   filterNodeAppList();
 }
 
+let profileIconUploadInProgress = false;
+
+function renderEditProfileIconPreview() {
+  const type = document.getElementById('edit-node-icon-type')?.value || 'default';
+  const value = document.getElementById('edit-node-icon-value')?.value || '';
+  const emoji = document.getElementById('edit-node-icon-emoji-preview');
+  const image = document.getElementById('edit-node-icon-image-preview');
+  if (!emoji || !image) return;
+  image.onerror = () => {
+    image.style.display = 'none';
+    emoji.style.display = 'inline-flex';
+    emoji.textContent = '🌐';
+  };
+  if (type === 'image' && /^[0-9a-f]{64}$/.test(value)) {
+    image.src = '/api/profile-icons/' + value + '?token=' + encodeURIComponent(token);
+    image.style.display = 'inline-block';
+    emoji.style.display = 'none';
+  } else {
+    image.removeAttribute('src');
+    image.style.display = 'none';
+    emoji.style.display = 'inline-flex';
+    emoji.textContent = type === 'emoji' && value ? value : '🌐';
+  }
+}
+
+function updateEditProfileEmoji() {
+  const value = document.getElementById('edit-node-icon-emoji').value;
+  document.getElementById('edit-node-icon-type').value = value ? 'emoji' : 'default';
+  document.getElementById('edit-node-icon-value').value = value;
+  document.getElementById('edit-node-icon-file').value = '';
+  renderEditProfileIconPreview();
+}
+
+function resetEditProfileIcon() {
+  document.getElementById('edit-node-icon-type').value = 'default';
+  document.getElementById('edit-node-icon-value').value = '';
+  document.getElementById('edit-node-icon-emoji').value = '';
+  document.getElementById('edit-node-icon-file').value = '';
+  renderEditProfileIconPreview();
+}
+
+async function uploadEditProfileIcon(event) {
+  const input = event?.target;
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) {
+    showToast(t('edit_profile_icon_image_too_large'));
+    input.value = '';
+    return;
+  }
+
+  profileIconUploadInProgress = true;
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = async () => {
+    try {
+      if (!image.width || !image.height || image.width * image.height > 100000000) {
+        throw new Error('image dimensions exceed limit');
+      }
+      const side = Math.min(image.width, image.height);
+      const left = Math.floor((image.width - side) / 2);
+      const top = Math.floor((image.height - side) / 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas unavailable');
+      ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+
+      let dataUrl = '';
+      let fallbackDataUrl = '';
+      for (const quality of [0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46]) {
+        const candidate = canvas.toDataURL('image/webp', quality);
+        if (!candidate.startsWith('data:image/webp;base64,')) {
+          throw new Error('WebP encoding is not supported by this browser');
+        }
+        if (candidate.length <= 43720) {
+          dataUrl = candidate;
+          break;
+        }
+        if (candidate.length <= 87410) fallbackDataUrl = candidate;
+      }
+      if (!dataUrl) dataUrl = fallbackDataUrl;
+      if (!dataUrl || dataUrl.length > 87410) {
+        throw new Error('compressed image exceeds 64 KiB');
+      }
+
+      showToast(t('edit_profile_icon_uploading'));
+      const response = await fetch('/api/profile-icons/upload?token=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({data: dataUrl})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
+
+      document.getElementById('edit-node-icon-type').value = 'image';
+      document.getElementById('edit-node-icon-value').value = result.digest;
+      document.getElementById('edit-node-icon-emoji').value = '';
+      renderEditProfileIconPreview();
+    } catch (error) {
+      showToast(t('edit_profile_icon_upload_failed') + ': ' + (error.message || ''));
+    } finally {
+      profileIconUploadInProgress = false;
+      URL.revokeObjectURL(objectUrl);
+      if (input) input.value = '';
+    }
+  };
+  image.onerror = () => {
+    profileIconUploadInProgress = false;
+    URL.revokeObjectURL(objectUrl);
+    input.value = '';
+    showToast(t('edit_profile_icon_image_too_large'));
+  };
+  image.src = objectUrl;
+}
+
 async function submitEditProfile() {
   // 凭据框的语义是「空 = 未修改」（见 SECRET_INPUT_IDS 上方的注释）。提交前先把哨兵还原回
   // 框里，下游那 9 处 `document.getElementById(...).value` 一字不用改；无论保存成功、
@@ -5813,11 +5997,25 @@ async function submitEditProfile() {
 }
 
 async function submitEditProfileImpl() {
+  if (profileIconUploadInProgress) {
+    showToast(t('edit_profile_icon_uploading'));
+    return;
+  }
   const id = document.getElementById('edit-profile-id').value;
   const name = document.getElementById('edit-node-name').value.trim();
   const sshAddr = document.getElementById('edit-node-ssh-addr').value.trim();
   const note = document.getElementById('edit-node-note').value.trim();
   const favorite = document.getElementById('edit-node-favorite').checked;
+  const iconType = document.getElementById('edit-node-icon-type').value || 'default';
+  const iconValue = document.getElementById('edit-node-icon-value').value || '';
+  if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\u0000-\u001f\u007f]/.test(iconValue))) {
+    showToast(t('edit_profile_icon_invalid_emoji'));
+    return;
+  }
+  if (iconType === 'image' && !/^[0-9a-f]{64}$/.test(iconValue)) {
+    showToast(t('edit_profile_icon_upload_failed'));
+    return;
+  }
   const authType = document.getElementById('edit-node-auth-type').value;
   const user = document.getElementById('edit-node-user').value.trim();
   const pass = document.getElementById('edit-node-pass').value;
@@ -5941,7 +6139,7 @@ async function submitEditProfileImpl() {
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
 
   const payload = {
-    id, name, sshAddr, note, favorite, authType, user, pass, keyPass, privateKey,
+    id, name, sshAddr, note, favorite, iconType, iconValue, authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,

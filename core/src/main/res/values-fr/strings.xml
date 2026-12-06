@@ -764,4 +764,17 @@
     <string name="tv_boot_autostart_enabled">Démarrage automatique activé</string>
     <string name="tv_boot_autostart_disabled">Démarrage automatique désactivé</string>
     <string name="tv_boot_autostart_failed">Impossible de mettre à jour le démarrage automatique</string>
+    <string name="profile_icon">Icône du nœud</string>
+    <string name="profile_icon_change">Modifier</string>
+    <string name="profile_icon_default">Icône par défaut utilisée</string>
+    <string name="profile_icon_emoji">Choisir un emoji</string>
+    <string name="profile_icon_image">Choisir une image</string>
+    <string name="profile_icon_use_default">Rétablir l’icône par défaut</string>
+    <string name="profile_icon_emoji_title">Choisir un emoji</string>
+    <string name="profile_icon_emoji_hint">Saisir un emoji</string>
+    <string name="profile_icon_invalid_emoji">Saisissez un emoji valide.</string>
+    <string name="profile_icon_emoji_selected">Emoji : %1$s</string>
+    <string name="profile_icon_image_selected">Icône d’image personnalisée</string>
+    <string name="profile_icon_import_failed">Impossible d’importer l’image : %1$s</string>
+    <string name="profiles_imported_count">%1$d profil(s) importé(s).</string>
 </resources>
