@@ -86,6 +86,7 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficView: TextView? = null
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
+    private var remoteVpnDisclosurePromptVisible = false
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -300,6 +301,7 @@ class MainActivity : FragmentActivity() {
             when (action) {
                 "start_vpn" -> {
                     // 远端的「连接」是幂等的：已在连接途中就什么都不做，不像按钮那样切换
+                    if (!isVpnBusy() && !ensureVpnDisclosureForRemoteControl()) return@withContext false
                     selectProfileById(profileId)
                     if (!isVpnBusy()) handleConnectClick()
                     true
@@ -309,6 +311,7 @@ class MainActivity : FragmentActivity() {
                     true
                 }
                 "restart_vpn" -> {
+                    if (!ensureVpnDisclosureForRemoteControl()) return@withContext false
                     stopVpn()
                     refreshOnMain { awaitDisconnectedThenStart(profileId) }
                     true
@@ -316,6 +319,7 @@ class MainActivity : FragmentActivity() {
                 "select_profile" -> {
                     if (profileId == null) return@withContext false
                     val wasActive = isVpnBusy()
+                    if (wasActive && !ensureVpnDisclosureForRemoteControl()) return@withContext false
                     selectProfileById(profileId)
                     if (wasActive) {
                         stopVpn()
@@ -326,6 +330,24 @@ class MainActivity : FragmentActivity() {
                 else -> false
             }
         }
+
+    /**
+     * Remote requests have no reliable way to wait for a local disclosure dialog.
+     * Show it once on the TV, reject the current remote action, and require the caller to retry
+     * after the user explicitly accepts. This avoids reporting a successful start prematurely.
+     */
+    private fun ensureVpnDisclosureForRemoteControl(): Boolean {
+        if (isTProxyMode() || VpnDisclosureManager.hasAccepted(this)) return true
+        if (!remoteVpnDisclosurePromptVisible) {
+            remoteVpnDisclosurePromptVisible = true
+            VpnDisclosureManager.showIfRequired(
+                activity = this,
+                onAccepted = { remoteVpnDisclosurePromptVisible = false },
+                onDeclined = { remoteVpnDisclosurePromptVisible = false }
+            )
+        }
+        return false
+    }
 
     /** 手机端推节点过来时弹确认框；超时按拒绝处理。 */
     private suspend fun confirmProfilePush(senderIp: String, profile: Profile): Boolean {
