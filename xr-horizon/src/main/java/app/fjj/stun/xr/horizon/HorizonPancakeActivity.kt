@@ -5,15 +5,27 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.service.VpnControls
 
 class HorizonPancakeActivity : ComponentActivity(), HorizonVpnHost {
+
+    override val modeSwitchLabelRes: Int = CoreR.string.xr_horizon_switch_to_immersive
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             HorizonDashboard(this, this)
         }
+    }
+
+    override fun switchMode() {
+        startActivity(
+            Intent(this, HorizonImmersiveActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        )
     }
 
     override fun startVpn() {
