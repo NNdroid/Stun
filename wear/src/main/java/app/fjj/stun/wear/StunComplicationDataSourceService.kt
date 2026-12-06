@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.SystemClock
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.MonochromaticImage
@@ -17,6 +18,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * A low-frequency, glanceable VPN status provider for arbitrary Wear OS watch faces.
@@ -69,8 +71,20 @@ class StunComplicationDataSourceService : SuspendingComplicationDataSourceServic
     }
 
     companion object {
-        /** Push a state change to active watch-face slots without polling faster than needed. */
+        private const val MIN_PUSH_INTERVAL_MS = 5 * 60 * 1000L
+        private val lastPushAt = AtomicLong(0L)
+
+        /**
+         * Push only when the five-minute battery budget allows it. The system's own
+         * UPDATE_PERIOD_SECONDS remains the fallback when transitions happen more frequently.
+         */
         fun requestUpdate(context: Context) {
+            val now = SystemClock.elapsedRealtime()
+            while (true) {
+                val previous = lastPushAt.get()
+                if (previous != 0L && now - previous < MIN_PUSH_INTERVAL_MS) return
+                if (lastPushAt.compareAndSet(previous, now)) break
+            }
             runCatching {
                 ComplicationDataSourceUpdateRequester.create(
                     context.applicationContext,
