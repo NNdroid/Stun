@@ -77,7 +77,7 @@ print(response.text)
 9. `delete_profile`: Delete a node.
 10. `select_profile`: Switch active node with auto-reconnect.
 11. `test_node_latency`: Ping/RTT latency benchmark for nodes.
-12. `get_app_filter_list`: List installed apps on phone and proxy status.
+12. `get_app_filter_list`: List installed apps and proxy status after the user accepts the in-app app-inventory disclosure; the requested list is returned to the connected MCP client.
 13. `set_app_filter`: Configure split-tunneling (allow/bypass packages).
 14. `update_geodata`: Trigger atomic update of GeoIP & Geosite databases.
 15. `get_settings`: Retrieve global DNS, UDPGW, and routing settings.
