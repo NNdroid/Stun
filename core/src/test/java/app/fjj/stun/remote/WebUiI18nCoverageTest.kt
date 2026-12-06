@@ -2,6 +2,7 @@ package app.fjj.stun.remote
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -118,11 +119,11 @@ class WebUiI18nCoverageTest {
     }
 
     @Test
-    fun `connection geo labels country flags ASN and attribution are localized`() {
+    fun `connection geo labels country code ASN and attribution are localized`() {
         val apply = applyI18nRegion()
         assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\"t-conntrack-geo-note\""))
         assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
-        assertTrue("TV connection renderer must display country flags", appJs.contains("countryFlag"))
+        assertTrue("TV connection renderer must generate a semantic country flag from its ISO code", appJs.contains("countryLabel") && appJs.contains("countryFlag") && appJs.contains("0x1F1E6"))
         assertTrue("TV connection renderer must display ASN details", appJs.contains("asnOrganization"))
         assertTrue("TV connection renderer must link DB-IP attribution", appJs.contains("https://db-ip.com/"))
         val required = listOf(
@@ -136,6 +137,21 @@ class WebUiI18nCoverageTest {
             }
         }
     }
+
+    private fun appSource(path: String): String {
+        val candidates = listOf(
+            File("../app/src/main/$path"),
+            File("app/src/main/$path"),
+            File("../../app/src/main/$path"),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find Android source $path: $candidates")
+    }
+
+    private fun containsEmoji(value: String): Boolean =
+        value.codePoints().toArray().any { codePoint ->
+            codePoint in 0x1F000..0x1FAFF || codePoint in 0x2600..0x27BF
+        }
 
     private fun androidActiveConnectionStrings(path: String): Map<String, String> {
         val candidates = listOf(
@@ -165,19 +181,48 @@ class WebUiI18nCoverageTest {
         for ((path, values) in translations) {
             assertEquals("$path has missing or extra active connection strings", baseline, values.keys)
         }
-        val requiredIconKeys = listOf(
-            "active_connections_title", "active_connections_count",
-            "active_connections_download", "active_connections_upload",
-            "active_connections_geo_heading", "active_connections_location_unknown",
-            "active_connections_geosite", "active_connections_geoip",
-            "active_connections_asn", "active_connections_status_connected",
-            "active_connections_status_reconnecting", "active_connections_status_disconnected",
-        )
         for ((path, values) in translations) {
-            for (key in requiredIconKeys) {
-                assertTrue("$path:$key is missing its semantic icon", values.getValue(key).any { it.code > 0x7F })
+            for ((key, value) in values) {
+                assertFalse("$path:$key must use text only; icons belong in drawable resources", containsEmoji(value))
             }
         }
+        val summaryLayout = appSource("res/layout/fragment_active_connections.xml")
+        val rowLayout = appSource("res/layout/item_active_connection.xml")
+        for (icon in listOf("ic_shield_outline", "ic_menu_connections", "ic_download_arrow", "ic_upload_arrow", "ic_traffic")) {
+            assertTrue("summary layout is missing standalone icon $icon", summaryLayout.contains("@drawable/$icon"))
+        }
+        for (icon in listOf("ic_clock_outline", "ic_location_pin", "ic_network_nodes", "ic_database", "ic_domain_globe", "ic_info_outline")) {
+            assertTrue("connection row layout is missing standalone icon $icon", rowLayout.contains("@drawable/$icon"))
+        }
+        val fragment = appSource("java/app/fjj/stun/ui/ActiveConnectionsFragment.kt")
+        assertTrue("country flags remain a semantic location marker", fragment.contains("toCountryFlagEmoji"))
+        assertTrue("country code is normalized before generating the country flag", fragment.contains("countryLabel") && fragment.contains("countryFlag"))
+    }
+
+    @Test
+    fun `WebUI active connection headings contain text only and receive separate icons`() {
+        val keys = setOf(
+            "stat_active_conns", "stat_total_conns", "stat_route_hit_rate",
+            "conntrack_title", "domain_ranking_title", "btn_refresh",
+            "btn_page_first", "btn_page_prev", "btn_page_next", "btn_page_last",
+            "conntrack_geo_site", "conntrack_geo_ip", "conntrack_geo_approx",
+            "conntrack_geo_unavailable", "conntrack_geo_asn", "conntrack_geo_asn_pending",
+            "conntrack_geo_asn_source",
+        )
+        val localizedLines = appJs.lineSequence().filter { line ->
+            keys.any { key -> Regex("""^\s*$key:\s*'""").containsMatchIn(line) }
+        }.toList()
+        assertEquals("All six locales must provide all seventeen connection labels", 102, localizedLines.size)
+        for (line in localizedLines) {
+            assertFalse("WebUI active connection labels must not contain emoji: $line", containsEmoji(line))
+        }
+        for (id in listOf("t-stat-active-conns", "t-stat-total-conns", "t-stat-route-hit-rate", "t-conntrack-title", "t-domain-ranking-title", "t-btn-refresh-conns", "t-btn-page-first", "t-btn-page-prev", "t-btn-page-next", "t-btn-page-last")) {
+            assertTrue("WebUI label $id must be rebound with a separate icon", appJs.contains("setConnectionLabel('$id'"))
+        }
+        val activeTabStart = indexHtml.indexOf("id=\"tab-conntrack\"")
+        val activeTabEnd = indexHtml.indexOf("</section>", activeTabStart)
+        assertTrue("active connection tab is missing", activeTabStart >= 0 && activeTabEnd > activeTabStart)
+        assertFalse("active connection static labels must not contain emoji", containsEmoji(indexHtml.substring(activeTabStart, activeTabEnd)))
     }
 
     @Test
@@ -186,10 +231,18 @@ class WebUiI18nCoverageTest {
         val end = appJs.indexOf("\nfunction renderDomainActivity", start)
         assertTrue("renderConnections is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
-        for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
-            assertTrue("TV connection rows are missing icon $icon", renderer.contains(icon))
+        for (icon in listOf("connectionIconSvg('globe')", "connectionIconSvg('route')", "connectionIconSvg('upload')", "connectionIconSvg('download')", "connectionIconSvg('clock')", "connectionIconSvg('building')", "connectionIconSvg('database')", "connectionIconSvg('pin')")) {
+            assertTrue("TV connection rows are missing vector icon $icon", renderer.contains(icon))
         }
-        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
+        assertFalse("TV connection rows must not use decorative emoji glyphs", containsEmoji(renderer))
+        assertTrue("country flags remain visible as semantic location markers", renderer.contains("countryFlag"))
+        assertTrue("country flags expose their ISO code to accessibility services", renderer.contains("role=\"img\"") && renderer.contains("aria-label"))
+        val iconHelperStart = appJs.indexOf("function connectionIconSvg")
+        val iconHelperEnd = appJs.indexOf("\nfunction setConnectionLabel", iconHelperStart)
+        assertTrue("connectionIconSvg helper is missing", iconHelperStart >= 0 && iconHelperEnd > iconHelperStart)
+        val iconHelper = appJs.substring(iconHelperStart, iconHelperEnd)
+        assertTrue("decorative SVGs must be hidden from assistive technology", iconHelper.contains("aria-hidden=\"true\""))
+        assertTrue("decorative SVGs must not receive keyboard focus", iconHelper.contains("focusable=\"false\""))
     }
 
     @Test
@@ -204,7 +257,9 @@ class WebUiI18nCoverageTest {
         val domainsEnd = appJs.indexOf("\nasync function loadProfiles", domainsStart)
         assertTrue("renderDomainActivity is missing", domainsStart >= 0 && domainsEnd > domainsStart)
         val domainRenderer = appJs.substring(domainsStart, domainsEnd)
-        assertTrue("domain ranking values must be assigned through textContent", domainRenderer.contains("nameNode.textContent = '🌐 ' + name"))
+        assertTrue("domain ranking values must be assigned through textContent", domainRenderer.contains("nameNode.textContent = name"))
+        assertTrue("domain ranking uses a separate decorative vector icon", domainRenderer.contains("iconNode.innerHTML = connectionIconSvg('globe')"))
+        assertFalse("domain ranking must not use emoji glyphs", containsEmoji(domainRenderer))
         assertTrue("domain ranking must not interpolate untrusted names into HTML", !domainRenderer.contains("innerHTML") || domainRenderer.contains("escapeHtml(t('no_domain_activity'))"))
     }
 

@@ -148,15 +148,15 @@
   <section id="tab-conntrack" class="tab-content">
     <div class="overview-grid">
       <div class="stat-box">
-        <span id="t-stat-active-conns" class="stat-label">🔌 当前活跃连接数</span>
+        <span id="t-stat-active-conns" class="stat-label">当前活跃连接数</span>
         <span id="stat-active-conns" class="stat-value primary">0</span>
       </div>
       <div class="stat-box">
-        <span id="t-stat-total-conns" class="stat-label">📊 累计建立连接总数</span>
+        <span id="t-stat-total-conns" class="stat-label">累计建立连接总数</span>
         <span id="stat-total-conns" class="stat-value">0</span>
       </div>
       <div class="stat-box">
-        <span id="t-stat-route-hit-rate" class="stat-label">🎯 路由缓存命中率</span>
+        <span id="t-stat-route-hit-rate" class="stat-label">路由缓存命中率</span>
         <span id="stat-route-hit-rate" class="stat-value success">0.0%</span>
       </div>
     </div>
@@ -164,10 +164,10 @@
     <!-- 活跃连接列表 -->
     <div class="card">
       <div class="card-header">
-        <span id="t-conntrack-title" class="card-title">🔍 实时活跃连接跟踪</span>
+        <span id="t-conntrack-title" class="card-title">实时活跃连接跟踪</span>
         <div style="display:flex;align-items:center;gap:8px">
           <input id="conns-search" class="app-search" style="max-width:240px;padding:6px 12px;font-size:0.8rem" type="text" placeholder="Search destination..." oninput="onConnsSearchChange()">
-          <button id="t-btn-refresh-conns" class="btn btn-sm" onclick="loadConntrack()">🔄 刷新</button>
+          <button id="t-btn-refresh-conns" class="btn btn-sm" onclick="loadConntrack()">刷新</button>
         </div>
       </div>
       <p id="t-conntrack-domain-note" class="helper-text" style="margin:0 0 10px">域名可能由应用请求提供或由流量嗅探恢复；当前数据不包含可验证的来源标记。</p>
@@ -192,10 +192,10 @@
       <div id="conns-pagination" class="pagination-bar">
         <span id="conns-page-info" style="font-size:0.82rem;color:var(--text-muted);font-family:var(--font-mono)">第 1 / 1 页 (共 0 条)</span>
         <div style="display:flex;gap:6px">
-          <button id="t-btn-page-first" class="btn btn-sm" onclick="gotoConnsPage(1)">⏮ 首页</button>
-          <button id="t-btn-page-prev" class="btn btn-sm" onclick="prevConnsPage()">◀ 上一页</button>
-          <button id="t-btn-page-next" class="btn btn-sm" onclick="nextConnsPage()">下一页 ▶</button>
-          <button id="t-btn-page-last" class="btn btn-sm" onclick="gotoConnsLastPage()">末页 ⏭</button>
+          <button id="t-btn-page-first" class="btn btn-sm" onclick="gotoConnsPage(1)">首页</button>
+          <button id="t-btn-page-prev" class="btn btn-sm" onclick="prevConnsPage()">上一页</button>
+          <button id="t-btn-page-next" class="btn btn-sm" onclick="nextConnsPage()">下一页</button>
+          <button id="t-btn-page-last" class="btn btn-sm" onclick="gotoConnsLastPage()">末页</button>
         </div>
       </div>
     </div>
@@ -203,7 +203,7 @@
     <!-- 域名实时流量排行 -->
     <div class="card">
       <div class="card-header">
-        <span id="t-domain-ranking-title" class="card-title">🌐 域名实时流量榜 (Top Domains)</span>
+        <span id="t-domain-ranking-title" class="card-title">域名实时流量榜 (Top Domains)</span>
       </div>
       <div id="domain-ranking-list" style="display:flex;flex-direction:column;gap:8px">
         <div style="color:var(--text-muted);font-size:0.85rem;padding:8px">...</div>
