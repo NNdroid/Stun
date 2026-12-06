@@ -798,4 +798,9 @@
     <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
     <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
+    <string name="wear_complication_service_label">État VPN Stun</string>
+    <string name="wear_complication_on">ON</string>
+    <string name="wear_complication_off">OFF</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>
