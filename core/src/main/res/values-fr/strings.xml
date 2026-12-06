@@ -812,4 +812,5 @@
     <string name="car_auto_control_failed">Échec du contrôle à distance. Ouvrez Stun sur l’appareil cible et réessayez.</string>
     <string name="car_auto_next_profiles">Nœuds suivants</string>
     <string name="car_auto_previous_profiles">Nœuds précédents</string>
+    <string name="car_auto_pair_hint">Associez l’appareil Stun AAOS dans les paramètres Bluetooth du téléphone, puis actualisez.</string>
 </resources>
