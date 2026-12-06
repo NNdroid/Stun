@@ -74,7 +74,6 @@
             android:foregroundServiceType="systemExempted"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN on TV." />
         </service>
 
         <service android:name="app.fjj.stun.service.MyTransparentProxyService"

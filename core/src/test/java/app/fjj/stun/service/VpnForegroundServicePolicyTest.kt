@@ -2,7 +2,6 @@ package app.fjj.stun.service
 
 import java.io.File
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,17 +25,16 @@ class VpnForegroundServicePolicyTest {
             val manifest = sourceFile("$module/src/main/AndroidManifest.xml")
             assertTrue("$module must request FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
                 manifest.contains("android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"))
-            val service = Regex("<service\\b[\\s\\S]*?android:name=\"[^\"]*MyVpnService\"[\\s\\S]*?</service>")
-                .find(manifest)?.value
-            assertNotNull("$module must declare MyVpnService", service)
+            val vpnService = Regex("<service\\b[\\s\\S]*?android:name=\"[^\"]*MyVpnService\"[\\s\\S]*?</service>")
+                .find(manifest)?.value ?: throw AssertionError("$module must declare MyVpnService")
             assertTrue("$module MyVpnService must use systemExempted",
-                service!!.contains("android:foregroundServiceType=\"systemExempted\""))
+                vpnService.contains("android:foregroundServiceType=\"systemExempted\""))
             assertTrue("$module MyVpnService must remain protected by BIND_VPN_SERVICE",
-                service.contains("android.permission.BIND_VPN_SERVICE"))
+                vpnService.contains("android.permission.BIND_VPN_SERVICE"))
             assertTrue("$module MyVpnService must retain the VpnService intent filter",
-                service.contains("android.net.VpnService"))
+                vpnService.contains("android.net.VpnService"))
             assertFalse("$module VPN service must not claim specialUse",
-                service.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"))
+                vpnService.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"))
         }
     }
 
