@@ -204,15 +204,16 @@ class WebUiI18nCoverageTest {
         val keys = setOf(
             "stat_active_conns", "stat_total_conns", "stat_route_hit_rate",
             "conntrack_title", "domain_ranking_title", "btn_refresh",
+            "btn_page_first", "btn_page_prev", "btn_page_next", "btn_page_last",
         )
         val localizedLines = appJs.lineSequence().filter { line ->
             keys.any { key -> Regex("""^\s*$key:\s*'""").containsMatchIn(line) }
         }.toList()
-        assertEquals("All six locales must provide all six connection labels", 36, localizedLines.size)
+        assertEquals("All six locales must provide all ten connection labels", 60, localizedLines.size)
         for (line in localizedLines) {
             assertFalse("WebUI active connection labels must not contain emoji: $line", containsEmoji(line))
         }
-        for (id in listOf("t-stat-active-conns", "t-stat-total-conns", "t-stat-route-hit-rate", "t-conntrack-title", "t-domain-ranking-title", "t-btn-refresh-conns")) {
+        for (id in listOf("t-stat-active-conns", "t-stat-total-conns", "t-stat-route-hit-rate", "t-conntrack-title", "t-domain-ranking-title", "t-btn-refresh-conns", "t-btn-page-first", "t-btn-page-prev", "t-btn-page-next", "t-btn-page-last")) {
             assertTrue("WebUI label $id must be rebound with a separate icon", appJs.contains("setConnectionLabel('$id'"))
         }
         val activeTabStart = indexHtml.indexOf("id=\\"tab-conntrack\\"")
