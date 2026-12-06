@@ -1,0 +1,116 @@
+package app.fjj.stun.repo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.graphics.Paint
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Build
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+
+/** Bounded, content-addressed WebP storage for per-node card backgrounds. */
+object ProfileBackgroundManager {
+    const val MAX_IMAGE_BYTES = 96 * 1024
+    const val MAX_ENCODED_BYTES = ((MAX_IMAGE_BYTES + 2) / 3) * 4
+    private const val MAX_DIMENSION = 640
+    private const val DIRECTORY = "profile_backgrounds"
+    private val hashPattern = Regex("^[0-9a-f]{64}$")
+
+    @Synchronized
+    fun saveWebp(context: Context, bytes: ByteArray): String {
+        require(isValidWebp(bytes)) { "Invalid or oversized WebP background" }
+        val hash = sha256(bytes)
+        val dir = directory(context)
+        if (!dir.exists() && !dir.mkdirs()) error("Unable to create background storage")
+        val target = File(dir, "$hash.webp")
+        if (!target.isFile || target.length() != bytes.size.toLong()) {
+            val temp = File(dir, ".$hash.tmp")
+            try {
+                FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
+                if (target.exists()) target.delete()
+                check(temp.renameTo(target)) { "Unable to save background image" }
+            } finally { if (temp.exists()) temp.delete() }
+        }
+        return hash
+    }
+
+    @Synchronized
+    fun loadWebp(context: Context, hash: String): ByteArray? {
+        if (!hashPattern.matches(hash)) return null
+        val file = File(directory(context), "$hash.webp")
+        if (!file.isFile || file.length() !in 1..MAX_IMAGE_BYTES.toLong()) return null
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
+        return bytes.takeIf { sha256(it) == hash && isValidWebp(it) }
+    }
+
+    fun loadBitmap(context: Context, hash: String): Bitmap? {
+        val bytes = loadWebp(context, hash) ?: return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
+
+    fun isValidWebp(bytes: ByteArray): Boolean =
+        bytes.size in 16..MAX_IMAGE_BYTES &&
+            bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) &&
+            bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())
+
+    fun isDecodableWebp(bytes: ByteArray): Boolean {
+        if (!isValidWebp(bytes)) return false
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        return try { bitmap.width in 1..MAX_DIMENSION && bitmap.height in 1..MAX_DIMENSION }
+        finally { bitmap.recycle() }
+    }
+
+    fun importImage(context: Context, uri: Uri): String {
+        val resolver = context.contentResolver
+        val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                require(width > 0 && height > 0 && width.toLong() * height <= 80_000_000L) {
+                    "Unsupported or oversized image"
+                }
+                val scale = minOf(1.0, MAX_DIMENSION.toDouble() / maxOf(width, height))
+                decoder.setTargetSize((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                ?: error("Unable to open selected image")
+            require(bounds.outWidth > 0 && bounds.outHeight > 0 &&
+                bounds.outWidth.toLong() * bounds.outHeight <= 80_000_000L) { "Unsupported or oversized image" }
+            var sample = 1
+            while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > MAX_DIMENSION) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: error("Unable to decode selected image")
+        }
+        try {
+            val out = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val target = Rect(0, 0, out.width, out.height)
+            canvas.drawBitmap(bitmap, null, target, paint)
+            var best: ByteArray? = null
+            for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
+                val stream = ByteArrayOutputStream()
+                val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
+                check(out.compress(format, quality, stream)) { "WebP encoding failed" }
+                val bytes = stream.toByteArray()
+                if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }
+            }
+            out.recycle()
+            return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
+        } finally { bitmap.recycle() }
+    }
+
+    private fun directory(context: Context) = File(context.filesDir, DIRECTORY)
+    private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}

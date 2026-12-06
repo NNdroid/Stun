@@ -80,6 +80,34 @@ object ProfileTransferCodec {
             else -> throw IllegalArgumentException("Unsupported profile icon type")
         }
         element.add("icon", icon)
+
+        val background = JsonObject()
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_DEFAULT -> background.addProperty("type", Profile.BACKGROUND_TYPE_DEFAULT)
+            Profile.BACKGROUND_TYPE_SOLID -> {
+                background.addProperty("type", Profile.BACKGROUND_TYPE_SOLID)
+                background.addProperty("color", profile.backgroundColor)
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                background.addProperty("type", Profile.BACKGROUND_TYPE_GRADIENT)
+                background.addProperty("color", profile.backgroundColor)
+                background.addProperty("colorEnd", profile.backgroundColorEnd)
+                background.addProperty("angle", profile.backgroundGradientAngle.coerceIn(0, 360))
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> {
+                require(ProfileValidation.isValidIconHash(profile.backgroundImageHash)) { "Invalid profile background reference" }
+                val bytes = ProfileBackgroundManager.loadWebp(context, profile.backgroundImageHash)
+                    ?: throw IllegalStateException("Profile background image is missing or invalid")
+                require(ProfileBackgroundManager.isValidWebp(bytes)) { "Profile background image has an invalid WebP structure" }
+                imageBytes += bytes.size
+                background.addProperty("format", "webp")
+                background.addProperty("encoding", "base64")
+                background.addProperty("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                background.addProperty("type", Profile.BACKGROUND_TYPE_IMAGE)
+            }
+            else -> throw IllegalArgumentException("Unsupported profile background type")
+        }
+        element.add("background", background)
         return element to imageBytes
     }
 
@@ -93,12 +121,14 @@ object ProfileTransferCodec {
         val objects = extractProfiles(root)
         require(objects.size <= MAX_PROFILE_COUNT) { "Too many profiles in transfer" }
 
-        data class Pending(val profile: Profile, val imageBytes: ByteArray?)
+        data class Pending(val profile: Profile, val imageBytes: ByteArray?, val backgroundBytes: ByteArray?)
         var totalIconBytes = 0
         val pending = objects.map { source ->
             val objectCopy = source.deepCopy()
             val iconElement = objectCopy.remove("icon")
+            val backgroundElement = objectCopy.remove("background")
             var imageBytes: ByteArray? = null
+            var backgroundBytes: ByteArray? = null
 
             if (iconElement != null && !iconElement.isJsonNull) {
                 require(iconElement.isJsonObject) { "Invalid profile icon object" }
@@ -150,15 +180,58 @@ object ProfileTransferCodec {
                 }
             }
 
-            Pending(gson.fromJson(objectCopy, Profile::class.java), imageBytes)
+            if (backgroundElement != null && !backgroundElement.isJsonNull) {
+                require(backgroundElement.isJsonObject) { "Invalid profile background object" }
+                val background = backgroundElement.asJsonObject
+                when (background.get("type")?.asString) {
+                    Profile.BACKGROUND_TYPE_DEFAULT -> {
+                        objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
+                        objectCopy.addProperty("backgroundImageHash", "")
+                    }
+                    Profile.BACKGROUND_TYPE_SOLID -> {
+                        val color = background.get("color")?.asString.orEmpty()
+                        require(Regex("^#[0-9a-fA-F]{6}$").matches(color)) { "Invalid background color" }
+                        objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_SOLID)
+                        objectCopy.addProperty("backgroundColor", color)
+                    }
+                    Profile.BACKGROUND_TYPE_GRADIENT -> {
+                        val start = background.get("color")?.asString.orEmpty()
+                        val end = background.get("colorEnd")?.asString.orEmpty()
+                        require(Regex("^#[0-9a-fA-F]{6}$").matches(start) && Regex("^#[0-9a-fA-F]{6}$").matches(end)) { "Invalid gradient colors" }
+                        objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_GRADIENT)
+                        objectCopy.addProperty("backgroundColor", start)
+                        objectCopy.addProperty("backgroundColorEnd", end)
+                        objectCopy.addProperty("backgroundGradientAngle", background.get("angle")?.asInt?.coerceIn(0, 360) ?: 135)
+                    }
+                    Profile.BACKGROUND_TYPE_IMAGE -> {
+                        require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
+                        val encoded = background.get("data")?.asString.orEmpty()
+                        require(encoded.isNotEmpty() && encoded.length <= ProfileBackgroundManager.MAX_ENCODED_BYTES) { "Profile background exceeds size limit" }
+                        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                        require(ProfileBackgroundManager.isDecodableWebp(bytes)) { "Invalid profile background WebP" }
+                        totalIconBytes += bytes.size
+                        require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile images exceed the transfer budget" }
+                        backgroundBytes = bytes
+                        objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_IMAGE)
+                        objectCopy.addProperty("backgroundImageHash", "")
+                    }
+                    else -> throw IllegalArgumentException("Unsupported profile background type")
+                }
+            }
+
+            Pending(gson.fromJson(objectCopy, Profile::class.java), imageBytes, backgroundBytes)
         }
 
         return pending.map { item ->
             val bytes = item.imageBytes
-            if (bytes == null) item.profile
-            else item.profile.copy(
+            val withIcon = if (bytes == null) item.profile else item.profile.copy(
                 iconType = Profile.ICON_TYPE_IMAGE,
                 iconValue = ProfileIconManager.saveWebp(context, bytes)
+            )
+            val background = item.backgroundBytes
+            if (background == null) withIcon else withIcon.copy(
+                backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
+                backgroundImageHash = ProfileBackgroundManager.saveWebp(context, background)
             )
         }
     }
