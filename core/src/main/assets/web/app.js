@@ -6935,7 +6935,7 @@ function updateSocks5PasswordVisibility() {
   const button = document.getElementById('btn-socks5-auth-toggle');
   if (!input || !button) return;
   const visible = input.type === 'text';
-  const label = t(visible ? 'show_password' : 'hide_password');
+  const label = t(visible ? 'hide_password' : 'show_password');
   button.setAttribute('aria-label', label);
   button.title = label;
   button.textContent = visible ? '🙈' : '👁';
