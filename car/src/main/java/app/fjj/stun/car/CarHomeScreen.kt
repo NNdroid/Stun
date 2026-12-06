@@ -16,6 +16,9 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.remote.DiscoverySession
 import app.fjj.stun.remote.RemoteDeviceInfo
 import app.fjj.stun.remote.RemoteSyncManager
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Android Auto is an IoT remote-control surface: it controls another Stun endpoint on the LAN.
