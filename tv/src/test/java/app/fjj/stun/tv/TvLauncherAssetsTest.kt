@@ -56,11 +56,12 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun tvBannerIsAnAdaptive16By9VectorWithAnOpaqueFullBleedBackground() {
-        val adaptive = source("tv/src/main/res/mipmap-anydpi-v26/tv_banner.xml").readText()
-        assertTrue(adaptive.contains("<adaptive-icon"))
-        assertTrue(adaptive.contains("@drawable/tv_banner_background"))
-        assertTrue(adaptive.contains("@drawable/tv_banner_foreground"))
+    fun tvBannerIsARectangular16By9VectorWithAnOpaqueFullBleedBackground() {
+        val banner = source("tv/src/main/res/drawable-xhdpi/tv_banner.xml").readText()
+        assertTrue(banner.contains("<layer-list"))
+        assertTrue(banner.contains("@drawable/tv_banner_background"))
+        assertTrue(banner.contains("@drawable/tv_banner_foreground"))
+        assertFalse("A TV banner must not inherit the adaptive-icon mask", banner.contains("<adaptive-icon"))
 
         val background = source("tv/src/main/res/drawable/tv_banner_background.xml").readText()
         val foreground = source("tv/src/main/res/drawable/tv_banner_foreground.xml").readText()
@@ -93,28 +94,30 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun everySupportedLocaleHasItsOwnAdaptiveBannerResource() {
+    fun everySupportedLocaleHasItsOwnXhdpiRectangularBannerResource() {
         val res = sourceDir("tv/src/main/res")
         val localeDirs = res.listFiles { f ->
             f.isDirectory && f.name.startsWith("values-") && f.name != "values-night"
         }.orEmpty()
-        assertTrue("expected localized TV resources", localeDirs.isNotEmpty())
+        assertEquals(setOf("de", "fr", "ja", "zh-rCN", "zh-rTW"),
+            localeDirs.map { it.name.removePrefix("values-") }.toSet())
         localeDirs.forEach { valuesDir ->
             val locale = valuesDir.name.removePrefix("values-")
-            val bannerFile = File(File(res, "mipmap-$locale-anydpi-v26"), "tv_banner.xml")
-            assertTrue("missing localized adaptive banner for ${valuesDir.name}", bannerFile.isFile)
+            val bannerFile = File(File(res, "drawable-$locale-xhdpi"), "tv_banner.xml")
+            assertTrue("missing localized xhdpi rectangular banner for ${valuesDir.name}", bannerFile.isFile)
             val localizedBanner = bannerFile.readText()
-            assertTrue(localizedBanner.contains("<adaptive-icon"))
+            assertTrue(localizedBanner.contains("<layer-list"))
             assertTrue(localizedBanner.contains("@drawable/tv_banner_background"))
             assertTrue(localizedBanner.contains("@drawable/tv_banner_foreground"))
+            assertFalse(localizedBanner.contains("<adaptive-icon"))
         }
     }
 
     @Test
-    fun manifestSelectsAdaptiveIconAndAdaptiveBanner() {
+    fun manifestSelectsAdaptiveIconAndRectangularBannerDrawable() {
         val manifest = source("tv/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:icon=\"@mipmap/ic_launcher_tv\""))
-        assertTrue(manifest.contains("android:banner=\"@mipmap/tv_banner\""))
+        assertTrue(manifest.contains("android:banner=\"@drawable/tv_banner\""))
         assertTrue(manifest.contains("android:screenOrientation=\"landscape\""))
         assertTrue(manifest.contains("android.software.leanback"))
         assertTrue(manifest.contains("android.hardware.touchscreen"))
