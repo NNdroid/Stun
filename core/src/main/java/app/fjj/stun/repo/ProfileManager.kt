@@ -133,7 +133,13 @@ object ProfileManager {
      * to later profiles in the same import. Insert the full batch first, then collect once.
      */
     fun addProfiles(context: Context, profiles: List<Profile>) {
-        if (profiles.isEmpty()) return
+        if (profiles.isEmpty()) {
+            // decodeProfiles may already have materialized portable images even when every
+            // imported profile is a duplicate. Run collection so those unreferenced files
+            // do not accumulate on disk.
+            collectUnreferencedIcons(context)
+            return
+        }
         val normalized = profiles.map { normalizeForWrite(context, it) }
         val encrypted = normalized.map(::encryptProfile)
         val dao = AppDatabase.getDatabase(context).profileDao()
