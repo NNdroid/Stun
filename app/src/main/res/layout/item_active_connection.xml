@@ -181,7 +181,7 @@
                 android:drawableTint="?attr/colorPrimary"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurface"
-                tools:text="🇺🇸 203.0.113.25 · San Francisco, United States" />
+                tools:text="US · 203.0.113.25 · San Francisco, United States" />
 
             <TextView
                 android:id="@+id/tv_connection_location_note"
