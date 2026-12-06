@@ -166,7 +166,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
     private fun deviceLabel(device: BluetoothDevice): String {
         val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
-        return name.ifBlank { "Bluetooth \${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
+        return name.ifBlank { "Bluetooth ${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
     }
 }
 
@@ -224,7 +224,7 @@ private class CarRemoteDeviceScreen(
                 remote.profiles.orEmpty().take(3).forEach { profile ->
                     val selected = profile.id == remote.currentProfileId
                     val row = Row.Builder()
-                        .setTitle(if (selected) "✓ \${profile.name.take(48)}" else profile.name.take(48))
+                        .setTitle(if (selected) "✓ ${profile.name.take(48)}" else profile.name.take(48))
                         .addText(profile.tunnelType)
                     if (!connected && !transitioning) {
                         row.setOnClickListener(
@@ -343,6 +343,6 @@ private class CarRemoteDeviceScreen(
 
     private fun deviceLabel(device: BluetoothDevice): String {
         val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
-        return name.ifBlank { "Bluetooth \${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
+        return name.ifBlank { "Bluetooth ${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
     }
 }
