@@ -23,6 +23,7 @@ import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.GridSpans
 import app.fjj.stun.util.PingResults
+import app.fjj.stun.util.RootShell
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,11 +38,12 @@ class CarMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterCar
     private var isVpnRunning = false
     private var isVpnTransitioning = false
-    private val localRuntime by lazy {
-        CarDeviceRuntime.localHost(
-            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)
-        )
-    }
+    private var hasRootForTProxy = false
+
+    private fun localRuntime() = CarDeviceRuntime.localHost(
+        isAutomotive = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE),
+        isRooted = hasRootForTProxy
+    )
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -123,7 +125,7 @@ class CarMainActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = ProfileAdapterCar(
             onProfileClick = { profile ->
-                if (!CarDeviceRuntime.supports(localRuntime, DeviceOperation.SELECT_PROFILE)) {
+                if (!CarDeviceRuntime.supports(localRuntime(), DeviceOperation.SELECT_PROFILE)) {
                     UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
                 } else if (!isVpnRunning && !isVpnTransitioning) {
                     SettingsManager.setSelectedProfileId(this, profile.id)
@@ -258,7 +260,24 @@ class CarMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
-        if (!CarDeviceRuntime.supports(localRuntime, operation)) {
+        val isActive = state == VpnState.CONNECTED ||
+            state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        if (!isActive &&
+            SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasRootForTProxy
+        ) {
+            // RootShell may request superuser access; only do so after an explicit user action.
+            lifecycleScope.launch {
+                hasRootForTProxy = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                if (hasRootForTProxy) {
+                    handleStartStop()
+                } else {
+                    UserFeedback.error(this@CarMainActivity, binding.root, getString(CoreR.string.error_root_required))
+                }
+            }
+            return
+        }
+        if (!CarDeviceRuntime.supports(localRuntime(), operation)) {
             UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
@@ -279,8 +298,12 @@ class CarMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
-        if (!CarDeviceRuntime.supports(localRuntime, operation)) {
-            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+        if (!CarDeviceRuntime.supports(localRuntime(), operation)) {
+            UserFeedback.error(
+                this,
+                binding.root,
+                getString(if (operation == DeviceOperation.START_TPROXY) CoreR.string.error_root_required else CoreR.string.error_unknown)
+            )
             return
         }
         VpnControls.start(this) { vpnLauncher.launch(it) }
