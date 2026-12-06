@@ -1425,17 +1425,26 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
-        val previewAvatar = android.widget.TextView(this).apply {
-            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
-            textSize = 25f
-            gravity = Gravity.CENTER
+        val previewAvatarFrame = android.widget.FrameLayout(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.argb(48, 255, 255, 255))
                 setStroke(dp(1), Color.argb(100, 255, 255, 255))
             }
+            clipToOutline = true
             layoutParams = android.widget.LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) }
         }
+        val previewAvatar = android.widget.TextView(this).apply {
+            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
+            textSize = 25f
+            gravity = Gravity.CENTER
+        }
+        val previewAvatarImage = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        previewAvatarFrame.addView(previewAvatar, android.widget.FrameLayout.LayoutParams(-1, -1))
+        previewAvatarFrame.addView(previewAvatarImage, android.widget.FrameLayout.LayoutParams(-1, -1))
         val previewDetails = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1456,7 +1465,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         previewDetails.addView(previewTitle)
         previewDetails.addView(previewAddress)
-        previewText.addView(previewAvatar)
+        previewText.addView(previewAvatarFrame)
         previewText.addView(previewDetails, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         frame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
         frame.addView(scrim, android.widget.FrameLayout.LayoutParams(-1, -1))
@@ -1616,6 +1625,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
             previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
             previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
+            previewAvatarImage.visibility = View.GONE
+            previewAvatarImage.setImageDrawable(null)
             paletteTargetRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT) View.VISIBLE else View.GONE
             modeButtons.forEach { (type, button) ->
                 button.isChecked = type == draft.backgroundType
@@ -1688,6 +1699,25 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             val textColor = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || luminance < 0.48) Color.WHITE else Color.BLACK
             previewTitle.setTextColor(textColor)
             previewAddress.setTextColor(textColor)
+        }
+        if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue.isNotBlank()) {
+            val iconDigest = currentProfile.iconValue
+            lifecycleScope.launch {
+                val bitmap = withContext(Dispatchers.IO) {
+                    ProfileIconManager.loadWebp(this@ProfileEditActivity, iconDigest)?.let {
+                        BitmapFactory.decodeByteArray(it, 0, it.size)
+                    }
+                }
+                if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
+                    currentProfile.iconValue == iconDigest && bitmap != null
+                ) {
+                    previewAvatarImage.setImageBitmap(bitmap)
+                    previewAvatarImage.visibility = View.VISIBLE
+                    previewAvatar.visibility = View.GONE
+                } else {
+                    bitmap?.recycle()
+                }
+            }
         }
         backgroundPreviewUpdater = { updatePreview() }
         startColor.doAfterTextChanged {
