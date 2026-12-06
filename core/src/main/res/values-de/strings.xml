@@ -639,7 +639,11 @@
     <string name="car_dashboard_title">Fahrzeug-Dashboard</string>
     <string name="car_power_button_connect">VERBINDEN</string>
     <string name="car_power_button_disconnect">TRENNEN</string>
-    <string name="car_vpn_consent_required">VPN-Genehmigung erforderlich — bitte zuerst Stun auf diesem Gerät öffnen und die Verbindungsberechtigung erteilen</string>
+    <string name="car_vpn_consent_required">Öffne Stun auf dem Smartphone, lies den VPN-Datenhinweis und erteile die VPN-Berechtigung, bevor du die Verbindung im Auto startest.</string>
+    <string name="vpn_disclosure_title">So verwendet Stun den VPN-Dienst</string>
+    <string name="vpn_disclosure_message">Stun verwendet den Android-VPN-Dienst, um den von deinem Profil ausgewählten Datenverkehr über den von dir konfigurierten Remote-Knoten zu leiten. Zum Anwenden der Routing-Regeln und Anzeigen aktiver Verbindungen liest und verarbeitet Stun auf diesem Gerät Verbindungsmetadaten, darunter Ziel-IP-Adressen, DNS-Namen und, sofern verfügbar, TLS-Servernamen (SNI). Der ausgewählte Datenverkehr und die für das Routing erforderlichen Verbindungsdaten werden durch den konfigurierten Tunnel an den ausgewählten Knoten übertragen. Die SSH-Sitzung verschlüsselt die übertragenen Nutzdaten; einige benutzerdefinierte Transportarten verwenden zusätzlich Noise-Verschlüsselung. Abhängig von der gewählten Transportart sowie deinen Proxy- oder CDN-Einstellungen kann ein zwischengeschalteter Anbieter Verbindungsmetadaten wie Endpunkt, Host- oder Anfragepfad, Anfrage-Header, Zeitpunkt und Datenvolumen sehen. Der Betreiber des Remote-Knotens kann Zielmetadaten und Datenverkehr sehen, der nicht durch Ende-zu-Ende-Verschlüsselung geschützt ist, und eigene Protokollierungs- oder Aufbewahrungsregeln anwenden. Stun kontrolliert diese Anbieter und deren Datenpraktiken nicht. Wenn du nicht zustimmst, wähle „Jetzt nicht“; der VPN-Dienst wird dann nicht gestartet.</string>
+    <string name="vpn_disclosure_accept">Zustimmen und fortfahren</string>
+    <string name="vpn_disclosure_decline">Jetzt nicht</string>
     <string name="car_status_protected">Geschützt</string>
     <string name="car_status_unprotected">Ungeschützt</string>
     <string name="car_bt_sync_on">Bluetooth-Sync: EIN</string>
@@ -814,4 +818,8 @@
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
     <string name="xr_spatial_quick_control">Schnellsteuerung</string>
     <string name="xr_spatial_current_node">Aktueller Knoten</string>
+    <string name="app_inventory_disclosure_title">So verwendet Stun deine App-Liste</string>
+    <string name="app_inventory_disclosure_message">Stun liest die Namen und Paket-IDs der auf diesem Gerät installierten Apps, damit du auswählen kannst, welche Apps über deinen VPN-/Proxy-Dienst geleitet oder davon ausgenommen werden. Wenn du den Nutzungszugriff gewährt hast, liest Stun außerdem App-Nutzungsdaten der letzten 7 Tage, um häufig verwendete Apps zu markieren. Diese Informationen werden für die App-Filteransicht auf diesem Gerät verarbeitet; die ermittelte App-Liste und der Nutzungsverlauf werden nicht an Stun-Server oder Remote-Knoten hochgeladen. Wenn du nicht zustimmst, wähle „Jetzt nicht“. Die App-Filteransicht wird geschlossen und du kannst Stun weiterhin ohne App-Filterung verwenden.</string>
+    <string name="app_inventory_disclosure_accept">Zustimmen und fortfahren</string>
+    <string name="app_inventory_disclosure_decline">Jetzt nicht</string>
 </resources>

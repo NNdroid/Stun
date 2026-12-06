@@ -1,5 +1,6 @@
 package app.fjj.stun.ui
 
+import app.fjj.stun.service.VpnDisclosureManager
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
@@ -81,19 +82,24 @@ class VpnQuickActionActivity : AppCompatActivity() {
                 startForegroundService(MyTransparentProxyService::class.java, MyTransparentProxyService.ACTION_START)
                 finish()
             } else {
-                val consentIntent = runCatching { VpnService.prepare(this@VpnQuickActionActivity) }.getOrNull()
-                when {
-                    consentIntent == null -> {
-                        startForegroundService(MyVpnService::class.java, MyVpnService.ACTION_START)
-                        finish()
-                    }
-                    else -> {
-                        // 首次授权：直接弹系统 VPN 授权框，不经过应用界面
-                        runCatching { vpnConsentLauncher.launch(consentIntent) }.onFailure {
-                            redirect(to = MainActivity::class.java)
+                VpnDisclosureManager.showIfRequired(
+                    activity = this@VpnQuickActionActivity,
+                    onAccepted = {
+                        val consentIntent = runCatching { VpnService.prepare(this@VpnQuickActionActivity) }.getOrNull()
+                        when {
+                            consentIntent == null -> {
+                                startForegroundService(MyVpnService::class.java, MyVpnService.ACTION_START)
+                                finish()
+                            }
+                            else -> {
+                                runCatching { vpnConsentLauncher.launch(consentIntent) }.onFailure {
+                                    redirect(to = MainActivity::class.java)
+                                }
+                            }
                         }
-                    }
-                }
+                    },
+                    onDeclined = { finish() }
+                )
             }
         }
     }

@@ -1,5 +1,6 @@
 package app.fjj.stun.tv
 
+import app.fjj.stun.service.VpnDisclosureManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -41,6 +42,11 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
 
             val serviceIntent = when (SettingsManager.getServiceMode(app)) {
                 SettingsManager.SERVICE_MODE_VPN -> {
+                    if (!VpnDisclosureManager.hasAccepted(app)) {
+                        SettingsManager.saveProxyBootAutoStartResult(app, "vpn_disclosure_required")
+                        StunLogger.w(TAG, "Boot auto-start skipped; the in-app VPN data disclosure has not been accepted")
+                        return
+                    }
                     if (VpnService.prepare(app) != null) {
                         SettingsManager.saveProxyBootAutoStartResult(app, "vpn_consent_required")
                         StunLogger.w(TAG, "Boot auto-start skipped; VPN consent has not been granted")

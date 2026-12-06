@@ -1,150 +1,162 @@
 package app.fjj.stun.tv
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.awt.image.BufferedImage
 import java.io.File
-import javax.imageio.ImageIO
 
-/**
- * Contracts enforced by Google Play's TV app quality review (TV-LB / TV-BN / TV-LM).
- *
- * The reviewer rejects banners whose title is clipped at the edge, banners with a
- * transparent background, and launcher icons that do not fill the icon space.
- * The previous vector-only banner had 'N' ending at x=322 of a 320-wide viewport,
- * and the TV app reused the phone's transparent fox vector as its icon.
- */
+/** Source-level contracts for the Android TV launcher artwork and Play TV listing layout. */
 class TvLauncherAssetsTest {
-
-    private fun asset(name: String): File {
+    private fun source(path: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".")
-        for (i in 0 until 6) {
-            for (candidate in listOf(
-                File(dir, "src/main/res/drawable-xhdpi/$name"),
-                File(dir, "tv/src/main/res/drawable-xhdpi/$name")
-            )) {
-                if (candidate.isFile) return candidate
-            }
-            dir = dir.parentFile ?: error("missing TV launcher asset: $name")
-        }
-        error("missing TV launcher asset: $name (cwd=${System.getProperty("user.dir")})")
-    }
-
-    private fun source(name: String): File {
-        var dir = File(System.getProperty("user.dir") ?: ".")
-        for (i in 0 until 6) {
-            val candidate = File(dir, name)
+        repeat(7) {
+            val candidate = File(dir, path)
             if (candidate.isFile) return candidate
-            dir = dir.parentFile ?: error("missing source file: $name")
+            dir = dir.parentFile ?: return@repeat
         }
-        error("missing source file: $name")
+        error("missing source file: $path")
     }
 
-    private fun sourceDir(name: String): File {
+    private fun sourceDir(path: String): File {
         var dir = File(System.getProperty("user.dir") ?: ".")
-        for (i in 0 until 6) {
-            val candidate = File(dir, name)
+        repeat(7) {
+            val candidate = File(dir, path)
             if (candidate.isDirectory) return candidate
-            dir = dir.parentFile ?: error("missing source dir: $name")
+            dir = dir.parentFile ?: return@repeat
         }
-        error("missing source dir: $name")
+        error("missing source directory: $path")
     }
 
-    private fun image(name: String): BufferedImage = ImageIO.read(asset(name))
-        ?: error("cannot decode $name")
+    private fun pathData(xml: String): List<String> =
+        Regex("android:pathData=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toList()
 
-    private fun minAlpha(img: BufferedImage): Int {
-        var min = 255
-        for (y in 0 until img.height) {
-            for (x in 0 until img.width) {
-                min = minOf(min, img.getRGB(x, y) ushr 24)
-            }
-        }
-        return min
-    }
+    private fun gradientColors(xml: String): List<String> =
+        Regex("android:color=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toList()
 
-    private fun brightNearEdge(img: BufferedImage, margin: Int, bright: (Int) -> Boolean): Int {
-        var count = 0
-        for (y in 0 until img.height) {
-            for (x in 0 until img.width) {
-                val nearEdge = x < margin || x >= img.width - margin ||
-                    y < margin || y >= img.height - margin
-                if (nearEdge && bright(img.getRGB(x, y) and 0xFFFFFF)) count++
-            }
-        }
-        return count
+    @Test
+    fun tvAdaptiveIconUsesTheSameVectorArtworkAsPhoneAndKeepsSafeZone() {
+        val tvIcon = source("tv/src/main/res/mipmap-anydpi-v26/ic_launcher_tv.xml").readText()
+        assertTrue(tvIcon.contains("<adaptive-icon"))
+        assertTrue(tvIcon.contains("@drawable/ic_launcher_tv_background"))
+        assertTrue(tvIcon.contains("@drawable/ic_launcher_tv_foreground"))
+
+        val phoneForeground = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
+        val tvForeground = source("tv/src/main/res/drawable/ic_launcher_tv_foreground.xml").readText()
+        assertEquals("TV fox paths must match the phone icon", pathData(phoneForeground), pathData(tvForeground))
+        assertEquals("TV fox gradient must match the phone icon", gradientColors(phoneForeground), gradientColors(tvForeground))
+        assertTrue("108dp foreground must keep the fox inside the centered 72dp safe zone",
+            tvForeground.contains("android:scaleX=\"0.75\"") &&
+                tvForeground.contains("android:scaleY=\"0.75\""))
+
+        val phoneBackground = source("app/src/main/res/drawable/ic_launcher_background.xml").readText()
+        val tvBackground = source("tv/src/main/res/drawable/ic_launcher_tv_background.xml").readText()
+        assertEquals(pathData(phoneBackground), pathData(tvBackground))
+        assertEquals(gradientColors(phoneBackground), gradientColors(tvBackground))
     }
 
     @Test
-    fun bannerIsExactly320x180AndFullyOpaque() {
-        val img = image("tv_banner.png")
-        assertEquals(320, img.width)
-        assertEquals(180, img.height)
-        assertEquals("banner background must be opaque", 255, minAlpha(img))
-    }
+    fun tvBannerIsAnAdaptive16By9VectorWithAnOpaqueFullBleedBackground() {
+        val adaptive = source("tv/src/main/res/mipmap-anydpi-v26/tv_banner.xml").readText()
+        assertTrue(adaptive.contains("<adaptive-icon"))
+        assertTrue(adaptive.contains("@drawable/tv_banner_background"))
+        assertTrue(adaptive.contains("@drawable/tv_banner_foreground"))
 
-    @Test
-    fun tvIconIs512x512AndFullyOpaque() {
-        val img = image("ic_launcher_tv.png")
-        assertEquals(512, img.width)
-        assertEquals(512, img.height)
-        assertEquals("TV launcher icon must be opaque", 255, minAlpha(img))
-    }
-
-    @Test
-    fun bannerKeepsTitleAndMascotOutOfTheEdgeSafeArea() {
-        val img = image("tv_banner.png")
-        val whiteTitle = { rgb: Int ->
-            val r = rgb shr 16 and 0xFF
-            val g = rgb shr 8 and 0xFF
-            val b = rgb and 0xFF
-            r > 180 && g > 180 && b > 180
+        val background = source("tv/src/main/res/drawable/tv_banner_background.xml").readText()
+        val foreground = source("tv/src/main/res/drawable/tv_banner_foreground.xml").readText()
+        assertEquals("banner foreground must have exactly one vector root", 1,
+            Regex("</vector>").findAll(foreground).count())
+        assertEquals("banner background must have exactly one vector root", 1,
+            Regex("</vector>").findAll(background).count())
+        for (layer in listOf(background, foreground)) {
+            assertTrue(layer.contains("android:width=\"160dp\""))
+            assertTrue(layer.contains("android:height=\"90dp\""))
+            assertTrue(layer.contains("android:viewportWidth=\"320\""))
+            assertTrue(layer.contains("android:viewportHeight=\"180\""))
         }
-        assertEquals(
-            "white title pixels must stay 16px inside every edge",
-            0,
-            brightNearEdge(img, 16, whiteTitle)
-        )
+        assertTrue("opaque background must cover the complete banner",
+            background.contains("android:fillColor=\"#131927\"") &&
+                background.contains("android:pathData=\"M0,0 h320 v180 h-320 z\""))
+        assertTrue(foreground.contains("Stun TV wordmark"))
+        assertTrue(foreground.contains("#FFC46B"))
+        assertTrue(foreground.contains("#FB8C00"))
+        assertTrue(foreground.contains("#FFE0B2"))
+        assertTrue(foreground.contains("android:translateX=\"143\""))
+
+        val phoneFox = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
+        val phonePaths = pathData(phoneFox)
+        val bannerPaths = pathData(foreground)
+        assertTrue("banner must reuse the phone fox paths",
+            bannerPaths.windowed(phonePaths.size).any { it == phonePaths })
+        assertTrue("banner must reuse the phone fox gradient",
+            gradientColors(foreground).containsAll(gradientColors(phoneFox)))
     }
 
     @Test
-    fun tvIconKeepsFoxOutOfTheEdgeSafeArea() {
-        val img = image("ic_launcher_tv.png")
-        val orangeFox = { rgb: Int ->
-            val r = rgb shr 16 and 0xFF
-            val g = rgb shr 8 and 0xFF
-            val b = rgb and 0xFF
-            r > 150 && g > 60 && b < 120
+    fun everySupportedLocaleHasItsOwnAdaptiveBannerResource() {
+        val res = sourceDir("tv/src/main/res")
+        val localeDirs = res.listFiles { f ->
+            f.isDirectory && f.name.startsWith("values-") && f.name != "values-night"
+        }.orEmpty()
+        assertTrue("expected localized TV resources", localeDirs.isNotEmpty())
+        localeDirs.forEach { valuesDir ->
+            val locale = valuesDir.name.removePrefix("values-")
+            val bannerFile = File(File(res, "mipmap-$locale-anydpi-v26"), "tv_banner.xml")
+            assertTrue("missing localized adaptive banner for ${valuesDir.name}", bannerFile.isFile)
+            val localizedBanner = bannerFile.readText()
+            assertTrue(localizedBanner.contains("<adaptive-icon"))
+            assertTrue(localizedBanner.contains("@drawable/tv_banner_background"))
+            assertTrue(localizedBanner.contains("@drawable/tv_banner_foreground"))
         }
-        assertEquals(
-            "fox must not be clipped by a 21px (66/108 of 512) icon mask",
-            0,
-            brightNearEdge(img, 21, orangeFox)
-        )
     }
 
     @Test
-    fun everyTvLocaleLabelMatchesTheBannerTitle() {
+    fun manifestSelectsAdaptiveIconAndAdaptiveBanner() {
+        val manifest = source("tv/src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android:icon=\"@mipmap/ic_launcher_tv\""))
+        assertTrue(manifest.contains("android:banner=\"@mipmap/tv_banner\""))
+        assertTrue(manifest.contains("android:screenOrientation=\"landscape\""))
+        assertTrue(manifest.contains("android.software.leanback"))
+        assertTrue(manifest.contains("android.hardware.touchscreen"))
+        assertTrue(manifest.contains("android:required=\"false\""))
+        assertTrue(manifest.contains("android.intent.category.LEANBACK_LAUNCHER"))
+        assertTrue("TV must not require android.hardware.faketouch", manifest.contains("android:name=\"android.hardware.faketouch\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.telephony", manifest.contains("android:name=\"android.hardware.telephony\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera", manifest.contains("android:name=\"android.hardware.camera\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera.autofocus", manifest.contains("android:name=\"android.hardware.camera.autofocus\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.camera.flash", manifest.contains("android:name=\"android.hardware.camera.flash\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.nfc", manifest.contains("android:name=\"android.hardware.nfc\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.location", manifest.contains("android:name=\"android.hardware.location\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.location.gps", manifest.contains("android:name=\"android.hardware.location.gps\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.microphone", manifest.contains("android:name=\"android.hardware.microphone\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.sensor", manifest.contains("android:name=\"android.hardware.sensor\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.wifi", manifest.contains("android:name=\"android.hardware.wifi\" android:required=\"false\""))
+        assertTrue("TV must not require android.hardware.bluetooth_le", manifest.contains("android:name=\"android.hardware.bluetooth_le\" android:required=\"false\""))
+    }
+
+    @Test
+    fun legacyDensityPngsAndFlattenedBannersCannotOverrideVectorResources() {
+        val res = sourceDir("tv/src/main/res")
+        val xhdpi = File(res, "drawable-xhdpi")
+        assertFalse(File(xhdpi, "ic_launcher_tv.png").exists())
+        assertFalse(File(xhdpi, "tv_banner.png").exists())
+        assertFalse(File(res, "drawable/tv_banner.xml").exists())
+    }
+
+    @Test
+    fun everyTvLocaleLabelMatchesTheBrandName() {
         val res = sourceDir("tv/src/main/res")
         val dirs = listOf(File(res, "values")) + res.listFiles { f ->
             f.isDirectory && f.name.startsWith("values-") && f.name != "values-night"
         }.orEmpty()
-        val regex = Regex("""<string name="app_name"[^>]*>([^<]+)</string>""")
+        val regex = Regex("<string name=\"app_name\"[^>]*>([^<]+)</string>")
         dirs.forEach { dir ->
             val file = File(dir, "strings.xml")
             if (!file.isFile) return@forEach
             regex.find(file.readText())?.let {
-                assertEquals("label mismatch in ${dir.name}", "Stun TV", it.groupValues[1])
+                assertEquals("banner wordmark and launcher label must stay consistent in ${dir.name}",
+                    "Stun TV", it.groupValues[1])
             }
         }
-    }
-
-    @Test
-    fun manifestUsesTheFullSizeTvAssets() {
-        val manifest = source("tv/src/main/AndroidManifest.xml")
-        val text = manifest.readText()
-        assertTrue("must use the opaque 512x512 TV icon", "@drawable/ic_launcher_tv" in text)
-        assertTrue("must keep the TV banner", "@drawable/tv_banner" in text)
     }
 }

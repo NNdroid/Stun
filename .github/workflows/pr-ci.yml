@@ -267,13 +267,67 @@ jobs:
       # Keep release in a separate Gradle invocation. Both copyTProxyBinaries
       # tasks materialize into the same assets/bin tree; running variants in
       # parallel could let one variant overwrite the other's input assets.
-      - name: Compile all app modules (release)
+      - name: Compile all app modules (release) and Android TV App Bundle
         run: |
           ./gradlew \
             :core:assembleRelease \
-            :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
+            :app:assembleRelease :tv:assembleRelease :tv:bundleRelease :car:assembleRelease \
             :wear:assembleRelease :xr:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
+
+      # Android TV Play submissions must use an AAB and, since 2026-08-01,
+      # include both 32/64-bit native variants with 16 KB-compatible ELF LOAD segments.
+      - name: Verify Android TV AAB ABI and 16 KB native alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="tv/build/outputs/bundle/release/tv-release.aab"
+          READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -s "$AAB" || { echo "::error::Android TV release AAB missing: $AAB"; exit 1; }
+          test -x "$READELF" || { echo "::error::NDK llvm-readelf missing: $READELF"; exit 1; }
+          unzip -tq "$AAB"
+          entries="$(unzip -Z1 "$AAB")"
+
+          for abi in armeabi-v7a arm64-v8a; do
+            count="$(grep -Ec "^base/lib/$abi/[^/]+[.]so$" <<< "$entries" || true)"
+            if (( count == 0 )); then
+              echo "::error::TV AAB is missing native libraries for required ABI $abi"
+              exit 1
+            fi
+            echo "PASS: $abi native libraries present ($count)"
+          done
+
+          library_count="$(grep -Ec '^base/lib/(armeabi-v7a|arm64-v8a)/[^/]+[.]so$' <<< "$entries" || true)"
+          if (( library_count == 0 )); then
+            echo "::error::TV AAB contains no native shared libraries to validate"
+            exit 1
+          fi
+
+          while IFS= read -r entry; do
+            tmp="$(mktemp --suffix=.so)"
+            unzip -p "$AAB" "$entry" > "$tmp"
+            headers="$("$READELF" -lW "$tmp")"
+            load_count="$(awk '$1 == "LOAD" { count++ } END { print count+0 }' <<< "$headers")"
+            if (( load_count == 0 )); then
+              echo "::error::No ELF LOAD segments found in $entry"
+              exit 1
+            fi
+            while IFS= read -r align; do
+              if [[ ! "$align" =~ ^0x[[:xdigit:]]+$ ]]; then
+                echo "::error::Unrecognized ELF alignment '$align' in $entry"
+                exit 1
+              fi
+              alignment=$((align))
+              if (( alignment < 16384 )); then
+                echo "::error::16 KB page-size violation: $entry has PT_LOAD alignment $align"
+                exit 1
+              fi
+            done < <(awk '$1 == "LOAD" { print $NF }' <<< "$headers")
+            rm -f "$tmp"
+            echo "PASS: $entry (PT_LOAD alignment >= 16 KB)"
+          done < <(grep -E '^base/lib/(armeabi-v7a|arm64-v8a)/[^/]+[.]so$' <<< "$entries" | sort)
+
+          echo "PASS: Android TV AAB contains armeabi-v7a + arm64-v8a and all native LOAD segments are 16 KB aligned"
 
       - name: Verify final APK native libraries and runtime assets
         shell: bash

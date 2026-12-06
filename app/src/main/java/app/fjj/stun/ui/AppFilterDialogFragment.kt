@@ -146,7 +146,13 @@ class AppFilterDialogFragment : BottomSheetDialogFragment() {
 
         updateCountDisplay()
         updateChipCounts()
-        loadApps(adapter)
+        AppInventoryDisclosureManager.showIfRequired(
+            activity = requireActivity(),
+            onAccepted = {
+                if (isAdded && _binding != null) loadApps(adapter)
+            },
+            onDeclined = { dismiss() }
+        )
 
         binding.etSearch.doAfterTextChanged { text ->
             searchJob?.cancel()

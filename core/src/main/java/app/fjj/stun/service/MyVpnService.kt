@@ -136,6 +136,12 @@ class MyVpnService : VpnService() {
         // startForegroundService 启动的服务必须在系统时限内进入前台，否则超时抛
         // ForegroundServiceDidNotStartInTimeException。必须同步调用：会话守卫
         // （loopJob 还活着时跳过/排队启动）和 ACTION_STOP 路径都不能例外。
+        if (!VpnDisclosureManager.hasAccepted(this)) {
+            StunLogger.w(TAG, "VPN service start rejected until the in-app VPN data disclosure is accepted")
+            StunRepository.vpnState.postValue(VpnState.ERROR)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         if (!startForegroundNow(getString(R.string.main_connecting))) {
             if (intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true) {
                 SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
@@ -732,7 +738,7 @@ class MyVpnService : VpnService() {
         return try {
             val notification = buildNotification(contentText)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }

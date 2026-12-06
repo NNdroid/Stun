@@ -646,7 +646,11 @@
     <string name="car_dashboard_title">Car Dashboard</string>
     <string name="car_power_button_connect">CONNECT</string>
     <string name="car_power_button_disconnect">DISCONNECT</string>
-    <string name="car_vpn_consent_required">VPN approval required — open Stun on this device and grant the connection permission first</string>
+    <string name="car_vpn_consent_required">Open Stun on the phone, review the VPN data disclosure, and grant VPN permission before connecting from the car.</string>
+    <string name="vpn_disclosure_title">How Stun uses the VPN service</string>
+    <string name="vpn_disclosure_message">Stun uses Android's VPN service to route the traffic selected by your profile through the remote node you configure. To apply routing rules and show active connections, Stun reads and processes connection metadata on this device, including destination IP addresses, DNS names and, when available, TLS server names (SNI). The selected traffic and the connection data needed to route it are sent through the configured tunnel to the selected node. The SSH session encrypts tunneled payloads; some custom transports also add Noise encryption. Depending on the transport and proxy or CDN settings you choose, an intermediary may see connection metadata such as the endpoint, host or request path, request headers, timing and data volume. The remote-node operator may see destination metadata and traffic that is not protected by end-to-end encryption, and may apply its own logging or retention. Stun does not control those operators or their data practices. If you do not agree, choose Not now; VPN will not start.</string>
+    <string name="vpn_disclosure_accept">Agree and continue</string>
+    <string name="vpn_disclosure_decline">Not now</string>
     <string name="car_status_protected">Protected</string>
     <string name="car_status_unprotected">Unprotected</string>
     <string name="car_bt_sync_on">Bluetooth Sync: ON</string>
@@ -811,4 +815,8 @@
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
     <string name="xr_spatial_quick_control">Quick controls</string>
     <string name="xr_spatial_current_node">Current node</string>
+    <string name="app_inventory_disclosure_title">How Stun uses your app list</string>
+    <string name="app_inventory_disclosure_message">Stun reads the names and package IDs of apps installed on this device so you can choose which apps are routed through or excluded from your VPN/proxy. If you have granted Usage Access, Stun also reads app-usage records from the last 7 days to mark frequently used apps. This information is processed on this device for the app-filter screen; the discovered app inventory and usage history are not uploaded to Stun servers or remote nodes. If you do not agree, choose Not now. The app-filter screen will close, and you can continue using Stun without per-app filtering.</string>
+    <string name="app_inventory_disclosure_accept">Agree and continue</string>
+    <string name="app_inventory_disclosure_decline">Not now</string>
 </resources>
