@@ -9,6 +9,7 @@ import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.util.UserUnlockState
 
 /**
  * Starts the previously selected proxy mode after boot, only after explicit user opt-in.
@@ -23,7 +24,7 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
         val app = context.applicationContext
 
         try {
-            if (!app.fjj.stun.util.UserUnlockState.isUserUnlocked(app)) {
+            if (!UserUnlockState.isUserUnlocked(app)) {
                 SettingsManager.saveProxyBootAutoStartResult(app, "waiting_for_unlock")
                 StunLogger.w(TAG, "Boot auto-start deferred; credential-encrypted storage is locked")
                 return
