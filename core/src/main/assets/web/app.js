@@ -3667,7 +3667,9 @@ function setConnectionLabel(id, key, iconName) {
   icon.innerHTML = connectionIconSvg(iconName);
   const label = document.createElement('span');
   label.textContent = t(key);
-  element.replaceChildren(icon, label);
+  element.textContent = '';
+  element.appendChild(icon);
+  element.appendChild(label);
 }
 
 function applyI18n() {
