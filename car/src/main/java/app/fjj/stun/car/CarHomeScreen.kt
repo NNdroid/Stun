@@ -1,9 +1,8 @@
 package app.fjj.stun.car
 
-import android.content.Intent
-import android.net.VpnService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
+import androidx.car.app.connection.CarConnection
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
@@ -11,183 +10,273 @@ import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import app.fjj.stun.core.R as CoreR
-import app.fjj.stun.repo.Profile
-import app.fjj.stun.repo.ProfileManager
-import app.fjj.stun.repo.SettingsManager
-import app.fjj.stun.repo.StunRepository
-import app.fjj.stun.repo.VpnState
-import app.fjj.stun.service.MyTransparentProxyService
-import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.remote.DiscoverySession
+import app.fjj.stun.remote.RemoteDeviceInfo
+import app.fjj.stun.remote.RemoteSyncManager
 
+/**
+ * Android Auto is an IoT remote-control surface: it controls another Stun endpoint on the LAN.
+ * The local VPN remains managed by the phone app; AAOS local VPN controls live in CarMainActivity.
+ */
 class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
-    /** Automotive OS 车机上 MyVpnService 无法建立本地 VPN —— 投影模式（跑在手机上）才提供连接操作。 */
-    private val isAutomotive: Boolean =
-        (carContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
-            android.content.res.Configuration.UI_MODE_TYPE_CAR
-
-    @Volatile
-    private var cachedProfiles: List<Profile>? = null
-
-    @Volatile
-    private var errorMessage: String? = null
-
-    @Volatile
-    private var vpnConsentRequired = false
+    private var connectionType = CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+    private var remoteDevices: List<RemoteDeviceInfo> = emptyList()
+    private var discoverySession: DiscoverySession? = null
 
     init {
-        // Screen implements LifecycleOwner (car-app 1.4.0); the LiveData observer is
-        // auto-removed when the screen is destroyed and only fires while it is started.
-        StunRepository.vpnState.observe(this) { invalidate() }
-
-        // 引擎报错 / Panic 在 Auto 表面上要可见（原来只有 Activity 里的 Snackbar，
-        // 投影时用户看不到任何失败原因）
-        StunRepository.engineError.observe(this) { msg ->
-            errorMessage = msg
-            invalidate()
-        }
-        StunRepository.crashEvent.observe(this) { crash ->
-            if (!crash.isNullOrEmpty()) {
-                errorMessage = crash
-                invalidate()
-                StunRepository.crashEvent.postValue(null)
+        CarConnection(carContext).type.observe(this) { type ->
+            connectionType = type
+            if (type == CarConnection.CONNECTION_TYPE_PROJECTION &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            ) {
+                startDiscovery()
+            } else {
+                stopDiscovery()
             }
-        }
-
-        // 节点列表跟随 LiveData（原来只加载一次，BT 推送/编辑后列表不刷新；
-        // 也不再用裸 Thread，生命周期绑定交给 LiveData）
-        ProfileManager.getProfilesLiveData(carContext).observe(this) { profiles ->
-            cachedProfiles = profiles
             invalidate()
         }
+
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    if (connectionType == CarConnection.CONNECTION_TYPE_PROJECTION) startDiscovery()
+                }
+                Lifecycle.Event.ON_STOP -> stopDiscovery()
+                Lifecycle.Event.ON_DESTROY -> stopDiscovery()
+                else -> Unit
+            }
+        })
     }
 
     override fun onGetTemplate(): Template {
-        // onGetTemplate runs on the main thread; Room access must happen off it.
-        val profiles = cachedProfiles ?: emptyList()
-        val selectedId = SettingsManager.getSelectedProfileId(carContext)
-        val vpnState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val isTransitioning = vpnState == VpnState.CONNECTING || vpnState == VpnState.RECONNECTING
-        val canSelectProfile = vpnState == VpnState.DISCONNECTED && !isAutomotive
+        return when (connectionType) {
+            CarConnection.CONNECTION_TYPE_NATIVE -> buildNativeHostHint()
+            CarConnection.CONNECTION_TYPE_PROJECTION -> buildProjectionDeviceList()
+            else -> buildProjectionRequiredHint()
+        }
+    }
 
+    private fun buildNativeHostHint(): Template {
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_native_hint))
+                    .build()
+            )
+            .build()
+        return ListTemplate.Builder()
+            .setTitle(carContext.getString(CoreR.string.car_app_name))
+            .setSingleList(list)
+            .build()
+    }
+
+    private fun buildProjectionRequiredHint(): Template {
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_projection_required))
+                    .build()
+            )
+            .build()
+        return ListTemplate.Builder()
+            .setTitle(carContext.getString(CoreR.string.car_app_name))
+            .setSingleList(list)
+            .build()
+    }
+
+    private fun buildProjectionDeviceList(): Template {
         val listBuilder = ItemList.Builder()
-
-        if (isAutomotive) {
+        if (remoteDevices.isEmpty()) {
             listBuilder.addItem(
                 Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.car_automotive_unavailable))
-                    .build()
-            )
-        }
-
-        errorMessage?.takeIf { it.isNotBlank() }?.let { msg ->
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle("⚠ " + msg.take(80))
-                    .build()
-            )
-        }
-
-        if (vpnConsentRequired) {
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.car_vpn_consent_required))
-                    .build()
-            )
-        }
-
-        if (profiles.isEmpty()) {
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.main_empty_profiles))
+                    .setTitle(carContext.getString(CoreR.string.car_auto_no_devices))
+                    .addText(carContext.getString(CoreR.string.car_auto_searching))
                     .build()
             )
         } else {
-            profiles.forEach { profile ->
-                val isSelected = profile.id == selectedId
-                val rowBuilder = Row.Builder()
-                    .setTitle(profile.name)
-                    .addText(if (profile.proxyAddr.isNotBlank()) profile.proxyAddr else profile.sshAddr)
-
-                if (!isAutomotive && isSelected && !isTransitioning) {
-                    rowBuilder.setOnClickListener {
-                        toggleVpn()
-                    }
-                } else if (!isAutomotive && !isSelected && canSelectProfile) {
-                    rowBuilder.setOnClickListener {
-                        SettingsManager.setSelectedProfileId(carContext, profile.id)
-                        invalidate()
-                    }
-                }
-
-                listBuilder.addItem(rowBuilder.build())
-            }
-        }
-
-        if (!isAutomotive) {
-            val isConnected = vpnState == VpnState.CONNECTED
-            val actionText = when {
-                isTransitioning -> carContext.getString(CoreR.string.main_connecting)
-                isConnected -> carContext.getString(CoreR.string.car_power_button_disconnect)
-                else -> carContext.getString(CoreR.string.car_power_button_connect)
-            }
-
-            val toggleAction = Action.Builder()
-                .setTitle(actionText)
-                .setBackgroundColor(if (isConnected) CarColor.RED else CarColor.GREEN)
-                .setOnClickListener {
-                    if (!isTransitioning) toggleVpn()
-                }
-                .build()
-
-            return ListTemplate.Builder()
-                .setTitle(carContext.getString(CoreR.string.car_app_name))
-                .setSingleList(listBuilder.build())
-                .setActionStrip(
-                    ActionStrip.Builder()
-                        .addAction(toggleAction)
+            remoteDevices.forEach { device ->
+                listBuilder.addItem(
+                    Row.Builder()
+                        .setTitle(device.model.ifBlank { device.name })
+                        .addText(device.host)
+                        .addText(carContext.getString(CoreR.string.car_auto_open_device))
+                        .setOnClickListener {
+                            screenManager.push(CarRemoteDeviceScreen(carContext, device))
+                        }
                         .build()
                 )
-                .build()
+            }
         }
+
+        val refresh = Action.Builder()
+            .setTitle(carContext.getString(CoreR.string.action_refresh))
+            .setOnClickListener { refreshDiscovery() }
+            .build()
 
         return ListTemplate.Builder()
             .setTitle(carContext.getString(CoreR.string.car_app_name))
             .setSingleList(listBuilder.build())
+            .setActionStrip(ActionStrip.Builder().addAction(refresh).build())
             .build()
     }
 
-    private fun toggleVpn() {
-        val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val mode = SettingsManager.getServiceMode(carContext)
-        val isTProxy = mode == SettingsManager.SERVICE_MODE_TPROXY
-        if (currentState == VpnState.CONNECTING || currentState == VpnState.RECONNECTING) return
-        val isStopping = currentState == VpnState.CONNECTED
-
-        if (!isStopping && !isTProxy && VpnService.prepare(carContext) != null) {
-            // Starting the VPN service without consent would make it spin in its
-            // reconnect loop forever; surface the requirement in the template instead.
-            vpnConsentRequired = true
+    private fun startDiscovery() {
+        if (discoverySession != null) return
+        discoverySession = RemoteSyncManager.startDeviceDiscovery(carContext) { devices ->
+            remoteDevices = devices.sortedBy { it.name.lowercase() }
             invalidate()
-            return
         }
-        vpnConsentRequired = false
+    }
 
-        val intentClass = if (isTProxy) {
-            MyTransparentProxyService::class.java
-        } else {
-            MyVpnService::class.java
-        }
+    private fun stopDiscovery() {
+        discoverySession?.stop()
+        discoverySession = null
+    }
 
-        val action = if (isStopping) {
-            if (isTProxy) MyTransparentProxyService.ACTION_STOP else MyVpnService.ACTION_STOP
-        } else {
-            if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
-        }
-
-        val intent = Intent(carContext, intentClass).apply { this.action = action }
-        carContext.startForegroundService(intent)
+    private fun refreshDiscovery() {
+        stopDiscovery()
+        remoteDevices = emptyList()
         invalidate()
+        startDiscovery()
+    }
+}
+
+private class CarRemoteDeviceScreen(
+    carContext: CarContext,
+    private val device: RemoteDeviceInfo
+) : Screen(carContext) {
+
+    private val scope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate
+    )
+
+    private var status: app.fjj.stun.remote.TvStatusResponse? = null
+    private var errorMessage: String? = null
+    private var loading = false
+    private var commandInFlight = false
+
+    init {
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY) scope.cancel()
+        })
+        refreshStatus()
+    }
+
+    override fun onGetTemplate(): Template {
+        val list = ItemList.Builder()
+        if (loading) {
+            list.addItem(Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_searching)).build())
+        }
+        errorMessage?.let { message ->
+            list.addItem(Row.Builder().setTitle(message.take(100)).build())
+        }
+
+        status?.let { remote ->
+            val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
+            val stateText = when {
+                connected -> carContext.getString(CoreR.string.main_connected)
+                remote.vpnState.contains("CONNECT", ignoreCase = true) -> carContext.getString(CoreR.string.main_connecting)
+                else -> carContext.getString(CoreR.string.main_disconnected)
+            }
+            list.addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_vpn_status, stateText))
+                    .build()
+            )
+            remote.currentProfileName?.let { name ->
+                list.addItem(
+                    Row.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_current_profile, name))
+                        .build()
+                )
+            }
+            remote.profiles.orEmpty().forEach { profile ->
+                val selected = profile.id == remote.currentProfileId
+                list.addItem(
+                    Row.Builder()
+                        .setTitle(if (selected) "✓ ${profile.name}" else profile.name)
+                        .addText(profile.tunnelType)
+                        .setOnClickListener {
+                            sendRemoteCommand("select_profile", profile.id)
+                        }
+                        .build()
+                )
+            }
+        }
+
+        val actionStrip = ActionStrip.Builder()
+        status?.let { remote ->
+            val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
+            val action = Action.Builder()
+                .setTitle(
+                    carContext.getString(
+                        if (connected) CoreR.string.car_power_button_disconnect
+                        else CoreR.string.car_power_button_connect
+                    )
+                )
+                .setBackgroundColor(if (connected) CarColor.RED else CarColor.GREEN)
+                .setOnClickListener {
+                    if (!commandInFlight) {
+                        sendRemoteCommand(
+                            if (connected) "stop_vpn" else "start_vpn",
+                            if (connected) null else remote.currentProfileId
+                        )
+                    }
+                }
+                .build()
+            actionStrip.addAction(action)
+        }
+        val refresh = Action.Builder()
+            .setTitle(carContext.getString(CoreR.string.action_refresh))
+            .setOnClickListener { refreshStatus() }
+            .build()
+        actionStrip.addAction(refresh)
+
+        return ListTemplate.Builder()
+            .setTitle(device.model.ifBlank { device.name })
+            .setSingleList(list.build())
+            .setActionStrip(actionStrip.build())
+            .build()
+    }
+
+    private fun refreshStatus() {
+        if (loading) return
+        loading = true
+        errorMessage = null
+        invalidate()
+        scope.launch {
+            val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                RemoteSyncManager.getTvStatus(device.host, device.port)
+            }
+            status = result
+            loading = false
+            if (result == null) {
+                errorMessage = carContext.getString(CoreR.string.car_auto_remote_unavailable)
+            }
+            invalidate()
+        }
+    }
+
+    private fun sendRemoteCommand(action: String, profileId: String?) {
+        if (commandInFlight) return
+        commandInFlight = true
+        errorMessage = null
+        invalidate()
+        scope.launch {
+            val success = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                RemoteSyncManager.sendRemoteControl(device.host, device.port, action, profileId)
+            }
+            commandInFlight = false
+            if (success) {
+                refreshStatus()
+            } else {
+                errorMessage = carContext.getString(CoreR.string.car_auto_control_failed)
+                invalidate()
+            }
+        }
     }
 }
