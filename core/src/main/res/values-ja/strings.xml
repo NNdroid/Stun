@@ -846,4 +846,13 @@
 <string name="app_inventory_disclosure_accept">同意して続行</string>
 <string name="app_inventory_disclosure_decline">今はしない</string>
 <string name="app_inventory_consent_required">この WebUI を実行している端末で Stun を開き、アプリ別ルーティング画面でアプリ一覧の開示に同意してから、一覧を再読み込みしてください。</string>
+<string name="xr_horizon_switch_to_2d">2D パネルに切り替え</string>
+<string name="xr_horizon_switch_to_immersive">イマーシブモードに入る</string>
+<string name="xr_horizon_vpn_status">VPN 状態：%1$s</string>
+<string name="xr_horizon_current_profile">現在のノード：%1$s</string>
+<string name="xr_horizon_upload">アップロード</string>
+<string name="xr_horizon_download">ダウンロード</string>
+<string name="xr_horizon_status_error">VPN エラー</string>
+<string name="xr_horizon_status_unknown">VPN 状態不明</string>
+<string name="xr_horizon_tproxy_root_required">このデバイスで透過プロキシを使うには Root 権限が必要です。</string>
 </resources>
