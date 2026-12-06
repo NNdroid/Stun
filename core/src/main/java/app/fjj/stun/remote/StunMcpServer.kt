@@ -266,10 +266,10 @@ object StunMcpServer {
         val apiKey = context?.let { SettingsManager.getMcpApiKey(it) } ?: ""
         fun tomlString(value: String): String {
             return value
-                .replace("\\\\", "\\\\\\\\")
-                .replace("\\\"", "\\\\\\"")
-                .replace("\\r", "\\\\r")
-                .replace("\\n", "\\\\n")
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
         }
 
         val authorization = buildAuthorizationHeader(authMode, apiKey, maskSecrets)
