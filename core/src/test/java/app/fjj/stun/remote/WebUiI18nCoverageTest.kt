@@ -219,7 +219,7 @@ class WebUiI18nCoverageTest {
         for (id in listOf("t-stat-active-conns", "t-stat-total-conns", "t-stat-route-hit-rate", "t-conntrack-title", "t-domain-ranking-title", "t-btn-refresh-conns", "t-btn-page-first", "t-btn-page-prev", "t-btn-page-next", "t-btn-page-last")) {
             assertTrue("WebUI label $id must be rebound with a separate icon", appJs.contains("setConnectionLabel('$id'"))
         }
-        val activeTabStart = indexHtml.indexOf("id=\\"tab-conntrack\\"")
+        val activeTabStart = indexHtml.indexOf("id=\"tab-conntrack\"")
         val activeTabEnd = indexHtml.indexOf("</section>", activeTabStart)
         assertTrue("active connection tab is missing", activeTabStart >= 0 && activeTabEnd > activeTabStart)
         assertFalse("active connection static labels must not contain emoji", containsEmoji(indexHtml.substring(activeTabStart, activeTabEnd)))
