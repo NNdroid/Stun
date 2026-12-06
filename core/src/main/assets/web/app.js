@@ -4664,6 +4664,7 @@ const CONNECTION_ICON_PATHS = {
   download: '<path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path>',
   clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
   building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"></path>',
+  warning: '<path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path>',
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>'
 };
@@ -4764,7 +4765,7 @@ function renderConnections() {
     const asnPending = !(geo.asnDatabaseAvailable || geo.asn_database_available);
     const asnHtml = (asnText
       ? '<div class="connection-geo-asn">' + connectionIconSvg('building') + ' ' + escapeHtml(t('conntrack_geo_asn')) + ': ' + escapeHtml(asnText) + '</div>'
-      : (asnPending ? '<div class="connection-geo-asn">' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
+      : (asnPending ? '<div class="connection-geo-asn">' + connectionIconSvg('warning') + ' ' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
       '<div class="connection-geo-source">' + connectionIconSvg('database') + ' <a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div> ';
     const locationHtml = '<div class="connection-geo-location">' + connectionIconSvg('pin') + ' ' + escapeHtml(locationText || t('conntrack_geo_unavailable')) +
       (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
@@ -4837,12 +4838,15 @@ function renderDomainActivity(domains) {
       item = document.createElement('div');
       item.className = 'domain-rank-item';
       item.dataset.domainKey = key;
+      const iconNode = document.createElement('span');
+      iconNode.className = 'domain-name-icon';
+      iconNode.innerHTML = connectionIconSvg('globe');
       const nameNode = document.createElement('span');
       nameNode.className = 'domain-name';
-      nameNode.textContent = '🌐 ' + name;
+      nameNode.textContent = name;
       const ratesNode = document.createElement('span');
       ratesNode.className = 'domain-rates';
-      item.append(nameNode, ratesNode);
+      item.append(iconNode, nameNode, ratesNode);
     } else {
       existing.delete(key);
     }
