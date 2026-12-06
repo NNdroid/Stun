@@ -26,13 +26,18 @@ object VpnDisclosureManager {
         SettingsManager.getServiceMode(context) != SettingsManager.SERVICE_MODE_TPROXY &&
             !hasAccepted(context)
 
+    /**
+     * Persist consent synchronously before allowing the VPN start callback to run.
+     * A failed write is fail-closed: callers must not continue into VPN startup.
+     */
     internal fun accept(context: Context) {
-        context.applicationContext
+        val persisted = context.applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .edit()
             .putInt(ACCEPTED_VERSION, DISCLOSURE_VERSION)
             .putLong("accepted_at", System.currentTimeMillis())
-            .apply()
+            .commit()
+        check(persisted) { "Unable to persist VPN disclosure acceptance" }
     }
 
     /**
