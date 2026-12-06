@@ -9,7 +9,7 @@ import org.junit.Test
  * **MCP tool 的 inputSchema 与实现的一致性**护栏（覆盖全部 tool，不只 create_profile）。
  *
  * ## 为什么要钉这个
- * `McpTools` 里 `inputSchema` 是**对外契约**：AI 客户端（Claude / Codex）严格照它填参。
+ * `McpCapabilityRegistry` 里 `inputSchema` 是**对外契约**：AI 客户端（Claude / Codex）严格照它填参。
  * 若schema 声明了参数而服务端分支从不读取，用户传了会被**静默丢弃** —— 没有报错、
  * 没有警告，只表现为"设置没生效"。
  *
@@ -27,7 +27,7 @@ class McpToolSchemaParityTest {
     // ─────────────────── 提取工具清单 ───────────────────
 
     private fun tools(): List<JsonObject> =
-        McpTools.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
+        McpCapabilityRegistry.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
 
     private fun toolsWithParams(): List<JsonObject> =
         tools().filter { schemaProperties(it).isNotEmpty() }
