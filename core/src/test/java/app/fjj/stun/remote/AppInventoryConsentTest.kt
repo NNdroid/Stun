@@ -32,6 +32,10 @@ class AppInventoryConsentTest {
 
         AppInventoryConsent.accept(context)
         assertTrue(AppInventoryConsent.hasAccepted(context))
+        assertTrue(
+            context.getSharedPreferences("stun_app_inventory_disclosure", Context.MODE_PRIVATE)
+                .getInt("accepted_version", 0) == AppInventoryConsent.CURRENT_VERSION
+        )
     }
 
     @Test
