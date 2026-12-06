@@ -522,7 +522,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     mcp_secret_placeholder: '留空则免密或使用默认密钥',
 
     show_password: "显示密码",
-    hide_password: "隐藏密码",    socks5_auth_reveal_failed: "查看 SOCKS5 密码失败，请检查认证状态后重试。",
+    hide_password: "隐藏密码",
+        socks5_auth_reveal_failed: "查看 SOCKS5 密码失败，请检查认证状态后重试。",
 
     // 保活与后台（Keep-alive & background）
     // Web 控制台是跑在 app 进程里的 object，进程被回收就没了；这两个开关就是把它拉回来的手段。
@@ -1077,7 +1078,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     mcp_secret_placeholder: '留空則免密或使用預設金鑰',
 
     show_password: "顯示密碼",
-    hide_password: "隱藏密碼",    socks5_auth_reveal_failed: "無法查看 SOCKS5 密碼，請檢查認證狀態後重試。",
+    hide_password: "隱藏密碼",
+        socks5_auth_reveal_failed: "無法查看 SOCKS5 密碼，請檢查認證狀態後重試。",
 
     // 保活與背景（Keep-alive & background）
     settings_keepalive_title: '🔋 保活與背景',
@@ -1631,7 +1633,8 @@ label_tunnel_tls: '🔒 TLS encryption',
     mcp_secret_placeholder: 'Leave empty for no auth or default key',
 
     show_password: "Show password",
-    hide_password: "Hide password",    socks5_auth_reveal_failed: "Failed to reveal the SOCKS5 password. Check authentication and try again.",
+    hide_password: "Hide password",
+        socks5_auth_reveal_failed: "Failed to reveal the SOCKS5 password. Check authentication and try again.",
 
     // Keep-alive & background
     // The web console is a plain object living in the app process: when the process is
@@ -2187,7 +2190,8 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     mcp_secret_placeholder: '空欄でパスワードなし・デフォルトキー使用',
 
     show_password: "パスワードを表示",
-    hide_password: "パスワードを非表示",    socks5_auth_reveal_failed: "SOCKS5 パスワードを表示できません。認証状態を確認して再試行してください。",
+    hide_password: "パスワードを非表示",
+        socks5_auth_reveal_failed: "SOCKS5 パスワードを表示できません。認証状態を確認して再試行してください。",
 
     // 自動復旧とバックグラウンド（Keep-alive & background）
     settings_keepalive_title: '🔋 自動復旧とバックグラウンド',
@@ -2741,7 +2745,8 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     mcp_secret_placeholder: 'Leer lassen für keinen Auth oder Standardschlüssel',
 
     show_password: "Passwort anzeigen",
-    hide_password: "Passwort ausblenden",    socks5_auth_reveal_failed: "Das SOCKS5-Passwort konnte nicht angezeigt werden. Prüfen Sie die Authentifizierung und versuchen Sie es erneut.",
+    hide_password: "Passwort ausblenden",
+        socks5_auth_reveal_failed: "Das SOCKS5-Passwort konnte nicht angezeigt werden. Prüfen Sie die Authentifizierung und versuchen Sie es erneut.",
 
     // Keep-alive & Hintergrund
     // Die Web-Konsole ist ein einfaches Objekt im App-Prozess: Wird der Prozess beendet,
@@ -3297,7 +3302,8 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     mcp_secret_placeholder: "Laisser vide pour sans auth ou clé par défaut",
 
     show_password: "Afficher le mot de passe",
-    hide_password: "Masquer le mot de passe",    socks5_auth_reveal_failed: "Impossible d’afficher le mot de passe SOCKS5. Vérifiez l’authentification et réessayez.",
+    hide_password: "Masquer le mot de passe",
+        socks5_auth_reveal_failed: "Impossible d’afficher le mot de passe SOCKS5. Vérifiez l’authentification et réessayez.",
 
     // Maintien actif & arrière-plan
     // La console web est un simple objet dans le processus applicatif : si le processus est
