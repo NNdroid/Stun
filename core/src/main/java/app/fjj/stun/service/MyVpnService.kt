@@ -105,6 +105,7 @@ class MyVpnService : VpnService() {
         const val TAG = "StunVpnService"
         const val ACTION_START = "app.fjj.stun.START"
         const val ACTION_STOP = "app.fjj.stun.STOP"
+        const val EXTRA_BOOT_AUTO_START = "app.fjj.stun.extra.BOOT_AUTO_START"
 
         /**
          * 端口取自 [TProxyPorts]（单一事实来源），这里保留别名只为内部可读性。
@@ -136,7 +137,7 @@ class MyVpnService : VpnService() {
         // ForegroundServiceDidNotStartInTimeException。必须同步调用：会话守卫
         // （loopJob 还活着时跳过/排队启动）和 ACTION_STOP 路径都不能例外。
         if (!startForegroundNow(getString(R.string.main_connecting))) {
-            if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+            if (intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true) {
                 SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
             }
             StunLogger.e(TAG, "Unable to enter foreground; refusing to start VPN session")
@@ -144,7 +145,7 @@ class MyVpnService : VpnService() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+        if (intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true) {
             SettingsManager.saveProxyBootAutoStartResult(this, "foreground_started")
         }
         when (intent?.action) {
