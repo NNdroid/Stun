@@ -811,4 +811,8 @@
     <string name="profile_background_angle">グラデーション方向：%1$d°</string>
     <string name="profile_background_invalid_color">有効な #RRGGBB カラーを入力してください。</string>
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
+    <string name="xr_horizon_vpn_status">VPN 状態：%1$s</string>
+    <string name="xr_horizon_current_profile">現在のノード：%1$s</string>
+    <string name="xr_horizon_upload">アップロード</string>
+    <string name="xr_horizon_download">ダウンロード</string>
 </resources>
