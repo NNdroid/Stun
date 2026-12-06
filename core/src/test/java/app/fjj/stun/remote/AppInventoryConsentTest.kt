@@ -7,9 +7,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class AppInventoryConsentTest {
     private val context: Context
         get() = RuntimeEnvironment.getApplication()
