@@ -814,4 +814,9 @@
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
     <string name="xr_spatial_quick_control">快速控制</string>
     <string name="xr_spatial_current_node">目前節點</string>
+    <string name="wear_complication_service_label">Stun VPN 狀態</string>
+    <string name="wear_complication_on">開</string>
+    <string name="wear_complication_off">關</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">錯</string>
 </resources>

@@ -32,6 +32,7 @@ composeBom = "2026.05.00"
 wearComposeM3 = "1.0.0-alpha28"
 wearTiles = "1.4.0"
 wearProtolayout = "1.2.0"
+wearWatchface = "1.2.1"
 guava = "33.4.0-android"
 ktor = "3.1.1"
 okhttp = "4.12.0"
@@ -86,6 +87,7 @@ androidx-wear-tiles-tooling = { group = "androidx.wear.tiles", name = "tiles-too
 wear-tooling-preview = { module = "androidx.wear:wear-tooling-preview", version = "1.0.0" }
 wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "wearProtolayout" }
 wear-protolayout-material = { module = "androidx.wear.protolayout:protolayout-material", version.ref = "wearProtolayout" }
+wear-watchface-complications = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "wearWatchface" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }

@@ -202,6 +202,7 @@ dependencies {
 
     // Wear OS Tiles（纯 Views + protolayout，不用 Compose）
     implementation(libs.androidx.wear.tiles)
+    implementation(libs.wear.watchface.complications)
     implementation(libs.wear.protolayout)
     implementation(libs.wear.protolayout.material)
     implementation(libs.guava)
