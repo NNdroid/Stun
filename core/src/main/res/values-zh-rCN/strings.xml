@@ -820,4 +820,13 @@
     <string name="wear_complication_off">关</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">错</string>
+<string name="xr_horizon_switch_to_2d">切换到 2D 面板</string>
+<string name="xr_horizon_switch_to_immersive">进入沉浸模式</string>
+<string name="xr_horizon_vpn_status">VPN 状态：%1$s</string>
+<string name="xr_horizon_current_profile">当前节点：%1$s</string>
+<string name="xr_horizon_upload">上传</string>
+<string name="xr_horizon_download">下载</string>
+<string name="xr_horizon_status_error">VPN 异常</string>
+<string name="xr_horizon_status_unknown">VPN 状态未知</string>
+<string name="xr_horizon_tproxy_root_required">此设备需要 Root 权限才能使用透明代理。</string>
 </resources>

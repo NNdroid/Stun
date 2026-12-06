@@ -820,4 +820,13 @@
     <string name="wear_complication_off">OFF</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">ERR</string>
+<string name="xr_horizon_switch_to_2d">2D パネルに切り替え</string>
+<string name="xr_horizon_switch_to_immersive">イマーシブモードに入る</string>
+<string name="xr_horizon_vpn_status">VPN 状態：%1$s</string>
+<string name="xr_horizon_current_profile">現在のノード：%1$s</string>
+<string name="xr_horizon_upload">アップロード</string>
+<string name="xr_horizon_download">ダウンロード</string>
+<string name="xr_horizon_status_error">VPN エラー</string>
+<string name="xr_horizon_status_unknown">VPN 状態不明</string>
+<string name="xr_horizon_tproxy_root_required">このデバイスで透過プロキシを使うには Root 権限が必要です。</string>
 </resources>
