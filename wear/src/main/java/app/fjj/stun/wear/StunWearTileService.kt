@@ -163,7 +163,7 @@ internal fun buildStunTileResources(): ResourceBuilders.Resources {
 }
 
 internal object StunTileResources {
-    const val VERSION = "2"
+    const val VERSION = "3"
     const val ICON_ID = "stun_wear_tile_icon"
 
     const val CONNECTED_COLOR = 0xFF10B981.toInt()
