@@ -11,7 +11,7 @@ import android.content.Context
 object AppInventoryConsent {
     private const val PREFERENCES = "stun_app_inventory_disclosure"
     private const val ACCEPTED_VERSION = "accepted_version"
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     fun hasAccepted(context: Context): Boolean =
         context.applicationContext
