@@ -29,6 +29,7 @@ import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.service.VpnConfigBuilder
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.service.WebConsoleKeepAliveService
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.ShareCryptoUtils
@@ -811,6 +812,18 @@ object WebServer {
                 val body = call.receive<Map<String, String>>()
                 val action = body["action"] ?: "start"
                 val profileId = body["profileId"]
+
+                if (action == "start" && VpnDisclosureManager.requiresAcceptance(appContext)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "status" to "error",
+                            "error" to "vpn_disclosure_required",
+                            "message" to "Open Stun on the device and accept the VPN data disclosure before starting VPN remotely."
+                        )
+                    )
+                    return@post
+                }
 
                 val handled = onVpnControlRequested?.invoke(if (action == "start") "start_vpn" else "stop_vpn", profileId) ?: false
                 if (!handled) {
