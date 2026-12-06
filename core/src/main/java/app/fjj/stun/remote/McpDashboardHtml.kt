@@ -53,6 +53,8 @@ internal object McpDashboardHtml {
         configJson: String,
         codexConfigToml: String,
         serverPort: Int,
+        toolCount: Int,
+        toolCardsHtml: String,
     ): String = """<!DOCTYPE html>
 <html lang="$lang">
 <head>
@@ -155,36 +157,9 @@ print(res.text)
     </div>
 
     <div class="card">
-        <h2>🛠️ ${t("tools_title")} (28)</h2>
+        <h2>🛠️ ${t("tools_title")} ($toolCount)</h2>
         <div class="grid">
-            <div class="tool-item"><div class="tool-name">get_vpn_status</div>${t("tool_get_vpn_status")}</div>
-            <div class="tool-item"><div class="tool-name">start_vpn</div>${t("tool_start_vpn")}</div>
-            <div class="tool-item"><div class="tool-name">stop_vpn</div>${t("tool_stop_vpn")}</div>
-            <div class="tool-item"><div class="tool-name">restart_vpn</div>${t("tool_restart_vpn")}</div>
-            <div class="tool-item"><div class="tool-name">list_profiles</div>${t("tool_list_profiles")}</div>
-            <div class="tool-item"><div class="tool-name">get_profile_detail</div>${t("tool_get_profile_detail")}</div>
-            <div class="tool-item"><div class="tool-name">create_profile</div>${t("tool_create_profile")}</div>
-            <div class="tool-item"><div class="tool-name">update_profile</div>${t("tool_update_profile")}</div>
-            <div class="tool-item"><div class="tool-name">delete_profile</div>${t("tool_delete_profile")}</div>
-            <div class="tool-item"><div class="tool-name">select_profile</div>${t("tool_select_profile")}</div>
-            <div class="tool-item"><div class="tool-name">test_node_latency</div>${t("tool_test_node_latency")}</div>
-            <div class="tool-item"><div class="tool-name">get_app_filter_list</div>${t("tool_get_app_filter_list")}</div>
-            <div class="tool-item"><div class="tool-name">set_app_filter</div>${t("tool_set_app_filter")}</div>
-            <div class="tool-item"><div class="tool-name">update_geodata</div>${t("tool_update_geodata")}</div>
-            <div class="tool-item"><div class="tool-name">get_settings</div>${t("tool_get_settings")}</div>
-            <div class="tool-item"><div class="tool-name">set_settings</div>${t("tool_set_settings")}</div>
-            <div class="tool-item"><div class="tool-name">get_logs</div>${t("tool_get_logs")}</div>
-            <div class="tool-item"><div class="tool-name">get_device_info</div>${t("tool_get_device_info")}</div>
-            <div class="tool-item"><div class="tool-name">get_webdav_config</div>${t("tool_get_webdav_config")}</div>
-            <div class="tool-item"><div class="tool-name">set_webdav_config</div>${t("tool_set_webdav_config")}</div>
-            <div class="tool-item"><div class="tool-name">list_backups</div>${t("tool_list_backups")}</div>
-            <div class="tool-item"><div class="tool-name">backup_now</div>${t("tool_backup_now")}</div>
-            <div class="tool-item"><div class="tool-name">sync_now</div>${t("tool_sync_now")}</div>
-            <div class="tool-item"><div class="tool-name">restore_backup</div>${t("tool_restore_backup")}</div>
-            <div class="tool-item"><div class="tool-name">list_subscriptions</div>${t("tool_list_subscriptions")}</div>
-            <div class="tool-item"><div class="tool-name">sync_subscriptions</div>${t("tool_sync_subscriptions")}</div>
-            <div class="tool-item"><div class="tool-name">import_profiles</div>${t("tool_import_profiles")}</div>
-            <div class="tool-item"><div class="tool-name">export_profiles</div>${t("tool_export_profiles")}</div>
+            $toolCardsHtml
         </div>
     </div>
 </div>
