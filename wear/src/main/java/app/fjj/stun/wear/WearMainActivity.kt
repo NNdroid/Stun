@@ -324,8 +324,6 @@ class WearMainActivity : AppCompatActivity() {
     private fun observeData() {
         StunRepository.vpnState.observe(this) { state ->
             updateVpnUi(state)
-            // 状态变化即请求刷新 Tile（默认 30s freshness 太迟钝）
-            StunWearTileService.requestTileUpdate(applicationContext)
         }
 
         StunRepository.txRate.observe(this) { rate ->
