@@ -3687,6 +3687,10 @@ function applyI18n() {
   setConnectionLabel('t-domain-ranking-title', 'domain_ranking_title', 'globe');
   document.getElementById('conns-search').placeholder = t('search_conns_placeholder');
   setConnectionLabel('t-btn-refresh-conns', 'btn_refresh', 'refresh');
+  setConnectionLabel('t-btn-page-first', 'page_first', 'first');
+  setConnectionLabel('t-btn-page-prev', 'page_prev', 'previous');
+  setConnectionLabel('t-btn-page-next', 'page_next', 'next');
+  setConnectionLabel('t-btn-page-last', 'page_last', 'last');
   document.getElementById('th-target').textContent = t('th_target');
   const conntrackDomainNote = document.getElementById('t-conntrack-domain-note');
   if (conntrackDomainNote) conntrackDomainNote.textContent = t('conntrack_domain_note');
@@ -4668,7 +4672,11 @@ const CONNECTION_ICON_PATHS = {
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>',
   traffic: '<path d="M4 20V11m5 9V5m6 15V8m5 12V3"></path>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"></path>'
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"></path>',
+  first: '<path d="M5 5v14M19 5l-9 7 9 7z"></path>',
+  previous: '<path d="m15 5-7 7 7 7"></path>',
+  next: '<path d="m9 5 7 7-7 7"></path>',
+  last: '<path d="M19 5v14M5 5l9 7-9 7z"></path>'
 };
 function connectionIconSvg(name) {
   const paths = CONNECTION_ICON_PATHS[name];
