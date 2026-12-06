@@ -31,6 +31,7 @@ import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.ProfileTransferCodec
+import app.fjj.stun.util.RootShell
 import app.fjj.stun.util.ShareCryptoUtils
 import app.fjj.stun.wear.databinding.ActivityWearMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,7 @@ class WearMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterWear
     private var isVpnRunning = false
     private var isVpnTransitioning = false
+    private var hasRootForTProxy = false
 
     private val profileImportLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -484,7 +486,24 @@ class WearMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
-        if (!WearDeviceRuntime.supports(operation)) {
+        val isActive = currentState == VpnState.CONNECTED ||
+            currentState == VpnState.CONNECTING || currentState == VpnState.RECONNECTING
+        if (!isActive &&
+            SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasRootForTProxy
+        ) {
+            // su may show a superuser prompt; request it only after an explicit power/tile action.
+            lifecycleScope.launch {
+                hasRootForTProxy = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                if (hasRootForTProxy) {
+                    handleStartStop()
+                } else {
+                    UserFeedback.error(this@WearMainActivity, binding.root, getString(CoreR.string.error_root_required))
+                }
+            }
+            return
+        }
+        if (!WearDeviceRuntime.supports(operation, isRooted = hasRootForTProxy)) {
             UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
@@ -512,8 +531,12 @@ class WearMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
-        if (!WearDeviceRuntime.supports(operation)) {
-            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+        if (!WearDeviceRuntime.supports(operation, isRooted = hasRootForTProxy)) {
+            UserFeedback.error(
+                this,
+                binding.root,
+                getString(if (operation == DeviceOperation.START_TPROXY) CoreR.string.error_root_required else CoreR.string.error_unknown)
+            )
             return
         }
         // 没选节点就拉服务只会空转重连（首跑点了电源没反应的根因）
