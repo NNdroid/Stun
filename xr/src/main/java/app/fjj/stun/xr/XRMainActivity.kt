@@ -161,7 +161,7 @@ class XRMainActivity : AppCompatActivity() {
                         DeviceOperation.SELECT_PROFILE
                     )
                 ) {
-                    Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+                    UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
                 } else if (!isVpnRunning && !isVpnTransitioning) {
                     SettingsManager.setSelectedProfileId(this, profile.id)
                     loadProfiles()
@@ -317,7 +317,7 @@ class XRMainActivity : AppCompatActivity() {
                 operation
             )
         ) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         VpnControls.handleStartStop(this) { checkAndRequestNotificationPermission() }
@@ -342,7 +342,7 @@ class XRMainActivity : AppCompatActivity() {
                 operation
             )
         ) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         VpnControls.start(this) { vpnLauncher.launch(it) }
