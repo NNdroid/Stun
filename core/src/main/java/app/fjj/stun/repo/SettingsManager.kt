@@ -657,6 +657,7 @@ object SettingsManager {
         if (!isProxyBootAutoStartAvailable(context)) return false
         val prefs = devicePrefs(context)
         val previous = prefs.getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
+        val previousResult = prefs.getString(KEY_PROXY_BOOT_AUTO_START_RESULT, "never")
         if (!prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, enabled).commit()) return false
         prefs.edit().putString(
             KEY_PROXY_BOOT_AUTO_START_RESULT,
@@ -671,7 +672,10 @@ object SettingsManager {
             )
             true
         } catch (t: Throwable) {
-            prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, previous).commit()
+            prefs.edit()
+                .putBoolean(KEY_PROXY_BOOT_AUTO_START, previous)
+                .putString(KEY_PROXY_BOOT_AUTO_START_RESULT, previousResult)
+                .commit()
             Log.e(TAG, "Failed to update Proxy service boot auto-start receiver state", t)
             false
         }
