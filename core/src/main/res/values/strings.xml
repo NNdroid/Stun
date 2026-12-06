@@ -809,4 +809,8 @@
     <string name="profile_background_angle">Gradient direction: %1$d°</string>
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
+    <string name="xr_horizon_vpn_status">VPN status: %1$s</string>
+    <string name="xr_horizon_current_profile">Current node: %1$s</string>
+    <string name="xr_horizon_upload">Upload</string>
+    <string name="xr_horizon_download">Download</string>
 </resources>
