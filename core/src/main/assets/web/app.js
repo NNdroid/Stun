@@ -4781,14 +4781,8 @@ function renderConnections() {
     } catch (_) {}
     const place = [location.city || '', country].filter(Boolean).join(', ');
     const resolvedIp = geo.resolvedIp || geo.resolved_ip || '';
-    const normalizedCountryCode = /^[A-Za-z]{2}$/.test(countryCode) ? countryCode.toUpperCase() : '';
-    const countryFlag = normalizedCountryCode
-      ? String.fromCodePoint(
-          0x1F1E6 + normalizedCountryCode.charCodeAt(0) - 65,
-          0x1F1E6 + normalizedCountryCode.charCodeAt(1) - 65
-        )
-      : '';
-    const locationText = [resolvedIp, place].filter(Boolean).join(' · ');
+    const countryLabel = /^[A-Za-z]{2}$/.test(countryCode) ? countryCode.toUpperCase() : '';
+    const locationText = [countryLabel, resolvedIp, place].filter(Boolean).join(' · ');
     const asnNumber = geo.asnNumber || geo.asn_number || location.asnNumber || location.asn_number || '';
     const asnOrganization = geo.asnOrganization || geo.asn_organization || location.asnOrganization || location.asn_organization || '';
     const asnText = [asnNumber ? 'AS' + asnNumber : '', asnOrganization].filter(Boolean).join(' · ');
@@ -4798,7 +4792,6 @@ function renderConnections() {
       : (asnPending ? '<div class="connection-geo-asn">' + connectionIconSvg('warning') + ' ' + escapeHtml(t('conntrack_geo_asn_pending')) + '</div>' : '')) +
       '<div class="connection-geo-source">' + connectionIconSvg('database') + ' <a href="https://db-ip.com/" target="_blank" rel="noopener">' + escapeHtml(t('conntrack_geo_asn_source')) + '</a></div> ';
     const locationHtml = '<div class="connection-geo-location">' + connectionIconSvg('pin') + ' ' +
-      (countryFlag ? '<span class="connection-country-flag" aria-label="' + escapeHtml(normalizedCountryCode) + '">' + countryFlag + '</span> ' : '') +
       escapeHtml(locationText || t('conntrack_geo_unavailable')) +
       (location.approximate ? ' <span class="geo-approx">· ' + escapeHtml(t('conntrack_geo_approx')) + '</span>' : '') + '</div>';
     const siteHtml = siteTags.length ? '<div class="connection-geo-tags"><span class="geo-kind geosite">' + connectionIconSvg('globe') + ' ' + escapeHtml(t('conntrack_geo_site')) + '</span>' +
