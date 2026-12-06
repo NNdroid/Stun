@@ -1,6 +1,7 @@
 package app.fjj.stun.xr.horizon
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import com.meta.spatial.compose.ComposeFeature
@@ -11,9 +12,12 @@ import com.meta.spatial.runtime.ReferenceSpace
 import com.meta.spatial.toolkit.AppSystemActivity
 import com.meta.spatial.toolkit.PanelRegistration
 import com.meta.spatial.vr.VRFeature
+import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.service.VpnControls
 
 class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
+
+    override val modeSwitchLabelRes: Int = CoreR.string.xr_horizon_switch_to_2d
 
     override fun registerFeatures(): List<SpatialFeature> =
         listOf(VRFeature(this), ComposeFeature())
@@ -44,6 +48,25 @@ class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
         super.onSceneReady()
         scene.setReferenceSpace(ReferenceSpace.LOCAL_FLOOR)
         scene.setViewOrigin(0.0f, 0.0f, 2.0f, 180.0f)
+    }
+
+    override fun switchMode() {
+        val panelIntent = Intent(applicationContext, HorizonPancakeActivity::class.java).apply {
+            action = Intent.ACTION_MAIN
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val pendingPanelIntent = PendingIntent.getActivity(
+            applicationContext,
+            0,
+            panelIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val homeIntent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("extra_launch_in_home_pending_intent", pendingPanelIntent)
+        startActivity(homeIntent)
+        finish()
     }
 
     override fun startVpn() {
