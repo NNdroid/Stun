@@ -25,6 +25,16 @@ class AppInventoryDisclosureManagerTest {
     private val context: Context
         get() = RuntimeEnvironment.getApplication()
 
+    private fun source(path: String): String {
+        var directory = File(System.getProperty("user.dir") ?: ".")
+        repeat(8) {
+            val candidate = File(directory, path)
+            if (candidate.isFile) return candidate.readText()
+            directory = directory.parentFile ?: return@repeat
+        }
+        error("Missing repository source: $path")
+    }
+
     @Before
     fun clearConsent() {
         context.getSharedPreferences("stun_app_inventory_disclosure", Context.MODE_PRIVATE)
