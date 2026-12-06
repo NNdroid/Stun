@@ -132,7 +132,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         HorizonVpnUiState.CONNECTED, HorizonVpnUiState.ERROR ->
             HorizonDeviceRuntime.supports(DeviceOperation.STOP_ACTIVE_SERVICE)
         HorizonVpnUiState.DISCONNECTED ->
-            canStart && HorizonDeviceRuntime.supports(startOperation)
+            canStart && HorizonDeviceRuntime.supports(startOperation, isRooted = hasRoot)
         HorizonVpnUiState.CONNECTING, HorizonVpnUiState.UNKNOWN -> false
     }
     val canSelectProfile = vpnUiState in setOf(
