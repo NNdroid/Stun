@@ -57,6 +57,8 @@ class McpToolsSchemaTest {
         "list_backups", "backup_now", "sync_now", "restore_backup",
         "list_subscriptions", "sync_subscriptions",
         "import_profiles", "export_profiles",
+        "get_active_connections", "get_boot_autostart_status", "set_boot_autostart",
+        "upload_profile_image",
     )
 
     @Test
