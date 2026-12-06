@@ -259,7 +259,7 @@ private class CarRemoteDeviceScreen(
                 CarRemoteVpnStatus.CONNECTED -> carContext.getString(CoreR.string.main_connected)
                 CarRemoteVpnStatus.CONNECTING -> carContext.getString(CoreR.string.main_connecting)
                 CarRemoteVpnStatus.DISCONNECTED -> carContext.getString(CoreR.string.main_disconnected)
-                CarRemoteVpnStatus.ERROR -> carContext.getString(CoreR.string.error_unknown)
+                CarRemoteVpnStatus.ERROR, CarRemoteVpnStatus.UNKNOWN -> carContext.getString(CoreR.string.error_unknown)
             }
             list.addItem(
                 Row.Builder()
