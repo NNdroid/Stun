@@ -1,6 +1,7 @@
 package app.fjj.stun.remote
 
 import android.content.Context
+import android.net.VpnService
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
@@ -28,6 +29,7 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.VpnConfigBuilder
 import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.service.WebConsoleKeepAliveService
@@ -813,7 +815,8 @@ object WebServer {
                 val action = body["action"] ?: "start"
                 val profileId = body["profileId"]
 
-                if (action == "start" && VpnDisclosureManager.requiresAcceptance(appContext)) {
+                val isTProxy = SettingsManager.getServiceMode(appContext) == SettingsManager.SERVICE_MODE_TPROXY
+                if (action == "start" && !isTProxy && VpnDisclosureManager.requiresAcceptance(appContext)) {
                     call.respond(
                         HttpStatusCode.Forbidden,
                         mapOf(
@@ -824,17 +827,31 @@ object WebServer {
                     )
                     return@post
                 }
+                if (action == "start" && !isTProxy && VpnService.prepare(appContext) != null) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "status" to "error",
+                            "error" to "vpn_system_consent_required",
+                            "message" to "Open Stun on the device and grant Android VPN permission before starting VPN remotely."
+                        )
+                    )
+                    return@post
+                }
 
                 val handled = onVpnControlRequested?.invoke(if (action == "start") "start_vpn" else "stop_vpn", profileId) ?: false
                 if (!handled) {
-                    if (action == "start") {
-                        if (profileId != null) SettingsManager.setSelectedProfileId(appContext, profileId)
-                        val intent = Intent(appContext, MyVpnService::class.java).setAction(MyVpnService.ACTION_START)
-                        ContextCompat.startForegroundService(appContext, intent)
+                    val serviceClass = if (isTProxy) MyTransparentProxyService::class.java else MyVpnService::class.java
+                    val serviceAction = if (action == "start") {
+                        if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
                     } else {
-                        val intent = Intent(appContext, MyVpnService::class.java).setAction(MyVpnService.ACTION_STOP)
-                        ContextCompat.startForegroundService(appContext, intent)
+                        if (isTProxy) MyTransparentProxyService.ACTION_STOP else MyVpnService.ACTION_STOP
                     }
+                    if (action == "start" && profileId != null) {
+                        SettingsManager.setSelectedProfileId(appContext, profileId)
+                    }
+                    val intent = Intent(appContext, serviceClass).setAction(serviceAction)
+                    ContextCompat.startForegroundService(appContext, intent)
                 }
                 call.respond(HttpStatusCode.OK, mapOf("status" to "success", "action" to action))
             }
