@@ -1382,7 +1382,19 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         content.addView(previewCard)
 
         lateinit var updatePreview: () -> Unit
-        val modeRow = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val modeSection = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(14).toFloat()
+            cardElevation = 0f
+            strokeWidth = dp(1)
+            strokeColor = getColor(com.google.android.material.R.color.material_on_surface_stroke)
+            setCardBackgroundColor(getColor(com.google.android.material.R.color.material_surface))
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+        }
+        val modeGrid = android.widget.GridLayout(this).apply {
+            columnCount = 2
+            rowCount = 2
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
         val modes = listOf(
             Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
             Profile.BACKGROUND_TYPE_SOLID to getString(CoreR.string.profile_background_solid),
@@ -1390,14 +1402,23 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             Profile.BACKGROUND_TYPE_IMAGE to getString(CoreR.string.profile_background_image)
         )
         val modeButtons = mutableMapOf<String, com.google.android.material.button.MaterialButton>()
-        modes.forEach { (type, label) ->
+        modes.forEachIndexed { index, (type, label) ->
             val button = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = label
-                textSize = 10f
+                textSize = 13f
                 isAllCaps = false
+                isCheckable = true
                 minWidth = 0
-                setPadding(dp(5), 0, dp(5), 0)
-                layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) }
+                minHeight = dp(44)
+                setPadding(dp(8), 0, dp(8), 0)
+                layoutParams = android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(index / 2),
+                    android.widget.GridLayout.spec(index % 2, 1f)
+                ).apply {
+                    width = 0
+                    height = dp(44)
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                }
                 setOnClickListener {
                     backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundType = type)
                     updatePreview()
@@ -1407,9 +1428,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 }
             }
             modeButtons[type] = button
-            modeRow.addView(button)
+            modeGrid.addView(button)
         }
-        content.addView(modeRow)
+        modeSection.addView(modeGrid)
+        content.addView(modeSection)
 
         fun colorInput(initial: String, hint: String) = TextInputEditText(this).apply {
             setText(initial)
@@ -1428,12 +1450,42 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         colorRow.addView(startColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
         colorRow.addView(endColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f))
         content.addView(colorRow)
+        var paletteTarget = 0
+        val paletteTargetRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(2))
+        }
+        val startTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(CoreR.string.profile_background_color_start)
+            isAllCaps = false
+            textSize = 11f
+            isCheckable = true
+            isChecked = true
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) }
+            setOnClickListener { paletteTarget = 0; isChecked = true; endTarget.isChecked = false }
+        }
+        val endTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(CoreR.string.profile_background_color_end)
+            isAllCaps = false
+            textSize = 11f
+            isCheckable = true
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(38), 1f)
+            setOnClickListener { paletteTarget = 1; isChecked = true; startTarget.isChecked = false }
+        }
+        paletteTargetRow.addView(startTarget)
+        paletteTargetRow.addView(endTarget)
+        content.addView(paletteTargetRow)
+        val paletteScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+        }
         val paletteRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(dp(2), dp(8), dp(2), dp(8))
         }
-        listOf("#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309", "#111827", "#334155", "#64748B").forEach { hex ->
+        listOf("#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309", "#111827", "#334155", "#64748B", "#0891B2", "#65A30D").forEach { hex ->
             val swatch = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -1443,14 +1495,15 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 contentDescription = hex
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { startColor.setText(hex) }
-                layoutParams = android.widget.LinearLayout.LayoutParams(dp(26), dp(26)).apply {
+                setOnClickListener { if (paletteTarget == 0) startColor.setText(hex) else endColor.setText(hex) }
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(32), dp(32)).apply {
                     marginEnd = dp(10)
                 }
             }
             paletteRow.addView(swatch)
         }
-        content.addView(paletteRow)
+        paletteScroll.addView(paletteRow)
+        content.addView(paletteScroll)
         val angleLabel = android.widget.TextView(this).apply { textSize = 12f; setPadding(0, dp(8), 0, 0) }
         val angle = android.widget.SeekBar(this).apply { max = 360; progress = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360) }
         content.addView(angleLabel)
@@ -1468,9 +1521,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         updatePreview = {
             val draft = backgroundDraft ?: currentProfile
             modeButtons.forEach { (type, button) ->
-                button.isSelected = type == draft.backgroundType
-                button.alpha = if (button.isSelected) 1f else 0.68f
+                button.isChecked = type == draft.backgroundType
+                button.alpha = if (button.isChecked) 1f else 0.78f
             }
+            endTarget.isEnabled = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            endTarget.alpha = if (endTarget.isEnabled) 1f else 0.48f
             val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
             colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
             endColor.visibility = if (gradient) View.VISIBLE else View.GONE
@@ -1576,6 +1631,13 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         dialog.setOnDismissListener { backgroundPreviewUpdater = null; backgroundDraft = null }
         dialog.show()
+        dialog.window?.let { window ->
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.setLayout(
+                (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+                (resources.displayMetrics.heightPixels * 0.82f).toInt()
+            )
+        }
     }
 
     private fun importProfileBackground(uri: Uri) {
