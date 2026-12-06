@@ -11,7 +11,7 @@ import org.junit.Test
 class CarDeviceRuntimeTest {
 
     @Test
-    fun projectionOnlyExposesPairedRemoteControlWhenPermissionAndSyncAreEnabled() {
+    fun projectionOnlyExposesPairedRemoteControlWhenPermissionIsGranted() {
         val ready = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_PROJECTION,
             hasBluetoothConnectPermission = true
@@ -20,16 +20,10 @@ class CarDeviceRuntimeTest {
             CarConnection.CONNECTION_TYPE_PROJECTION,
             hasBluetoothConnectPermission = false
         )
-        val disabled = CarDeviceRuntime.create(
-            CarConnection.CONNECTION_TYPE_PROJECTION,
-            hasBluetoothConnectPermission = true
-        )
-
         assertEquals(DevicePlatform.ANDROID_AUTO, ready.platform)
         assertTrue(CarDeviceRuntime.supports(ready, DeviceOperation.CONTROL_PAIRED_DEVICE))
         assertTrue(CarDeviceRuntime.supports(ready, DeviceOperation.SELECT_PROFILE))
         assertFalse(CarDeviceRuntime.supports(denied, DeviceOperation.CONTROL_PAIRED_DEVICE))
-        assertFalse(CarDeviceRuntime.supports(disabled, DeviceOperation.CONTROL_PAIRED_DEVICE))
         assertFalse(CarDeviceRuntime.supports(ready, DeviceOperation.START_VPN))
     }
 
@@ -47,8 +41,7 @@ class CarDeviceRuntimeTest {
     fun unknownConnectionIsNotAssumedToBeAutomotive() {
         val runtime = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_NOT_CONNECTED,
-            hasBluetoothConnectPermission = true,
-            remoteSyncEnabled = true
+            hasBluetoothConnectPermission = true
         )
         assertEquals(DevicePlatform.PHONE, runtime.platform)
         assertFalse(CarDeviceRuntime.supports(runtime, DeviceOperation.START_VPN))
