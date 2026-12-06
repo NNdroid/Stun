@@ -65,6 +65,35 @@ class ProfileTransferCodecTest {
         assertTrue(ProfileIconManager.loadWebp(context, restored[0].iconValue)!!.contentEquals(imageBytes))
     }
 
+ 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsStructurallyValidButUndecodableEmbeddedWebp() {
+        val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val output = ByteArrayOutputStream()
+        assertTrue(bitmap.compress(Bitmap.CompressFormat.WEBP, 85, output))
+        bitmap.recycle()
+        val damaged = output.toByteArray()
+
+        // Keep the RIFF/chunk and VP8 frame headers intact, but destroy the compressed
+        // bitstream. Structural validation must pass; Android's decoder must reject it.
+        val chunkStart = 12
+        val payloadStart = chunkStart + 8
+        val payloadSize = (damaged[chunkStart + 4].toInt() and 0xff) or
+            ((damaged[chunkStart + 5].toInt() and 0xff) shl 8) or
+            ((damaged[chunkStart + 6].toInt() and 0xff) shl 16) or
+            ((damaged[chunkStart + 7].toInt() and 0xff) shl 24)
+        require(payloadSize > 10)
+        for (index in payloadStart + 10 until payloadStart + payloadSize) {
+            damaged[index] = 0xff.toByte()
+        }
+
+        assertTrue(ProfileIconManager.isValidWebp(damaged))
+        assertTrue(!ProfileIconManager.isDecodableWebp(damaged))
+        val encoded = android.util.Base64.encodeToString(damaged, android.util.Base64.NO_WRAP)
+        val json = """{"name":"Corrupt","sshAddr":"192.0.2.14:22","icon":{"type":"image","format":"webp","encoding":"base64","data":"$encoded"}}"""
+        ProfileTransferCodec.decodeProfiles(context, json)
+    }
+
     @Test
     fun legacyProfileJsonWithoutIconStillImportsWithDefault() {
         val legacy = com.google.gson.Gson().toJson(Profile(name = "Legacy", sshAddr = "192.0.2.12:22"))
