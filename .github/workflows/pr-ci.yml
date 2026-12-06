@@ -275,6 +275,48 @@ jobs:
             :wear:assembleRelease :xr:assembleRelease :xr-horizon:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
 
+      # Validate the actual Android TV publishing bundle (both 32/64-bit ABIs
+      # and 16 KB ELF PT_LOAD alignment), not only the split APK outputs.
+      - name: Build and verify Android TV Play AAB
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./gradlew :tv:bundleRelease --stacktrace --no-daemon --max-workers=2
+
+          AAB="tv/build/outputs/bundle/release/tv-release.aab"
+          READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -s "$AAB"
+          test -x "$READELF"
+          unzip -tq "$AAB"
+
+          entries="$(unzip -Z1 "$AAB")"
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          for abi in armeabi-v7a arm64-v8a; do
+            mapfile -t libs < <(grep -E "^base/lib/$abi/[^/]+\\.so$" <<< "$entries" || true)
+            if (( ${#libs[@]} == 0 )); then
+              echo "::error::TV AAB is missing native libraries for required ABI $abi"
+              exit 1
+            fi
+            echo "TV AAB $abi: ${#libs[@]} native libraries"
+            for entry in "${libs[@]}"; do
+              unzip -p "$AAB" "$entry" > "$tmp"
+              mapfile -t loads < <("$READELF" -lW "$tmp" | awk '$1 == "LOAD" { print $NF }')
+              if (( ${#loads[@]} == 0 )); then
+                echo "::error::No ELF LOAD segments found in $entry"
+                exit 1
+              fi
+              for alignment in "${loads[@]}"; do
+                value=$((alignment))
+                if (( value < 16384 )); then
+                  echo "::error::16 KB page-size incompatibility: $entry has PT_LOAD alignment $alignment"
+                  exit 1
+                fi
+              done
+              echo "PASS 16 KB ELF alignment: $entry"
+            done
+          done
+
       - name: Verify final APK native libraries and runtime assets
         shell: bash
         run: |
