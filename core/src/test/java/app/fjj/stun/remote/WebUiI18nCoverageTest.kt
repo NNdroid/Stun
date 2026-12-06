@@ -300,4 +300,26 @@ class WebUiI18nCoverageTest {
             assertTrue("$locale is missing hide_password", "hide_password" in allKeys.getValue(locale))
         }
     }
+
+    @Test
+    fun `saved SOCKS5 password is revealed only through authenticated no-store request`() {
+        val candidates = listOf(
+            File("src/main/java/app/fjj/stun/remote/WebServer.kt"),
+            File("core/src/main/java/app/fjj/stun/remote/WebServer.kt"),
+        )
+        val server = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find WebServer.kt: $candidates")
+        val start = server.indexOf("get(\"/api/settings/socks5-auth/reveal\")")
+        val end = server.indexOf("\\n            post(\"/api/settings/save\")", start)
+        assertTrue("Authenticated SOCKS5 reveal endpoint is missing", start >= 0 && end > start)
+        val route = server.substring(start, end)
+        assertTrue("SOCKS5 reveal endpoint must require the WebUI token", route.contains("call.checkToken(appContext)"))
+        assertTrue("SOCKS5 plaintext response must not be cached", route.contains("HttpHeaders.CacheControl, \"no-store\""))
+        assertTrue("SOCKS5 reveal endpoint must return the stored password", route.contains("SettingsManager.getSocks5AuthPass(appContext)"))
+        assertTrue("WebUI must request the reveal endpoint only on explicit toggle", appJs.contains("/api/settings/socks5-auth/reveal?token="))
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            assertTrue("$locale is missing socks5_auth_reveal_failed", "socks5_auth_reveal_failed" in allKeys.getValue(locale))
+        }
+    }
 }
