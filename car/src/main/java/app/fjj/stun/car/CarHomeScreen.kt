@@ -233,14 +233,16 @@ private class CarRemoteDeviceScreen(
                     )
                 )
                 .setBackgroundColor(if (connected) CarColor.RED else CarColor.GREEN)
-                .setOnClickListener {
-                    if (!commandInFlight) {
-                        sendRemoteCommand(
-                            if (connected) "stop_vpn" else "start_vpn",
-                            if (connected) null else remote.currentProfileId
-                        )
+                .setOnClickListener(
+                    ParkedOnlyOnClickListener.create {
+                        if (!commandInFlight) {
+                            sendRemoteCommand(
+                                if (connected) "stop_vpn" else "start_vpn",
+                                if (connected) null else remote.currentProfileId
+                            )
+                        }
                     }
-                }
+                )
                 .build()
                 actionStrip.addAction(action)
             }
