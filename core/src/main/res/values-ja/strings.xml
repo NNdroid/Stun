@@ -658,6 +658,8 @@
     <string name="wear_tile_connected">VPN 有効</string>
     <string name="wear_tile_disconnected">VPN 无効</string>
     <string name="xr_app_name">Stun XR</string>
+    <string name="xr_horizon_switch_to_2d">2D パネルに切り替え</string>
+    <string name="xr_horizon_switch_to_immersive">イマーシブモードに入る</string>
     <string name="xr_spatial_dashboard">空間ダッシュボード</string>
     <string name="xr_spatial_status_connected">空間保護 有効</string>
     <string name="xr_spatial_status_connecting">空間プロテクション接続中...</string>
