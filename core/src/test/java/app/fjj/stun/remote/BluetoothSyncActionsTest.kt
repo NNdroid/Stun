@@ -5,6 +5,7 @@ import android.content.Context
 import com.google.gson.Gson
 import app.fjj.stun.repo.AppDatabase
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileManager
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
