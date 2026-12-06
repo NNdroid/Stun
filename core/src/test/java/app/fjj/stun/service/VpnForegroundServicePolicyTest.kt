@@ -66,6 +66,10 @@ class VpnForegroundServicePolicyTest {
         assertTrue(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED"))
         assertFalse(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE"))
         assertTrue(source.contains("VpnDisclosureManager.hasAccepted(this)"))
+        assertTrue(
+            "A user must always be able to stop an existing VPN before accepting an updated disclosure",
+            source.contains("intent?.action != ACTION_STOP && !VpnDisclosureManager.hasAccepted(this)")
+        )
     }
 
     @Test
