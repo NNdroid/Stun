@@ -24,6 +24,7 @@ import app.fjj.stun.remote.TvStatusResponse
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -190,12 +191,35 @@ private class CarRemoteDeviceScreen(
     private var errorMessage: String? = null
     private var loading = false
     private var commandInFlight = false
+    private var statusPollJob: Job? = null
 
     init {
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_DESTROY) scope.cancel()
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    refreshStatus()
+                    if (statusPollJob?.isActive != true) {
+                        statusPollJob = scope.launch {
+                            // Refresh only while this device detail screen is visible. Android Auto
+                            // projection can be suspended by the host, so do not poll in background.
+                            while (true) {
+                                delay(5_000L)
+                                refreshStatus()
+                            }
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    statusPollJob?.cancel()
+                    statusPollJob = null
+                }
+                Lifecycle.Event.ON_DESTROY -> {
+                    statusPollJob?.cancel()
+                    scope.cancel()
+                }
+                else -> Unit
+            }
         })
-        refreshStatus()
     }
 
     override fun onGetTemplate(): Template {
