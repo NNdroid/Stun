@@ -818,4 +818,13 @@
     <string name="wear_complication_off">OFF</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">ERR</string>
+<string name="xr_horizon_switch_to_2d">Switch to 2D panel</string>
+<string name="xr_horizon_switch_to_immersive">Enter immersive mode</string>
+<string name="xr_horizon_vpn_status">VPN status: %1$s</string>
+<string name="xr_horizon_current_profile">Current node: %1$s</string>
+<string name="xr_horizon_upload">Upload</string>
+<string name="xr_horizon_download">Download</string>
+<string name="xr_horizon_status_error">VPN error</string>
+<string name="xr_horizon_status_unknown">VPN state unavailable</string>
+<string name="xr_horizon_tproxy_root_required">Root access is required to use Transparent Proxy on this device.</string>
 </resources>
