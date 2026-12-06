@@ -811,6 +811,7 @@
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
     <string name="action_refresh">更新</string>
     <string name="car_auto_no_paired_devices">ペア設定済みの Bluetooth デバイスが見つかりません。先に Stun を搭載した車載機とペア設定してください。</string>
+    <string name="car_auto_select_device_hint">ペア設定済みの Bluetooth デバイスを選択して、車載機の Stun に接続してください。</string>
     <string name="car_auto_bluetooth_permission_denied">ペア設定済みの Stun 車載機を操作するには、Bluetooth の付近のデバイスへのアクセスを許可してください。</string>
     <string name="car_auto_native_hint">この車両のローカル VPN を管理するには、車両ランチャーから Stun を開いてください。</string>
     <string name="car_auto_projection_required">Android Auto に接続して、近くの Stun デバイスを検出・操作してください。</string>
