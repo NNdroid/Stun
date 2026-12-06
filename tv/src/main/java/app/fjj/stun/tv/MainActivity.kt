@@ -300,10 +300,11 @@ class MainActivity : FragmentActivity() {
         withContext(Dispatchers.Main) {
             when (action) {
                 "start_vpn" -> {
-                    // 远端的「连接」是幂等的：已在连接途中就什么都不做，不像按钮那样切换
-                    if (!isVpnBusy() && !ensureVpnDisclosureForRemoteControl()) return@withContext false
+                    // 远端的「连接」是幂等的：已连接/连接途中不改节点、不切换服务
+                    if (isVpnBusy()) return@withContext true
+                    if (!ensureVpnDisclosureForRemoteControl()) return@withContext false
                     selectProfileById(profileId)
-                    if (!isVpnBusy()) handleConnectClick()
+                    handleConnectClick()
                     true
                 }
                 "stop_vpn" -> {
