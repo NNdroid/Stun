@@ -468,7 +468,7 @@ class WearMainActivity : AppCompatActivity() {
             val intent = Intent(this, MyTransparentProxyService::class.java).apply { action = MyTransparentProxyService.ACTION_START }
             ContextCompat.startForegroundService(this, intent)
         } else {
-            VpnDisclosureManager.showIfRequired(this) {
+            VpnDisclosureManager.showIfRequired(this, onAccepted = {
                 val intent = VpnService.prepare(this)
                 if (intent != null) {
                     vpnLauncher.launch(intent)
@@ -476,7 +476,7 @@ class WearMainActivity : AppCompatActivity() {
                     val vpnIntent = Intent(this, MyVpnService::class.java).apply { action = MyVpnService.ACTION_START }
                     ContextCompat.startForegroundService(this, vpnIntent)
                 }
-            }
+            })
         }
     }
 
