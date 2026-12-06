@@ -319,7 +319,6 @@ class ProfileAdapter(
             Profile.BACKGROUND_TYPE_SOLID -> {
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
-                image.clearColorFilter()
                 image.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)) })
                 image.visibility = View.VISIBLE
                 renderedCustom = true

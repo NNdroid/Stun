@@ -220,6 +220,7 @@ class ProfileAdapterTV(
                 view.clearColorFilter()
                 view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
                 view.visibility = View.VISIBLE
+                renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_GRADIENT -> {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
@@ -238,6 +239,7 @@ class ProfileAdapterTV(
                 view.clearColorFilter()
                 view.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
                 view.visibility = View.VISIBLE
+                renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
                 val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
@@ -247,7 +249,11 @@ class ProfileAdapterTV(
                     view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     view.visibility = View.VISIBLE
                     renderedCustom = true
-                } else { view.visibility = View.GONE; view.clearColorFilter() }
+                } else {
+                    view.visibility = View.GONE
+                    view.clearColorFilter()
+                    holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                }
             }
             else -> { view.visibility = View.GONE; view.clearColorFilter() }
         }
