@@ -180,6 +180,11 @@ class CarMainActivity : AppCompatActivity() {
      * socket, which throws SecurityException on API 31+ without the runtime grant.
      */
     private fun startBluetoothSyncServer() {
+        if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)) {
+            // The phone build is an Android Auto projection client, not the car-side target.
+            updateBtBadge()
+            return
+        }
         if (BluetoothSyncManager.hasBluetoothConnectPermission(this)) {
             BluetoothSyncManager.startServer(this)
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
