@@ -823,4 +823,5 @@
     <string name="car_auto_control_failed">Remote control failed. Open Stun on the target device and try again.</string>
     <string name="car_auto_next_profiles">Next profiles</string>
     <string name="car_auto_previous_profiles">Previous profiles</string>
+    <string name="car_auto_pair_hint">Pair the AAOS Stun device in your phone's Bluetooth settings, then refresh.</string>
 </resources>
