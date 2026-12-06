@@ -204,6 +204,7 @@ dependencies {
     implementation(libs.androidx.wear.tiles)
     implementation(libs.wear.protolayout)
     implementation(libs.wear.protolayout.material)
+    implementation(libs.wear.watchface.complications.data.source.ktx)
     implementation(libs.guava)
 
     // Android Studio 内的 Tile 预览面板（StunTilePreviews.kt）。tooling 只在 debug 引入，
