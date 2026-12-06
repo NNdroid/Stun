@@ -6,8 +6,13 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.util.Base64
 import android.view.View
 import android.widget.Toast
+import android.widget.EditText
+import java.io.ByteArrayOutputStream
+import java.util.UUID
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -22,6 +27,8 @@ import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
+import app.fjj.stun.util.ProfileTransferCodec
+import app.fjj.stun.util.ShareCryptoUtils
 import app.fjj.stun.wear.databinding.ActivityWearMainBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +41,24 @@ class WearMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterWear
     private var isVpnRunning = false
     private var isVpnTransitioning = false
+
+    private val profileImportLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        readBoundedText(input, ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES)
+                    } ?: throw IllegalArgumentException("Unable to open selected file")
+                }.onSuccess { text ->
+                    withContext(Dispatchers.Main) { handleImportText(text) }
+                }.onFailure { error ->
+                    withContext(Dispatchers.Main) { showImportError(error) }
+                }
+            }
+        }
+    }
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -66,6 +91,7 @@ class WearMainActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         loadProfiles()
+        handleIncomingIntent(intent)
     }
 
     private fun setupRecyclerView() {
@@ -121,6 +147,143 @@ class WearMainActivity : AppCompatActivity() {
         binding.btnWearPower.setOnClickListener {
             handleStartStop()
         }
+        binding.btnWearImport.setOnClickListener {
+            profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val payload = when (intent.action) {
+            Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            Intent.ACTION_VIEW -> intent.data
+                ?.takeIf { it.scheme.equals("stun", ignoreCase = true) }
+                ?.schemeSpecificPart
+                ?.removePrefix("//")
+            else -> null
+        }?.takeIf { it.isNotBlank() } ?: return
+        handleImportText(payload)
+    }
+
+    private fun handleImportText(raw: String) {
+        val text = raw.trim().removePrefix("\uFEFF")
+        val payload = when {
+            text.startsWith("stun://", ignoreCase = true) -> text.substring(7)
+            text.startsWith("stun:", ignoreCase = true) -> text.substring(5).removePrefix("//")
+            else -> text
+        }.trim()
+
+        if (ShareCryptoUtils.isEncryptedPayload(payload)) {
+            showImportPinDialog(payload)
+            return
+        }
+
+        try {
+            val json = if (payload.startsWith("{") || payload.startsWith("[")) {
+                payload
+            } else {
+                String(
+                    Base64.decode(payload.filterNot { it.isWhitespace() }, Base64.DEFAULT),
+                    Charsets.UTF_8
+                )
+            }
+            importProfilesFromJson(json)
+        } catch (error: Exception) {
+            showImportError(error)
+        }
+    }
+
+    private fun showImportPinDialog(encryptedPayload: String) {
+        val pinInput = EditText(this).apply {
+            hint = getString(CoreR.string.pin_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.enter_pin_title)
+            .setView(pinInput)
+            .setNegativeButton(CoreR.string.cancel, null)
+            .setPositiveButton(CoreR.string.ok) { _, _ ->
+                val pin = pinInput.text?.toString().orEmpty()
+                if (pin.isBlank()) {
+                    Toast.makeText(this, getString(CoreR.string.error_pin_empty), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val decrypted = ShareCryptoUtils.decrypt(encryptedPayload, pin)
+                if (decrypted == null) {
+                    Toast.makeText(this, getString(CoreR.string.error_invalid_pin), Toast.LENGTH_LONG).show()
+                } else {
+                    importProfilesFromJson(decrypted)
+                }
+            }
+            .show()
+    }
+
+    private fun importProfilesFromJson(json: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val profiles = ProfileTransferCodec.decodeProfiles(applicationContext, json)
+                require(profiles.isNotEmpty()) { "No profiles found in the selected data" }
+                require(profiles.all { it.sshAddr.isNotBlank() }) { "Imported profile is missing its server address" }
+
+                val existing = ProfileManager.getProfiles(applicationContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
+                val imported = profiles.filter { existing.add(it.name to it.sshAddr) }
+                imported.forEach { profile ->
+                    ProfileManager.addProfile(
+                        applicationContext,
+                        profile.copy(id = UUID.randomUUID().toString())
+                    )
+                }
+                if (SettingsManager.getSelectedProfileId(applicationContext) == null) {
+                    imported.firstOrNull()?.let {
+                        SettingsManager.setSelectedProfileId(applicationContext, it.id)
+                    }
+                }
+                imported.size
+            }.onSuccess { count ->
+                withContext(Dispatchers.Main) {
+                    loadProfiles()
+                    val message = if (count == 0) {
+                        getString(CoreR.string.profile_already_exists)
+                    } else {
+                        getString(CoreR.string.profiles_imported_count, count)
+                    }
+                    Toast.makeText(this@WearMainActivity, message, Toast.LENGTH_LONG).show()
+                }
+            }.onFailure { error ->
+                withContext(Dispatchers.Main) { showImportError(error) }
+            }
+        }
+    }
+
+    private fun showImportError(error: Throwable) {
+        Toast.makeText(
+            this,
+            getString(CoreR.string.import_failed, error.message ?: error.javaClass.simpleName),
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun readBoundedText(input: java.io.InputStream, maxBytes: Int): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maxBytes) { "Selected file exceeds the ${maxBytes / (1024 * 1024)} MiB import limit" }
+            output.write(buffer, 0, count)
+        }
+        return String(output.toByteArray(), Charsets.UTF_8)
     }
 
     private var lastEngineError: String? = null
