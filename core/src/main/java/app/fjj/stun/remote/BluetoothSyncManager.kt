@@ -466,7 +466,7 @@ object BluetoothSyncManager {
      * 保留给未注册 [onRemoteControlRequested] 的宿主（以及老手机 APK 的 `toggle_vpn`）。
      */
     private fun startOrStopService(context: Context, serviceCmd: String, profileId: String): Boolean {
-        if (profileId.isNotEmpty()) {
+        if (serviceCmd == "start" && profileId.isNotEmpty()) {
             if (ProfileManager.getProfiles(context).none { it.id == profileId }) return false
             SettingsManager.setSelectedProfileId(context, profileId)
         }
