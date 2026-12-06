@@ -815,4 +815,6 @@
     <string name="xr_horizon_current_profile">当前节点：%1$s</string>
     <string name="xr_horizon_upload">上传</string>
     <string name="xr_horizon_download">下载</string>
+    <string name="xr_horizon_status_error">VPN 异常</string>
+    <string name="xr_horizon_status_unknown">VPN 状态未知</string>
 </resources>
