@@ -277,7 +277,7 @@ jobs:
             core/.cxx
           key: ndk-30.0.16248370-${{ runner.os }}-${{ hashFiles('core/jni/**') }}
           restore-keys: |
-            ndk-${{ runner.os }}-
+            ndk-30.0.16248370-${{ runner.os }}-
 
       # version / custom_tag 是仅有的两个自由文本输入。${{ }} 会把值原文拼进脚本文本再交给
       # bash 执行，值里只要有一个引号或换行就会破坏语法；这两个改走 env 注入，由 shell 按
