@@ -101,7 +101,7 @@ class WearMainActivity : AppCompatActivity() {
             onProfileClick = { profile ->
                 when {
                     !WearDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE) ->
-                        Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+                        UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
                     isVpnTransitioning ->
                         Toast.makeText(this, getString(CoreR.string.main_profile_switch_disabled), Toast.LENGTH_SHORT).show()
                     // 与 TV 对齐：连接中点别的节点 → 确认后「切换 + 重连」
@@ -155,7 +155,7 @@ class WearMainActivity : AppCompatActivity() {
             if (WearDeviceRuntime.supports(DeviceOperation.IMPORT_PROFILE)) {
                 profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
             } else {
-                Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+                UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             }
         }
     }
@@ -455,7 +455,7 @@ class WearMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!WearDeviceRuntime.supports(operation)) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         when (currentState) {
@@ -483,7 +483,7 @@ class WearMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!WearDeviceRuntime.supports(operation)) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         // 没选节点就拉服务只会空转重连（首跑点了电源没反应的根因）
