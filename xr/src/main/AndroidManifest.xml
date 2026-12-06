@@ -17,7 +17,8 @@
         android:icon="@drawable/ic_fox_logo"
         android:label="@string/xr_app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Stun">
+        android:theme="@style/Theme.Stun"
+        android:enableOnBackInvokedCallback="true">
 
         <!-- WorkManager uses on-demand initialization; keep other AndroidX Startup initializers. -->
         <provider
