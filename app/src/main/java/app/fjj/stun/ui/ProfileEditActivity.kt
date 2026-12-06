@@ -1202,22 +1202,71 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     }
 
     private fun showProfileIconOptions() {
-        val options = arrayOf(
-            getString(CoreR.string.profile_icon_emoji),
-            getString(CoreR.string.profile_icon_image),
-            getString(CoreR.string.profile_icon_use_default)
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(CoreR.string.profile_icon)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showEmojiPicker()
-                    1 -> profileIconPicker.launch("image/*")
-                    2 -> applyProfileIcon(Profile.ICON_TYPE_DEFAULT, "")
-                }
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(16).toFloat()
+            cardElevation = 0f
+            strokeWidth = dp(1)
+            strokeColor = Color.GRAY
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(12) }
+        }
+        val previewRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        val preview = android.widget.TextView(this).apply {
+            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE) "🖼️" else "🌐"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(24, 127, 127, 127))
             }
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(12) }
+        }
+        val summary = android.widget.TextView(this).apply {
+            text = binding.tvProfileIconSummary.text
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        previewRow.addView(preview)
+        previewRow.addView(summary)
+        previewCard.addView(previewRow)
+        content.addView(previewCard)
+
+        fun optionButton(label: String, action: () -> Unit) =
+            com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = label
+                isAllCaps = false
+                textSize = 14f
+                minHeight = dp(46)
+                layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) }
+                setOnClickListener { action() }
+            }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.profile_icon)
+            .setView(content)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        content.addView(optionButton(getString(CoreR.string.profile_icon_emoji)) {
+            dialog.dismiss()
+            showEmojiPicker()
+        })
+        content.addView(optionButton(getString(CoreR.string.profile_icon_image)) {
+            dialog.dismiss()
+            profileIconPicker.launch("image/*")
+        })
+        content.addView(optionButton(getString(CoreR.string.profile_icon_use_default)) {
+            dialog.dismiss()
+            applyProfileIcon(Profile.ICON_TYPE_DEFAULT, "")
+        })
+        dialog.show()
     }
 
     private fun showEmojiPicker() {
@@ -1235,24 +1284,40 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
-        val presets = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        val presets = android.widget.GridLayout(this).apply {
+            columnCount = 5
+            rowCount = 2
+            setPadding(0, 0, 0, 0)
         }
-        listOf("🌐", "🇭🇰", "🇯🇵", "🇺🇸", "🇸🇬", "🇹🇼", "🇩🇪", "🇬🇧", "🚀", "⭐").forEach { emoji ->
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        listOf("🌐", "🇭🇰", "🇯🇵", "🇺🇸", "🇸🇬", "🇹🇼", "🇩🇪", "🇬🇧", "🚀", "⭐").forEachIndexed { index, emoji ->
             val item = android.widget.TextView(this).apply {
                 text = emoji
                 textSize = 25f
                 gravity = Gravity.CENTER
-                setPadding(5, 12, 5, 12)
+                isClickable = true
+                isFocusable = true
+                background = android.util.TypedValue().let {
+                    val out = GradientDrawable()
+                    out.cornerRadius = dp(10).toFloat()
+                    out.setColor(Color.argb(18, 127, 127, 127))
+                    out
+                }
                 setOnClickListener {
                     input.setText(emoji)
                     input.setSelection(input.text?.length ?: 0)
                 }
+                layoutParams = android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(index / 5),
+                    android.widget.GridLayout.spec(index % 5, 1f)
+                ).apply {
+                    width = 0
+                    height = dp(48)
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                }
             }
-            presets.addView(item, android.widget.LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-            ))
+            presets.addView(item)
         }
         content.addView(presets)
 
