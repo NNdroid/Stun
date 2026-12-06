@@ -811,7 +811,7 @@
     <string name="car_auto_no_paired_devices">No paired Bluetooth devices found. Pair the Stun car device first.</string>
     <string name="car_auto_select_device_hint">Select a paired Bluetooth device to connect to your Stun car.</string>
     <string name="car_auto_bluetooth_permission_denied">Allow Bluetooth nearby-device access to control a paired Stun car device.</string>
-    <string name="car_auto_native_hint">Use the Stun app from the vehicle launcher to manage this device's local VPN.</string>
+    <string name="car_auto_native_hint">Use the Stun app from the vehicle launcher to manage the local VPN on this device.</string>
     <string name="car_auto_projection_required">Connect to Android Auto to discover and control nearby Stun devices.</string>
     <string name="car_auto_no_devices">No Stun devices found on this network.</string>
     <string name="car_auto_searching">Loading paired Bluetooth devices…</string>
