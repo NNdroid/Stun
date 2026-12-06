@@ -146,16 +146,16 @@ class BluetoothSyncActionsTest {
     }
 
     @Test
-    fun `旧 toggle_vpn 语义保持不变`() = runBlocking {
-        // 只验证「带 profileId 会先选中」这一半；真正拉起服务的部分由 startOrStopService 完成，
-        // 在 Robolectric 下 startForegroundService 只是记录 intent，不会真的起服务。
+    fun `旧 toggle_vpn 保留选中语义且不绕过 VPN consent`() = runBlocking {
+        // 旧动作仍会先选中指定节点，但未获 VpnService consent 时必须拒绝启动。
+        // Robolectric 默认没有 VPN 授权，因此这里应返回 error，而不是伪造启动成功。
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             AppDatabase.getDatabase(context).profileDao().insert(
                 Profile(id = "id-tv", name = "TV node", sshAddr = "127.0.0.1:22")
             )
         }
         val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
-        assertEquals("success", res.optString("status"))
+        assertEquals("error", res.optString("status"))
         assertEquals("id-tv", app.fjj.stun.repo.SettingsManager.getSelectedProfileId(context))
         assertNotNull(res.opt("vpnState"))
     }
