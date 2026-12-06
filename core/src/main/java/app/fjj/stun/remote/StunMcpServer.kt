@@ -21,6 +21,7 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.service.VpnConfigBuilder
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
@@ -1262,6 +1263,9 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "start_vpn" -> {
+                if (VpnDisclosureManager.requiresAcceptance(context)) {
+                    return "VPN start blocked: open Stun and accept the VPN data disclosure before using remote start."
+                }
                 val profileId = args.get("profileId")?.asString
                 val profileName = args.get("profileName")?.asString
 
@@ -1278,7 +1282,9 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     SettingsManager.setSelectedProfileId(context, targetId)
                 }
 
-                startVpn(context, targetId)
+                if (!startVpn(context, targetId)) {
+                    return "VPN start blocked: accept the VPN data disclosure in Stun first."
+                }
                 delay(500L)
                 val status = buildStatusJson(context)
                 "VPN start command issued. Status: ${status.get("vpnState")?.asString}, active profile: ${status.get("currentProfileName")?.asString}"
@@ -1292,9 +1298,14 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "restart_vpn" -> {
+                if (VpnDisclosureManager.requiresAcceptance(context)) {
+                    return "VPN restart blocked: open Stun and accept the VPN data disclosure before using remote restart."
+                }
                 stopVpn(context)
                 delay(800L)
-                startVpn(context)
+                if (!startVpn(context)) {
+                    return "VPN restart blocked: accept the VPN data disclosure in Stun first."
+                }
                 delay(500L)
                 val status = buildStatusJson(context)
                 "VPN restarted. Status: ${status.get("vpnState")?.asString}"
@@ -1404,14 +1415,21 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                 }
 
                 if (matched != null) {
-                    SettingsManager.setSelectedProfileId(context, matched.id)
                     val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-                    if (currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING) {
-                        stopVpn(context)
-                        delay(600L)
-                        startVpn(context, matched.id)
+                    val restartActiveTunnel = currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING
+                    if (restartActiveTunnel && VpnDisclosureManager.requiresAcceptance(context)) {
+                        "Profile selection blocked: accept the VPN data disclosure in Stun before restarting the active tunnel."
+                    } else {
+                        SettingsManager.setSelectedProfileId(context, matched.id)
+                        if (restartActiveTunnel) {
+                            stopVpn(context)
+                            delay(600L)
+                            if (!startVpn(context, matched.id)) {
+                                return "Profile selection blocked: accept the VPN data disclosure in Stun first."
+                            }
+                        }
+                        "Selected node switched to: 「${matched.name}」 (${matched.id})"
                     }
-                    "Selected node switched to: 「${matched.name}」 (${matched.id})"
                 } else {
                     "Error: Node not found with specified criteria."
                 }
@@ -2245,7 +2263,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         }
     }
 
-    private fun startVpn(context: Context, profileId: String? = null) {
+    private fun startVpn(context: Context, profileId: String? = null): Boolean {
+        if (VpnDisclosureManager.requiresAcceptance(context)) return false
         if (!profileId.isNullOrBlank()) {
             SettingsManager.setSelectedProfileId(context, profileId)
         }
@@ -2255,6 +2274,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         val action = if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
         val intent = Intent(context, intentClass).apply { this.action = action }
         ContextCompat.startForegroundService(context, intent)
+        return true
     }
 
     private fun stopVpn(context: Context) {
