@@ -49,7 +49,7 @@ class WearMainActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching {
                     contentResolver.openInputStream(uri)?.use { input ->
-                        readBoundedText(input, ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES)
+                        readBoundedText(input, ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES * 2)
                     } ?: throw IllegalArgumentException("Unable to open selected file")
                 }.onSuccess { text ->
                     withContext(Dispatchers.Main) { handleImportText(text) }
@@ -179,16 +179,16 @@ class WearMainActivity : AppCompatActivity() {
             else -> text
         }.trim()
 
-        if (ShareCryptoUtils.isEncryptedPayload(payload)) {
-            showImportPinDialog(payload)
-            return
-        }
-
         try {
             require(payload.isNotEmpty()) { "Empty import payload" }
             require(payload.length <= ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES * 2) {
                 "Import payload exceeds the supported size limit"
             }
+            if (ShareCryptoUtils.isEncryptedPayload(payload)) {
+                showImportPinDialog(payload)
+                return
+            }
+
             val json = if (payload.startsWith("{") || payload.startsWith("[")) {
                 payload.also {
                     require(it.toByteArray(Charsets.UTF_8).size <= ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES) {
@@ -278,9 +278,13 @@ class WearMainActivity : AppCompatActivity() {
     }
 
     private fun showImportError(error: Throwable) {
+        android.util.Log.e("WearImport", "Profile import failed", error)
         Toast.makeText(
             this,
-            getString(CoreR.string.import_failed, error.message ?: error.javaClass.simpleName),
+            getString(
+                CoreR.string.import_failed,
+                getString(CoreR.string.wear_import_invalid_payload)
+            ),
             Toast.LENGTH_LONG
         ).show()
     }
