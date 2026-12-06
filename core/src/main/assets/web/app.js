@@ -5018,9 +5018,10 @@ function getProfileBackgroundTextColor(hexColors) {
     const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
   };
+  const sampleCount = 9;
   const stops = hexColors.length > 1
-    ? Array.from({ length:  nine = 9 }, (_, index) => {
-        const ratio = index / (nine - 1);
+    ? Array.from({ length: sampleCount }, (_, index) => {
+        const ratio = index / (sampleCount - 1);
         return '#' + [1, 3, 5].map(offset => {
           const start = parseInt(hexColors[0].slice(offset, offset + 2), 16);
           const end = parseInt(hexColors[1].slice(offset, offset + 2), 16);
