@@ -149,10 +149,10 @@ jobs:
           go-version-file: 'core/jni/myssh/go.mod'
           cache-dependency-path: 'core/jni/myssh/go.sum'
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           # 不在此处开 Gradle 缓存：下面 actions/cache 那步用更精确的 key
           # （**/*.gradle.kts + libs.versions.toml）并额外缓存 wrapper，两处都开是重复劳动。
@@ -164,12 +164,12 @@ jobs:
           # 顺带让这个块能用普通 bash 在本地复现。
           set -euo pipefail
 
-          # NDK 钉死 30.0.14904198，与 core/build.gradle.kts 的 ndkVersion 同源：
+          # NDK 钉死 30.0.16248370，与 core/build.gradle.kts 的 ndkVersion 同源：
           # gomobile 的产物（AAR/classes.jar）和 gradle 的 native 构建必须出自同一
           # 个 NDK，toolchain 错位的问题只会在运行期暴露，发版尤其不能冒这个险。
           # 不取「已装的最高版本」—— runner 镜像预装哪个 NDK 会随时间漂移，
           # 选出来的是什么没法复现。
-          NDK_VERSION=30.0.14904198
+          NDK_VERSION=30.0.16248370
           if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
             echo "NDK $NDK_VERSION not preinstalled, installing via sdkmanager..."
             # `yes` feeds the license prompt. With pipefail on, `yes` raises
