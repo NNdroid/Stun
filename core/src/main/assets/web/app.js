@@ -520,6 +520,16 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code 授权)',
     label_mcp_secret: 'MCP 访问密钥 / 密码 (Secret / Key)：',
     mcp_secret_placeholder: '留空则免密或使用默认密钥',
+    label_mcp_api_key: "API Key / Bearer Token：",
+    label_mcp_basic_user: "HTTP Basic 用户名：",
+    label_mcp_basic_pass: "HTTP Basic 密码：",
+    label_mcp_oauth_client_id: "OAuth Client ID：",
+    label_mcp_oauth_client_secret: "OAuth Client Secret：",
+    mcp_api_key_placeholder: "输入 API Key",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "输入 HTTP Basic 密码",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "输入 OAuth Client Secret",
 
     show_password: "显示密码",
     hide_password: "隐藏密码",
@@ -1076,6 +1086,16 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code 授權)',
     label_mcp_secret: 'MCP 存取金鑰 / 密碼 (Secret / Key)：',
     mcp_secret_placeholder: '留空則免密或使用預設金鑰',
+    label_mcp_api_key: "API Key / Bearer Token：",
+    label_mcp_basic_user: "HTTP Basic 使用者名稱：",
+    label_mcp_basic_pass: "HTTP Basic 密碼：",
+    label_mcp_oauth_client_id: "OAuth Client ID：",
+    label_mcp_oauth_client_secret: "OAuth Client Secret：",
+    mcp_api_key_placeholder: "輸入 API Key",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "輸入 HTTP Basic 密碼",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "輸入 OAuth Client Secret",
 
     show_password: "顯示密碼",
     hide_password: "隱藏密碼",
@@ -1631,6 +1651,16 @@ label_tunnel_tls: '🔒 TLS encryption',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code grant)',
     label_mcp_secret: 'MCP Access Secret / Key:',
     mcp_secret_placeholder: 'Leave empty for no auth or default key',
+    label_mcp_api_key: "API Key / Bearer Token:",
+    label_mcp_basic_user: "HTTP Basic username:",
+    label_mcp_basic_pass: "HTTP Basic password:",
+    label_mcp_oauth_client_id: "OAuth Client ID:",
+    label_mcp_oauth_client_secret: "OAuth Client Secret:",
+    mcp_api_key_placeholder: "Enter API key",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "Enter HTTP Basic password",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "Enter OAuth client secret",
 
     show_password: "Show password",
     hide_password: "Hide password",
@@ -2188,6 +2218,16 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code 認可)',
     label_mcp_secret: 'MCP アクセスキー / シークレット：',
     mcp_secret_placeholder: '空欄でパスワードなし・デフォルトキー使用',
+    label_mcp_api_key: "API Key / Bearer Token：",
+    label_mcp_basic_user: "HTTP Basic ユーザー名：",
+    label_mcp_basic_pass: "HTTP Basic パスワード：",
+    label_mcp_oauth_client_id: "OAuth Client ID：",
+    label_mcp_oauth_client_secret: "OAuth Client Secret：",
+    mcp_api_key_placeholder: "API Key を入力",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "HTTP Basic パスワードを入力",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "OAuth Client Secret を入力",
 
     show_password: "パスワードを表示",
     hide_password: "パスワードを非表示",
@@ -2743,6 +2783,16 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code-Autorisierung)',
     label_mcp_secret: 'MCP Zugriffsschlüssel / Geheimnis:',
     mcp_secret_placeholder: 'Leer lassen für keinen Auth oder Standardschlüssel',
+    label_mcp_api_key: "API-Key / Bearer-Token:",
+    label_mcp_basic_user: "HTTP-Basic-Benutzername:",
+    label_mcp_basic_pass: "HTTP-Basic-Passwort:",
+    label_mcp_oauth_client_id: "OAuth-Client-ID:",
+    label_mcp_oauth_client_secret: "OAuth-Client-Secret:",
+    mcp_api_key_placeholder: "API-Key eingeben",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "HTTP-Basic-Passwort eingeben",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "OAuth-Client-Secret eingeben",
 
     show_password: "Passwort anzeigen",
     hide_password: "Passwort ausblenden",
@@ -3300,6 +3350,16 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     opt_mcp_auth_oauth: '🛡️ OAuth 2.0 (Token / Code grant)',
     label_mcp_secret: 'Clé secrète / accès MCP :',
     mcp_secret_placeholder: "Laisser vide pour sans auth ou clé par défaut",
+    label_mcp_api_key: "Clé API / jeton Bearer :",
+    label_mcp_basic_user: "Nom d’utilisateur HTTP Basic :",
+    label_mcp_basic_pass: "Mot de passe HTTP Basic :",
+    label_mcp_oauth_client_id: "ID client OAuth :",
+    label_mcp_oauth_client_secret: "Secret client OAuth :",
+    mcp_api_key_placeholder: "Saisir la clé API",
+    mcp_basic_user_placeholder: "admin",
+    mcp_basic_pass_placeholder: "Saisir le mot de passe HTTP Basic",
+    mcp_oauth_client_id_placeholder: "stun-client",
+    mcp_oauth_client_secret_placeholder: "Saisir le secret client OAuth",
 
     show_password: "Afficher le mot de passe",
     hide_password: "Masquer le mot de passe",
@@ -3854,10 +3914,28 @@ function applyI18n() {
   if (elMcpLabelPort) elMcpLabelPort.textContent = t('label_mcp_port');
   const elMcpLabelAuthMode = document.getElementById('t-label-mcp-auth-mode');
   if (elMcpLabelAuthMode) elMcpLabelAuthMode.textContent = t('label_mcp_auth_mode');
-  const elMcpLabelSecret = document.getElementById('t-label-mcp-secret');
-  if (elMcpLabelSecret) elMcpLabelSecret.textContent = t('label_mcp_secret');
-  const elMcpSecretInput = document.getElementById('input-mcp-secret');
-  if (elMcpSecretInput) elMcpSecretInput.placeholder = t('mcp_secret_placeholder');
+  const mcpLabels = {
+    't-label-mcp-api-key': 'label_mcp_api_key',
+    't-label-mcp-basic-user': 'label_mcp_basic_user',
+    't-label-mcp-basic-pass': 'label_mcp_basic_pass',
+    't-label-mcp-oauth-client-id': 'label_mcp_oauth_client_id',
+    't-label-mcp-oauth-client-secret': 'label_mcp_oauth_client_secret'
+  };
+  Object.entries(mcpLabels).forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(key);
+  });
+  const mcpPlaceholders = {
+    'input-mcp-api-key': 'mcp_api_key_placeholder',
+    'input-mcp-basic-user': 'mcp_basic_user_placeholder',
+    'input-mcp-basic-pass': 'mcp_basic_pass_placeholder',
+    'input-mcp-oauth-client-id': 'mcp_oauth_client_id_placeholder',
+    'input-mcp-oauth-client-secret': 'mcp_oauth_client_secret_placeholder'
+  };
+  Object.entries(mcpPlaceholders).forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = t(key);
+  });
 
   // MCP Auth Mode Options
   const mcpAuthOptIds = ['opt-mcp-auth-none', 'opt-mcp-auth-apikey', 'opt-mcp-auth-basic', 'opt-mcp-auth-oauth'];
@@ -6878,9 +6956,11 @@ function applySettingsFields(data) {
       document.getElementById('select-mcp-auth-mode').value = String(data.mcpAuthMode ?? 0);
       updateMcpAuthFields();
     }
-    if (document.getElementById('input-mcp-secret')) {
-      document.getElementById('input-mcp-secret').value = data.mcpAuthSecret || '';
-    }
+    document.getElementById('input-mcp-api-key').value = data.mcpApiKey || data.mcpAuthSecret || '';
+    document.getElementById('input-mcp-basic-user').value = data.mcpBasicUser || 'admin';
+    document.getElementById('input-mcp-basic-pass').value = data.mcpBasicPass || '';
+    document.getElementById('input-mcp-oauth-client-id').value = data.mcpOAuthClientId || 'stun-client';
+    document.getElementById('input-mcp-oauth-client-secret').value = data.mcpOAuthClientSecret || '';
     // 5.5 本地 SOCKS5 认证：密码是掩码哨兵（***** = 保持原值），原样回传即可
     if (document.getElementById('input-socks5-auth-user')) {
       document.getElementById('input-socks5-auth-user').value = data.socks5AuthUser || '';
@@ -6934,15 +7014,21 @@ function openMcpDashboard() {
   window.open(mcpConsoleUrl(), '_blank', 'noopener,noreferrer');
 }
 
-// MCP authentication fields are only relevant when an authentication mode is selected.
+// Each MCP authentication mode has its own independent credential fields.
 function updateMcpAuthFields() {
   const mode = Number(document.getElementById('select-mcp-auth-mode')?.value ?? 0);
-  const secretGroup = document.getElementById('mcp-auth-secret-group');
-  if (secretGroup) {
-    const visible = mode !== 0;
-    secretGroup.hidden = !visible;
-    secretGroup.style.display = visible ? 'flex' : 'none';
-  }
+  const groups = [
+    ['mcp-auth-api-key-group', 1],
+    ['mcp-auth-basic-group', 2],
+    ['mcp-auth-oauth-group', 3]
+  ];
+  groups.forEach(([id, expectedMode]) => {
+    const group = document.getElementById(id);
+    if (!group) return;
+    const visible = mode === expectedMode;
+    group.hidden = !visible;
+    group.style.display = visible ? (id === 'mcp-auth-api-key-group' ? 'flex' : 'grid') : 'none';
+  });
 }
 
 // Keep the password value in-place; only change the input presentation.
@@ -7058,7 +7144,11 @@ function buildSettingsPayload() {
     mcpServerEnabled: document.getElementById('switch-mcp-enabled') ? document.getElementById('switch-mcp-enabled').checked : true,
     mcpServerPort: parseInt(document.getElementById('input-mcp-port')?.value) || 37180,
     mcpAuthMode: parseInt(document.getElementById('select-mcp-auth-mode')?.value) || 0,
-    mcpAuthSecret: document.getElementById('input-mcp-secret')?.value?.trim() || '',
+    mcpApiKey: document.getElementById('input-mcp-api-key')?.value?.trim() || '',
+    mcpBasicUser: document.getElementById('input-mcp-basic-user')?.value?.trim() || '',
+    mcpBasicPass: document.getElementById('input-mcp-basic-pass')?.value || '',
+    mcpOAuthClientId: document.getElementById('input-mcp-oauth-client-id')?.value?.trim() || '',
+    mcpOAuthClientSecret: document.getElementById('input-mcp-oauth-client-secret')?.value || '',
     // 本地 SOCKS5 认证：元素不存在时不发键，避免被服务端当成「清空两项」误关认证
     ...(document.getElementById('input-socks5-auth-user') ? {
       socks5AuthUser: document.getElementById('input-socks5-auth-user').value.trim(),
@@ -7076,7 +7166,7 @@ const SETTINGS_GROUP_FIELDS = {
   geodata: ['geositeDirect', 'geoipDirect', 'geositeUrl', 'geoipUrl', 'updateInterval'],
   notifications: ['showNotificationSpeed'],
   auth: ['authMode', 'customToken'],
-  mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpAuthSecret'],
+  mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret'],
   socks5: ['socks5AuthUser', 'socks5AuthPass']
 };
 
