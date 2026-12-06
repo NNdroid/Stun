@@ -1,5 +1,6 @@
 package app.fjj.stun.car
 
+import app.fjj.stun.service.VpnDisclosureManager
 import android.content.Intent
 import android.net.VpnService
 import androidx.car.app.CarContext
@@ -165,7 +166,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         if (currentState == VpnState.CONNECTING || currentState == VpnState.RECONNECTING) return
         val isStopping = currentState == VpnState.CONNECTED
 
-        if (!isStopping && !isTProxy && VpnService.prepare(carContext) != null) {
+        if (!isStopping && !isTProxy && (!VpnDisclosureManager.hasAccepted(carContext) || VpnService.prepare(carContext) != null)) {
             // Starting the VPN service without consent would make it spin in its
             // reconnect loop forever; surface the requirement in the template instead.
             vpnConsentRequired = true
