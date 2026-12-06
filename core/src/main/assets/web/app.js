@@ -6847,7 +6847,15 @@ async function fetchCached(cache, path, ttlMs, force) {
   cache.inflight = (async () => {
     try {
       const res = await fetch(path + '?token=' + token + (force ? '&refresh=1' : ''));
-      if (!res.ok) return cache.data;
+      if (!res.ok) {
+        if (res.status === 403) {
+          const error = await res.clone().json().catch(() => null);
+          if (error?.error === 'app_inventory_consent_required') {
+            showToast(t('app_inventory_consent_required'));
+          }
+        }
+        return cache.data;
+      }
       const data = await res.json();
       if (data != null) { cache.data = data; cache.at = Date.now(); }
       return cache.data;
