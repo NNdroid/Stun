@@ -92,6 +92,7 @@ class WearMainActivity : AppCompatActivity() {
         observeData()
         loadProfiles()
         handleIncomingIntent(intent)
+        handleTileAction(intent)
     }
 
     private fun setupRecyclerView() {
@@ -156,6 +157,20 @@ class WearMainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingIntent(intent)
+        handleTileAction(intent)
+    }
+
+    companion object {
+        const val EXTRA_TILE_ACTION = "app.fjj.stun.wear.extra.TILE_ACTION"
+        const val ACTION_TOGGLE_VPN = "toggle_vpn"
+    }
+
+    private fun handleTileAction(intent: Intent?) {
+        if (intent?.getStringExtra(EXTRA_TILE_ACTION) != ACTION_TOGGLE_VPN) return
+        intent.removeExtra(EXTRA_TILE_ACTION)
+        // Reuse the same consent, notification-permission, and service transition path as the
+        // on-screen power control. A tile tap must never bypass VpnService consent.
+        binding.root.post { handleStartStop() }
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
