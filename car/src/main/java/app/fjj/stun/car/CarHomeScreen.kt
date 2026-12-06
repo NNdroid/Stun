@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
+import app.fjj.stun.platform.DevicePlatform
 import app.fjj.stun.remote.BluetoothSyncManager
 import app.fjj.stun.remote.TvStatusResponse
 import com.google.gson.Gson
@@ -59,10 +61,18 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         })
     }
 
-    override fun onGetTemplate(): Template = when (connectionType) {
-        CarConnection.CONNECTION_TYPE_NATIVE -> buildNativeHostHint()
-        CarConnection.CONNECTION_TYPE_PROJECTION -> buildProjectionDeviceList()
-        else -> buildProjectionRequiredHint()
+    private fun currentRuntime() = CarDeviceRuntime.create(
+        connectionType,
+        hasBluetoothConnectPermission()
+    )
+
+    override fun onGetTemplate(): Template {
+        val runtime = currentRuntime()
+        return when {
+            runtime.platform == DevicePlatform.ANDROID_AUTOMOTIVE -> buildNativeHostHint()
+            runtime.platform == DevicePlatform.ANDROID_AUTO -> buildProjectionDeviceList(runtime)
+            else -> buildProjectionRequiredHint()
+        }
     }
 
     private fun buildNativeHostHint(): Template {
@@ -93,7 +103,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
             .build()
     }
 
-    private fun buildProjectionDeviceList(): Template {
+    private fun buildProjectionDeviceList(runtime: app.fjj.stun.platform.DeviceRuntime): Template {
         val listBuilder = ItemList.Builder()
         when {
             loading -> listBuilder.addItem(
@@ -118,7 +128,9 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
                         .addText(carContext.getString(CoreR.string.car_auto_open_device))
                         .setOnClickListener(
                             ParkedOnlyOnClickListener.create {
-                                screenManager.push(CarRemoteDeviceScreen(carContext, device))
+                                if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE)) {
+                                    screenManager.push(CarRemoteDeviceScreen(carContext, device, runtime))
+                                }
                             }
                         )
                         .build()
@@ -190,7 +202,8 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
 private class CarRemoteDeviceScreen(
     carContext: CarContext,
-    private val device: BluetoothDevice
+    private val device: BluetoothDevice,
+    private val runtime: app.fjj.stun.platform.DeviceRuntime
 ) : Screen(carContext) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -271,7 +284,9 @@ private class CarRemoteDeviceScreen(
                     val row = Row.Builder()
                         .setTitle(if (selected) "✓ ${profile.name.take(48)}" else profile.name.take(48))
                         .addText(profile.tunnelType)
-                    if (!connected && !transitioning) {
+                    if (CarDeviceRuntime.supports(runtime, DeviceOperation.SELECT_PROFILE) &&
+                        !connected && !transitioning
+                    ) {
                         row.setOnClickListener(
                             ParkedOnlyOnClickListener.create {
                                 sendRemoteCommand("select_profile", profile.id)
@@ -316,7 +331,8 @@ private class CarRemoteDeviceScreen(
                         .build()
                 )
             }
-            if (!transitioning && !commandInFlight &&
+            if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE) &&
+                !transitioning && !commandInFlight &&
                 (connected || !remote.currentProfileId.isNullOrBlank())
             ) {
                 val action = Action.Builder()
@@ -383,6 +399,7 @@ private class CarRemoteDeviceScreen(
     }
 
     private fun sendRemoteCommand(action: String, profileId: String?) {
+        if (!CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE)) return
         if (commandInFlight || loading) return
         commandInFlight = true
         errorMessage = null
