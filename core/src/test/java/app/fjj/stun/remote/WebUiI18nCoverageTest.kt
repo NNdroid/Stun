@@ -296,7 +296,7 @@ class WebUiI18nCoverageTest {
         val payloadFields = listOf("mcpApiKey", "mcpBasicUser", "mcpBasicPass", "mcpOAuthClientId", "mcpOAuthClientSecret")
         payloadFields.forEach { key -> assertTrue("MCP payload is missing $key", appJs.contains("$key: document.getElementById")) }
         assertTrue("The MCP save group must persist every mode's credentials",
-            appJs.contains("mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret']"))
+            appJs.contains("mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpAuthSecret', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret']"))
         assertTrue("Selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
 
         val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
