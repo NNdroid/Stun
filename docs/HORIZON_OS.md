@@ -54,3 +54,9 @@ The first delivery intentionally does not claim a 3D network topology or multipl
 ## VPN disclosure and consent sequence
 
 Both the 2D panel and immersive entry points must show the versioned Stun VPN data disclosure before invoking Android's `VpnService.prepare()`. The user must affirmatively accept the disclosure first; declining leaves the VPN disconnected. Android's system VPN authorization is a separate subsequent consent step. Keep both entry points aligned when changing VPN startup behavior.
+
+## Store and foreground-service review
+
+- The VPN service declares the Android 14+ `systemExempted` foreground-service type and matching permission, consistent with the shared VPN runtime. This is valid only while the app qualifies as an active VPN app; verify the actual Quest firmware behavior and the store's foreground-service declaration before release.
+- TProxy remains a separate `specialUse` foreground service with an explicit subtype. Do not reuse the VPN exemption for TProxy.
+- The Stun prominent VPN data disclosure must precede the Android system VPN authorization prompt in both entry points. Keep the in-app disclosure, privacy policy, store data-safety answers, and actual runtime data flows consistent.
