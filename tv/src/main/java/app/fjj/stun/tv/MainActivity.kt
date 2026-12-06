@@ -86,7 +86,7 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
 
-    /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
+    /** proxy service 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -121,7 +121,7 @@ class MainActivity : FragmentActivity() {
 
         setupUI()
         setupBootAutoStartControl()
-        setupVpnBootAutoConnectControl()
+        setupProxyBootAutoStartControl()
         setupRemoteCallbacks()
         observeData()
         checkPreviousCrash()
@@ -192,32 +192,32 @@ class MainActivity : FragmentActivity() {
         binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
     }
 
-    // ── VPN service boot auto-connect (independent from app/WebUI auto-start) ──
-    private fun setupVpnBootAutoConnectControl() {
-        binding.btnVpnBootAutoConnect.setOnClickListener {
-            val enabled = !SettingsManager.isVpnBootAutoConnectEnabled(this)
-            if (!SettingsManager.saveVpnBootAutoConnectEnabled(this, enabled)) {
-                Toast.makeText(this, getString(CoreR.string.tv_vpn_boot_autoconnect_failed), Toast.LENGTH_SHORT).show()
-                updateVpnBootAutoConnectControl()
+    // ── proxy service service boot auto-connect (independent from app/WebUI auto-start) ──
+    private fun setupProxyBootAutoStartControl() {
+        binding.btnProxyBootAutoStart.setOnClickListener {
+            val enabled = !SettingsManager.isProxyBootAutoStartEnabled(this)
+            if (!SettingsManager.saveProxyBootAutoStartEnabled(this, enabled)) {
+                Toast.makeText(this, getString(CoreR.string.tv_proxy_boot_autostart_failed), Toast.LENGTH_SHORT).show()
+                updateProxyBootAutoStartControl()
                 return@setOnClickListener
             }
-            StunLogger.i("MainActivity", "VPN boot auto-connect ${if (enabled) "enabled" else "disabled"}")
-            updateVpnBootAutoConnectControl()
+            StunLogger.i("MainActivity", "Proxy service boot auto-start ${if (enabled) "enabled" else "disabled"}")
+            updateProxyBootAutoStartControl()
             Toast.makeText(
                 this,
-                getString(if (enabled) CoreR.string.tv_vpn_boot_autoconnect_enabled else CoreR.string.tv_vpn_boot_autoconnect_disabled),
+                getString(if (enabled) CoreR.string.tv_proxy_boot_autostart_enabled else CoreR.string.tv_proxy_boot_autostart_disabled),
                 Toast.LENGTH_SHORT
             ).show()
         }
-        updateVpnBootAutoConnectControl()
+        updateProxyBootAutoStartControl()
     }
 
-    private fun updateVpnBootAutoConnectControl() {
-        val enabled = SettingsManager.isVpnBootAutoConnectEnabled(this)
-        binding.btnVpnBootAutoConnect.text = getString(
-            if (enabled) CoreR.string.tv_vpn_boot_autoconnect_on else CoreR.string.tv_vpn_boot_autoconnect_off
+    private fun updateProxyBootAutoStartControl() {
+        val enabled = SettingsManager.isProxyBootAutoStartEnabled(this)
+        binding.btnProxyBootAutoStart.text = getString(
+            if (enabled) CoreR.string.tv_proxy_boot_autostart_on else CoreR.string.tv_proxy_boot_autostart_off
         )
-        binding.tvVpnBootAutoConnectHint.text = getString(CoreR.string.tv_vpn_boot_autoconnect_hint)
+        binding.tvProxyBootAutoStartHint.text = getString(CoreR.string.tv_proxy_boot_autostart_hint)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -292,7 +292,7 @@ class MainActivity : FragmentActivity() {
      *
      * 此前蓝牙+局域网与 Web 控制台各写了一份 when，两份语义不一致：Web 那份无条件
      * handleConnectClick()，已连接时按「连接」会**断开**；蓝牙+局域网那份又绕过了
-     * VPN 授权 / tproxy Root 的前置检查。现在只有一份，start 走同一个受保护入口。
+     * proxy service 授权 / tproxy Root 的前置检查。现在只有一份，start 走同一个受保护入口。
      */
     private suspend fun handleRemoteAction(action: String, profileId: String?): Boolean =
         withContext(Dispatchers.Main) {
@@ -411,7 +411,7 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart, binding.btnVpnBootAutoConnect
+            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart, binding.btnProxyBootAutoStart
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -824,7 +824,7 @@ class MainActivity : FragmentActivity() {
         Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
     }
 
-    // ── VPN / tproxy 启停 ─────────────────────────────────────────
+    // ── proxy service / tproxy 启停 ─────────────────────────────────────────
     /**
      * 已连接或在连接途中（含自动重连）。这些状态下按钮点一下是「断开」，
      * 远端发 start 则应当空操作，切换节点需要先显式确认。
@@ -860,8 +860,8 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * 当前是透明代理还是 VPN。TV 自己没有模式开关，值来自共享库（与 WebUI / MCP / 手机端
-     * 同一份 SharedPreferences），未设置时默认 VPN —— 与改动前的行为一致。
+     * 当前是透明代理还是 proxy service。TV 自己没有模式开关，值来自共享库（与 WebUI / MCP / 手机端
+     * 同一份 SharedPreferences），未设置时默认 proxy service —— 与改动前的行为一致。
      */
     private fun isTProxyMode(): Boolean =
         SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY
@@ -878,7 +878,7 @@ class MainActivity : FragmentActivity() {
         startService(vpnIntent(MyTransparentProxyService.ACTION_STOP, MyVpnService.ACTION_STOP))
     }
 
-    /** tproxy 与 VPN 是两套前台服务，start/stop 的 action 也各是各的，只能成套选。 */
+    /** tproxy 与 proxy service 是两套前台服务，start/stop 的 action 也各是各的，只能成套选。 */
     private fun vpnIntent(tproxyAction: String, vpnAction: String): Intent {
         val tproxy = isTProxyMode()
         return Intent(this, if (tproxy) MyTransparentProxyService::class.java else MyVpnService::class.java)
@@ -932,7 +932,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         updateBootAutoStartControl()
-        updateVpnBootAutoConnectControl()
+        updateProxyBootAutoStartControl()
         if (!SettingsManager.isRemoteSyncEnabled(this)) return
         // prompt=false：只静默尝试，不在每次切回前台时弹权限框。真要授权走同步开关
         // （toggleSyncServer → startBluetoothSyncServer）或系统设置。
