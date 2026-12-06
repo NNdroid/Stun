@@ -120,6 +120,13 @@
                 android:textColor="?attr/colorPrimary"
                 android:textStyle="bold" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_wear_import"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/action_import" />
+
             <!-- Nodes RecyclerView -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_wear_nodes"
@@ -129,7 +136,7 @@
                 android:nestedScrollingEnabled="false"
                 tools:listitem="@layout/item_profile_wear" />
 
-            <!-- 空列表提示：手表没有添加节点的入口，必须告诉用户去手机端推送 -->
+            <!-- Standalone onboarding: import a Stun link or profile file directly on the watch. -->
             <TextView
                 android:id="@+id/tv_wear_empty_hint"
                 android:layout_width="match_parent"
