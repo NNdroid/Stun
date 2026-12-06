@@ -38,6 +38,35 @@ class KeepAliveSettingsParityTest {
     private val appJs get() = asset("app.js")
     private val indexHtml get() = asset("index.html")
 
+    private fun source(path: String): String {
+        val candidates = listOf(
+            File(path),
+            File("../$path"),
+            File("..").resolve(path),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("找不到源码 $path：尝试过 ${candidates.map { it.absolutePath }}")
+    }
+
+    @Test
+    fun `proxy boot receiver and foreground services fail closed across Android versions`() {
+        val receiver = source("tv/src/main/java/app/fjj/stun/tv/ProxyBootAutoStartReceiver.kt")
+        val vpn = source("core/src/main/java/app/fjj/stun/service/MyVpnService.kt")
+        val tproxy = source("core/src/main/java/app/fjj/stun/service/MyTransparentProxyService.kt")
+        val manifest = source("tv/src/main/AndroidManifest.xml")
+
+        assertTrue("receiver must wait for credential-encrypted storage unlock", receiver.contains("UserUnlockState.isUserUnlocked"))
+        assertTrue("VPN boot restore must re-check persisted VPN consent", receiver.contains("VpnService.prepare(app)"))
+        assertTrue("boot start must catch platform background-start rejection", receiver.contains("saveProxyBootAutoStartResult(app, \"start_rejected\")"))
+        assertTrue("Android 14+ special-use FGS permission must be declared", manifest.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
+        assertTrue("TV proxy services must declare specialUse FGS type", Regex("""android:foregroundServiceType=\"specialUse\"""").findAll(manifest).count() >= 2)
+        for ((name, code) in listOf("VPN" to vpn, "TProxy" to tproxy)) {
+            assertTrue("$name must stop if foreground promotion fails", code.contains("if (!startForegroundNow(") && code.contains("return START_NOT_STICKY"))
+            assertTrue("$name must not swallow foreground promotion failure", code.contains("foreground service cannot continue"))
+        }
+        assertTrue("TProxy must report missing root instead of appearing started", tproxy.contains("root_unavailable"))
+    }
+
     /** 必须 6 语言齐全的新增键。与 `applyI18n` / `renderKeepAliveStatus` 里的用法一一对应。 */
     private val keepAliveKeys = listOf(
         "settings_keepalive_title",
