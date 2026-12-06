@@ -6,6 +6,9 @@ import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.remote.TvStatusResponse
 import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.repo.SettingsManager
+import app.fjj.stun.repo.StunRepository
+import app.fjj.stun.repo.VpnState
+import androidx.lifecycle.Observer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -36,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,15 +68,43 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
     var selectingProfile by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    // Room-backed profile metadata is refreshed infrequently. Live tunnel state and rates
+    // arrive through process-local LiveData observers, avoiding a full database snapshot every
+    // second while keeping the spatial dashboard responsive.
     LaunchedEffect(context) {
         while (isActive) {
             try {
-                status = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                val snapshot = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                status = snapshot.copy(
+                    vpnState = StunRepository.vpnState.value?.name ?: snapshot.vpnState,
+                    txRate = StunRepository.txRate.value ?: snapshot.txRate,
+                    rxRate = StunRepository.rxRate.value ?: snapshot.rxRate
+                )
                 loadError = false
             } catch (_: Exception) {
                 loadError = true
             }
-            delay(1_000L)
+            delay(15_000L)
+        }
+    }
+
+    DisposableEffect(context) {
+        val vpnObserver = Observer<VpnState> { state ->
+            status = status?.copy(vpnState = state.name)
+        }
+        val txObserver = Observer<Long> { rate ->
+            status = status?.copy(txRate = rate)
+        }
+        val rxObserver = Observer<Long> { rate ->
+            status = status?.copy(rxRate = rate)
+        }
+        StunRepository.vpnState.observeForever(vpnObserver)
+        StunRepository.txRate.observeForever(txObserver)
+        StunRepository.rxRate.observeForever(rxObserver)
+        onDispose {
+            StunRepository.vpnState.removeObserver(vpnObserver)
+            StunRepository.txRate.removeObserver(txObserver)
+            StunRepository.rxRate.removeObserver(rxObserver)
         }
     }
 
@@ -254,7 +286,11 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                                 withContext(Dispatchers.IO) {
                                                     SettingsManager.setSelectedProfileId(context, profile.id)
                                                 }
-                                                status = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                                                status = status?.copy(
+                                                    currentProfileId = profile.id,
+                                                    currentProfileName = profile.name,
+                                                    currentProfileType = profile.tunnelType
+                                                )
                                             } finally {
                                                 selectingProfile = false
                                             }
