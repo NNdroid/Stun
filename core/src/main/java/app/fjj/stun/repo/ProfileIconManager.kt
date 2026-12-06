@@ -1,7 +1,10 @@
 package app.fjj.stun.repo
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -12,6 +15,7 @@ import java.security.MessageDigest
  * The Room row stores only a SHA-256 reference. Image bytes never enter SQLite.
  */
 object ProfileIconManager {
+    const val PREFERRED_IMAGE_BYTES = 32 * 1024
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
@@ -96,6 +100,67 @@ object ProfileIconManager {
             width in 1..MAX_IMAGE_DIMENSION &&
             height in 1..MAX_IMAGE_DIMENSION &&
             width.toLong() * height.toLong() <= MAX_IMAGE_DIMENSION.toLong() * MAX_IMAGE_DIMENSION
+    }
+
+    /**
+     * Decode an untrusted content URI with a sampled bitmap, center-crop to a square,
+     * resize to 128×128, encode WebP, then persist through the same bounded validator.
+     */
+    fun importImage(context: Context, uri: Uri): String {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: throw IllegalArgumentException("Unable to open selected image")
+        val sourceWidth = bounds.outWidth
+        val sourceHeight = bounds.outHeight
+        require(sourceWidth > 0 && sourceHeight > 0) { "Selected file is not a supported image" }
+        require(sourceWidth.toLong() * sourceHeight.toLong() <= 100_000_000L) {
+            "Selected image dimensions are too large"
+        }
+
+        var sampleSize = 1
+        while (maxOf(sourceWidth / sampleSize, sourceHeight / sampleSize) > MAX_IMAGE_DIMENSION) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val decoded = resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: throw IllegalArgumentException("Unable to decode selected image")
+
+        var cropped: Bitmap? = null
+        var scaled: Bitmap? = null
+        try {
+            val side = minOf(decoded.width, decoded.height)
+            cropped = Bitmap.createBitmap(
+                decoded,
+                (decoded.width - side) / 2,
+                (decoded.height - side) / 2,
+                side,
+                side
+            )
+            scaled = Bitmap.createScaledBitmap(cropped, 128, 128, true)
+            var preferred: ByteArray? = null
+            var fallback: ByteArray? = null
+            for (quality in listOf(88, 82, 76, 70, 64, 58, 52, 46)) {
+                val output = ByteArrayOutputStream()
+                if (!scaled.compress(Bitmap.CompressFormat.WEBP, quality, output)) {
+                    throw IllegalStateException("WebP encoding failed")
+                }
+                val candidate = output.toByteArray()
+                if (candidate.size <= PREFERRED_IMAGE_BYTES) {
+                    preferred = candidate
+                    break
+                }
+                if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
+            }
+            val bytes = preferred ?: fallback
+                ?: throw IllegalArgumentException("Compressed icon exceeds 64 KiB")
+            return saveWebp(context, bytes)
+        } finally {
+            if (scaled !== cropped) scaled?.recycle()
+            if (cropped !== decoded) cropped?.recycle()
+            decoded.recycle()
+        }
     }
 
     private fun iconDirectory(context: Context): File =

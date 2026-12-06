@@ -775,4 +775,16 @@
     <string name="tv_boot_autostart_enabled">Boot auto-start enabled</string>
     <string name="tv_boot_autostart_disabled">Boot auto-start disabled</string>
     <string name="tv_boot_autostart_failed">Could not update boot auto-start</string>
+    <string name="profile_icon">Node icon</string>
+    <string name="profile_icon_change">Change</string>
+    <string name="profile_icon_default">Using the default icon</string>
+    <string name="profile_icon_emoji">Choose emoji</string>
+    <string name="profile_icon_image">Choose image</string>
+    <string name="profile_icon_use_default">Restore default icon</string>
+    <string name="profile_icon_emoji_title">Choose an emoji</string>
+    <string name="profile_icon_emoji_hint">Enter an emoji</string>
+    <string name="profile_icon_invalid_emoji">Enter a valid emoji.</string>
+    <string name="profile_icon_emoji_selected">Emoji: %1$s</string>
+    <string name="profile_icon_image_selected">Custom image icon</string>
+    <string name="profile_icon_import_failed">Could not import image: %1$s</string>
 </resources>
