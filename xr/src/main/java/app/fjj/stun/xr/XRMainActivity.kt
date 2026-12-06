@@ -5,6 +5,17 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.setContent
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.xr.compose.platform.LocalSpatialCapabilities
+import androidx.xr.compose.spatial.Subspace
+import androidx.xr.compose.subspace.SpatialPanel
+import androidx.xr.compose.subspace.layout.SubspaceModifier
+import androidx.xr.compose.subspace.layout.height
+import androidx.xr.compose.subspace.layout.width
+import androidx.xr.compose.subspace.layout.movable
+import androidx.xr.compose.subspace.layout.resizable
 import androidx.lifecycle.lifecycleScope
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.ProfileManager
@@ -58,12 +69,37 @@ class XRMainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityXrMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        installAdaptiveContent()
 
         setupRecyclerView()
         setupListeners()
         observeData()
         loadProfiles()
+    }
+
+    /**
+     * Android XR gets a movable/resizable spatial panel; Horizon OS and ordinary Android
+     * runtimes keep the existing 2D Views screen until their own spatial adapter is available.
+     * The existing view hierarchy remains the single source of truth for all VPN controls.
+     */
+    private fun installAdaptiveContent() {
+        setContent {
+            if (LocalSpatialCapabilities.current.isSpatialUiEnabled) {
+                Subspace {
+                    SpatialPanel(
+                        SubspaceModifier
+                            .width(1400.dp)
+                            .height(824.dp)
+                            .movable()
+                            .resizable()
+                    ) {
+                        AndroidView(factory = { binding.root })
+                    }
+                }
+            } else {
+                AndroidView(factory = { binding.root })
+            }
+        }
     }
 
     private fun setupRecyclerView() {
