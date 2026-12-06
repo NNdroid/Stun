@@ -1621,11 +1621,20 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 button.isChecked = type == draft.backgroundType
                 button.alpha = if (button.isChecked) 1f else 0.78f
             }
-            endTarget.isEnabled = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            endTarget.alpha = if (endTarget.isEnabled) 1f else 0.48f
             val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            endTarget.isEnabled = gradient
+            endTarget.visibility = if (gradient) View.VISIBLE else View.GONE
+            endTarget.alpha = if (gradient) 1f else 0.48f
+            (startTarget.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (gradient) 0 else -1
+                weight = if (gradient) 1f else 0f
+            }.also { startTarget.layoutParams = it }
             colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
             endColorField.visibility = if (gradient) View.VISIBLE else View.GONE
+            (startColorField.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (gradient) 0 else -1
+                weight = if (gradient) 1f else 0f
+            }.also { startColorField.layoutParams = it }
             angleLabel.visibility = if (gradient) View.VISIBLE else View.GONE
             angle.visibility = if (gradient) View.VISIBLE else View.GONE
             chooseImage.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
