@@ -428,8 +428,8 @@ private fun XRSpatialQuickPanel(
                 ) {
                     Text(
                         text = stringResource(
-                            if (connected) CoreR.string.car_power_button_disconnect
-                            else CoreR.string.car_power_button_connect
+                            if (connected) CoreR.string.disconnect
+                            else CoreR.string.connect
                         ),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
