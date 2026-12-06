@@ -279,7 +279,7 @@ class WebUiI18nCoverageTest {
         assertTrue("MCP secret group must start hidden", indexHtml.contains("id=\"mcp-auth-secret-group\"") && indexHtml.contains("id=\"mcp-auth-secret-group\" class=\"form-group\" style=\"grid-column: 1 / -1\" hidden"))
         assertTrue("Changing the MCP auth mode must update the field immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
         val start = appJs.indexOf("function updateMcpAuthFields()")
-        val end = appJs.indexOf("\\n}", start)
+        val end = appJs.indexOf("\n}", start)
         assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
         assertTrue("No-auth mode must hide the secret field", renderer.contains("secretGroup.hidden = mode === 0"))
