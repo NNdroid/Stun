@@ -282,7 +282,7 @@ class WebUiI18nCoverageTest {
         val end = appJs.indexOf("\n}", start)
         assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
-        assertTrue("No-auth mode must hide the secret field", renderer.contains("secretGroup.hidden = mode === 0"))
+        assertTrue("No-auth mode must hide the secret field", renderer.contains("secretGroup.hidden = !visible") && renderer.contains("secretGroup.style.display = visible ? 'flex' : 'none'"))
         assertTrue("The selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
     }
 
