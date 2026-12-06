@@ -834,6 +834,7 @@
 <string name="car_auto_next_profiles">Next profiles</string>
 <string name="car_auto_previous_profiles">Previous profiles</string>
 <string name="car_auto_pair_hint">Pair the AAOS Stun device in Bluetooth settings on your phone, then refresh.</string>
+    <string name="car_auto_public_ip">Public IP: %1$s</string>
 <string name="vpn_disclosure_title">How Stun uses the VPN service</string>
 <string name="vpn_disclosure_message">Stun uses Android\'s VPN service to route the traffic selected by your profile through the remote node you configure. To apply routing rules and show active connections, Stun reads and processes connection metadata on this device, including destination IP addresses, DNS names and, when available, TLS server names (SNI). The selected traffic and the connection data needed to route it are sent through the configured tunnel to the selected node. The SSH session encrypts tunneled payloads; some custom transports also add Noise encryption. Depending on the transport and proxy or CDN settings you choose, an intermediary may see connection metadata such as the endpoint, host or request path, request headers, timing and data volume. The remote-node operator may see destination metadata and traffic that is not protected by end-to-end encryption, and may apply its own logging or retention. Stun does not control those operators or their data practices. If you do not agree, choose Not now; VPN will not start.</string>
 <string name="vpn_disclosure_accept">Agree and continue</string>
