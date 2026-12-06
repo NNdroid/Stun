@@ -2,9 +2,13 @@ package app.fjj.stun.car
 
 import android.app.Application
 import androidx.work.Configuration
+import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
+import app.fjj.stun.repo.VpnState
+import app.fjj.stun.service.VpnControls
+import kotlinx.coroutines.delay
 import app.fjj.stun.util.AppBootstrap
 import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
@@ -55,8 +59,73 @@ class CarApp : Application(), Configuration.Provider {
                 { app.fjj.stun.remote.TvStatusSource.build(this) }
             app.fjj.stun.remote.BluetoothSyncManager.tvStatusProvider = tvStatusProvider
             app.fjj.stun.remote.RemoteSyncManager.tvStatusProvider = tvStatusProvider
+            // LAN remote control must not depend on CarMainActivity being visible. Android Auto
+            // runs on the phone while this AAOS app is a background target; keep the safe
+            // service-level dispatcher registered for the lifetime of the process.
+            app.fjj.stun.remote.RemoteSyncManager.onRemoteControlRequested = { action, profileId ->
+                handleLanRemoteControl(action, profileId)
+            }
             app.fjj.stun.remote.RemoteControlHost.startAll(this)
         }
+    }
+
+    private suspend fun handleLanRemoteControl(action: String, profileId: String?): Boolean {
+        return runCatching {
+            when (action) {
+                "start_vpn" -> {
+                    if (profileId != null) {
+                        val exists = ProfileManager.getProfiles(this).any { it.id == profileId }
+                        if (!exists) return@runCatching false
+                        SettingsManager.setSelectedProfileId(this, profileId)
+                    }
+                    startVpnWithoutActivity()
+                }
+                "stop_vpn" -> {
+                    VpnControls.stop(this)
+                    true
+                }
+                "restart_vpn" -> {
+                    VpnControls.stop(this)
+                    delay(600L)
+                    var waitedMs = 0L
+                    while (isVpnTransitioning() && waitedMs < 3_000L) {
+                        delay(100L)
+                        waitedMs += 100L
+                    }
+                    startVpnWithoutActivity()
+                }
+                "select_profile" -> {
+                    if (profileId.isNullOrBlank() || isVpnTransitioning() ||
+                        StunRepository.vpnState.value == VpnState.CONNECTED
+                    ) {
+                        false
+                    } else {
+                        val exists = ProfileManager.getProfiles(this).any { it.id == profileId }
+                        if (exists) SettingsManager.setSelectedProfileId(this, profileId)
+                        exists
+                    }
+                }
+                else -> false
+            }
+        }.onFailure { error ->
+            StunLogger.e("CarApp", "LAN remote control '$action' failed", error)
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Start without an Activity only when Android has already granted VPN consent.
+     * If consent is missing, leave the service stopped and ask the user to open Stun
+     * on the target head unit to complete the system permission flow.
+     */
+    private fun startVpnWithoutActivity(): Boolean {
+        var consentRequired = false
+        VpnControls.start(this) { consentRequired = true }
+        return !consentRequired
+    }
+
+    private fun isVpnTransitioning(): Boolean {
+        val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+        return state == VpnState.CONNECTING || state == VpnState.RECONNECTING
     }
 
     private fun initLogger() {
