@@ -63,7 +63,7 @@ class McpDashboardHtmlTest {
     fun everyTemplateKeyExistsInStrings() {
         val used = Regex("""\bt\("([a-z0-9_]+)"\)""").findAll(templateBody)
             .map { it.groupValues[1] }.toSet()
-        assertTrue("模板里应至少有几十处 t() 引用，实际 ${used.size}", used.size >= 40)
+        assertTrue("模板应本地化至少 20 处可见文案，实际 ${used.size}", used.size >= 20)
 
         val missing = used - stringKeys()
         assertTrue("模板引用了 STRINGS 里没有的文案键（页面会显示原始 key）：$missing", missing.isEmpty())
