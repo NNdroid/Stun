@@ -102,7 +102,7 @@ jobs:
     # 与 pr-ci 同一个镜像，别用 ubuntu-latest：它会被 GitHub 悄悄升级，
     # 让发版跑在一个与 PR 校验无关的工具链上。
     runs-on: ubuntu-24.04
-    # 五个模块 × 两个变体 + gomobile 编译，正常十几分钟。不设上限的话，
+    # 六个模块 × 两个变体 + gomobile 编译，正常十几分钟。不设上限的话，
     # 一次卡死会白占默认 6 小时额度，且看不出是卡住还是只是慢。
     timeout-minutes: 90
 
@@ -506,7 +506,7 @@ jobs:
           ./gradlew $TASKS $PARAMS
 
       # mapping.txt 只有 release 变体经过 R8 才会产出。原始 45~55 MB/模块，
-      # 直接传 5 个模块会白占 200+ MB；gzip -9 后约 4 MB/模块。
+      # 直接传 6 个模块会白占 200+ MB；gzip -9 后约 4 MB/模块。
       # if: always() 让构建失败时它照样跑（该步骤本身不依赖构建成功），
       # 找不到文件就 notice 一下，不因为前置失败被整体跳过。
       - name: Compress R8 mapping files
@@ -562,7 +562,7 @@ jobs:
 
           # versionCode / versionName 是 Play 单调性的核对依据
           # （versionCode = 万位段 + 13 + v* tag 数 + 1）。从产物的元数据里读实际值，
-          # 而不是复述输入 —— 发布前一眼就能确认单调性和 ① 五个模块互不相同。
+          # 而不是复述输入 —— 发布前一眼就能确认单调性和 ① 六个模块互不相同。
           echo "### 🔢 Version (from build outputs)" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           find . -path "*/build/outputs/apk/*/output-metadata.json" 2>/dev/null | sort \
