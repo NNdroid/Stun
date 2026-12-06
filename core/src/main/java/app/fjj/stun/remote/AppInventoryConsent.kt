@@ -18,12 +18,17 @@ object AppInventoryConsent {
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(ACCEPTED_VERSION, 0) >= CURRENT_VERSION
 
+    /**
+     * Persist acceptance before the caller continues into app-inventory access.
+     * A failed write must fail closed rather than briefly exposing inventory.
+     */
     fun accept(context: Context) {
-        context.applicationContext
+        val persisted = context.applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .edit()
             .putInt(ACCEPTED_VERSION, CURRENT_VERSION)
             .putLong("accepted_at", System.currentTimeMillis())
-            .apply()
+            .commit()
+        check(persisted) { "Unable to persist app-inventory disclosure acceptance" }
     }
 }
