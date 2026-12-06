@@ -14,6 +14,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 
@@ -26,11 +27,13 @@ import app.fjj.stun.repo.VpnState
 class StunComplicationDataSourceService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
+        if (!WearDeviceRuntime.supports(DeviceOperation.UPDATE_COMPLICATION)) return null
         if (request.complicationType != ComplicationType.SHORT_TEXT) return null
         return buildStatusData()
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
+        if (!WearDeviceRuntime.supports(DeviceOperation.UPDATE_COMPLICATION)) return null
         if (type != ComplicationType.SHORT_TEXT) return null
         return buildStatusData(preview = true)
     }
