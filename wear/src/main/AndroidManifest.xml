@@ -85,7 +85,6 @@
         <!-- Read-only VPN status for user-selected Wear OS watch-face slots. -->
         <service
             android:name=".StunComplicationDataSourceService"
-            android:directBootAware="true"
             android:exported="true"
             android:icon="@drawable/ic_complication_stun"
             android:label="@string/wear_complication_service_label"
