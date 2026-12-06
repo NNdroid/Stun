@@ -645,6 +645,8 @@
     <string name="wear_tile_connected">VPN Actif</string>
     <string name="wear_tile_disconnected">VPN Inactif</string>
     <string name="xr_app_name">Stun XR</string>
+    <string name="xr_horizon_switch_to_2d">Passer au panneau 2D</string>
+    <string name="xr_horizon_switch_to_immersive">Entrer en mode immersif</string>
     <string name="xr_spatial_dashboard">Panneau Spatial</string>
     <string name="xr_spatial_status_connected">Protection Spatiale Active</string>
     <string name="xr_spatial_status_connecting">Protection spatiale en cours de connexion...</string>
