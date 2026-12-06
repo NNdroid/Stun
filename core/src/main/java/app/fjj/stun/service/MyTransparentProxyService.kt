@@ -152,10 +152,16 @@ class MyTransparentProxyService : Service() {
         // ForegroundServiceDidNotStartInTimeException。isRunning 守卫和 ACTION_STOP
         // 路径都不能跳过这一步，故在分派前无条件同步调用。
         if (!startForegroundNow(getString(R.string.main_connecting))) {
+            if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+                SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
+            }
             StunLogger.e(TAG, "Unable to enter foreground; refusing to start TProxy session")
             StunRepository.vpnState.postValue(VpnState.ERROR)
             stopSelf(startId)
             return START_NOT_STICKY
+        }
+        if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+            SettingsManager.saveProxyBootAutoStartResult(this, "foreground_started")
         }
         when (intent?.action) {
             ACTION_STOP -> stopTProxy()
@@ -179,6 +185,9 @@ class MyTransparentProxyService : Service() {
 
         mainJob = serviceScope.launch {
             if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
+                if (SettingsManager.isProxyBootAutoStartEnabled(context)) {
+                    SettingsManager.saveProxyBootAutoStartResult(context, "root_unavailable")
+                }
                 StunLogger.e(TAG, "Root permission required but not granted. Stopping service.")
                 isRunning.set(false)
                 StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
