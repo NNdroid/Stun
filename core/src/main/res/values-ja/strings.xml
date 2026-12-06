@@ -821,4 +821,5 @@
     <string name="xr_horizon_download">ダウンロード</string>
     <string name="xr_horizon_status_error">VPN エラー</string>
     <string name="xr_horizon_status_unknown">VPN 状態不明</string>
+    <string name="xr_horizon_tproxy_root_required">このデバイスで透過プロキシを使うには Root 権限が必要です。</string>
 </resources>
