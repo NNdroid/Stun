@@ -1,6 +1,8 @@
 package app.fjj.stun.ui
 
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +15,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.util.ThemeColors
@@ -272,11 +275,7 @@ class ProfileAdapter(
             cardView.strokeWidth = if (isSelected) 3 else 0
             cardView.strokeColor = primaryColor
             
-            if (isSelected) {
-                cardView.setCardBackgroundColor(surfaceHigh)
-            } else {
-                cardView.setCardBackgroundColor(surfaceLow)
-            }
+            renderCardBackground(this, profile, if (isSelected) surfaceHigh else surfaceLow)
             
             val delay = delays[profile.id] ?: ""
             tvDelay.text = delay
@@ -310,6 +309,63 @@ class ProfileAdapter(
                 }.show()
             }
         }
+    }
+
+    private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
+        val image = binding.ivCardBackground
+        var renderedCustom = false
+        image.setImageDrawable(null)
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_SOLID -> {
+                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                image.clearColorFilter()
+                image.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)) })
+                image.visibility = View.VISIBLE
+                renderedCustom = true
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
+                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(fallbackColor)
+                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                image.clearColorFilter()
+                image.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
+                image.visibility = View.VISIBLE
+                renderedCustom = true
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> {
+                val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
+                if (bitmap != null) {
+                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
+                    image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    image.visibility = View.VISIBLE
+                    renderedCustom = true
+                } else { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
+            }
+            else -> { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
+        }
+        if (renderedCustom) {
+            val contrast = cardContrastColor(profile, fallbackColor)
+            listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                .forEach { it.setTextColor(contrast) }
+        } else {
+            val context = binding.root.context
+            binding.tvName.setTextColor(getThemeColor(context, "colorOnSurface", Color.WHITE))
+            listOf(binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                .forEach { it.setTextColor(getThemeColor(context, "colorOnSurfaceVariant", Color.LTGRAY)) }
+        }
+    }
+
+    private fun cardContrastColor(profile: Profile, fallback: Int): Int {
+        if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) return Color.WHITE
+        val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+        val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)
+            runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
+        val r = (Color.red(start) + Color.red(end)) / 2
+        val g = (Color.green(start) + Color.green(end)) / 2
+        val b = (Color.blue(start) + Color.blue(end)) / 2
+        val luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+        return if (luminance < 0.48) Color.WHITE else Color.BLACK
     }
 
     /** 星标：实心暖色=已收藏，空心中性色=未收藏；点击原地切换（落库由接线方负责）。 */

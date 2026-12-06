@@ -46,6 +46,7 @@ class MyTransparentProxyService : Service() {
     private var coreJob: Job? = null
     private val isRunning = AtomicBoolean(false)
     @Volatile private var isForegroundStarted = false
+    @Volatile private var isBootAutoStartRequest = false
 
     private var currentTxRate = 0L
     private var currentRxRate = 0L
@@ -109,6 +110,7 @@ class MyTransparentProxyService : Service() {
         // Actions
         const val ACTION_START = "app.fjj.stun.ROOT_START"
         const val ACTION_STOP = "app.fjj.stun.ROOT_STOP"
+        const val EXTRA_BOOT_AUTO_START = "app.fjj.stun.extra.BOOT_AUTO_START"
         // Constants
         private const val CHANNEL_ID = "StunTransparentProxyChannel"
         private const val NOTIFICATION_ID = 3004
@@ -147,11 +149,23 @@ class MyTransparentProxyService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        isBootAutoStartRequest = intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true
         StunLogger.i(TAG, "Received intent action: ${intent?.action}")
         // startForegroundService 启动的服务必须在系统时限内进入前台，否则超时抛
         // ForegroundServiceDidNotStartInTimeException。isRunning 守卫和 ACTION_STOP
         // 路径都不能跳过这一步，故在分派前无条件同步调用。
-        startForegroundNow(getString(R.string.main_connecting))
+        if (!startForegroundNow(getString(R.string.main_connecting))) {
+            if (isBootAutoStartRequest) {
+                SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
+            }
+            StunLogger.e(TAG, "Unable to enter foreground; refusing to start TProxy session")
+            StunRepository.vpnState.postValue(VpnState.ERROR)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (isBootAutoStartRequest) {
+            SettingsManager.saveProxyBootAutoStartResult(this, "foreground_started")
+        }
         when (intent?.action) {
             ACTION_STOP -> stopTProxy()
             else -> startTProxy(this@MyTransparentProxyService)
@@ -174,6 +188,9 @@ class MyTransparentProxyService : Service() {
 
         mainJob = serviceScope.launch {
             if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
+                if (isBootAutoStartRequest) {
+                    SettingsManager.saveProxyBootAutoStartResult(context, "root_unavailable")
+                }
                 StunLogger.e(TAG, "Root permission required but not granted. Stopping service.")
                 isRunning.set(false)
                 StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
@@ -584,9 +601,9 @@ class MyTransparentProxyService : Service() {
     }
 
     /** 同步进入前台：在 startForegroundService 的时限窗口内必须被调用，不能经过协程调度。 */
-    private fun startForegroundNow(content: String) {
-        if (isForegroundStarted) return
-        try {
+    private fun startForegroundNow(content: String): Boolean {
+        if (isForegroundStarted) return true
+        return try {
             val notification = buildNotification(content)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -594,8 +611,10 @@ class MyTransparentProxyService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             isForegroundStarted = true
+            true
         } catch (e: Exception) {
-            StunLogger.e(TAG, "startForeground failed", e)
+            StunLogger.e(TAG, "startForeground failed; foreground service cannot continue", e)
+            false
         }
     }
 

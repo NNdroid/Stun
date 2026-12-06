@@ -794,4 +794,17 @@
     <string name="profile_icon_image_selected">Custom image icon</string>
     <string name="profile_icon_import_failed">Could not import image: %1$s</string>
     <string name="profiles_imported_count">Imported %1$d profile(s).</string>
+    <string name="profile_background_customize">Customize card background</string>
+    <string name="profile_background_editor_title">Card appearance</string>
+    <string name="profile_background_preview">Node preview</string>
+    <string name="profile_background_default">Theme</string>
+    <string name="profile_background_solid">Solid</string>
+    <string name="profile_background_gradient">Gradient</string>
+    <string name="profile_background_image">Image</string>
+    <string name="profile_background_choose_image">Choose background image</string>
+    <string name="profile_background_color_start">Start color (#RRGGBB)</string>
+    <string name="profile_background_color_end">End color (#RRGGBB)</string>
+    <string name="profile_background_angle">Gradient direction: %1$d°</string>
+    <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
+    <string name="profile_background_import_failed">Could not import background: %1$s</string>
 </resources>

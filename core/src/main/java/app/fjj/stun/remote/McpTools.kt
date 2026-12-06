@@ -151,6 +151,11 @@ internal object McpTools {
             add("filterApps", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Package-name filter list; comma-separated, e.g. com.tencent.mm,com.example.app") })
             add("iconType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("emoji"); add("image") }); addProperty("description", "Node icon type: default, emoji, or image") })
             add("iconValue", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Emoji character or validated image content hash, depending on iconType") })
+            add("backgroundType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("solid"); add("gradient"); add("image") }); addProperty("description", "Node card background style") })
+            add("backgroundColor", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Solid background or gradient start color in #RRGGBB format") })
+            add("backgroundColorEnd", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Gradient end color in #RRGGBB format") })
+            add("backgroundGradientAngle", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 360); addProperty("description", "Gradient angle in degrees") })
+            add("backgroundImageHash", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Existing validated background WebP content hash on this device") })
         }, listOf("name", "sshAddr"))
 
         // 8. update_profile
@@ -239,6 +244,11 @@ internal object McpTools {
             add("filterApps", JsonObject().apply { addProperty("type", "string") })
             add("iconType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("emoji"); add("image") }) })
             add("iconValue", JsonObject().apply { addProperty("type", "string") })
+            add("backgroundType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("solid"); add("gradient"); add("image") }) })
+            add("backgroundColor", JsonObject().apply { addProperty("type", "string") })
+            add("backgroundColorEnd", JsonObject().apply { addProperty("type", "string") })
+            add("backgroundGradientAngle", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 360) })
+            add("backgroundImageHash", JsonObject().apply { addProperty("type", "string") })
         }, listOf("profileId"))
 
         // 9. delete_profile

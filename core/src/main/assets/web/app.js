@@ -41,6 +41,18 @@ const I18N = {
     edit_profile_icon_upload_failed: "图标上传失败",
     edit_profile_icon_invalid_emoji: "请输入有效的 Emoji（最多 16 个字符）。",
     edit_profile_icon_image_too_large: "图片过大或无法处理。",
+    edit_profile_background_label: "节点卡片背景",
+    edit_profile_background_default: "跟随主题",
+    edit_profile_background_solid: "纯色",
+    edit_profile_background_gradient: "渐变",
+    edit_profile_background_image: "图片",
+    edit_profile_background_choose: "选择背景图片",
+    edit_profile_background_reset: "恢复主题默认",
+    edit_profile_background_start: "起始颜色",
+    edit_profile_background_end: "结束颜色",
+    edit_profile_background_angle: "渐变方向",
+    edit_profile_background_uploading: "正在压缩并上传背景图片…",
+    edit_profile_background_upload_failed: "背景图片上传失败",
     edit_sec_2_title: "🚀 传输协议与专属配置",
     edit_sec_3_title: "🛡️ 安全加密与指纹校验",
     edit_sec_4_title: "🌐 节点独立分流与规则覆盖",
@@ -549,6 +561,21 @@ label_tunnel_tls: '🔒 TLS 加密',
     ka_boot_autostart_active: '● 已启用；下次开机将尝试在后台启动 Web 控制台',
     ka_boot_autostart_pending: '● 已启用；首次启动 Web 控制台后生效',
     ka_boot_autostart_off: '○ 已关闭',
+    label_ka_proxy_boot_autostart: "代理服务开机自动启动",
+    desc_ka_proxy_boot_autostart: "设备启动并完成用户解锁后，按上次选择的节点和当前服务模式启动代理；VPN 模式需已获得 VPN 授权，TProxy 模式需可用的 Root 权限。不会打开应用界面。",
+    ka_proxy_boot_autostart_on: "● 已启用；下次开机将尝试启动代理服务",
+    ka_proxy_boot_autostart_off: "○ 已关闭",
+    ka_proxy_boot_result_never: "尚未尝试开机启动",
+    ka_proxy_boot_result_waiting_for_boot: "等待下次开机启动",
+    ka_proxy_boot_result_waiting_for_unlock: "等待用户解锁后重试",
+    ka_proxy_boot_result_no_node_selected: "未选择节点",
+    ka_proxy_boot_result_vpn_consent_required: "VPN 授权已失效，请在设备上重新授权",
+    ka_proxy_boot_result_unsupported_mode: "当前代理模式不支持开机启动",
+    ka_proxy_boot_result_requested: "已提交启动请求，等待系统启动服务",
+    ka_proxy_boot_result_start_rejected: "系统拒绝启动服务，请检查系统后台启动限制",
+    ka_proxy_boot_result_foreground_failed: "前台服务无法进入前台，请检查 Android 系统日志",
+    ka_proxy_boot_result_foreground_started: "前台服务已启动；请确认隧道连接状态",
+    ka_proxy_boot_result_root_unavailable: "未获得 Root 权限，TProxy 无法启动",
     ka_enabled: '保活已开启',
     ka_disabled: '保活已关闭',
     ka_fail_generic: '操作失败，设备状态未改变',
@@ -607,6 +634,18 @@ label_tunnel_tls: '🔒 TLS 加密',
     edit_profile_icon_upload_failed: "圖示上傳失敗",
     edit_profile_icon_invalid_emoji: "請輸入有效的 Emoji（最多 16 個字元）。",
     edit_profile_icon_image_too_large: "圖片過大或無法處理。",
+    edit_profile_background_label: "節點卡片背景",
+    edit_profile_background_default: "跟隨主題",
+    edit_profile_background_solid: "純色",
+    edit_profile_background_gradient: "漸層",
+    edit_profile_background_image: "圖片",
+    edit_profile_background_choose: "選擇背景圖片",
+    edit_profile_background_reset: "還原主題預設",
+    edit_profile_background_start: "起始顏色",
+    edit_profile_background_end: "結束顏色",
+    edit_profile_background_angle: "漸層方向",
+    edit_profile_background_uploading: "正在壓縮並上傳背景圖片…",
+    edit_profile_background_upload_failed: "背景圖片上傳失敗",
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
     edit_sec_3_title: "🛡️ 安全加密與指紋校驗",
     edit_sec_4_title: "🌐 節點獨立分流與規則覆蓋",
@@ -1114,6 +1153,21 @@ label_tunnel_tls: '🔒 TLS 加密',
     ka_boot_autostart_active: '● 已啟用；下次開機將嘗試在背景啟動 Web 控制台',
     ka_boot_autostart_pending: '● 已啟用；首次啟動 Web 控制台後生效',
     ka_boot_autostart_off: '○ 已關閉',
+    label_ka_proxy_boot_autostart: "代理服務開機自動啟動",
+    desc_ka_proxy_boot_autostart: "裝置啟動並完成使用者解鎖後，依上次選取的節點和目前服務模式啟動代理；VPN 模式需已取得 VPN 授權，TProxy 模式需可用的 Root 權限。不會開啟應用程式介面。",
+    ka_proxy_boot_autostart_on: "● 已啟用；下次開機將嘗試啟動代理服務",
+    ka_proxy_boot_autostart_off: "○ 已關閉",
+    ka_proxy_boot_result_never: "尚未嘗試開機啟動",
+    ka_proxy_boot_result_waiting_for_boot: "等待下次開機啟動",
+    ka_proxy_boot_result_waiting_for_unlock: "等待使用者解鎖後重試",
+    ka_proxy_boot_result_no_node_selected: "未選取節點",
+    ka_proxy_boot_result_vpn_consent_required: "VPN 授權已失效，請在裝置上重新授權",
+    ka_proxy_boot_result_unsupported_mode: "目前代理模式不支援開機啟動",
+    ka_proxy_boot_result_requested: "已送出啟動要求，等待系統啟動服務",
+    ka_proxy_boot_result_start_rejected: "系統拒絕啟動服務，請檢查系統背景啟動限制",
+    ka_proxy_boot_result_foreground_failed: "前景服務無法進入前台，請檢查 Android 系統記錄",
+    ka_proxy_boot_result_foreground_started: "前景服務已啟動；請確認通道連線狀態",
+    ka_proxy_boot_result_root_unavailable: "未取得 Root 權限，TProxy 無法啟動",
     ka_enabled: '保活已開啟',
     ka_disabled: '保活已關閉',
     ka_fail_generic: '操作失敗，裝置狀態未改變',
@@ -1172,6 +1226,18 @@ label_tunnel_tls: '🔒 TLS 加密',
     edit_profile_icon_upload_failed: "Icon upload failed",
     edit_profile_icon_invalid_emoji: "Enter a valid emoji (up to 16 code points).",
     edit_profile_icon_image_too_large: "Image is too large or unsupported.",
+    edit_profile_background_label: "Node card background",
+    edit_profile_background_default: "Theme",
+    edit_profile_background_solid: "Solid",
+    edit_profile_background_gradient: "Gradient",
+    edit_profile_background_image: "Image",
+    edit_profile_background_choose: "Choose background image",
+    edit_profile_background_reset: "Restore theme default",
+    edit_profile_background_start: "Start color",
+    edit_profile_background_end: "End color",
+    edit_profile_background_angle: "Gradient direction",
+    edit_profile_background_uploading: "Compressing and uploading background…",
+    edit_profile_background_upload_failed: "Background upload failed",
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
     edit_sec_3_title: "🛡️ Security & Fingerprint Verification",
     edit_sec_4_title: "🌐 Routing & App Filter Overrides",
@@ -1681,6 +1747,21 @@ label_tunnel_tls: '🔒 TLS encryption',
     ka_boot_autostart_active: '● Enabled; the Web console will be attempted in the background after the next boot',
     ka_boot_autostart_pending: '● Enabled; takes effect after the Web console has been started once',
     ka_boot_autostart_off: '○ Disabled',
+    label_ka_proxy_boot_autostart: "Start proxy service on boot",
+    desc_ka_proxy_boot_autostart: "After boot and user unlock, start the proxy using the last selected node and current service mode. VPN requires prior consent; TProxy requires working root access. The app screen will not open.",
+    ka_proxy_boot_autostart_on: "● Enabled; proxy service will be attempted after the next boot",
+    ka_proxy_boot_autostart_off: "○ Disabled",
+    ka_proxy_boot_result_never: "Not attempted yet",
+    ka_proxy_boot_result_waiting_for_boot: "Waiting for the next boot",
+    ka_proxy_boot_result_waiting_for_unlock: "Waiting for the user to unlock the device",
+    ka_proxy_boot_result_no_node_selected: "No node selected",
+    ka_proxy_boot_result_vpn_consent_required: "VPN consent is missing; authorize it on the device",
+    ka_proxy_boot_result_unsupported_mode: "The selected proxy mode cannot auto-start",
+    ka_proxy_boot_result_requested: "Start request submitted; waiting for the service",
+    ka_proxy_boot_result_start_rejected: "The system rejected the start request; check background-start restrictions",
+    ka_proxy_boot_result_foreground_failed: "Foreground promotion failed; inspect Android system logs",
+    ka_proxy_boot_result_foreground_started: "Foreground service started; verify tunnel connectivity",
+    ka_proxy_boot_result_root_unavailable: "Root permission unavailable; TProxy cannot start",
     ka_enabled: 'Keep-alive enabled',
     ka_disabled: 'Keep-alive disabled',
     ka_fail_generic: 'Operation failed; device state unchanged',
@@ -1739,6 +1820,18 @@ label_tunnel_tls: '🔒 TLS encryption',
     edit_profile_icon_upload_failed: "アイコンのアップロードに失敗しました",
     edit_profile_icon_invalid_emoji: "有効な絵文字を入力してください（最大16コードポイント）。",
     edit_profile_icon_image_too_large: "画像が大きすぎるか、対応していません。",
+    edit_profile_background_label: "ノードカードの背景",
+    edit_profile_background_default: "テーマに合わせる",
+    edit_profile_background_solid: "単色",
+    edit_profile_background_gradient: "グラデーション",
+    edit_profile_background_image: "画像",
+    edit_profile_background_choose: "背景画像を選択",
+    edit_profile_background_reset: "テーマの既定に戻す",
+    edit_profile_background_start: "開始色",
+    edit_profile_background_end: "終了色",
+    edit_profile_background_angle: "グラデーション方向",
+    edit_profile_background_uploading: "背景画像を圧縮してアップロード中…",
+    edit_profile_background_upload_failed: "背景画像のアップロードに失敗しました",
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
     edit_sec_3_title: "🛡️ セキュリティ & フィンガープリント検証",
     edit_sec_4_title: "🌐 ルーティング & アプリ分離オーバーライド",
@@ -2246,6 +2339,21 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     ka_boot_autostart_active: '● 有効：次回起動時に Web コンソールをバックグラウンドで開始します',
     ka_boot_autostart_pending: '● 有効：Web コンソールを一度起動すると有効になります',
     ka_boot_autostart_off: '○ 無効',
+    label_ka_proxy_boot_autostart: "起動時にプロキシサービスを自動起動",
+    desc_ka_proxy_boot_autostart: "起動してユーザーのロック解除後、前回選択したノードと現在のサービスモードでプロキシを起動します。VPN は事前の許可、TProxy は有効な root 権限が必要です。アプリ画面は開きません。",
+    ka_proxy_boot_autostart_on: "● 有効：次回起動時にプロキシサービスの起動を試みます",
+    ka_proxy_boot_autostart_off: "○ 無効",
+    ka_proxy_boot_result_never: "起動時の自動起動は未試行です",
+    ka_proxy_boot_result_waiting_for_boot: "次回起動を待っています",
+    ka_proxy_boot_result_waiting_for_unlock: "ユーザーのロック解除待ちです",
+    ka_proxy_boot_result_no_node_selected: "ノードが選択されていません",
+    ka_proxy_boot_result_vpn_consent_required: "VPN の許可がありません。端末で再許可してください",
+    ka_proxy_boot_result_unsupported_mode: "選択中のプロキシモードは自動起動に対応していません",
+    ka_proxy_boot_result_requested: "起動要求を送信しました。サービスの開始を待っています",
+    ka_proxy_boot_result_start_rejected: "システムに起動を拒否されました。バックグラウンド起動制限を確認してください",
+    ka_proxy_boot_result_foreground_failed: "フォアグラウンドサービスを開始できませんでした。Android のシステムログを確認してください",
+    ka_proxy_boot_result_foreground_started: "フォアグラウンドサービスが起動しました。トンネル接続を確認してください",
+    ka_proxy_boot_result_root_unavailable: "Root 権限がないため TProxy を起動できません",
     ka_enabled: '自動復旧を有効にしました',
     ka_disabled: '自動復旧を無効にしました',
     ka_fail_generic: '操作に失敗しました。デバイスの状態は変更されていません',
@@ -2304,6 +2412,18 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     edit_profile_icon_upload_failed: "Symbol konnte nicht hochgeladen werden",
     edit_profile_icon_invalid_emoji: "Gültiges Emoji eingeben (maximal 16 Codepoints).",
     edit_profile_icon_image_too_large: "Bild ist zu groß oder wird nicht unterstützt.",
+    edit_profile_background_label: "Kartenhintergrund des Knotens",
+    edit_profile_background_default: "Design",
+    edit_profile_background_solid: "Einfarbig",
+    edit_profile_background_gradient: "Verlauf",
+    edit_profile_background_image: "Bild",
+    edit_profile_background_choose: "Hintergrundbild auswählen",
+    edit_profile_background_reset: "Designstandard wiederherstellen",
+    edit_profile_background_start: "Startfarbe",
+    edit_profile_background_end: "Endfarbe",
+    edit_profile_background_angle: "Verlaufsrichtung",
+    edit_profile_background_uploading: "Hintergrund wird komprimiert und hochgeladen…",
+    edit_profile_background_upload_failed: "Hintergrund-Upload fehlgeschlagen",
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
     edit_sec_3_title: "🛡️ Sicherheit & Fingerabdruckprüfung",
     edit_sec_4_title: "🌐 Routing- & App-Filter-Überschreibungen",
@@ -2813,6 +2933,21 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     ka_boot_autostart_active: '● Aktiviert; die Web-Konsole wird beim nächsten Start im Hintergrund gestartet',
     ka_boot_autostart_pending: '● Aktiviert; wird wirksam, sobald die Web-Konsole einmal gestartet wurde',
     ka_boot_autostart_off: '○ Deaktiviert',
+    label_ka_proxy_boot_autostart: "Proxy-Dienst beim Booten starten",
+    desc_ka_proxy_boot_autostart: "Nach dem Start und Entsperren wird der Proxy mit dem zuletzt ausgewählten Knoten und dem aktuellen Dienstmodus gestartet. VPN benötigt eine vorherige Zustimmung; TProxy benötigt funktionierenden Root-Zugriff. Die App-Oberfläche wird nicht geöffnet.",
+    ka_proxy_boot_autostart_on: "● Aktiviert; der Proxy-Dienst wird beim nächsten Start gestartet",
+    ka_proxy_boot_autostart_off: "○ Deaktiviert",
+    ka_proxy_boot_result_never: "Noch nicht beim Booten versucht",
+    ka_proxy_boot_result_waiting_for_boot: "Wartet auf den nächsten Neustart",
+    ka_proxy_boot_result_waiting_for_unlock: "Wartet auf die Geräteentsperrung",
+    ka_proxy_boot_result_no_node_selected: "Kein Knoten ausgewählt",
+    ka_proxy_boot_result_vpn_consent_required: "VPN-Zustimmung fehlt; bitte auf dem Gerät erneut erlauben",
+    ka_proxy_boot_result_unsupported_mode: "Der ausgewählte Proxy-Modus unterstützt keinen Autostart",
+    ka_proxy_boot_result_requested: "Start angefordert; warte auf den Dienst",
+    ka_proxy_boot_result_start_rejected: "System hat den Start abgelehnt; Hintergrundstartbeschränkungen prüfen",
+    ka_proxy_boot_result_foreground_failed: "Foreground-Dienst konnte nicht in den Vordergrund wechseln; Android-Systemprotokoll prüfen",
+    ka_proxy_boot_result_foreground_started: "Foreground-Dienst gestartet; Tunnelverbindung prüfen",
+    ka_proxy_boot_result_root_unavailable: "Root-Berechtigung fehlt; TProxy kann nicht starten",
     ka_enabled: 'Keep-alive aktiviert',
     ka_disabled: 'Keep-alive deaktiviert',
     ka_fail_generic: 'Vorgang fehlgeschlagen, Gerätezustand unverändert',
@@ -2871,6 +3006,18 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     edit_profile_icon_upload_failed: "Échec de l’envoi de l’icône",
     edit_profile_icon_invalid_emoji: "Saisissez un emoji valide (16 points de code maximum).",
     edit_profile_icon_image_too_large: "Image trop volumineuse ou non prise en charge.",
+    edit_profile_background_label: "Arrière-plan de la carte du nœud",
+    edit_profile_background_default: "Thème",
+    edit_profile_background_solid: "Uni",
+    edit_profile_background_gradient: "Dégradé",
+    edit_profile_background_image: "Image",
+    edit_profile_background_choose: "Choisir une image de fond",
+    edit_profile_background_reset: "Rétablir le thème par défaut",
+    edit_profile_background_start: "Couleur de début",
+    edit_profile_background_end: "Couleur de fin",
+    edit_profile_background_angle: "Direction du dégradé",
+    edit_profile_background_uploading: "Compression et envoi du fond…",
+    edit_profile_background_upload_failed: "Échec de l’envoi du fond",
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
     edit_sec_3_title: "🛡️ Sécurité & Vérification d'empreinte",
     edit_sec_4_title: "🌐 Routage & Remplacement de filtre d'app",
@@ -3380,6 +3527,21 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     ka_boot_autostart_active: '● Activé ; la console Web sera relancée en arrière-plan au prochain démarrage',
     ka_boot_autostart_pending: '● Activé ; prend effet après un premier démarrage de la console Web',
     ka_boot_autostart_off: '○ Désactivé',
+    label_ka_proxy_boot_autostart: "Démarrer le service proxy au démarrage",
+    desc_ka_proxy_boot_autostart: "Après le démarrage et le déverrouillage, lancer le proxy avec le dernier nœud sélectionné et le mode de service actuel. Le VPN nécessite une autorisation préalable ; TProxy nécessite un accès root fonctionnel. L’interface de l’application ne s’ouvrira pas.",
+    ka_proxy_boot_autostart_on: "● Activé ; le service proxy sera lancé au prochain démarrage",
+    ka_proxy_boot_autostart_off: "○ Désactivé",
+    ka_proxy_boot_result_never: "Pas encore tenté au démarrage",
+    ka_proxy_boot_result_waiting_for_boot: "En attente du prochain démarrage",
+    ka_proxy_boot_result_waiting_for_unlock: "En attente du déverrouillage de l’appareil",
+    ka_proxy_boot_result_no_node_selected: "Aucun nœud sélectionné",
+    ka_proxy_boot_result_vpn_consent_required: "Autorisation VPN absente ; réautorisez-la sur l’appareil",
+    ka_proxy_boot_result_unsupported_mode: "Le mode proxy sélectionné ne prend pas en charge le démarrage automatique",
+    ka_proxy_boot_result_requested: "Demande envoyée ; en attente du démarrage du service",
+    ka_proxy_boot_result_start_rejected: "Le système a refusé le démarrage ; vérifiez les restrictions en arrière-plan",
+    ka_proxy_boot_result_foreground_failed: "Impossible de promouvoir le service au premier plan ; consultez les journaux système Android",
+    ka_proxy_boot_result_foreground_started: "Service de premier plan démarré ; vérifiez la connexion du tunnel",
+    ka_proxy_boot_result_root_unavailable: "Accès root indisponible ; TProxy ne peut pas démarrer",
     ka_enabled: 'Maintien activé',
     ka_disabled: 'Maintien désactivé',
     ka_fail_generic: "Échec de l'opération, état de l'appareil inchangé",
@@ -3843,6 +4005,20 @@ function applyI18n() {
   if (iconDefaultButton) iconDefaultButton.textContent = t('edit_profile_icon_default');
   const iconEmojiInput = document.getElementById('edit-node-icon-emoji');
   if (iconEmojiInput) iconEmojiInput.placeholder = t('edit_profile_icon_emoji_placeholder');
+  const bgLabel = document.getElementById('t-edit-background-label');
+  if (bgLabel) bgLabel.textContent = t('edit_profile_background_label');
+  const bgButtons = [
+    ['opt-background-default', 'edit_profile_background_default'],
+    ['opt-background-solid', 'edit_profile_background_solid'],
+    ['opt-background-gradient', 'edit_profile_background_gradient'],
+    ['opt-background-image', 'edit_profile_background_image'],
+    ['t-edit-background-image', 'edit_profile_background_choose'],
+    ['t-edit-background-default', 'edit_profile_background_reset'],
+    ['t-edit-background-start', 'edit_profile_background_start'],
+    ['t-edit-background-end', 'edit_profile_background_end'],
+    ['t-edit-background-angle', 'edit_profile_background_angle']
+  ];
+  bgButtons.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.textContent = t(key); });
   const sec2 = document.getElementById('t-edit-sec-2-title');
   if (sec2) sec2.textContent = t('edit_sec_2_title');
   const sec3 = document.getElementById('t-edit-sec-3-title');
@@ -3973,7 +4149,9 @@ function applyI18n() {
    't-label-ka-shizuku|label_ka_shizuku',
    't-desc-ka-shizuku|desc_ka_shizuku',
    't-label-ka-boot-autostart|label_ka_boot_autostart',
-   't-desc-ka-boot-autostart|desc_ka_boot_autostart'].forEach(pair => {
+   't-desc-ka-boot-autostart|desc_ka_boot_autostart',
+   't-label-ka-proxy-boot-autostart|label_ka_proxy_boot_autostart',
+   't-desc-ka-proxy-boot-autostart|desc_ka_proxy_boot_autostart'].forEach(pair => {
     const [id, key] = pair.split('|');
     const el = document.getElementById(id);
     if (el) el.textContent = t(key);
@@ -4865,8 +5043,29 @@ function renderProfiles(profiles) {
       : p.iconType === 'image' && p.iconUrl
         ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
         : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
+    const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
+    const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
+    const bgAngle = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
+    let cardBackgroundStyle = '';
+    let cardTextColor = '';
+    if (p.backgroundType === 'solid' && bgColor) {
+      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
+    } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
+      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
+    } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
+      const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
+      cardTextColor = '#fff';
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
+    }
+    const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
@@ -5779,7 +5978,17 @@ async function openEditModal(id) {
   document.getElementById('edit-node-icon-type').value = p.iconType || 'default';
   document.getElementById('edit-node-icon-value').value = p.iconValue || '';
   document.getElementById('edit-node-icon-emoji').value = p.iconType === 'emoji' ? (p.iconValue || '') : '';
+  document.getElementById('edit-node-background-type').value = p.backgroundType || 'default';
+  document.getElementById('edit-node-background-color').value = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '#263449';
+  document.getElementById('edit-node-background-color-end').value = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '#111827';
+  document.getElementById('edit-node-background-angle').value = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
+  document.getElementById('edit-node-background-image-hash').value = p.backgroundImageHash || '';
+  document.getElementById('edit-node-background-preview-name').textContent = p.name || 'Node';
+  document.getElementById('edit-node-background-preview-address').textContent = p.sshAddr || '';
+  document.getElementById('edit-node-name').oninput = updateEditProfileBackgroundPreview;
+  document.getElementById('edit-node-ssh-addr').oninput = updateEditProfileBackgroundPreview;
   renderEditProfileIconPreview();
+  updateEditProfileBackgroundPreview();
   document.getElementById('edit-node-auth-type').value = p.authType || 'password';
   document.getElementById('edit-node-user').value = p.user || '';
   document.getElementById('edit-node-pass').value = p.pass || '';
@@ -5971,6 +6180,107 @@ function toggleSelectAllNodeApps() {
 }
 
 let profileIconUploadInProgress = false;
+let profileBackgroundUploadInProgress = false;
+
+function updateEditProfileBackgroundPreview() {
+  const preview = document.getElementById('edit-node-background-preview');
+  if (!preview) return;
+  const type = document.getElementById('edit-node-background-type')?.value || 'default';
+  const previewName = document.getElementById('edit-node-background-preview-name');
+  const previewAddress = document.getElementById('edit-node-background-preview-address');
+  if (previewName) previewName.textContent = document.getElementById('edit-node-name')?.value || 'Node';
+  if (previewAddress) previewAddress.textContent = document.getElementById('edit-node-ssh-addr')?.value || '';
+  const start = document.getElementById('edit-node-background-color')?.value || '#263449';
+  const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
+  const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
+  const hash = document.getElementById('edit-node-background-image-hash')?.value || '';
+  const endWrap = document.getElementById('edit-node-background-end-wrap');
+  const angleWrap = document.getElementById('edit-node-background-angle-wrap');
+  if (endWrap) endWrap.style.display = type === 'gradient' ? '' : 'none';
+  if (angleWrap) angleWrap.style.display = type === 'gradient' ? '' : 'none';
+  preview.style.background = '';
+  preview.style.backgroundImage = '';
+  preview.style.backgroundSize = '';
+  preview.style.backgroundPosition = '';
+  preview.classList.toggle('has-custom-background', type !== 'default');
+  if (type === 'solid') preview.style.background = start;
+  else if (type === 'gradient') preview.style.background = `linear-gradient(${angle}deg,${start},${end})`;
+  else if (type === 'image' && /^[0-9a-f]{64}$/.test(hash)) {
+    preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+  }
+  const avg = [0, 2, 4].map(i => (parseInt(start.slice(i + 1, i + 3), 16) + parseInt(end.slice(i + 1, i + 3), 16)) / 2);
+  const luminance = (0.2126 * avg[0] + 0.7152 * avg[1] + 0.0722 * avg[2]) / 255;
+  preview.style.color = type === 'image' || luminance < .48 ? '#fff' : '#111';
+}
+
+function resetEditProfileBackground() {
+  document.getElementById('edit-node-background-type').value = 'default';
+  document.getElementById('edit-node-background-image-hash').value = '';
+  document.getElementById('edit-node-background-file').value = '';
+  updateEditProfileBackgroundPreview();
+}
+
+async function uploadEditProfileBackground(event) {
+  const input = event?.target;
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) {
+    showToast(t('edit_profile_icon_image_too_large'));
+    input.value = '';
+    return;
+  }
+  profileBackgroundUploadInProgress = true;
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = async () => {
+    try {
+      if (!image.width || !image.height || image.width * image.height > 80000000) throw new Error('image dimensions exceed limit');
+      let dataUrl = '';
+      for (const maxSide of [640, 512, 384, 256, 192]) {
+        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const quality of [.86, .78, .70, .62, .54, .46, .38]) {
+          const candidate = canvas.toDataURL('image/webp', quality);
+          if (!candidate.startsWith('data:image/webp;base64,')) throw new Error('WebP encoding unavailable');
+          if (candidate.length <= 131136) { dataUrl = candidate; break; }
+        }
+        if (dataUrl) break;
+      }
+      if (!dataUrl) throw new Error('compressed background exceeds 96 KiB');
+      showToast(t('edit_profile_background_uploading'));
+      const response = await fetch('/api/profile-backgrounds/upload?token=' + encodeURIComponent(token), {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: dataUrl})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
+      document.getElementById('edit-node-background-type').value = 'image';
+      document.getElementById('edit-node-background-image-hash').value = result.digest;
+      updateEditProfileBackgroundPreview();
+    } catch (error) {
+      showToast(t('edit_profile_background_upload_failed') + ': ' + (error.message || ''));
+    } finally {
+      profileBackgroundUploadInProgress = false;
+      URL.revokeObjectURL(objectUrl);
+      if (input) input.value = '';
+    }
+  };
+  image.onerror = () => {
+    profileBackgroundUploadInProgress = false;
+    URL.revokeObjectURL(objectUrl);
+    input.value = '';
+    showToast(t('edit_profile_background_upload_failed'));
+  };
+  image.src = objectUrl;
+}
+
+
 
 function renderEditProfileIconPreview() {
   const type = document.getElementById('edit-node-icon-type')?.value || 'default';
@@ -6100,6 +6410,10 @@ async function submitEditProfile() {
 }
 
 async function submitEditProfileImpl() {
+  if (profileBackgroundUploadInProgress) {
+    showToast(t('edit_profile_background_uploading'));
+    return;
+  }
   if (profileIconUploadInProgress) {
     showToast(t('edit_profile_icon_uploading'));
     return;
@@ -6111,6 +6425,21 @@ async function submitEditProfileImpl() {
   const favorite = document.getElementById('edit-node-favorite').checked;
   const iconType = document.getElementById('edit-node-icon-type').value || 'default';
   const iconValue = document.getElementById('edit-node-icon-value').value || '';
+  const backgroundType = document.getElementById('edit-node-background-type').value || 'default';
+  const backgroundColor = document.getElementById('edit-node-background-color').value || '#263449';
+  const backgroundColorEnd = document.getElementById('edit-node-background-color-end').value || '#111827';
+  const backgroundGradientAngle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle').value) || 135));
+  const backgroundImageHash = document.getElementById('edit-node-background-image-hash').value || '';
+  if (['solid', 'gradient'].includes(backgroundType) &&
+      (!/^#[0-9a-fA-F]{6}$/.test(backgroundColor) ||
+       (backgroundType === 'gradient' && !/^#[0-9a-fA-F]{6}$/.test(backgroundColorEnd)))) {
+    showToast(t('edit_profile_background_upload_failed'));
+    return;
+  }
+  if (backgroundType === 'image' && !/^[0-9a-f]{64}$/.test(backgroundImageHash)) {
+    showToast(t('edit_profile_background_upload_failed'));
+    return;
+  }
   if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\u0000-\u001f\u007f]/.test(iconValue))) {
     showToast(t('edit_profile_icon_invalid_emoji'));
     return;
@@ -6242,7 +6571,8 @@ async function submitEditProfileImpl() {
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
 
   const payload = {
-    id, name, sshAddr, note, favorite, iconType, iconValue, authType, user, pass, keyPass, privateKey,
+    id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle,
+    backgroundImageHash: backgroundType === 'image' ? backgroundImageHash : '', authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,
@@ -7286,12 +7616,16 @@ function renderKeepAliveStatus(st) {
   const sSwitch = document.getElementById('switch-ka-shizuku');
   const bSwitch = document.getElementById('switch-ka-boot-autostart');
   const bRow = document.getElementById('ka-boot-autostart-row');
+  const pSwitch = document.getElementById('switch-ka-proxy-boot-autostart');
+  const pRow = document.getElementById('ka-proxy-boot-autostart-row');
   if (bRow) bRow.style.display = st.bootAutoStartAvailable ? 'flex' : 'none';
+  if (pRow) pRow.style.display = st.proxyBootAutoStartAvailable ? 'flex' : 'none';
   // 程序性回填 .checked 不会触发 onchange，所以这里覆盖不会反过来发请求。
   if (fSwitch) fSwitch.checked = !!st.foregroundEnabled;
   if (mSwitch) mSwitch.checked = !!st.magiskEnabled;
   if (sSwitch) sSwitch.checked = !!st.shizukuEnabled;
   if (bSwitch) bSwitch.checked = !!st.bootAutoStartEnabled;
+  if (pSwitch) pSwitch.checked = !!st.proxyBootAutoStartEnabled;
 
   // 远程控制常驻：开关意图 + 当前到底有几个监听面真的在跑。
   // listeners 由服务端报「意图/现状」，能看出"开了但没起来"（典型：蓝牙权限被拒）。
@@ -7316,6 +7650,26 @@ function renderKeepAliveStatus(st) {
     bState.textContent = !st.bootAutoStartEnabled
       ? t('ka_boot_autostart_off')
       : (st.webConsoleEverStarted ? t('ka_boot_autostart_active') : t('ka_boot_autostart_pending'));
+  }
+
+  const pState = document.getElementById('t-state-ka-proxy-boot-autostart');
+  if (pState) {
+    const resultKey = {
+      never: 'ka_proxy_boot_result_never',
+      waiting_for_boot: 'ka_proxy_boot_result_waiting_for_boot',
+      waiting_for_unlock: 'ka_proxy_boot_result_waiting_for_unlock',
+      no_node_selected: 'ka_proxy_boot_result_no_node_selected',
+      vpn_consent_required: 'ka_proxy_boot_result_vpn_consent_required',
+      unsupported_mode: 'ka_proxy_boot_result_unsupported_mode',
+      requested: 'ka_proxy_boot_result_requested',
+      start_rejected: 'ka_proxy_boot_result_start_rejected',
+      foreground_failed: 'ka_proxy_boot_result_foreground_failed',
+      foreground_started: 'ka_proxy_boot_result_foreground_started',
+      root_unavailable: 'ka_proxy_boot_result_root_unavailable'
+    }[st.proxyBootAutoStartResult || 'never'];
+    pState.textContent = st.proxyBootAutoStartEnabled
+      ? t('ka_proxy_boot_autostart_on') + ' · ' + t(resultKey || 'ka_proxy_boot_result_never')
+      : t('ka_proxy_boot_autostart_off');
   }
 
   const sState = document.getElementById('t-state-ka-shizuku');

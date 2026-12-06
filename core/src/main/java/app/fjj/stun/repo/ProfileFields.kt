@@ -250,6 +250,14 @@ object ProfileFields {
             ) ?: existing.iconType
         }
         if (r.has("iconValue")) existing.iconValue = str(r, "iconValue") ?: existing.iconValue
+        if (r.has("backgroundType")) existing.backgroundType = enum(
+            r, "backgroundType",
+            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE)
+        ) ?: existing.backgroundType
+        if (r.has("backgroundColor")) existing.backgroundColor = str(r, "backgroundColor") ?: existing.backgroundColor
+        if (r.has("backgroundColorEnd")) existing.backgroundColorEnd = str(r, "backgroundColorEnd") ?: existing.backgroundColorEnd
+        if (r.has("backgroundGradientAngle")) existing.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: existing.backgroundGradientAngle
+        if (r.has("backgroundImageHash")) existing.backgroundImageHash = str(r, "backgroundImageHash") ?: existing.backgroundImageHash
         if (r.has("proxyAuthRequired")) existing.proxyAuthRequired = bool(r, "proxyAuthRequired") ?: existing.proxyAuthRequired
         if (r.has("tunnelTlsEnabled")) existing.tunnelTlsEnabled = bool(r, "tunnelTlsEnabled") ?: existing.tunnelTlsEnabled
         if (r.has("disableStatusCheck")) existing.disableStatusCheck = bool(r, "disableStatusCheck") ?: existing.disableStatusCheck
@@ -335,6 +343,14 @@ object ProfileFields {
             setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
         ) ?: d.iconType
         p.iconValue = str(r, "iconValue") ?: d.iconValue
+        p.backgroundType = enum(
+            r, "backgroundType",
+            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE)
+        ) ?: d.backgroundType
+        p.backgroundColor = str(r, "backgroundColor") ?: d.backgroundColor
+        p.backgroundColorEnd = str(r, "backgroundColorEnd") ?: d.backgroundColorEnd
+        p.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: d.backgroundGradientAngle
+        p.backgroundImageHash = str(r, "backgroundImageHash") ?: d.backgroundImageHash
         p.serverName = str(r, "serverName") ?: d.serverName
         p.alpn = str(r, "alpn") ?: d.alpn
         p.customHost = str(r, "customHost") ?: d.customHost

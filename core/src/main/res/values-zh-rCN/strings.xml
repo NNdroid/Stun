@@ -796,4 +796,17 @@
     <string name="profile_icon_image_selected">自定义图片图标</string>
     <string name="profile_icon_import_failed">图片导入失败：%1$s</string>
     <string name="profiles_imported_count">已导入 %1$d 个节点。</string>
+    <string name="profile_background_customize">自定义卡片背景</string>
+    <string name="profile_background_editor_title">节点卡片外观</string>
+    <string name="profile_background_preview">节点预览</string>
+    <string name="profile_background_default">跟随主题</string>
+    <string name="profile_background_solid">纯色</string>
+    <string name="profile_background_gradient">渐变</string>
+    <string name="profile_background_image">图片</string>
+    <string name="profile_background_choose_image">选择背景图片</string>
+    <string name="profile_background_color_start">起始颜色（#RRGGBB）</string>
+    <string name="profile_background_color_end">结束颜色（#RRGGBB）</string>
+    <string name="profile_background_angle">渐变方向：%1$d°</string>
+    <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
+    <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
 </resources>

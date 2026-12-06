@@ -691,3 +691,23 @@ input:checked + .toggle-slider:before{
 .quality-grid .stat-box{padding:10px 12px;gap:4px}
 .quality-grid .stat-value{font-size:1.05rem}
 .quality-trend{display:block;width:100%;height:72px;margin-top:8px;overflow:visible}
+
+
+/* Per-node background editor preview and custom-card contrast. */
+.edit-background-preview{
+  min-height:112px;border:1px solid var(--border);border-radius:14px;
+  padding:18px;display:flex;flex-direction:column;justify-content:center;gap:5px;
+  background:var(--bg-card);color:var(--text);box-shadow:var(--shadow-card);
+  background-position:center;background-size:cover;overflow:hidden;
+}
+.edit-background-preview strong{font-size:1rem;font-weight:800;overflow-wrap:anywhere}
+.edit-background-preview span{font-size:.76rem;opacity:.88;overflow-wrap:anywhere}
+.edit-background-editor input[type="color"]{width:100%;height:40px;padding:3px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-card)}
+.edit-background-editor input[type="range"]{width:100%;accent-color:var(--primary)}
+.profile-card.custom-bg .profile-name,
+.profile-card.custom-bg .profile-addr,
+.profile-card.custom-bg .profile-traffic{color:inherit}
+.profile-card.custom-bg .profile-badge{
+  background:rgba(0,0,0,.22);color:inherit;border-color:rgba(255,255,255,.28);
+}
+.profile-card.custom-bg .latency-badge{background:rgba(0,0,0,.2)}

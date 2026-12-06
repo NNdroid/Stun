@@ -267,6 +267,9 @@ object KeepAliveManager {
             "bootAutoStartAvailable" to SettingsManager.isWebConsoleBootAutoStartAvailable(app),
             "bootAutoStartEnabled" to SettingsManager.isWebConsoleBootAutoStartEnabled(app),
             "webConsoleEverStarted" to SettingsManager.isWebConsoleEverStarted(app),
+            "proxyBootAutoStartAvailable" to SettingsManager.isProxyBootAutoStartAvailable(app),
+            "proxyBootAutoStartEnabled" to SettingsManager.isProxyBootAutoStartEnabled(app),
+            "proxyBootAutoStartResult" to SettingsManager.getProxyBootAutoStartResult(app),
             "shizukuState" to ShizukuUtils.state().name,
             "hasRoot" to hasRoot(),
             // 各监听面的「意图 / 现状」：开关开了但通道没起来（蓝牙权限被拒等）也能被看见。

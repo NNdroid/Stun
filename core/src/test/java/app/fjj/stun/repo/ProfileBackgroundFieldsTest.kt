@@ -1,0 +1,59 @@
+package app.fjj.stun.repo
+
+import com.google.gson.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProfileBackgroundFieldsTest {
+
+    @Test
+    fun `applyTo persists per-profile solid gradient and image references`() {
+        val profile = Profile(id = "node")
+        val args = JsonObject().apply {
+            addProperty("backgroundType", Profile.BACKGROUND_TYPE_GRADIENT)
+            addProperty("backgroundColor", "#102030")
+            addProperty("backgroundColorEnd", "#A0B0C0")
+            addProperty("backgroundGradientAngle", 225)
+            addProperty("backgroundImageHash", "")
+        }
+
+        ProfileFields.applyTo(ProfileArgReader.of(args), profile)
+
+        assertEquals(Profile.BACKGROUND_TYPE_GRADIENT, profile.backgroundType)
+        assertEquals("#102030", profile.backgroundColor)
+        assertEquals("#A0B0C0", profile.backgroundColorEnd)
+        assertEquals(225, profile.backgroundGradientAngle)
+    }
+
+    @Test
+    fun `createFrom reads card appearance with safe defaults`() {
+        val args = JsonObject().apply {
+            addProperty("backgroundType", Profile.BACKGROUND_TYPE_SOLID)
+            addProperty("backgroundColor", "#123456")
+        }
+
+        val profile = ProfileFields.createFrom(ProfileArgReader.of(args), "node")
+
+        assertEquals(Profile.BACKGROUND_TYPE_SOLID, profile.backgroundType)
+        assertEquals("#123456", profile.backgroundColor)
+        assertEquals("#111827", profile.backgroundColorEnd)
+        assertEquals(135, profile.backgroundGradientAngle)
+    }
+
+    @Test
+    fun `validation rejects malformed background styles and sanitizes them`() {
+        val invalid = Profile(
+            id = "node",
+            backgroundType = Profile.BACKGROUND_TYPE_GRADIENT,
+            backgroundColor = "red",
+            backgroundColorEnd = "#AABBCC",
+            backgroundGradientAngle = 361
+        )
+
+        assertTrue(ProfileValidation.errorsOf(invalid).any { it.startsWith("backgroundColor") })
+        val clean = ProfileValidation.sanitize(invalid)
+        assertEquals(Profile.BACKGROUND_TYPE_DEFAULT, clean.backgroundType)
+        assertEquals("", clean.backgroundImageHash)
+    }
+}

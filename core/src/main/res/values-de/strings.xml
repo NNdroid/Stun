@@ -797,4 +797,17 @@
     <string name="profile_icon_image_selected">Eigenes Bildsymbol</string>
     <string name="profile_icon_import_failed">Bild konnte nicht importiert werden: %1$s</string>
     <string name="profiles_imported_count">%1$d Profil(e) importiert.</string>
+    <string name="profile_background_customize">Kartenhintergrund anpassen</string>
+    <string name="profile_background_editor_title">Kartenoptik</string>
+    <string name="profile_background_preview">Knotenvorschau</string>
+    <string name="profile_background_default">Design</string>
+    <string name="profile_background_solid">Einfarbig</string>
+    <string name="profile_background_gradient">Verlauf</string>
+    <string name="profile_background_image">Bild</string>
+    <string name="profile_background_choose_image">Hintergrundbild auswählen</string>
+    <string name="profile_background_color_start">Startfarbe (#RRGGBB)</string>
+    <string name="profile_background_color_end">Endfarbe (#RRGGBB)</string>
+    <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
+    <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
+    <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
 </resources>

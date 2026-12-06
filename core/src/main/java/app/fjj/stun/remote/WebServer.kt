@@ -20,6 +20,7 @@ import app.fjj.stun.repo.ProfileArgReader
 import app.fjj.stun.repo.ProfileFields
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileSecrets
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.repo.SettingsManager
@@ -375,6 +376,10 @@ object WebServer {
                         p.iconType == Profile.ICON_TYPE_IMAGE &&
                         ProfileValidation.isValidIconHash(p.iconValue)
                     ) "/api/profile-icons/${p.iconValue}" else null
+                    jsonMap["backgroundImageUrl"] = if (
+                        p.backgroundType == Profile.BACKGROUND_TYPE_IMAGE &&
+                        ProfileValidation.isValidIconHash(p.backgroundImageHash)
+                    ) "/api/profile-backgrounds/${p.backgroundImageHash}" else null
                     jsonMap
                 }
                 call.respond(HttpStatusCode.OK, profiles)
@@ -389,6 +394,40 @@ object WebServer {
                 call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
                 call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
                 call.respondBytes(bytes, ContentType.parse("image/webp"))
+            }
+
+            get("/api/profile-backgrounds/{digest}") {
+                if (!call.checkToken(appContext)) return@get
+                val digest = call.parameters["digest"].orEmpty()
+                val bytes = ProfileBackgroundManager.loadWebp(appContext, digest)
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
+                call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
+            }
+
+            post("/api/profile-backgrounds/upload") {
+                if (!call.checkToken(appContext)) return@post
+                try {
+                    val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                    if (contentLength != null && contentLength > 140 * 1024) {
+                        return@post call.respond(HttpStatusCode.PayloadTooLarge, mapOf("error" to "background_too_large"))
+                    }
+                    val body = call.receive<Map<String, String>>()
+                    val dataUrl = body["data"].orEmpty()
+                    val prefix = "data:image/webp;base64,"
+                    if (!dataUrl.startsWith(prefix) || dataUrl.length > ProfileBackgroundManager.MAX_ENCODED_BYTES + 64) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_background_data"))
+                    }
+                    val bytes = Base64.decode(dataUrl.removePrefix(prefix), Base64.DEFAULT)
+                    if (!ProfileBackgroundManager.isDecodableWebp(bytes)) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_background_image"))
+                    }
+                    val digest = ProfileBackgroundManager.saveWebp(appContext, bytes)
+                    call.respond(HttpStatusCode.OK, mapOf("status" to "success", "digest" to digest))
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "Invalid background")))
+                }
             }
 
             post("/api/profile-icons/upload") {
@@ -1397,6 +1436,25 @@ object WebServer {
                     return@post
                 }
                 StunLogger.i(TAG, "Web console boot auto-start ${if (enabled) "enabled" else "disabled"}")
+                call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
+            }
+
+            // Starts the selected proxy mode after boot; separate from Web console auto-start.
+            post("/api/keepalive/proxy-boot-autostart") {
+                if (!call.checkToken(appContext)) return@post
+                val body = runCatching { call.receive<Map<String, Any>>() }.getOrNull()
+                val enabled = body?.get("enabled") as? Boolean ?: false
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsManager.saveProxyBootAutoStartEnabled(appContext, enabled)
+                }
+                if (!saved) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        keepAlivePayload(KeepAliveManager.Outcome.Failed("generic"), appContext)
+                    )
+                    return@post
+                }
+                StunLogger.i(TAG, "Proxy service boot auto-start ${if (enabled) "enabled" else "disabled"}")
                 call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
             }
 

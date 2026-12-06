@@ -136,6 +136,16 @@
                             app:iconGravity="textStart" />
                     </LinearLayout>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_profile_background"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_2"
+                        android:text="@string/profile_background_customize"
+                        app:icon="@drawable/ic_edit"
+                        app:iconGravity="textStart" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/layout_ssh_addr"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

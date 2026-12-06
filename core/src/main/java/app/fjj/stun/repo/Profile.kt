@@ -259,7 +259,19 @@ data class Profile(
     @SerializedName("iconType")
     var iconType: String = ICON_TYPE_DEFAULT,
     @SerializedName("iconValue")
-    var iconValue: String = ""
+    var iconValue: String = "",
+
+    // Per-node card appearance. Image bytes are stored in app-private content-addressed files.
+    @SerializedName("backgroundType")
+    var backgroundType: String = BACKGROUND_TYPE_DEFAULT,
+    @SerializedName("backgroundColor")
+    var backgroundColor: String = "#263449",
+    @SerializedName("backgroundColorEnd")
+    var backgroundColorEnd: String = "#111827",
+    @SerializedName("backgroundGradientAngle")
+    var backgroundGradientAngle: Int = 135,
+    @SerializedName("backgroundImageHash")
+    var backgroundImageHash: String = ""
 ) : java.io.Serializable {
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。
@@ -282,6 +294,11 @@ data class Profile(
         const val ICON_TYPE_DEFAULT = "default"
         const val ICON_TYPE_EMOJI = "emoji"
         const val ICON_TYPE_IMAGE = "image"
+
+        const val BACKGROUND_TYPE_DEFAULT = "default"
+        const val BACKGROUND_TYPE_SOLID = "solid"
+        const val BACKGROUND_TYPE_GRADIENT = "gradient"
+        const val BACKGROUND_TYPE_IMAGE = "image"
 
         const val AUTH_TYPE_PASSWORD = "password"
         const val AUTH_TYPE_PRIVATEKEY = "privatekey"

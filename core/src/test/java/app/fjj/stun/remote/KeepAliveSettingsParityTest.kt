@@ -38,6 +38,38 @@ class KeepAliveSettingsParityTest {
     private val appJs get() = asset("app.js")
     private val indexHtml get() = asset("index.html")
 
+    private fun source(path: String): String {
+        val candidates = listOf(
+            File(path),
+            File("../$path"),
+            File("..").resolve(path),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("找不到源码 $path：尝试过 ${candidates.map { it.absolutePath }}")
+    }
+
+    @Test
+    fun `proxy boot receiver and foreground services fail closed across Android versions`() {
+        val receiver = source("tv/src/main/java/app/fjj/stun/tv/ProxyBootAutoStartReceiver.kt")
+        val vpn = source("core/src/main/java/app/fjj/stun/service/MyVpnService.kt")
+        val tproxy = source("core/src/main/java/app/fjj/stun/service/MyTransparentProxyService.kt")
+        val manifest = source("tv/src/main/AndroidManifest.xml")
+
+        assertTrue("receiver must wait for credential-encrypted storage unlock", receiver.contains("UserUnlockState.isUserUnlocked"))
+        assertTrue("VPN boot restore must re-check persisted VPN consent", receiver.contains("VpnService.prepare(app)"))
+        assertTrue("boot start must catch platform background-start rejection", receiver.contains("saveProxyBootAutoStartResult(app, \"start_rejected\")"))
+        assertTrue("receiver must mark only its own start requests", receiver.contains("putExtra(MyVpnService.EXTRA_BOOT_AUTO_START, true)"))
+        assertTrue("VPN diagnostics must be scoped to boot-triggered requests", vpn.contains("getBooleanExtra(EXTRA_BOOT_AUTO_START, false)"))
+        assertTrue("TProxy diagnostics must be scoped to boot-triggered requests", tproxy.contains("isBootAutoStartRequest"))
+        assertTrue("Android 14+ special-use FGS permission must be declared", manifest.contains("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"))
+        assertTrue("TV proxy services must declare specialUse FGS type", Regex("android:foregroundServiceType=\\\"specialUse\\\"").findAll(manifest).count() >= 2)
+        for ((name, code) in listOf("VPN" to vpn, "TProxy" to tproxy)) {
+            assertTrue("$name must stop if foreground promotion fails", code.contains("if (!startForegroundNow(") && code.contains("return START_NOT_STICKY"))
+            assertTrue("$name must not swallow foreground promotion failure", code.contains("foreground service cannot continue"))
+        }
+        assertTrue("TProxy must report missing root instead of appearing started", tproxy.contains("root_unavailable"))
+    }
+
     /** 必须 6 语言齐全的新增键。与 `applyI18n` / `renderKeepAliveStatus` 里的用法一一对应。 */
     private val keepAliveKeys = listOf(
         "settings_keepalive_title",
@@ -45,6 +77,14 @@ class KeepAliveSettingsParityTest {
         "label_ka_magisk", "desc_ka_magisk",
         "label_ka_shizuku", "desc_ka_shizuku",
         "label_ka_boot_autostart", "desc_ka_boot_autostart",
+        "label_ka_proxy_boot_autostart", "desc_ka_proxy_boot_autostart",
+        "ka_proxy_boot_autostart_on", "ka_proxy_boot_autostart_off",
+        "ka_proxy_boot_result_never", "ka_proxy_boot_result_waiting_for_boot",
+        "ka_proxy_boot_result_waiting_for_unlock", "ka_proxy_boot_result_no_node_selected",
+        "ka_proxy_boot_result_vpn_consent_required", "ka_proxy_boot_result_unsupported_mode",
+        "ka_proxy_boot_result_requested", "ka_proxy_boot_result_start_rejected",
+        "ka_proxy_boot_result_foreground_failed", "ka_proxy_boot_result_foreground_started",
+        "ka_proxy_boot_result_root_unavailable",
         "ka_boot_autostart_active", "ka_boot_autostart_pending", "ka_boot_autostart_off",
         "ka_enabled", "ka_disabled",
         "ka_fail_generic", "ka_fail_no_root", "ka_fail_script_write_failed",
@@ -117,7 +157,7 @@ class KeepAliveSettingsParityTest {
         val htmlKaIds = Regex("""id="(t-[a-z0-9-]*ka-[a-z0-9-]+)"""")
             .findAll(indexHtml).map { it.groupValues[1] }.toSet()
         assertTrue("index.html 里没找到保活卡片的节点", htmlKaIds.isNotEmpty())
-        val stateIds = setOf("t-state-ka-foreground", "t-state-ka-magisk", "t-state-ka-shizuku", "t-state-ka-boot-autostart")
+        val stateIds = setOf("t-state-ka-foreground", "t-state-ka-magisk", "t-state-ka-shizuku", "t-state-ka-boot-autostart", "t-state-ka-proxy-boot-autostart")
         val unbound = htmlKaIds - bound - stateIds
         assertTrue(
             "这些保活节点既没被 applyI18n 绑定、也不是 renderKeepAliveStatus 接管的状态行: $unbound",
@@ -127,7 +167,7 @@ class KeepAliveSettingsParityTest {
 
     @Test
     fun `保活开关的 checkbox 存在且各自绑定 onchange`() {
-        for (id in listOf("switch-ka-foreground", "switch-ka-magisk", "switch-ka-shizuku", "switch-ka-boot-autostart")) {
+        for (id in listOf("switch-ka-foreground", "switch-ka-magisk", "switch-ka-shizuku", "switch-ka-boot-autostart", "switch-ka-proxy-boot-autostart")) {
             assertTrue("index.html 缺少开关 $id", indexHtml.contains("id=\"$id\""))
             val line = indexHtml.lineSequence().firstOrNull { it.contains("id=\"$id\"") } ?: ""
             assertTrue(
@@ -172,6 +212,12 @@ class KeepAliveSettingsParityTest {
         )
         assertTrue("boot auto-start checkbox must reflect persisted intent", appJs.contains("st.bootAutoStartEnabled"))
         assertTrue("boot auto-start state must distinguish an uninitialized console", appJs.contains("st.webConsoleEverStarted"))
+        assertTrue("proxy auto-start row must be hidden when its TV receiver is not packaged", appJs.contains("st.proxyBootAutoStartAvailable ? 'flex' : 'none'"))
+        assertTrue("proxy auto-start checkbox must reflect persisted intent", appJs.contains("st.proxyBootAutoStartEnabled"))
+        assertTrue("proxy auto-start status must expose the last startup stage", appJs.contains("st.proxyBootAutoStartResult"))
+        assertTrue("boot receiver must persist startup failures", appJs.contains("ka_proxy_boot_result_start_rejected"))
+        assertTrue("proxy auto-start must use the dedicated keepalive endpoint family", appJs.contains("fetch('/api/keepalive/' + kind"))
+        assertTrue("proxy auto-start checkbox must select its dedicated endpoint", indexHtml.contains("onKeepAliveToggle('proxy-boot-autostart', this)"))
     }
 
     @Test

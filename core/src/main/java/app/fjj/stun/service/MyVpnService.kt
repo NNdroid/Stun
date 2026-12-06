@@ -105,6 +105,7 @@ class MyVpnService : VpnService() {
         const val TAG = "StunVpnService"
         const val ACTION_START = "app.fjj.stun.START"
         const val ACTION_STOP = "app.fjj.stun.STOP"
+        const val EXTRA_BOOT_AUTO_START = "app.fjj.stun.extra.BOOT_AUTO_START"
 
         /**
          * 端口取自 [TProxyPorts]（单一事实来源），这里保留别名只为内部可读性。
@@ -135,7 +136,18 @@ class MyVpnService : VpnService() {
         // startForegroundService 启动的服务必须在系统时限内进入前台，否则超时抛
         // ForegroundServiceDidNotStartInTimeException。必须同步调用：会话守卫
         // （loopJob 还活着时跳过/排队启动）和 ACTION_STOP 路径都不能例外。
-        startForegroundNow(getString(R.string.main_connecting))
+        if (!startForegroundNow(getString(R.string.main_connecting))) {
+            if (intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true) {
+                SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
+            }
+            StunLogger.e(TAG, "Unable to enter foreground; refusing to start VPN session")
+            StunRepository.vpnState.postValue(VpnState.ERROR)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (intent?.getBooleanExtra(EXTRA_BOOT_AUTO_START, false) == true) {
+            SettingsManager.saveProxyBootAutoStartResult(this, "foreground_started")
+        }
         when (intent?.action) {
             ACTION_STOP -> handleStopRequest()
             else -> handleStartRequest()
@@ -715,9 +727,9 @@ class MyVpnService : VpnService() {
     }
 
     /** 同步进入前台：在 startForegroundService 的时限窗口内必须被调用，不能经过协程调度。 */
-    private fun startForegroundNow(contentText: String) {
-        if (isForegroundStarted) return
-        try {
+    private fun startForegroundNow(contentText: String): Boolean {
+        if (isForegroundStarted) return true
+        return try {
             val notification = buildNotification(contentText)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -725,8 +737,10 @@ class MyVpnService : VpnService() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             isForegroundStarted = true
+            true
         } catch (e: Exception) {
-            StunLogger.e(TAG, "startForeground failed", e)
+            StunLogger.e(TAG, "startForeground failed; foreground service cannot continue", e)
+            false
         }
     }
 

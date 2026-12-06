@@ -1,6 +1,9 @@
 package app.fjj.stun.tv
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.SoundEffectConstants
@@ -15,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -59,13 +63,17 @@ class ProfileAdapterTV(
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: MaterialCardView = view.findViewById(R.id.cardView)
+        val cardBackground: ImageView = view.findViewById(R.id.ivCardBackground)
         val tvName: TextView = view.findViewById(R.id.tvName)
         val tvAddr: TextView = view.findViewById(R.id.tvAddr)
+        val defaultNameColor: Int = tvName.currentTextColor
+        val defaultAddrColor: Int = tvAddr.currentTextColor
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         val ivAvatarImage: ImageView = view.findViewById(R.id.ivAvatarImage)
         val tvType: TextView = view.findViewById(R.id.tvType)
         val tvSubBadge: TextView = view.findViewById(R.id.tvSubBadge)
         val tvTraffic: TextView = view.findViewById(R.id.tvTraffic)
+        val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvDelay: TextView = view.findViewById(R.id.tvDelay)
         val tvSelectedBadge: TextView = view.findViewById(R.id.tvSelectedBadge)
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
@@ -147,6 +155,7 @@ class ProfileAdapterTV(
         // 节点测速延迟（内存态）与颜色
         renderDelay(holder, profile)
 
+        renderCardBackground(holder, profile)
         updateSelectionVisuals(holder, profile)
 
         holder.itemView.setOnClickListener {
@@ -188,14 +197,74 @@ class ProfileAdapterTV(
             focused -> 4
             else -> 1
         }
-        holder.card.setCardBackgroundColor(when {
-            selected && focused -> context.getColor(R.color.tv_card_selected_focused_bg)
-            selected -> context.getColor(R.color.tv_card_bg)
-            focused -> context.getColor(R.color.tv_card_focused_bg)
-            else -> context.getColor(R.color.tv_card_bg)
-        })
+        if (profile.backgroundType == Profile.BACKGROUND_TYPE_DEFAULT) {
+            holder.card.setCardBackgroundColor(when {
+                selected && focused -> context.getColor(R.color.tv_card_selected_focused_bg)
+                selected -> context.getColor(R.color.tv_card_bg)
+                focused -> context.getColor(R.color.tv_card_focused_bg)
+                else -> context.getColor(R.color.tv_card_bg)
+            })
+        }
         // 未聚焦压暗在这里统一驱动
         holder.itemView.alpha = if (focused) 1f else 0.88f
+    }
+
+    private fun renderCardBackground(holder: ViewHolder, profile: Profile) {
+        val view = holder.cardBackground
+        val context = holder.itemView.context
+        var renderedCustom = false
+        view.setImageDrawable(null)
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_SOLID -> {
+                holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.clearColorFilter()
+                view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
+                view.visibility = View.VISIBLE
+                renderedCustom = true
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
+                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.clearColorFilter()
+                view.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
+                view.visibility = View.VISIBLE
+                renderedCustom = true
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> {
+                val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
+                if (bitmap != null) {
+                    holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    view.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                    view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    view.visibility = View.VISIBLE
+                    renderedCustom = true
+                } else {
+                    view.visibility = View.GONE
+                    view.clearColorFilter()
+                    holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                }
+            }
+            else -> { view.visibility = View.GONE; view.clearColorFilter() }
+        }
+        if (renderedCustom) {
+            val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE else {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
+                val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)
+                    runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
+                val luminance = (0.2126 * (Color.red(start) + Color.red(end)) / 2 +
+                    0.7152 * (Color.green(start) + Color.green(end)) / 2 +
+                    0.0722 * (Color.blue(start) + Color.blue(end)) / 2) / 255.0
+                if (luminance < 0.48) Color.WHITE else Color.BLACK
+            }
+            holder.tvName.setTextColor(contrast)
+            holder.tvAddr.setTextColor(contrast)
+            holder.tvTraffic.setTextColor(contrast)
+        } else {
+            holder.tvName.setTextColor(holder.defaultNameColor)
+            holder.tvAddr.setTextColor(holder.defaultAddrColor)
+            holder.tvTraffic.setTextColor(holder.defaultTrafficColor)
+        }
     }
 
     /** 焦点三件套：焦点音 + 提示条 + 放大/抬升（描边由 updateSelectionVisuals 驱动）。 */

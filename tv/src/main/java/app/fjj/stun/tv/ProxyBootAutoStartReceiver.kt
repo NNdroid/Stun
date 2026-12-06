@@ -9,6 +9,7 @@ import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.util.UserUnlockState
 
 /**
  * Starts the previously selected proxy mode after boot, only after explicit user opt-in.
@@ -23,11 +24,17 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
         val app = context.applicationContext
 
         try {
+            if (!UserUnlockState.isUserUnlocked(app)) {
+                SettingsManager.saveProxyBootAutoStartResult(app, "waiting_for_unlock")
+                StunLogger.w(TAG, "Boot auto-start deferred; credential-encrypted storage is locked")
+                return
+            }
             if (!SettingsManager.isProxyBootAutoStartEnabled(app)) {
                 StunLogger.i(TAG, "Boot completed; proxy service auto-start is disabled")
                 return
             }
             if (SettingsManager.getSelectedProfileId(app).isNullOrBlank()) {
+                SettingsManager.saveProxyBootAutoStartResult(app, "no_node_selected")
                 StunLogger.w(TAG, "Boot completed; proxy service auto-start skipped because no node is selected")
                 return
             }
@@ -35,6 +42,7 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
             val serviceIntent = when (SettingsManager.getServiceMode(app)) {
                 SettingsManager.SERVICE_MODE_VPN -> {
                     if (VpnService.prepare(app) != null) {
+                        SettingsManager.saveProxyBootAutoStartResult(app, "vpn_consent_required")
                         StunLogger.w(TAG, "Boot auto-start skipped; VPN consent has not been granted")
                         return
                     }
@@ -48,14 +56,18 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
                     action = MyTransparentProxyService.ACTION_START
                 }
                 else -> {
+                    SettingsManager.saveProxyBootAutoStartResult(app, "unsupported_mode")
                     StunLogger.w(TAG, "Boot auto-start skipped; unsupported proxy service mode")
                     return
                 }
             }
 
+            serviceIntent.putExtra(MyVpnService.EXTRA_BOOT_AUTO_START, true)
             ContextCompat.startForegroundService(app, serviceIntent)
+            SettingsManager.saveProxyBootAutoStartResult(app, "requested")
             StunLogger.i(TAG, "Boot auto-start requested for the selected proxy service mode")
         } catch (t: Throwable) {
+            SettingsManager.saveProxyBootAutoStartResult(app, "start_rejected")
             StunLogger.e(TAG, "Proxy service boot auto-start attempt failed", t)
         }
     }

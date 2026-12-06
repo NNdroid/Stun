@@ -1,0 +1,178 @@
+package app.fjj.stun.repo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
+import android.graphics.Paint
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Build
+import android.util.LruCache
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Bounded, content-addressed WebP storage for per-node card backgrounds. */
+object ProfileBackgroundManager {
+    const val MAX_IMAGE_BYTES = 96 * 1024
+    const val MAX_ENCODED_BYTES = ((MAX_IMAGE_BYTES + 2) / 3) * 4
+    private const val MAX_DIMENSION = 640
+    private const val DIRECTORY = "profile_backgrounds"
+    private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
+
+    @Synchronized
+    fun saveWebp(context: Context, bytes: ByteArray): String {
+        require(isValidWebp(bytes)) { "Invalid or oversized WebP background" }
+        val hash = sha256(bytes)
+        val dir = directory(context)
+        if (!dir.exists() && !dir.mkdirs()) error("Unable to create background storage")
+        val target = File(dir, "$hash.webp")
+        if (!target.isFile || target.length() != bytes.size.toLong()) {
+            val temp = File(dir, ".$hash.tmp")
+            try {
+                FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
+                if (target.exists()) target.delete()
+                check(temp.renameTo(target)) { "Unable to save background image" }
+            } finally { if (temp.exists()) temp.delete() }
+        }
+        return hash
+    }
+
+    @Synchronized
+    fun loadWebp(context: Context, hash: String): ByteArray? {
+        if (!hashPattern.matches(hash)) return null
+        val file = File(directory(context), "$hash.webp")
+        if (!file.isFile || file.length() !in 1..MAX_IMAGE_BYTES.toLong()) return null
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
+        return bytes.takeIf { sha256(it) == hash && isValidWebp(it) }
+    }
+
+    @Synchronized
+    fun loadBitmap(context: Context, hash: String): Bitmap? {
+        if (!hashPattern.matches(hash)) return null
+        bitmapCache.get(hash)?.let { return it }
+        val bytes = loadWebp(context, hash) ?: return null
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        bitmapCache.put(hash, bitmap)
+        return bitmap
+    }
+
+    fun gradientDrawable(startColor: Int, endColor: Int, angleDegrees: Int): Drawable =
+        object : Drawable() {
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+            override fun draw(canvas: Canvas) {
+                val rect = bounds
+                if (rect.isEmpty) return
+                val radians = Math.toRadians(angleDegrees.coerceIn(0, 360).toDouble())
+                val dx = sin(radians).toFloat()
+                val dy = -cos(radians).toFloat()
+                val halfLength = (abs(rect.width() * dx) + abs(rect.height() * dy)) / 2f
+                val centerX = rect.exactCenterX()
+                val centerY = rect.exactCenterY()
+                paint.shader = LinearGradient(
+                    centerX - dx * halfLength,
+                    centerY - dy * halfLength,
+                    centerX + dx * halfLength,
+                    centerY + dy * halfLength,
+                    startColor,
+                    endColor,
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, paint)
+            }
+
+            override fun setAlpha(alpha: Int) {
+                paint.alpha = alpha
+                invalidateSelf()
+            }
+
+            override fun setColorFilter(colorFilter: ColorFilter?) {
+                paint.colorFilter = colorFilter
+                invalidateSelf()
+            }
+
+            @Deprecated("Deprecated in Android")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+
+    fun isValidWebp(bytes: ByteArray): Boolean =
+        bytes.size in 16..MAX_IMAGE_BYTES &&
+            bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) &&
+            bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())
+
+    fun isDecodableWebp(bytes: ByteArray): Boolean {
+        if (!isValidWebp(bytes)) return false
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        return try { bitmap.width in 1..MAX_DIMENSION && bitmap.height in 1..MAX_DIMENSION }
+        finally { bitmap.recycle() }
+    }
+
+    fun importImage(context: Context, uri: Uri): String {
+        val resolver = context.contentResolver
+        val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                require(width > 0 && height > 0 && width.toLong() * height <= 80_000_000L) {
+                    "Unsupported or oversized image"
+                }
+                val scale = minOf(1.0, MAX_DIMENSION.toDouble() / maxOf(width, height))
+                decoder.setTargetSize((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                ?: error("Unable to open selected image")
+            require(bounds.outWidth > 0 && bounds.outHeight > 0 &&
+                bounds.outWidth.toLong() * bounds.outHeight <= 80_000_000L) { "Unsupported or oversized image" }
+            var sample = 1
+            while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > MAX_DIMENSION) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: error("Unable to decode selected image")
+        }
+        try {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            var best: ByteArray? = null
+            for (maxSide in listOf(640, 512, 384, 256, 192)) {
+                val scale = minOf(1.0, maxSide.toDouble() / maxOf(bitmap.width, bitmap.height))
+                val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(out)
+                canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
+                for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
+                    val stream = ByteArrayOutputStream()
+                    @Suppress("DEPRECATION")
+                    val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                    check(out.compress(format, quality, stream)) { "WebP encoding failed" }
+                    val bytes = stream.toByteArray()
+                    if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }
+                }
+                out.recycle()
+                if (best != null) break
+            }
+            return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
+        } finally { bitmap.recycle() }
+    }
+
+    private fun directory(context: Context) = File(context.filesDir, DIRECTORY)
+    private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
