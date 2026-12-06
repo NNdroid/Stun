@@ -38,13 +38,18 @@ import org.robolectric.annotation.Config
 class BluetoothSyncActionsTest {
 
     private val context: Context get() = RuntimeEnvironment.getApplication()
+    private lateinit var originalVpnStateNameProvider: () -> String?
+    private lateinit var originalVpnPermissionGrantedProvider: (Context) -> Boolean
 
     @org.junit.Before
     fun setUp() {
+        originalVpnStateNameProvider = BluetoothSyncManager.vpnStateNameProvider
+        originalVpnPermissionGrantedProvider = BluetoothSyncManager.vpnPermissionGrantedProvider
         // 默认读取口会碰 StunRepository（类初始化加载 myssh 的 JNI 库，单测环境起不来）；
         // 动作分发层把它做成可注入后，这里替换成常量即可覆盖协议本身。
         runCatching { KeystoreUtils.init(context) }
         BluetoothSyncManager.vpnStateNameProvider = { "DISCONNECTED" }
+        BluetoothSyncManager.vpnPermissionGrantedProvider = { true }
     }
 
     private fun onIo(action: () -> Unit) {
@@ -63,7 +68,8 @@ class BluetoothSyncActionsTest {
 
     @org.junit.After
     fun tearDown() {
-        BluetoothSyncManager.vpnStateNameProvider = { app.fjj.stun.repo.StunRepository.vpnState.value?.name }
+        BluetoothSyncManager.vpnStateNameProvider = originalVpnStateNameProvider
+        BluetoothSyncManager.vpnPermissionGrantedProvider = originalVpnPermissionGrantedProvider
         BluetoothSyncManager.tvStatusProvider = null
         BluetoothSyncManager.onRemoteControlRequested = null
     }
