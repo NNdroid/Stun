@@ -109,7 +109,8 @@ object ProfileBackgroundManager {
             var best: ByteArray? = null
             for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
                 val stream = ByteArrayOutputStream()
-                val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
+                @Suppress("DEPRECATION")
+                val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
                 check(out.compress(format, quality, stream)) { "WebP encoding failed" }
                 val bytes = stream.toByteArray()
                 if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }

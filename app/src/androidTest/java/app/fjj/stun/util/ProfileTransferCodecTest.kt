@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.qr.AnimatedQrProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,17 +34,24 @@ class ProfileTransferCodecTest {
         }
         bitmap.recycle()
         val hash = ProfileIconManager.saveWebp(context, imageBytes)
+        val backgroundHash = ProfileBackgroundManager.saveWebp(context, imageBytes)
         val imageProfile = Profile(
             name = "Image node",
             sshAddr = "192.0.2.10:22",
             iconType = Profile.ICON_TYPE_IMAGE,
-            iconValue = hash
+            iconValue = hash,
+            backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
+            backgroundImageHash = backgroundHash
         )
         val emojiProfile = Profile(
             name = "Emoji node",
             sshAddr = "192.0.2.11:22",
             iconType = Profile.ICON_TYPE_EMOJI,
-            iconValue = "🇭🇰"
+            iconValue = "🇭🇰",
+            backgroundType = Profile.BACKGROUND_TYPE_GRADIENT,
+            backgroundColor = "#123456",
+            backgroundColorEnd = "#ABCDEF",
+            backgroundGradientAngle = 225
         )
 
         val json = ProfileTransferCodec.encodeProfiles(context, listOf(imageProfile, emojiProfile))
@@ -62,7 +70,14 @@ class ProfileTransferCodecTest {
         assertEquals(hash, restored[0].iconValue)
         assertEquals(Profile.ICON_TYPE_EMOJI, restored[1].iconType)
         assertEquals("🇭🇰", restored[1].iconValue)
+        assertEquals(Profile.BACKGROUND_TYPE_IMAGE, restored[0].backgroundType)
+        assertEquals(backgroundHash, restored[0].backgroundImageHash)
+        assertEquals(Profile.BACKGROUND_TYPE_GRADIENT, restored[1].backgroundType)
+        assertEquals("#123456", restored[1].backgroundColor)
+        assertEquals("#ABCDEF", restored[1].backgroundColorEnd)
+        assertEquals(225, restored[1].backgroundGradientAngle)
         assertTrue(ProfileIconManager.loadWebp(context, restored[0].iconValue)!!.contentEquals(imageBytes))
+        assertTrue(ProfileBackgroundManager.loadWebp(context, restored[0].backgroundImageHash)!!.contentEquals(imageBytes))
     }
 
  

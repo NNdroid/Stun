@@ -345,6 +345,7 @@ class ProfileAdapter(
                     binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                     image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
                     image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     image.visibility = View.VISIBLE
                 } else { image.visibility = View.GONE; binding.cardView.setCardBackgroundColor(fallbackColor) }
             }

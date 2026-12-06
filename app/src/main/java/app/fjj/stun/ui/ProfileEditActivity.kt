@@ -1547,7 +1547,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundColor = start.ifBlank { draft.backgroundColor },
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
                     backgroundGradientAngle = angle.progress,
-                    backgroundImageHash = draft.backgroundImageHash
+                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else ""
                 )
                 dialog.dismiss()
             }

@@ -107,6 +107,22 @@ object ProfileValidation {
             }
             else -> out += "iconType: unsupported icon type"
         }
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_DEFAULT -> Unit
+            Profile.BACKGROUND_TYPE_SOLID -> if (!isValidHexColor(profile.backgroundColor)) {
+                out += "backgroundColor: expected #RRGGBB"
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                if (!isValidHexColor(profile.backgroundColor) || !isValidHexColor(profile.backgroundColorEnd)) {
+                    out += "backgroundColor/backgroundColorEnd: expected #RRGGBB"
+                }
+                if (profile.backgroundGradientAngle !in 0..360) out += "backgroundGradientAngle: expected 0..360"
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> if (!isValidIconHash(profile.backgroundImageHash)) {
+                out += "backgroundImageHash: expected a 64-character SHA-256 hex digest"
+            }
+            else -> out += "backgroundType: unsupported background type"
+        }
         if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return out
         if (!isXhttpPadding(profile.xhttpPadding)) {
             out += "xhttpPadding: use 400-600, BELOW:MIN-MAX bands, off, or leave blank"
@@ -137,10 +153,27 @@ object ProfileValidation {
             Profile.ICON_TYPE_IMAGE -> isValidIconHash(profile.iconValue)
             else -> false
         }
-        val cleaned = if (iconValid) profile else profile.copy(
+        val cleanedIcon = if (iconValid) profile else profile.copy(
             iconType = Profile.ICON_TYPE_DEFAULT,
             iconValue = ""
         )
+        val backgroundValid = when (cleanedIcon.backgroundType) {
+            Profile.BACKGROUND_TYPE_DEFAULT -> true
+            Profile.BACKGROUND_TYPE_SOLID -> isValidHexColor(cleanedIcon.backgroundColor)
+            Profile.BACKGROUND_TYPE_GRADIENT -> isValidHexColor(cleanedIcon.backgroundColor) &&
+                isValidHexColor(cleanedIcon.backgroundColorEnd) && cleanedIcon.backgroundGradientAngle in 0..360
+            Profile.BACKGROUND_TYPE_IMAGE -> isValidIconHash(cleanedIcon.backgroundImageHash)
+            else -> false
+        }
+        val cleaned = when {
+            !backgroundValid -> cleanedIcon.copy(
+                backgroundType = Profile.BACKGROUND_TYPE_DEFAULT,
+                backgroundImageHash = ""
+            )
+            cleanedIcon.backgroundType != Profile.BACKGROUND_TYPE_IMAGE && cleanedIcon.backgroundImageHash.isNotEmpty() ->
+                cleanedIcon.copy(backgroundImageHash = "")
+            else -> cleanedIcon
+        }
         if (cleaned.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return cleaned
         val padding = if (isXhttpPadding(cleaned.xhttpPadding)) cleaned.xhttpPadding else ""
         val window = if (isXhttpWindowSizeMB(cleaned.xhttpWindowSizeMB.toString())) cleaned.xhttpWindowSizeMB else 0
@@ -154,6 +187,9 @@ object ProfileValidation {
             cleaned.copy(xhttpPadding = padding, xhttpWindowSizeMB = window, xhttpMaxConns = conns)
         }
     }
+
+    fun isValidHexColor(value: String): Boolean =
+        Regex("^#[0-9a-fA-F]{6}$").matches(value)
 
     fun isValidEmoji(value: String): Boolean {
         if (value.isBlank() || value.length > 64) return false

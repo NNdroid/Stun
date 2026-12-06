@@ -66,6 +66,9 @@ class ProfileAdapterTV(
         val cardBackground: ImageView = view.findViewById(R.id.ivCardBackground)
         val tvName: TextView = view.findViewById(R.id.tvName)
         val tvAddr: TextView = view.findViewById(R.id.tvAddr)
+        val defaultNameColor: Int = tvName.currentTextColor
+        val defaultAddrColor: Int = tvAddr.currentTextColor
+        val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         val ivAvatarImage: ImageView = view.findViewById(R.id.ivAvatarImage)
         val tvType: TextView = view.findViewById(R.id.tvType)
@@ -259,6 +262,10 @@ class ProfileAdapterTV(
             holder.tvName.setTextColor(contrast)
             holder.tvAddr.setTextColor(contrast)
             holder.tvTraffic.setTextColor(contrast)
+        } else {
+            holder.tvName.setTextColor(holder.defaultNameColor)
+            holder.tvAddr.setTextColor(holder.defaultAddrColor)
+            holder.tvTraffic.setTextColor(holder.defaultTrafficColor)
         }
     }
 

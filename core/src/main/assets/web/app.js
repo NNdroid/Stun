@@ -6470,7 +6470,8 @@ async function submitEditProfileImpl() {
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
 
   const payload = {
-    id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle, backgroundImageHash, authType, user, pass, keyPass, privateKey,
+    id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle,
+    backgroundImageHash: backgroundType === 'image' ? backgroundImageHash : '', authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,
