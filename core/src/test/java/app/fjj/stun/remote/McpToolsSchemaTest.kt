@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * [McpTools] —— MCP 对外暴露的工具清单契约。
+ * [McpCapabilityRegistry] —— MCP 对外暴露的工具清单契约。
  *
  * 这 32 个 tool 是 **Stun 与 AI 客户端（Claude / Codex / Gemini）之间的公开接口**。
  * 它们的 name 与 inputSchema 一旦悄悄变动，外部客户端就会：
@@ -17,10 +17,10 @@ import org.junit.Test
  * 两种故障**都不会**让本仓任何单测变红 —— 这正是它原先作为 3300 行文件里一个私有
  * 方法时的真实风险。抽成独立的纯 Gson 对象后可以在这里钉死。
  */
-class McpToolsSchemaTest {
+class McpCapabilityRegistrySchemaTest {
 
     private fun tools(): List<JsonObject> =
-        McpTools.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
+        McpCapabilityRegistry.toolsList().getAsJsonArray("tools").map { it.asJsonObject }
 
     /**
      * 工具数量与名称集合。
@@ -88,6 +88,25 @@ class McpToolsSchemaTest {
         }
     }
 
+
+    @Test
+    fun resourceAndPromptDescriptorsAreRegisteredFromTheCapabilityCatalog() {
+        val resources = McpCapabilityRegistry.resourcesList().getAsJsonArray("resources")
+            .map { it.asJsonObject.get("uri").asString }.toSet()
+        assertEquals(
+            setOf("stun://status", "stun://profiles", "stun://settings", "stun://app-filter",
+                "stun://logs/recent", "stun://connections", "stun://backup"),
+            resources,
+        )
+
+        val prompts = McpCapabilityRegistry.promptsList().getAsJsonArray("prompts")
+            .map { it.asJsonObject.get("name").asString }.toSet()
+        assertEquals(
+            setOf("diagnose_vpn", "pick_best_node", "diagnose_active_connections", "configure_split_tunneling"),
+            prompts,
+        )
+    }
+
     /** 工具名不能重复 —— MCP 协议按名字分发，重名会让先注册的那个永远收不到调用。 */
     @Test
     fun toolNamesAreUnique() {
@@ -104,12 +123,12 @@ class McpToolsSchemaTest {
      */
     @Test
     fun eachCallReturnsAFreshObject() {
-        val a = McpTools.toolsList()
-        val b = McpTools.toolsList()
+        val a = McpCapabilityRegistry.toolsList()
+        val b = McpCapabilityRegistry.toolsList()
         assertTrue("两次调用应返回不同实例（否则可能被调用方改坏）", a !== b)
 
         a.getAsJsonArray("tools").remove(0)  // 模拟调用方改坏返回值
-        val c = McpTools.toolsList()
+        val c = McpCapabilityRegistry.toolsList()
         assertTrue(
             "改动第一次的返回值不能影响后续调用",
             c.getAsJsonArray("tools").size() > 0,
@@ -119,7 +138,7 @@ class McpToolsSchemaTest {
     /** 清单本身就是对外 JSON，序列化必须成功且含 tools 键。 */
     @Test
     fun serializesToValidJson() {
-        val json = McpTools.toolsList().toString()
+        val json = McpCapabilityRegistry.toolsList().toString()
         assertTrue(json.startsWith("{"))
         assertTrue(json.contains("\"tools\""))
         assertFalse("不该含 null 字面量", json.contains(": null,"))
