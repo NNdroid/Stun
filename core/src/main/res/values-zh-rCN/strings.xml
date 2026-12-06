@@ -640,7 +640,11 @@
     <string name="car_dashboard_title">车载仪表盘</string>
     <string name="car_power_button_connect">一键开启</string>
     <string name="car_power_button_disconnect">断开代理</string>
-    <string name="car_vpn_consent_required">需要 VPN 授权——请先在本机打开 Stun 并允许建立连接</string>
+    <string name="car_vpn_consent_required">从车载界面连接前，请先在手机上打开 Stun，阅读 VPN 数据使用说明并授予 VPN 权限。</string>
+    <string name="vpn_disclosure_title">Stun 如何使用 VPN 服务</string>
+    <string name="vpn_disclosure_message">Stun 使用 Android VPN 服务，将配置文件选定的流量通过你配置的远端节点转发。为了应用路由规则并显示活跃连接，Stun 会在本机处理连接元数据，例如目标 IP 地址、DNS 名称，以及可获取时的 TLS 服务器名称（SNI）。这些信息用于路由匹配和连接显示。设备到所选节点之间的隧道经过加密。远端节点的运营者可能看到目标地址/域名，以及未受端到端加密保护的流量，并可能自行记录或保留这些数据。Stun 无法控制远端节点及其数据处理方式。如果不同意，请选择“暂不”；VPN 不会启动。</string>
+    <string name="vpn_disclosure_accept">同意并继续</string>
+    <string name="vpn_disclosure_decline">暂不</string>
     <string name="car_status_protected">安全代理中</string>
     <string name="car_status_unprotected">未开启代理</string>
     <string name="car_bt_sync_on">蓝牙遥控：已开启</string>

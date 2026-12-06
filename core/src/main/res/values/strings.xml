@@ -646,7 +646,11 @@
     <string name="car_dashboard_title">Car Dashboard</string>
     <string name="car_power_button_connect">CONNECT</string>
     <string name="car_power_button_disconnect">DISCONNECT</string>
-    <string name="car_vpn_consent_required">VPN approval required — open Stun on this device and grant the connection permission first</string>
+    <string name="car_vpn_consent_required">Open Stun on the phone, review the VPN data disclosure, and grant VPN permission before connecting from the car.</string>
+    <string name="vpn_disclosure_title">How Stun uses the VPN service</string>
+    <string name="vpn_disclosure_message">Stun uses Android's VPN service to route the traffic selected by your profile through the remote node you configure. To apply routing rules and show active connections, Stun processes connection metadata on this device, including destination IP addresses, DNS names and TLS server names (SNI) when available. This information is used for routing and connection display. The tunnel between this device and the selected node is encrypted. The node operator may see destination metadata and traffic that is not protected by end-to-end encryption, and may apply its own logging or retention. Stun does not control that node or its data practices. If you do not agree, choose Not now; VPN will not start.</string>
+    <string name="vpn_disclosure_accept">Agree and continue</string>
+    <string name="vpn_disclosure_decline">Not now</string>
     <string name="car_status_protected">Protected</string>
     <string name="car_status_unprotected">Unprotected</string>
     <string name="car_bt_sync_on">Bluetooth Sync: ON</string>

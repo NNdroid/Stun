@@ -625,7 +625,11 @@
     <string name="car_dashboard_title">Tableau de bord auto</string>
     <string name="car_power_button_connect">CONNECTER</string>
     <string name="car_power_button_disconnect">DÉCONNECTER</string>
-    <string name="car_vpn_consent_required">Approbation VPN requise — ouvrez d\'abord Stun sur cet appareil et accordez l\'autorisation de connexion</string>
+    <string name="car_vpn_consent_required">Ouvrez Stun sur le téléphone, consultez l’avis sur les données VPN et accordez l’autorisation VPN avant de vous connecter depuis la voiture.</string>
+    <string name="vpn_disclosure_title">Utilisation du service VPN par Stun</string>
+    <string name="vpn_disclosure_message">Stun utilise le service VPN d’Android pour acheminer le trafic sélectionné par votre profil via le nœud distant que vous configurez. Pour appliquer les règles de routage et afficher les connexions actives, Stun traite localement des métadonnées de connexion, notamment les adresses IP de destination, les noms DNS et, lorsqu’ils sont disponibles, les noms de serveur TLS (SNI). Ces informations servent au routage et à l’affichage des connexions. Le tunnel entre l’appareil et le nœud choisi est chiffré. L’opérateur de ce nœud peut voir les métadonnées de destination ainsi que le trafic qui n’est pas protégé par un chiffrement de bout en bout, et peut le journaliser ou le conserver. Stun ne contrôle pas ce nœud ni ses pratiques de traitement des données. Si vous refusez, choisissez Pas maintenant ; le VPN ne démarrera pas.</string>
+    <string name="vpn_disclosure_accept">Accepter et continuer</string>
+    <string name="vpn_disclosure_decline">Pas maintenant</string>
     <string name="car_status_protected">Protégé</string>
     <string name="car_status_unprotected">Non protégé</string>
     <string name="car_bt_sync_on">Synchro Bluetooth : ACTIF</string>

@@ -638,7 +638,11 @@
     <string name="car_dashboard_title">車載ダッシュボード</string>
     <string name="car_power_button_connect">接続</string>
     <string name="car_power_button_disconnect">切断</string>
-    <string name="car_vpn_consent_required">VPN 承認が必要です — まずこの端末で Stun を開き、接続許可を与えてください</string>
+    <string name="car_vpn_consent_required">車から接続する前に、スマートフォンで Stun を開き、VPN データの説明を確認して VPN 権限を許可してください。</string>
+    <string name="vpn_disclosure_title">Stun による VPN サービスの使用</string>
+    <string name="vpn_disclosure_message">Stun は Android の VPN サービスを使用し、選択したプロファイルの通信を設定済みのリモートノード経由で転送します。ルーティングルールの適用とアクティブ接続の表示のため、Stun は宛先 IP アドレス、DNS 名、取得可能な場合は TLS サーバー名（SNI）などの接続メタデータを端末上で処理します。これらの情報はルーティングと接続表示に使用されます。端末から選択したノードまでのトンネルは暗号化されます。ノードの運用者は宛先メタデータやエンドツーエンド暗号化で保護されていない通信を確認でき、独自に記録・保存する場合があります。Stun はそのノードやデータ取扱いを管理しません。同意しない場合は「今はしない」を選択してください。VPN は開始されません。</string>
+    <string name="vpn_disclosure_accept">同意して続行</string>
+    <string name="vpn_disclosure_decline">今はしない</string>
     <string name="car_status_protected">保護中</string>
     <string name="car_status_unprotected">未保護</string>
     <string name="car_bt_sync_on">Bluetooth同期：オン</string>
