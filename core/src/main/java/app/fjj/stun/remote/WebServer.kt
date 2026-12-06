@@ -19,6 +19,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileArgReader
 import app.fjj.stun.repo.ProfileFields
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileSecrets
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.repo.SettingsManager
@@ -30,6 +31,7 @@ import app.fjj.stun.service.VpnConfigBuilder
 import app.fjj.stun.service.WebConsoleKeepAliveService
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.ShareCryptoUtils
+import app.fjj.stun.util.ProfileTransferCodec
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.ktor.http.*
@@ -178,54 +180,24 @@ object WebServer {
         )
     }
 
-    private fun parseProfilesFromJson(rawText: String): List<Profile> {
+    private fun parseProfilesFromJson(rawText: String, context: Context): List<Profile> {
         val trimmed = rawText.trim().removePrefix("\uFEFF")
         if (trimmed.isEmpty()) return emptyList()
-
         return try {
-            if (trimmed.startsWith("[")) {
-                val type = object : TypeToken<List<Profile>>() {}.type
-                gson.fromJson<List<Profile>>(trimmed, type) ?: emptyList()
-            } else if (trimmed.startsWith("{")) {
-                val jsonObj = JSONObject(trimmed)
-                when {
-                    jsonObj.has("profiles") -> {
-                        val type = object : TypeToken<List<Profile>>() {}.type
-                        gson.fromJson<List<Profile>>(jsonObj.getJSONArray("profiles").toString(), type) ?: emptyList()
-                    }
-                    jsonObj.has("nodes") -> {
-                        val type = object : TypeToken<List<Profile>>() {}.type
-                        gson.fromJson<List<Profile>>(jsonObj.getJSONArray("nodes").toString(), type) ?: emptyList()
-                    }
-                    jsonObj.has("data") -> {
-                        val dataObj = jsonObj.get("data")
-                        if (dataObj is org.json.JSONArray) {
-                            val type = object : TypeToken<List<Profile>>() {}.type
-                            gson.fromJson<List<Profile>>(dataObj.toString(), type) ?: emptyList()
-                        } else {
-                            val p = gson.fromJson(dataObj.toString(), Profile::class.java)
-                            if (p != null) listOf(p) else emptyList()
-                        }
-                    }
-                    else -> {
-                        val p = gson.fromJson(trimmed, Profile::class.java)
-                        if (p != null && (p.sshAddr.isNotBlank() || p.tunnelType.isNotBlank() || p.name.isNotBlank())) {
-                            listOf(p)
-                        } else emptyList()
-                    }
-                }
+            val json = if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+                trimmed
             } else {
-                val clean = trimmed.replace("\r", "").replace("\n", "").replace(" ", "")
-                val decoded = String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8).trim().removePrefix("\uFEFF")
-                if (decoded.startsWith("[") || decoded.startsWith("{")) {
-                    parseProfilesFromJson(decoded)
-                } else emptyList()
+                val clean = trimmed.filterNot { it.isWhitespace() }
+                String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8)
+                    .trim().removePrefix("\uFEFF")
             }
+            ProfileTransferCodec.decodeProfiles(context, json)
         } catch (e: Exception) {
             StunLogger.w(TAG, "parseProfilesFromJson failed: ${e.message}")
             emptyList()
         }
     }
+
 
     fun start(context: Context, port: Int = DEFAULT_PORT): Int {
         if (isRunning.compareAndSet(false, true)) {
@@ -387,9 +359,24 @@ object WebServer {
                     )
                     jsonMap["isSelected"] = (p.id == selectedId)
                     jsonMap["subName"] = SubscriptionManager.subscriptionNameFor(appContext, p.subId)
+                    jsonMap["iconUrl"] = if (
+                        p.iconType == Profile.ICON_TYPE_IMAGE &&
+                        ProfileValidation.isValidIconHash(p.iconValue)
+                    ) "/api/profile-icons/${p.iconValue}" else null
                     jsonMap
                 }
                 call.respond(HttpStatusCode.OK, profiles)
+            }
+
+            // Serve images separately instead of inlining Base64 into every profile-list refresh.
+            get("/api/profile-icons/{digest}") {
+                if (!call.checkToken(appContext)) return@get
+                val digest = call.parameters["digest"].orEmpty()
+                val bytes = ProfileIconManager.loadWebp(appContext, digest)
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
+                call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 
             post("/api/profiles/update") {
@@ -625,7 +612,7 @@ object WebServer {
                         }
                     }
 
-                    val profiles = parseProfilesFromJson(jsonToParse)
+                    val profiles = parseProfilesFromJson(jsonToParse, appContext)
                     if (profiles.isEmpty()) {
                         return@post call.respond(
                             HttpStatusCode.BadRequest,
@@ -664,7 +651,7 @@ object WebServer {
                     }
 
                     val profiles = ProfileManager.getProfiles(appContext)
-                    val json = gson.toJson(profiles)
+                    val json = ProfileTransferCodec.encodeProfiles(appContext, profiles)
                     val encryptedPayload = ShareCryptoUtils.encrypt(json, pin)
 
                     call.respond(HttpStatusCode.OK, mapOf(

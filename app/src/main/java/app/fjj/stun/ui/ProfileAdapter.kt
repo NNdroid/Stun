@@ -12,6 +12,7 @@ import app.fjj.stun.R
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.util.ThemeColors
@@ -87,8 +88,23 @@ class ProfileAdapter(
             val context = root.context
             tvName.text = profile.name
             
-            // Avatar letter
-            tvAvatarLetter.text = (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            // A custom icon overrides the default monogram; reset both views on every full bind.
+            val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+                ProfileIconManager.loadBitmap(context, profile.iconValue)
+            } else null
+            if (iconBitmap != null) {
+                tvAvatarLetter.visibility = View.GONE
+                ivAvatarImage.setImageBitmap(iconBitmap)
+                ivAvatarImage.visibility = View.VISIBLE
+            } else {
+                ivAvatarImage.setImageDrawable(null)
+                ivAvatarImage.visibility = View.GONE
+                tvAvatarLetter.visibility = View.VISIBLE
+                tvAvatarLetter.text = when (profile.iconType) {
+                    Profile.ICON_TYPE_EMOJI -> profile.iconValue
+                    else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+                }
+            }
             
             // Build the specific proxy chain display
             val chain = when (profile.tunnelType) {

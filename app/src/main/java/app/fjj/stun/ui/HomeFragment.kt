@@ -2450,7 +2450,7 @@ class HomeFragment : Fragment() {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val profiles = ProfileManager.getProfiles(requireContext())
-                        val json = Gson().toJson(profiles)
+                        val json = ProfileTransferCodec.encodeProfiles(requireContext().applicationContext, profiles)
                         val encryptedJson = ShareCryptoUtils.encrypt(json, pin)
                         requireContext().contentResolver.openOutputStream(uri)?.use { it.write(encryptedJson.toByteArray()) }
                         withContext(Dispatchers.Main) { Toast.makeText(requireContext(), getString(CoreR.string.export_success), Toast.LENGTH_SHORT).show() }
@@ -2500,13 +2500,13 @@ class HomeFragment : Fragment() {
     private fun processImportJson(json: String) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val type = object : com.google.gson.reflect.TypeToken<List<Profile>>() {}.type
-                val profiles: List<Profile> = Gson().fromJson(json, type)
-                val existing = ProfileManager.getProfiles(requireContext())
+                val appContext = requireContext().applicationContext
+                val profiles = ProfileTransferCodec.decodeProfiles(appContext, json)
+                val existing = ProfileManager.getProfiles(appContext)
                 var count = 0
                 profiles.forEach { profile ->
                     if (existing.none { it.name == profile.name && it.sshAddr == profile.sshAddr }) {
-                        ProfileManager.addProfile(requireContext(), profile.copy(id = UUID.randomUUID().toString()))
+                        ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
                         count++
                     }
                 }
