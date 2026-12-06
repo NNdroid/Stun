@@ -145,12 +145,35 @@ class BluetoothSyncActionsTest {
 
     @Test
     fun `旧 toggle_vpn 语义保持不变`() = runBlocking {
-        // 只验证「带 profileId 会先选中」这一半；真正拉起服务的部分由 startOrStopService 完成，
-        // 在 Robolectric 下 startForegroundService 只是记录 intent，不会真的起服务。
-        val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
-        assertEquals("success", res.optString("status"))
-        assertEquals("id-tv", app.fjj.stun.repo.SettingsManager.getSelectedProfileId(context))
-        assertNotNull(res.opt("vpnState"))
+        // Use TProxy here so the test exercises the legacy service dispatch without depending on
+        // Robolectric's platform VPN-consent state. VPN mode correctly refuses to start until
+        // VpnService.prepare(context) returns null (user consent already granted).
+        val originalMode = app.fjj.stun.repo.SettingsManager.getServiceMode(context)
+        app.fjj.stun.repo.SettingsManager.saveServiceMode(
+            context,
+            app.fjj.stun.repo.SettingsManager.SERVICE_MODE_TPROXY
+        )
+        try {
+            onIo {
+                ProfileManager.addProfile(context, Profile().apply {
+                    id = "id-tv"
+                    name = "TV test profile"
+                })
+            }
+            try {
+                var persistedIds: List<String> = emptyList()
+                onIo { persistedIds = ProfileManager.getProfiles(context).map { it.id } }
+                assertTrue("test profile must be persisted before dispatch: $persistedIds", "id-tv" in persistedIds)
+                val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
+                assertEquals("Bluetooth action response: $res", "success", res.optString("status"))
+                assertEquals("id-tv", app.fjj.stun.repo.SettingsManager.getSelectedProfileId(context))
+                assertNotNull(res.opt("vpnState"))
+            } finally {
+                onIo { ProfileManager.deleteProfile(context, Profile().apply { id = "id-tv" }) }
+            }
+        } finally {
+            app.fjj.stun.repo.SettingsManager.saveServiceMode(context, originalMode)
+        }
     }
 
     @Test
