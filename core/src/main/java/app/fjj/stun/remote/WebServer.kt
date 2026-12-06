@@ -1439,6 +1439,25 @@ object WebServer {
                 call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
             }
 
+            // Starts the selected proxy mode after boot; separate from Web console auto-start.
+            post("/api/keepalive/proxy-boot-autostart") {
+                if (!call.checkToken(appContext)) return@post
+                val body = runCatching { call.receive<Map<String, Any>>() }.getOrNull()
+                val enabled = body?.get("enabled") as? Boolean ?: false
+                val saved = withContext(Dispatchers.IO) {
+                    SettingsManager.saveProxyBootAutoStartEnabled(appContext, enabled)
+                }
+                if (!saved) {
+                    call.respond(
+                        HttpStatusCode.BadRequest,
+                        keepAlivePayload(KeepAliveManager.Outcome.Failed("generic"), appContext)
+                    )
+                    return@post
+                }
+                StunLogger.i(TAG, "Proxy service boot auto-start ${if (enabled) "enabled" else "disabled"}")
+                call.respond(HttpStatusCode.OK, keepAlivePayload(KeepAliveManager.Outcome.Ok, appContext))
+            }
+
             post("/api/keepalive/magisk") {
                 if (!call.checkToken(appContext)) return@post
                 val enabled = (runCatching { call.receive<Map<String, Any>>() }.getOrNull()
