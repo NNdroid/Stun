@@ -71,10 +71,6 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
     var serviceMode by remember { mutableStateOf(SettingsManager.getServiceMode(context)) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(context) {
-        // RootShell performs a su handshake; never run it on the Compose/UI thread.
-        hasRoot = withContext(Dispatchers.IO) { RootShell.isRoot() }
-    }
 
     // Room-backed profile metadata is refreshed infrequently. Live tunnel state and rates
     // arrive through process-local LiveData observers, avoiding a full database snapshot every
@@ -205,10 +201,22 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                     )
                                 }
                                 TextButton(
-                                    enabled = hasRoot && !connected && !transitioning,
+                                    enabled = !connected && !transitioning,
                                     onClick = {
-                                        serviceMode = SettingsManager.SERVICE_MODE_TPROXY
-                                        SettingsManager.saveServiceMode(context, serviceMode)
+                                        if (hasRoot) {
+                                            serviceMode = SettingsManager.SERVICE_MODE_TPROXY
+                                            SettingsManager.saveServiceMode(context, serviceMode)
+                                        } else {
+                                            // Request/check root only after the user explicitly chooses
+                                            // TProxy; do not trigger a superuser prompt on app launch.
+                                            scope.launch {
+                                                hasRoot = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                                                if (hasRoot) {
+                                                    serviceMode = SettingsManager.SERVICE_MODE_TPROXY
+                                                    SettingsManager.saveServiceMode(context, serviceMode)
+                                                }
+                                            }
+                                        }
                                     }
                                 ) {
                                     Text(
