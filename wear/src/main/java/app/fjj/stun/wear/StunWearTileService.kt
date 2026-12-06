@@ -28,6 +28,7 @@ internal fun buildStunTile(
     statusText: String,
     statusColor: Int,
     packageName: String,
+    toggleText: String = "Open",
 ): TileBuilders.Tile {
     // 1. Large prominent icon (52dp x 52dp)
     val iconElement = LayoutElementBuilders.Image.Builder()
@@ -53,7 +54,7 @@ internal fun buildStunTile(
         .setHeight(dp(8f))
         .build()
 
-    // 4. Click Modifier to launch App MainActivity
+    // The status area opens the full app.
     val launchAction = ActionBuilders.LaunchAction.Builder()
         .setAndroidActivity(
             ActionBuilders.AndroidActivity.Builder()
@@ -62,8 +63,7 @@ internal fun buildStunTile(
                 .build()
         )
         .build()
-
-    val clickModifier = ModifiersBuilders.Modifiers.Builder()
+    val openModifier = ModifiersBuilders.Modifiers.Builder()
         .setClickable(
             ModifiersBuilders.Clickable.Builder()
                 .setOnClick(launchAction)
@@ -72,12 +72,59 @@ internal fun buildStunTile(
         )
         .build()
 
-    val column = LayoutElementBuilders.Column.Builder()
-        .setModifiers(clickModifier)
+    // The lower action opens the app with an explicit toggle request. WearMainActivity
+    // reuses the normal VPN consent and notification permission flow before starting a service.
+    val toggleAction = ActionBuilders.LaunchAction.Builder()
+        .setAndroidActivity(
+            ActionBuilders.AndroidActivity.Builder()
+                .setPackageName(packageName)
+                .setClassName("app.fjj.stun.wear.WearMainActivity")
+                .addKeyToExtraMapping(
+                    WearMainActivity.EXTRA_TILE_ACTION,
+                    ActionBuilders.stringExtra(WearMainActivity.ACTION_TOGGLE_VPN)
+                )
+                .build()
+        )
+        .build()
+    val toggleModifier = ModifiersBuilders.Modifiers.Builder()
+        .setClickable(
+            ModifiersBuilders.Clickable.Builder()
+                .setOnClick(toggleAction)
+                .setId("action_toggle_vpn")
+                .build()
+        )
+        .build()
+
+    val statusRow = LayoutElementBuilders.Row.Builder()
+        .setModifiers(openModifier)
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .addContent(iconElement)
-        .addContent(spacer)
+        .addContent(
+            LayoutElementBuilders.Spacer.Builder()
+                .setWidth(dp(8f))
+                .build()
+        )
         .addContent(textElement)
+        .build()
+
+    val toggleElement = LayoutElementBuilders.Text.Builder()
+        .setText(toggleText)
+        .setFontStyle(
+            LayoutElementBuilders.FontStyle.Builder()
+                .setSize(sp(13f))
+                .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
+                .setColor(argb(statusColor))
+                .build()
+        )
+        .setModifiers(toggleModifier)
+        .build()
+
+    val column = LayoutElementBuilders.Column.Builder()
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .addContent(statusRow)
+        .addContent(spacer)
+        .addContent(toggleElement)
         .build()
 
     val layout = LayoutElementBuilders.Layout.Builder()
@@ -144,7 +191,13 @@ class StunWearTileService : TileService() {
             else -> StunTileResources.DISCONNECTED_COLOR
         }
 
-        return Futures.immediateFuture(buildStunTile(statusText, statusColor, packageName))
+        val toggleText = when {
+            isConnected -> getString(CoreR.string.car_power_button_disconnect)
+            isConnecting -> getString(CoreR.string.main_connecting)
+            else -> getString(CoreR.string.car_power_button_connect)
+        }
+
+        return Futures.immediateFuture(buildStunTile(statusText, statusColor, packageName, toggleText))
     }
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =
