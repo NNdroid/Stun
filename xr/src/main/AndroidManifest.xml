@@ -12,6 +12,10 @@
     <uses-feature android:name="android.software.xr.api.spatial" android:required="false" />
 
     <application
+        <meta-data
+            android:name="com.oculus.supportedDevices"
+            android:value="quest2|questpro|quest3|quest3s|vrglasses" />
+
         android:name=".XRApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -47,6 +51,9 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:resizeableActivity="true">
+            <layout
+                android:defaultWidth="1024dp"
+                android:defaultHeight="640dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
