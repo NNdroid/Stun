@@ -821,4 +821,20 @@
     <string name="wear_complication_off">關</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">錯</string>
+<string name="car_auto_no_paired_devices">找不到已配對的藍牙裝置。請先配對已安裝 Stun 的車機。</string>
+<string name="car_auto_select_device_hint">選擇已配對的藍牙裝置，以連線車機上的 Stun。</string>
+<string name="car_auto_bluetooth_permission_denied">需要允許藍牙附近裝置權限，才能控制已配對的 Stun 車機。</string>
+<string name="car_auto_native_hint">如需管理車機本地 VPN，請從車載啟動器開啟 Stun 應用程式。</string>
+<string name="car_auto_projection_required">請連線 Android Auto，以探索並控制附近的 Stun 裝置。</string>
+<string name="car_auto_no_devices">此網路中找不到 Stun 裝置。</string>
+<string name="car_auto_searching">正在讀取已配對的藍牙裝置…</string>
+<string name="car_auto_open_device">檢視遠端狀態與控制項</string>
+<string name="car_auto_bluetooth_device">藍牙裝置 %1$s</string>
+<string name="car_auto_vpn_status">VPN 狀態：%1$s</string>
+<string name="car_auto_current_profile">目前設定：%1$s</string>
+<string name="car_auto_remote_unavailable">無法透過藍牙連線此裝置。請確認車機上的 Stun 正在執行。</string>
+<string name="car_auto_control_failed">遠端控制失敗。請在目標裝置上開啟 Stun 後再試一次。</string>
+<string name="car_auto_next_profiles">下一組節點</string>
+<string name="car_auto_previous_profiles">上一組節點</string>
+<string name="car_auto_pair_hint">請先在手機藍牙設定中與 AAOS 車機配對，然後重新整理。</string>
 </resources>
