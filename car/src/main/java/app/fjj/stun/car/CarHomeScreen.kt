@@ -182,7 +182,8 @@ private class CarRemoteDeviceScreen(
             val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
             val stateText = when {
                 connected -> carContext.getString(CoreR.string.main_connected)
-                remote.vpnState.contains("CONNECT", ignoreCase = true) -> carContext.getString(CoreR.string.main_connecting)
+                remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
+                    remote.vpnState.equals("RECONNECTING", ignoreCase = true) -> carContext.getString(CoreR.string.main_connecting)
                 else -> carContext.getString(CoreR.string.main_disconnected)
             }
             list.addItem(
