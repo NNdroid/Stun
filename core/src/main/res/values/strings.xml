@@ -811,4 +811,5 @@
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
     <string name="xr_spatial_quick_control">Quick controls</string>
     <string name="xr_spatial_current_node">Current node</string>
+    <string name="wear_complication_label">Stun connection status</string>
 </resources>
