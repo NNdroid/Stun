@@ -326,7 +326,6 @@ class WearMainActivity : AppCompatActivity() {
             updateVpnUi(state)
             // 状态变化即请求刷新 Tile（默认 30s freshness 太迟钝）
             StunWearTileService.requestTileUpdate(applicationContext)
-            StunComplicationDataSourceService.requestUpdate(applicationContext)
         }
 
         StunRepository.txRate.observe(this) { rate ->
