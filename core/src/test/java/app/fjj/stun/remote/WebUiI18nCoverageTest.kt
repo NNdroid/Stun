@@ -205,11 +205,14 @@ class WebUiI18nCoverageTest {
             "stat_active_conns", "stat_total_conns", "stat_route_hit_rate",
             "conntrack_title", "domain_ranking_title", "btn_refresh",
             "btn_page_first", "btn_page_prev", "btn_page_next", "btn_page_last",
+            "conntrack_geo_site", "conntrack_geo_ip", "conntrack_geo_approx",
+            "conntrack_geo_unavailable", "conntrack_geo_asn", "conntrack_geo_asn_pending",
+            "conntrack_geo_asn_source",
         )
         val localizedLines = appJs.lineSequence().filter { line ->
             keys.any { key -> Regex("""^\s*$key:\s*'""").containsMatchIn(line) }
         }.toList()
-        assertEquals("All six locales must provide all ten connection labels", 60, localizedLines.size)
+        assertEquals("All six locales must provide all seventeen connection labels", 102, localizedLines.size)
         for (line in localizedLines) {
             assertFalse("WebUI active connection labels must not contain emoji: $line", containsEmoji(line))
         }
