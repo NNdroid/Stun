@@ -798,4 +798,6 @@
     <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
     <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
+    <string name="xr_spatial_quick_control">Commandes rapides</string>
+    <string name="xr_spatial_current_node">Nœud actuel</string>
 </resources>

@@ -811,4 +811,6 @@
     <string name="profile_background_angle">渐变方向：%1$d°</string>
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
+    <string name="xr_spatial_quick_control">快捷控制</string>
+    <string name="xr_spatial_current_node">当前节点</string>
 </resources>
