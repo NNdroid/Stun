@@ -798,6 +798,7 @@
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
     <string name="action_refresh">Actualiser</string>
     <string name="car_auto_no_paired_devices">Aucun appareil Bluetooth associé trouvé. Associez d’abord l’appareil Stun du véhicule.</string>
+    <string name="car_auto_select_device_hint">Sélectionnez un appareil Bluetooth associé pour vous connecter à Stun dans le véhicule.</string>
     <string name="car_auto_bluetooth_permission_denied">Autorisez l’accès Bluetooth aux appareils à proximité pour contrôler un appareil Stun associé.</string>
     <string name="car_auto_native_hint">Ouvrez Stun depuis le lanceur du véhicule pour gérer le VPN local de cet appareil.</string>
     <string name="car_auto_projection_required">Connectez Android Auto pour détecter et contrôler les appareils Stun à proximité.</string>
