@@ -7145,6 +7145,8 @@ function buildSettingsPayload() {
     mcpServerPort: parseInt(document.getElementById('input-mcp-port')?.value) || 37180,
     mcpAuthMode: parseInt(document.getElementById('select-mcp-auth-mode')?.value) || 0,
     mcpApiKey: document.getElementById('input-mcp-api-key')?.value?.trim() || '',
+    // Backward-compatible alias for older grouped-save clients and regression contracts.
+    mcpAuthSecret: document.getElementById('input-mcp-api-key')?.value?.trim() || '',
     mcpBasicUser: document.getElementById('input-mcp-basic-user')?.value?.trim() || '',
     mcpBasicPass: document.getElementById('input-mcp-basic-pass')?.value || '',
     mcpOAuthClientId: document.getElementById('input-mcp-oauth-client-id')?.value?.trim() || '',
@@ -7166,7 +7168,7 @@ const SETTINGS_GROUP_FIELDS = {
   geodata: ['geositeDirect', 'geoipDirect', 'geositeUrl', 'geoipUrl', 'updateInterval'],
   notifications: ['showNotificationSpeed'],
   auth: ['authMode', 'customToken'],
-  mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret'],
+  mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpAuthSecret', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret'],
   socks5: ['socks5AuthUser', 'socks5AuthPass']
 };
 
