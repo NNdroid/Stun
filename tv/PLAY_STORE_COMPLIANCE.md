@@ -17,15 +17,17 @@ This checklist separates repository-enforced requirements from Play Console and 
 ## Required before submitting the TV release
 
 - [ ] Upload the signed TV `.aab` from the release build. Do not submit a TV APK as the Play publishing artifact.
-- [ ] Upload the Play Store listing icon as a 512 × 512 px PNG/JPEG export. This is a Play Console marketing asset; the Android app's launcher resource remains vector/adaptive XML.
-- [ ] Upload at least one **unaltered, high-resolution 16:9 screenshot** captured from the current TV app running on a TV device/emulator. Do not use a phone screenshot, device frame, mock-up, or generated marketing image.
-- [ ] Confirm the Play Console TV banner preview resolves to the 320 × 180 px xhdpi rendition and shows the full opaque banner and `Stun TV` title.
+- [ ] Upload the Play Store listing icon as a **512 × 512 px 32-bit PNG with alpha**, sRGB, at most 1 MB. This is a Play Console marketing export; the Android app's launcher resource remains vector/adaptive XML. Do not pre-round or add a drop shadow; Play applies its own mask and shadow.
+- [ ] Upload at least one **unaltered, high-resolution 16:9 Android TV screenshot** captured from the current TV app running on a TV device/emulator. Google Play also requires at least two screenshots across different device types overall. Do not use a phone screenshot in the TV slot, device frame, mock-up, or generated marketing image.
+- [ ] Upload the separate Play Console Android TV banner asset: **1280 × 720 px**, JPEG or 24-bit PNG with no alpha. This is distinct from the in-app `android:banner` vector resource (320 × 180 px at xhdpi). Keep the title and artwork consistent between both assets.
 - [ ] Test on a real Android TV / Google TV device and a TV emulator: cold launch, D-pad navigation through every screen and dialog, Back behavior, focus visibility, landscape layout/overscan, connect/disconnect, background/foreground transitions, and no crashes or blank screens.
 - [ ] Ensure the Play listing accurately describes the features available in the TV artifact; do not advertise mobile-only or unavailable TV functionality.
 - [ ] Complete the Google Play **VpnService declaration**. Stun's TV artifact declares and uses `VpnService`; the declaration and review video must accurately show the VPN as a core function and demonstrate its use. Document VPN use in the store listing.
 - [ ] Verify and document that device-to-tunnel-endpoint traffic is encrypted. Review every supported service mode and transport; do not infer this solely from the manifest.
 - [ ] Complete Data safety and privacy-policy declarations against actual runtime behavior. If the VPN implementation accesses or collects personal/sensitive data beyond what users reasonably expect, show a separate prominent in-app disclosure before consent and obtain affirmative consent. Do not rely only on the store listing or privacy-policy URL.
 - [ ] If the app requires account sign-in or gated credentials for review, provide working reviewer access in Play Console. If no sign-in is required, this item does not apply.
+- [ ] Upload the required Play feature graphic: **1024 × 500 px**, JPEG or 24-bit PNG without alpha; provide appropriate alt text for graphics and screenshots.
+- [ ] Keep the localized short description within the 80-character limit and ensure listing claims match the shipped TV features.
 - [ ] Complete content rating, target-audience, ads, app-access, and other Play Console declarations truthfully for the shipped TV artifact.
 
 ## Official references
