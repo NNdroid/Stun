@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.GridSpans
 import app.fjj.stun.util.PingResults
 import app.fjj.stun.xr.databinding.ActivityXrMainBinding
+import metavrx.os.HorizonOsDetector
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,7 +115,11 @@ class XRMainActivity : AppCompatActivity() {
      */
     private fun installAdaptiveContent() {
         setContent {
-            val runtime = XRDeviceRuntime.create(LocalSpatialCapabilities.current.isSpatialUiEnabled)
+            val isHorizonOs = remember { HorizonOsDetector.isOnHorizonOs(this@XRMainActivity) }
+            val runtime = XRDeviceRuntime.create(
+                spatialUiEnabled = LocalSpatialCapabilities.current.isSpatialUiEnabled,
+                isHorizonOs = isHorizonOs
+            )
             if (XRDeviceRuntime.supports(runtime, DeviceOperation.SHOW_SPATIAL_CONTROLS)) {
                 Subspace {
                     SpatialRow {
