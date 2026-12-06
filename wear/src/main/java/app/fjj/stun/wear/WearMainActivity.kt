@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.Base64
 import android.view.View
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.widget.Toast
 import android.widget.EditText
 import java.io.ByteArrayOutputStream
@@ -88,12 +90,34 @@ class WearMainActivity : AppCompatActivity() {
         binding = ActivityWearMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupRotaryInput()
         setupRecyclerView()
         setupListeners()
         observeData()
         loadProfiles()
         handleIncomingIntent(intent)
         handleTileAction(intent)
+    }
+
+    /**
+     * Wear rotary crowns send SOURCE_ROTARY_ENCODER scroll events rather than touch gestures.
+     * Route them to the single parent scroller so the nested, non-scrolling node list remains usable.
+     */
+    private fun setupRotaryInput() {
+        val rotaryListener = View.OnGenericMotionListener { _, event ->
+            if (event.action == MotionEvent.ACTION_SCROLL &&
+                event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)
+            ) {
+                val pixels = (-event.getAxisValue(MotionEvent.AXIS_SCROLL) *
+                    48f * resources.displayMetrics.density).toInt()
+                if (pixels != 0) binding.wearScroll.scrollBy(0, pixels)
+                true
+            } else {
+                false
+            }
+        }
+        binding.wearScroll.setOnGenericMotionListener(rotaryListener)
+        binding.rvWearNodes.setOnGenericMotionListener(rotaryListener)
     }
 
     private fun setupRecyclerView() {
@@ -389,6 +413,12 @@ class WearMainActivity : AppCompatActivity() {
             val selectedId = SettingsManager.getSelectedProfileId(this@WearMainActivity)
             withContext(Dispatchers.Main) {
                 adapter.updateProfiles(profiles, selectedId)
+                val selectedName = profiles.firstOrNull { it.id == selectedId }?.name
+                binding.tvWearCurrentNode.text = selectedName?.let {
+                    getString(CoreR.string.wear_current_node_format, it)
+                }.orEmpty()
+                binding.tvWearCurrentNode.visibility =
+                    if (selectedName.isNullOrBlank()) View.GONE else View.VISIBLE
                 // 空列表提示：手表没有添加节点的入口，必须告诉用户去手机端推送
                 binding.tvWearEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             }
@@ -425,7 +455,7 @@ class WearMainActivity : AppCompatActivity() {
                 binding.wearStatusDot.backgroundTintList =
                     android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
                 binding.tvWearStatus.text =
-                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.main_disconnected)
+                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.wear_tile_error)
             }
             else -> {
                 isVpnRunning = false
