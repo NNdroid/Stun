@@ -811,6 +811,8 @@
     <string name="profile_background_angle">グラデーション方向：%1$d°</string>
     <string name="profile_background_invalid_color">有効な #RRGGBB カラーを入力してください。</string>
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
+    <string name="xr_spatial_quick_control">クイック操作</string>
+    <string name="xr_spatial_current_node">現在のノード</string>
     <string name="wear_current_node_format">ノード：%1$s</string>
     <string name="wear_tile_error">VPN エラー</string>
     <string name="wear_complication_service_label">Stun VPN 状態</string>

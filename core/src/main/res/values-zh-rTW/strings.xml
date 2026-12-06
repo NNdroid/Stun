@@ -812,6 +812,8 @@
     <string name="profile_background_angle">漸層方向：%1$d°</string>
     <string name="profile_background_invalid_color">請輸入有效的 #RRGGBB 顏色。</string>
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
+    <string name="xr_spatial_quick_control">快速控制</string>
+    <string name="xr_spatial_current_node">目前節點</string>
     <string name="wear_current_node_format">目前節點：%1$s</string>
     <string name="wear_tile_error">VPN 異常</string>
     <string name="wear_complication_service_label">Stun VPN 狀態</string>
