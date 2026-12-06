@@ -41,6 +41,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_1"
                 android:text="@string/active_connections_scope_note"
+                android:drawableStart="@drawable/ic_shield_outline"
+                android:drawablePadding="@dimen/space_2"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -68,6 +71,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/active_connections_count"
+                            android:drawableStart="@drawable/ic_menu_connections"
+                            android:drawablePadding="@dimen/space_1"
+                            android:drawableTint="?attr/colorOnSurfaceVariant"
                             android:textAppearance="?attr/textAppearanceLabelSmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -102,6 +108,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/active_connections_download"
+                            android:drawableStart="@drawable/ic_download_arrow"
+                            android:drawablePadding="@dimen/space_1"
+                            android:drawableTint="?attr/colorPrimary"
                             android:textAppearance="?attr/textAppearanceLabelSmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -135,6 +144,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/active_connections_upload"
+                            android:drawableStart="@drawable/ic_upload_arrow"
+                            android:drawablePadding="@dimen/space_1"
+                            android:drawableTint="?attr/colorTertiary"
                             android:textAppearance="?attr/textAppearanceLabelSmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -158,6 +170,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_2"
                 android:text="@string/active_connections_traffic_initial"
+                android:drawableStart="@drawable/ic_traffic"
+                android:drawablePadding="@dimen/space_1"
+                android:drawableTint="?attr/colorOnSurfaceVariant"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="Active sessions · ↓ 32.4 MB · ↑ 4.2 MB" />
