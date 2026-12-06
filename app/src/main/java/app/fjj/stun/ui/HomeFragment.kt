@@ -303,7 +303,10 @@ class HomeFragment : Fragment() {
             try {
                 val profiles = ProfileTransferCodec.decodeProfiles(appContext, jsonString)
                 require(profiles.isNotEmpty()) { "No profiles found" }
-                require(profiles.all { it.sshAddr.isNotBlank() }) { "Missing sshAddr" }
+                if (profiles.any { it.sshAddr.isBlank() }) {
+                    ProfileManager.addProfiles(appContext, emptyList())
+                    throw IllegalArgumentException("Missing sshAddr")
+                }
 
                 val seen = ProfileManager.getProfiles(appContext)
                     .map { it.name to it.sshAddr }
