@@ -64,7 +64,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
     private fun currentRuntime() = CarDeviceRuntime.create(
         connectionType,
-        hasBluetoothConnectPermission()
+        BluetoothSyncManager.hasBluetoothConnectPermission(carContext)
     )
 
     override fun onGetTemplate(): Template {
@@ -196,10 +196,9 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
     }
 
-    private companion object {
-        const val PROFILES_PER_PAGE = 3
-    }
 }
+
+private const val PROFILES_PER_PAGE = 3
 
 private class CarRemoteDeviceScreen(
     carContext: CarContext,
@@ -385,7 +384,7 @@ private class CarRemoteDeviceScreen(
             }
         }
         val refresh = Action.Builder()
-            .setTitle(carContext.getString(CoreR.string.action_refresh))
+            .setTitle(carContext.getString(CoreR.string.refresh))
             .setOnClickListener { refreshStatus() }
             .build()
         actionStrip.addAction(refresh)
