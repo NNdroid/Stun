@@ -19,6 +19,7 @@ import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.VpnConfigBuilder
 import app.fjj.stun.service.VpnControls
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.GridSpans
@@ -306,7 +307,10 @@ class CarMainActivity : AppCompatActivity() {
             )
             return
         }
-        VpnControls.start(this) { vpnLauncher.launch(it) }
+        VpnDisclosureManager.showIfRequired(
+            activity = this,
+            onAccepted = { VpnControls.start(this) { vpnLauncher.launch(it) } }
+        )
     }
 
     private var latencyTestJob: kotlinx.coroutines.Job? = null
