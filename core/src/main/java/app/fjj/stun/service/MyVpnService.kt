@@ -136,10 +136,16 @@ class MyVpnService : VpnService() {
         // ForegroundServiceDidNotStartInTimeException。必须同步调用：会话守卫
         // （loopJob 还活着时跳过/排队启动）和 ACTION_STOP 路径都不能例外。
         if (!startForegroundNow(getString(R.string.main_connecting))) {
+            if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+                SettingsManager.saveProxyBootAutoStartResult(this, "foreground_failed")
+            }
             StunLogger.e(TAG, "Unable to enter foreground; refusing to start VPN session")
             StunRepository.vpnState.postValue(VpnState.ERROR)
             stopSelf(startId)
             return START_NOT_STICKY
+        }
+        if (SettingsManager.isProxyBootAutoStartEnabled(this)) {
+            SettingsManager.saveProxyBootAutoStartResult(this, "foreground_started")
         }
         when (intent?.action) {
             ACTION_STOP -> handleStopRequest()
