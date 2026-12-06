@@ -811,4 +811,9 @@
     <string name="profile_background_angle">グラデーション方向：%1$d°</string>
     <string name="profile_background_invalid_color">有効な #RRGGBB カラーを入力してください。</string>
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
+    <string name="wear_complication_service_label">Stun VPN 状態</string>
+    <string name="wear_complication_on">ON</string>
+    <string name="wear_complication_off">OFF</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>
