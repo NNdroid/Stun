@@ -61,7 +61,7 @@ class AppInventoryDisclosureManagerTest {
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
         assertFalse(continued)
 
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).callOnClick()
+        dialog!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
 
         assertTrue(AppInventoryDisclosureManager.hasAccepted(context))
         assertTrue(continued)
@@ -74,7 +74,7 @@ class AppInventoryDisclosureManagerTest {
         var continued = false
 
         AppInventoryDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog() as? AlertDialog
         assertNotNull(dialog)
         dialog!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
 
