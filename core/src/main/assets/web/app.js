@@ -5893,6 +5893,8 @@ async function openEditModal(id) {
   document.getElementById('edit-node-background-image-hash').value = p.backgroundImageHash || '';
   document.getElementById('edit-node-background-preview-name').textContent = p.name || 'Node';
   document.getElementById('edit-node-background-preview-address').textContent = p.sshAddr || '';
+  document.getElementById('edit-node-name').oninput = updateEditProfileBackgroundPreview;
+  document.getElementById('edit-node-ssh-addr').oninput = updateEditProfileBackgroundPreview;
   renderEditProfileIconPreview();
   updateEditProfileBackgroundPreview();
   document.getElementById('edit-node-auth-type').value = p.authType || 'password';
@@ -6092,6 +6094,10 @@ function updateEditProfileBackgroundPreview() {
   const preview = document.getElementById('edit-node-background-preview');
   if (!preview) return;
   const type = document.getElementById('edit-node-background-type')?.value || 'default';
+  const previewName = document.getElementById('edit-node-background-preview-name');
+  const previewAddress = document.getElementById('edit-node-background-preview-address');
+  if (previewName) previewName.textContent = document.getElementById('edit-node-name')?.value || 'Node';
+  if (previewAddress) previewAddress.textContent = document.getElementById('edit-node-ssh-addr')?.value || '';
   const start = document.getElementById('edit-node-background-color')?.value || '#263449';
   const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
   const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
@@ -6312,7 +6318,7 @@ async function submitEditProfile() {
 }
 
 async function submitEditProfileImpl() {
-  if (profileIconUploadInProgress || profileBackgroundUploadInProgress) {
+  if (profileBackgroundUploadInProgress) {
     showToast(t('edit_profile_background_uploading'));
     return;
   }
