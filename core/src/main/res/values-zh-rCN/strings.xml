@@ -810,13 +810,15 @@
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
     <string name="action_refresh">刷新</string>
+    <string name="car_auto_no_paired_devices">未找到已配对的蓝牙设备。请先配对安装了 Stun 的车机。</string>
+    <string name="car_auto_bluetooth_permission_denied">需要允许蓝牙附近设备权限，才能控制已配对的 Stun 车机。</string>
     <string name="car_auto_native_hint">如需管理车机本地 VPN，请从车载启动器打开 Stun 应用。</string>
     <string name="car_auto_projection_required">请连接 Android Auto，以发现并控制附近的 Stun 设备。</string>
     <string name="car_auto_no_devices">此网络中未发现 Stun 设备。</string>
-    <string name="car_auto_searching">正在搜索 Stun 设备…</string>
+    <string name="car_auto_searching">正在读取已配对的蓝牙设备…</string>
     <string name="car_auto_open_device">查看远程状态和控制项</string>
     <string name="car_auto_vpn_status">VPN 状态：%1$s</string>
     <string name="car_auto_current_profile">当前配置：%1$s</string>
-    <string name="car_auto_remote_unavailable">无法读取设备状态。请检查网络及 Stun 服务。</string>
+    <string name="car_auto_remote_unavailable">无法通过蓝牙连接此设备。请确认车机上的 Stun 正在运行。</string>
     <string name="car_auto_control_failed">远程控制失败。请在目标设备上打开 Stun 后重试。</string>
 </resources>
