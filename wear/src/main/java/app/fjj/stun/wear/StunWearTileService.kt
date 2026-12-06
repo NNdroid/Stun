@@ -15,6 +15,7 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import com.google.common.util.concurrent.Futures
@@ -209,6 +210,7 @@ class StunWearTileService : TileService() {
          * 连接后表盘最长 30s 还显示旧状态，所以观察者里每个状态变化都推一次。
          */
         fun requestTileUpdate(context: Context) {
+            if (!WearDeviceRuntime.supports(DeviceOperation.USE_TILE)) return
             runCatching {
                 TileService.getUpdater(context).requestUpdate(StunWearTileService::class.java)
             }
