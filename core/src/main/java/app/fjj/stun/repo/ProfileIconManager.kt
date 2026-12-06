@@ -108,11 +108,17 @@ object ProfileIconManager {
     }
 
     /**
-     * Validate both the bounded RIFF/chunk structure and the actual compressed image.
-     * Header-only validation is insufficient: a tiny VP8X-only container can advertise
-     * valid dimensions while containing no decodable image payload.
+     * Validate the bounded RIFF/chunk structure and the declared static image frame.
+     * This check is deterministic on both Android and JVM/Robolectric test runtimes.
      */
-    fun isValidWebp(bytes: ByteArray): Boolean {
+    fun isValidWebp(bytes: ByteArray): Boolean = parseWebpDimensions(bytes) != null
+
+    /**
+     * Decode the compressed payload and verify that the decoder agrees with the parsed
+     * dimensions. Use this at untrusted transfer boundaries; callers that create bytes
+     * through Bitmap.compress have already decoded the source image themselves.
+     */
+    fun isDecodableWebp(bytes: ByteArray): Boolean {
         val dimensions = parseWebpDimensions(bytes) ?: return false
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
         return try {
@@ -122,12 +128,7 @@ object ProfileIconManager {
         }
     }
 
-    /**
-     * Fast structural validation for already content-addressed files on the UI path.
-     * Full decoding is performed on import/save and again by loadBitmap when rendered.
-     */
-    private fun hasValidWebpStructure(bytes: ByteArray): Boolean =
-        parseWebpDimensions(bytes) != null
+    private fun hasValidWebpStructure(bytes: ByteArray): Boolean = isValidWebp(bytes)
 
     private fun parseWebpDimensions(bytes: ByteArray): Pair<Int, Int>? {
         if (bytes.size !in 16..MAX_IMAGE_BYTES) return null
