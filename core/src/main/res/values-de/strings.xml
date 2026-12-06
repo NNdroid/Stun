@@ -821,4 +821,20 @@
     <string name="wear_complication_off">AUS</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">ERR</string>
+<string name="car_auto_no_paired_devices">Keine gekoppelten Bluetooth-Geräte gefunden. Kopple zuerst das Stun-Fahrzeuggerät.</string>
+<string name="car_auto_select_device_hint">Wähle ein gekoppeltes Bluetooth-Gerät aus, um Stun im Fahrzeug zu verbinden.</string>
+<string name="car_auto_bluetooth_permission_denied">Erlaube den Bluetooth-Zugriff auf Geräte in der Nähe, um ein gekoppeltes Stun-Fahrzeuggerät zu steuern.</string>
+<string name="car_auto_native_hint">Öffne Stun über den Fahrzeug-Launcher, um das lokale VPN dieses Geräts zu verwalten.</string>
+<string name="car_auto_projection_required">Verbinde Android Auto, um Stun-Geräte in der Nähe zu finden und zu steuern.</string>
+<string name="car_auto_no_devices">Keine Stun-Geräte in diesem Netzwerk gefunden.</string>
+<string name="car_auto_searching">Gekoppelte Bluetooth-Geräte werden geladen…</string>
+<string name="car_auto_open_device">Remote-Status und Steuerung öffnen</string>
+<string name="car_auto_bluetooth_device">Bluetooth-Gerät %1$s</string>
+<string name="car_auto_vpn_status">VPN-Status: %1$s</string>
+<string name="car_auto_current_profile">Aktuelles Profil: %1$s</string>
+<string name="car_auto_remote_unavailable">Dieses gekoppelte Gerät ist über Bluetooth nicht erreichbar. Stelle sicher, dass Stun im Fahrzeug läuft.</string>
+<string name="car_auto_control_failed">Fernsteuerung fehlgeschlagen. Öffne Stun auf dem Zielgerät und versuche es erneut.</string>
+<string name="car_auto_next_profiles">Weitere Knoten</string>
+<string name="car_auto_previous_profiles">Vorherige Knoten</string>
+<string name="car_auto_pair_hint">Kopple das AAOS-Stun-Gerät in den Bluetooth-Einstellungen deines Smartphones und aktualisiere anschließend.</string>
 </resources>
