@@ -2158,16 +2158,16 @@ class HomeFragment : Fragment() {
             null
         )
         val density = resources.displayMetrics.density
-        if (useWideLayout) {
-            val maxWidth = (680 * density).toInt()
-            // 同样取窗口宽，不取 displayMetrics.widthPixels：Fragment 的 resources 拿到的
-            // 是设备指标，多窗口 / 桌面模式下按设备宽算出来的侧栏可能比窗口本身还宽。
-            val responsiveWidth = (config.screenWidthDp * density * 0.64f).toInt()
-            view.layoutParams = ViewGroup.LayoutParams(
-                minOf(maxWidth, responsiveWidth),
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
+        // 所有侧栏形态都按当前应用窗口宽度计算，而不是让紧凑布局固定为 320dp。
+        // 手机横屏（例如 780dp）因此可以获得约 500dp 的横向空间；窄窗口仍会留出
+        // 两侧安全余量，多窗口/桌面模式也不会按整台设备的宽度错误扩张。
+        val windowWidthDp = config.screenWidthDp.takeIf { it > 0 }
+            ?: (resources.displayMetrics.widthPixels / density).toInt()
+        val sideSheetWidth = MainMenuLayout.sideSheetWidthPx(windowWidthDp, density)
+        view.layoutParams = ViewGroup.LayoutParams(
+            sideSheetWidth,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
         val content = view.findViewById<View>(R.id.side_sheet_content)
         ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
