@@ -357,7 +357,7 @@ object BluetoothSyncManager {
                             // explicit host policy callback rather than guessing from a partial
                             // status provider when no host has registered one.
                             ok = false
-                            message = "unsupported_action"
+                            message = "Open the app to accept remote control"
                         }
                         else -> {
                             ok = false
