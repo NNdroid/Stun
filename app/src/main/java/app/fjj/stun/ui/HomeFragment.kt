@@ -1,5 +1,6 @@
 package app.fjj.stun.ui
 
+import app.fjj.stun.service.VpnDisclosureManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -2489,8 +2490,14 @@ class HomeFragment : Fragment() {
         if (mode == SettingsManager.SERVICE_MODE_TPROXY) {
             startTProxyService()
         } else {
-            val intent = VpnService.prepare(requireContext())
-            if (intent != null) vpnLauncher.launch(intent) else startVpnService()
+            VpnDisclosureManager.showIfRequired(
+                activity = requireActivity(),
+                onAccepted = {
+                    val intent = VpnService.prepare(requireContext())
+                    if (intent != null) vpnLauncher.launch(intent) else startVpnService()
+                },
+                onDeclined = { finishStartRequest() }
+            )
         }
     }
 
