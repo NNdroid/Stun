@@ -14,6 +14,7 @@ import com.meta.spatial.toolkit.PanelRegistration
 import com.meta.spatial.vr.VRFeature
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.service.VpnControls
+import app.fjj.stun.service.VpnDisclosureManager
 
 class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
 
@@ -70,6 +71,13 @@ class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
     }
 
     override fun startVpn() {
+        if (!VpnDisclosureManager.hasAccepted(this)) {
+            VpnDisclosureManager.showIfRequired(
+                activity = this,
+                onAccepted = { startVpn() }
+            )
+            return
+        }
         VpnControls.start(this) { consentIntent ->
             startActivityForResult(consentIntent, REQUEST_VPN_PERMISSION)
         }
