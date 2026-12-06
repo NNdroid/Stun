@@ -2,6 +2,7 @@ package app.fjj.stun.remote
 
 import android.content.Context
 import android.content.Intent
+import android.net.VpnService
 import android.content.pm.ApplicationInfo
 import android.os.BatteryManager
 import android.os.Build
@@ -1263,27 +1264,31 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "start_vpn" -> {
-                if (VpnDisclosureManager.requiresAcceptance(context)) {
-                    "VPN start blocked: open Stun and accept the VPN data disclosure before using remote start."
-                } else {
-                    val profileId = args.get("profileId")?.asString
-                    val profileName = args.get("profileName")?.asString
+                when {
+                    VpnDisclosureManager.requiresAcceptance(context) ->
+                        "VPN start blocked: open Stun and accept the VPN data disclosure before using remote start."
+                    vpnSystemConsentRequired(context) ->
+                        "VPN start blocked: open Stun on the device and grant Android VPN permission before using remote start."
+                    else -> {
+                        val profileId = args.get("profileId")?.asString
+                        val profileName = args.get("profileName")?.asString
 
-                    val targetId = if (!profileId.isNullOrBlank()) {
-                        profileId
-                    } else if (!profileName.isNullOrBlank()) {
-                        val all = ProfileManager.getProfiles(context)
-                        all.firstOrNull { it.name.equals(profileName, ignoreCase = true) }?.id
-                    } else {
-                        null
-                    }
+                        val targetId = if (!profileId.isNullOrBlank()) {
+                            profileId
+                        } else if (!profileName.isNullOrBlank()) {
+                            val all = ProfileManager.getProfiles(context)
+                            all.firstOrNull { it.name.equals(profileName, ignoreCase = true) }?.id
+                        } else {
+                            null
+                        }
 
-                    if (!startVpn(context, targetId)) {
-                        "VPN start blocked: accept the VPN data disclosure in Stun first."
-                    } else {
-                        delay(500L)
-                        val status = buildStatusJson(context)
-                        "VPN start command issued. Status: ${status.get("vpnState")?.asString}, active profile: ${status.get("currentProfileName")?.asString}"
+                        if (!startVpn(context, targetId)) {
+                            "VPN start blocked: check VPN disclosure and Android VPN permission in Stun."
+                        } else {
+                            delay(500L)
+                            val status = buildStatusJson(context)
+                            "VPN start command issued. Status: ${status.get("vpnState")?.asString}, active profile: ${status.get("currentProfileName")?.asString}"
+                        }
                     }
                 }
             }
@@ -1296,17 +1301,21 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "restart_vpn" -> {
-                if (VpnDisclosureManager.requiresAcceptance(context)) {
-                    "VPN restart blocked: open Stun and accept the VPN data disclosure before using remote restart."
-                } else {
-                    stopVpn(context)
-                    delay(800L)
-                    if (!startVpn(context)) {
-                        "VPN restart blocked: accept the VPN data disclosure in Stun first."
-                    } else {
-                        delay(500L)
-                        val status = buildStatusJson(context)
-                        "VPN restarted. Status: ${status.get("vpnState")?.asString}"
+                when {
+                    VpnDisclosureManager.requiresAcceptance(context) ->
+                        "VPN restart blocked: open Stun and accept the VPN data disclosure before using remote restart."
+                    vpnSystemConsentRequired(context) ->
+                        "VPN restart blocked: open Stun on the device and grant Android VPN permission before using remote restart."
+                    else -> {
+                        stopVpn(context)
+                        delay(800L)
+                        if (!startVpn(context)) {
+                            "VPN restart blocked: check VPN disclosure and Android VPN permission in Stun."
+                        } else {
+                            delay(500L)
+                            val status = buildStatusJson(context)
+                            "VPN restarted. Status: ${status.get("vpnState")?.asString}"
+                        }
                     }
                 }
             }
@@ -1419,6 +1428,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     val restartActiveTunnel = currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING
                     if (restartActiveTunnel && VpnDisclosureManager.requiresAcceptance(context)) {
                         "Profile selection blocked: accept the VPN data disclosure in Stun before restarting the active tunnel."
+                    } else if (restartActiveTunnel && vpnSystemConsentRequired(context)) {
+                        "Profile selection blocked: grant Android VPN permission in Stun before restarting the active tunnel."
                     } else if (restartActiveTunnel) {
                         stopVpn(context)
                         delay(600L)
@@ -2264,8 +2275,12 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         }
     }
 
+    private fun vpnSystemConsentRequired(context: Context): Boolean =
+        SettingsManager.getServiceMode(context) != SettingsManager.SERVICE_MODE_TPROXY &&
+            VpnService.prepare(context) != null
+
     private fun startVpn(context: Context, profileId: String? = null): Boolean {
-        if (VpnDisclosureManager.requiresAcceptance(context)) return false
+        if (VpnDisclosureManager.requiresAcceptance(context) || vpnSystemConsentRequired(context)) return false
         if (!profileId.isNullOrBlank()) {
             SettingsManager.setSelectedProfileId(context, profileId)
         }
