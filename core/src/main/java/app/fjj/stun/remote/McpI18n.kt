@@ -117,6 +117,7 @@ object McpI18n {
             "tool_get_active_connections" to "Live TCP/UDP sessions, routes & GeoIP",
             "tool_get_boot_autostart_status" to "Read TV boot auto-start settings",
             "tool_set_boot_autostart" to "Change TV boot auto-start settings",
+            "tool_upload_profile_image" to "Upload a custom node icon or background",
         ),
         "zh" to mapOf(
             "title" to "Stun 全功能 MCP & Gemini 本地控制服务",
@@ -184,6 +185,7 @@ object McpI18n {
             "tool_get_active_connections" to "查看实时 TCP/UDP 连接、路由与地理信息",
             "tool_get_boot_autostart_status" to "读取电视端开机自启状态",
             "tool_set_boot_autostart" to "设置电视端开机自启",
+            "tool_upload_profile_image" to "上传节点自定义图标或背景图片",
         ),
         "zh-TW" to mapOf(
             "title" to "Stun 全功能 MCP 與 Gemini 本機控制服務",
@@ -251,6 +253,7 @@ object McpI18n {
             "tool_get_active_connections" to "檢視即時 TCP/UDP 連線、路由與地理資訊",
             "tool_get_boot_autostart_status" to "讀取電視端開機自動啟動狀態",
             "tool_set_boot_autostart" to "設定電視端開機自動啟動",
+            "tool_upload_profile_image" to "上傳節點自訂圖示或背景圖片",
         ),
         "ja" to mapOf(
             "title" to "Stun 高機能 MCP & Gemini サーバー",
@@ -318,6 +321,7 @@ object McpI18n {
             "tool_get_active_connections" to "TCP/UDP 接続、経路、GeoIP の確認",
             "tool_get_boot_autostart_status" to "TV の起動時自動開始設定を確認",
             "tool_set_boot_autostart" to "TV の起動時自動開始設定を変更",
+            "tool_upload_profile_image" to "ノードのカスタムアイコンまたは背景画像をアップロード",
         ),
         "de" to mapOf(
             "title" to "Stun Model Context Protocol (MCP) & Gemini Server",
@@ -385,6 +389,7 @@ object McpI18n {
             "tool_get_active_connections" to "Live-TCP/UDP-Verbindungen, Routen und GeoIP",
             "tool_get_boot_autostart_status" to "TV-Autostart-Einstellungen lesen",
             "tool_set_boot_autostart" to "TV-Autostart-Einstellungen ändern",
+            "tool_upload_profile_image" to "Benutzerdefiniertes Knotensymbol oder Hintergrund hochladen",
         ),
         "fr" to mapOf(
             "title" to "Serveur Stun Model Context Protocol (MCP) & Gemini",
@@ -452,6 +457,7 @@ object McpI18n {
             "tool_get_active_connections" to "Connexions TCP/UDP, routes et géolocalisation en direct",
             "tool_get_boot_autostart_status" to "Lire les réglages de démarrage TV",
             "tool_set_boot_autostart" to "Modifier les réglages de démarrage TV",
+            "tool_upload_profile_image" to "Téléverser une icône ou un arrière-plan personnalisé",
         )
     )
 }
