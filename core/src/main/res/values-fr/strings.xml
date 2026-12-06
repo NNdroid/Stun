@@ -810,4 +810,6 @@
     <string name="car_auto_current_profile">Profil actuel : %1$s</string>
     <string name="car_auto_remote_unavailable">Impossible de joindre cet appareil associé via Bluetooth. Vérifiez que Stun fonctionne dans le véhicule.</string>
     <string name="car_auto_control_failed">Échec du contrôle à distance. Ouvrez Stun sur l’appareil cible et réessayez.</string>
+    <string name="car_auto_next_profiles">Nœuds suivants</string>
+    <string name="car_auto_previous_profiles">Nœuds précédents</string>
 </resources>
