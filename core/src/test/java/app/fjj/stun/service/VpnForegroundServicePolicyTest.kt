@@ -65,6 +65,7 @@ class VpnForegroundServicePolicyTest {
         val source = sourceFile("core/src/main/java/app/fjj/stun/service/MyVpnService.kt")
         assertTrue(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED"))
         assertFalse(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE"))
+        assertTrue(source.contains("VpnDisclosureManager.hasAccepted(this)"))
     }
 
     @Test
