@@ -25,6 +25,8 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [ ] Review whether `PACKAGE_USAGE_STATS` is still needed. It is optional and only read when Usage Access is already granted; keep the disclosure and Data safety declarations aligned with the shipped behavior.
 - [x] The TV manifest does not request `QUERY_ALL_PACKAGES` or `PACKAGE_USAGE_STATS`; these permissions are phone-only.
 
+- [x] Removed the unused phone-only `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission: the app has no direct request/intent flow for a system battery-optimization exemption, so it should not declare this restricted permission. Normal foreground-service and wake-lock behavior remains unchanged.
+
 ## Required before submitting the TV release
 
 - [ ] Upload the signed TV `.aab` from the release build. Do not submit a TV APK as the Play publishing artifact.
