@@ -11,6 +11,7 @@
 
     <!-- Scrollable Container -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/wear_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
@@ -93,6 +94,20 @@
                     android:textAppearance="?attr/textAppearanceLabelMedium"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_wear_current_node"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"
+                tools:text="Node: Tokyo · Edge 01"
+                tools:visibility="visible" />
 
             <!-- Live Speed Indicator -->
             <TextView
