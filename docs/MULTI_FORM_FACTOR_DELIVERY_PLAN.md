@@ -60,7 +60,7 @@ Current gaps confirmed by source inspection:
 ### PR D — Android Auto projection
 
 - Keep the Car App Library UI template-based, glanceable, low-distraction, and operable by touch/rotary/voice affordances supported by the host.
-- Re-evaluate the current IoT category against the actual user journey. Use it only for controlling a connected Stun endpoint/device; do not misclassify a local phone VPN toggle to bypass Android Auto supported-category policy.
+- Re-evaluate the current IoT category against the actual user journey. Use the Car App Library connection type to distinguish projection from native AAOS; do not use UI_MODE_TYPE_CAR as the platform discriminator. Use IoT only for controlling a connected Stun endpoint/device; do not misclassify a local phone VPN toggle to bypass Android Auto supported-category policy.
 - If the desired local-phone VPN controls are not eligible for an Android Auto category, provide a compliant connected-device control experience and document the platform limitation rather than shipping a misleading category.
 - Acceptance: Android Auto Desktop Head Unit and supported physical host tests; host allow-list, category declaration, driving restrictions, and permission handoff validated.
 
