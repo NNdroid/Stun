@@ -28,19 +28,28 @@ class TvLauncherAssetsTest {
         error("missing source directory: $path")
     }
 
+    private fun pathData(xml: String): List<String> =
+        Regex("""android:pathData="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
+
+    private fun gradientColors(xml: String): List<String> =
+        Regex("""android:color="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
+
     @Test
     fun tvAdaptiveIconUsesTheSameVectorArtworkAsPhone() {
         val tvIcon = source("tv/src/main/res/mipmap-anydpi-v26/ic_launcher_tv.xml").readText()
         assertTrue(tvIcon.contains("<adaptive-icon"))
         assertTrue(tvIcon.contains("@drawable/ic_launcher_tv_background"))
         assertTrue(tvIcon.contains("@drawable/ic_launcher_tv_foreground"))
-        assertFalse("TV launcher must not add a separate mascot design",
-            source("tv/src/main/res/drawable/ic_launcher_tv_foreground.xml").readText() !=
-                source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText())
-        assertEquals(
-            source("app/src/main/res/drawable/ic_launcher_background.xml").readText(),
-            source("tv/src/main/res/drawable/ic_launcher_tv_background.xml").readText()
-        )
+
+        val phoneForeground = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
+        val tvForeground = source("tv/src/main/res/drawable/ic_launcher_tv_foreground.xml").readText()
+        assertEquals("TV fox paths must match the official phone icon", pathData(phoneForeground), pathData(tvForeground))
+        assertEquals("TV fox gradient must match the official phone icon", gradientColors(phoneForeground), gradientColors(tvForeground))
+
+        val phoneBackground = source("app/src/main/res/drawable/ic_launcher_background.xml").readText()
+        val tvBackground = source("tv/src/main/res/drawable/ic_launcher_tv_background.xml").readText()
+        assertEquals(pathData(phoneBackground), pathData(tvBackground))
+        assertEquals(gradientColors(phoneBackground), gradientColors(tvBackground))
     }
 
     @Test
@@ -65,7 +74,8 @@ class TvLauncherAssetsTest {
 
     @Test
     fun legacyDensityPngsCannotOverrideVectorResources() {
-        val xhdpi = sourceDir("tv/src/main/res/drawable-xhdpi")
+        val res = sourceDir("tv/src/main/res")
+        val xhdpi = File(res, "drawable-xhdpi")
         assertFalse(File(xhdpi, "ic_launcher_tv.png").exists())
         assertFalse(File(xhdpi, "tv_banner.png").exists())
     }
