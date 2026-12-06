@@ -151,7 +151,12 @@ class MyTransparentProxyService : Service() {
         // startForegroundService 启动的服务必须在系统时限内进入前台，否则超时抛
         // ForegroundServiceDidNotStartInTimeException。isRunning 守卫和 ACTION_STOP
         // 路径都不能跳过这一步，故在分派前无条件同步调用。
-        startForegroundNow(getString(R.string.main_connecting))
+        if (!startForegroundNow(getString(R.string.main_connecting))) {
+            StunLogger.e(TAG, "Unable to enter foreground; refusing to start TProxy session")
+            StunRepository.vpnState.postValue(VpnState.ERROR)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_STOP -> stopTProxy()
             else -> startTProxy(this@MyTransparentProxyService)
@@ -584,9 +589,9 @@ class MyTransparentProxyService : Service() {
     }
 
     /** 同步进入前台：在 startForegroundService 的时限窗口内必须被调用，不能经过协程调度。 */
-    private fun startForegroundNow(content: String) {
-        if (isForegroundStarted) return
-        try {
+    private fun startForegroundNow(content: String): Boolean {
+        if (isForegroundStarted) return true
+        return try {
             val notification = buildNotification(content)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -594,8 +599,10 @@ class MyTransparentProxyService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             isForegroundStarted = true
+            true
         } catch (e: Exception) {
-            StunLogger.e(TAG, "startForeground failed", e)
+            StunLogger.e(TAG, "startForeground failed; foreground service cannot continue", e)
+            false
         }
     }
 
