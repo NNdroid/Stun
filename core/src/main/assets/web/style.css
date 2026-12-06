@@ -731,7 +731,7 @@ input:checked + .toggle-slider:before{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
 .edit-icon-preview{
-  width:52px;height:52px;flex:0 0 52px;border-radius:16px;
+  width:52px;height:52px;flex:0 0 52px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
   object-fit:cover;background:var(--bg-card);
   border:1px solid var(--border);box-shadow:var(--shadow-card);
