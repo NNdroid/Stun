@@ -5,6 +5,7 @@ import android.content.DialogInterface
 import android.content.res.Configuration
 import java.io.File
 import java.util.Locale
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Robolectric
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -54,7 +55,7 @@ class AppInventoryDisclosureManagerTest {
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
         AppInventoryDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
 
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        val dialog = ShadowDialog.getLatestDialog() as? AlertDialog
         assertNotNull(dialog)
         assertTrue("App-inventory disclosure must disable implicit dismissal", source("app/src/main/java/app/fjj/stun/ui/AppInventoryDisclosureManager.kt").contains("setCancelable(false)"))
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
