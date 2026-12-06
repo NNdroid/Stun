@@ -812,6 +812,7 @@
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
     <string name="action_refresh">重新整理</string>
     <string name="car_auto_no_paired_devices">找不到已配對的藍牙裝置。請先配對已安裝 Stun 的車機。</string>
+    <string name="car_auto_select_device_hint">選擇已配對的藍牙裝置，以連線車機上的 Stun。</string>
     <string name="car_auto_bluetooth_permission_denied">需要允許藍牙附近裝置權限，才能控制已配對的 Stun 車機。</string>
     <string name="car_auto_native_hint">如需管理車機本地 VPN，請從車載啟動器開啟 Stun 應用程式。</string>
     <string name="car_auto_projection_required">請連線 Android Auto，以探索並控制附近的 Stun 裝置。</string>
