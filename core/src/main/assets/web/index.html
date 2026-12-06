@@ -608,6 +608,14 @@
           </div>
           <input type="checkbox" id="switch-ka-shizuku" style="width:20px;height:20px;cursor:pointer" onchange="onKeepAliveToggle('shizuku', this)">
         </div>
+        <div id="ka-proxy-boot-autostart-row" class="form-group" style="display:none; grid-column: 1 / -1; flex-direction:row; align-items:center; justify-content:space-between; gap:16px">
+          <div>
+            <div id="t-label-ka-proxy-boot-autostart" style="font-size:0.92rem;font-weight:700">代理服务开机自动启动</div>
+            <div id="t-desc-ka-proxy-boot-autostart" class="setting-desc">设备启动后按上次选择的节点和当前服务模式启动代理；VPN 需已授权，TProxy 需 Root。不会打开应用界面。</div>
+            <div id="t-state-ka-proxy-boot-autostart" class="setting-desc" style="margin-top:4px"></div>
+          </div>
+          <input type="checkbox" id="switch-ka-proxy-boot-autostart" style="width:20px;height:20px;cursor:pointer" onchange="onKeepAliveToggle('proxy-boot-autostart', this)">
+        </div>
         <div id="ka-boot-autostart-row" class="form-group" style="display:none; grid-column: 1 / -1; flex-direction:row; align-items:center; justify-content:space-between; gap:16px">
           <div>
             <div id="t-label-ka-boot-autostart" style="font-size:0.92rem;font-weight:700">Boot auto-start</div>
