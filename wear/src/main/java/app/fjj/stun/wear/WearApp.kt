@@ -20,6 +20,8 @@ class WearApp : Application(), Configuration.Provider {
     private var goLogReceiver: LogReceiver? = null
 
     private val vpnStateObserver = Observer<app.fjj.stun.repo.VpnState> {
+        // Both glance surfaces must follow the service state while WearMainActivity is closed.
+        StunWearTileService.requestTileUpdate(applicationContext)
         StunComplicationDataSourceService.requestUpdate(applicationContext)
     }
 
