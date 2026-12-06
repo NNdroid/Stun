@@ -125,6 +125,22 @@ object ProfileManager {
         AppDatabase.getDatabase(context).profileDao().insert(encryptProfile(normalizeForWrite(context, profile)))
     }
 
+    /**
+     * Add a group of imported profiles as one DAO batch.
+     *
+     * ProfileTransferCodec persists embedded icon/background bytes before returning profiles.
+     * Collecting unreferenced files after each individual insert would delete images belonging
+     * to later profiles in the same import. Insert the full batch first, then collect once.
+     */
+    fun addProfiles(context: Context, profiles: List<Profile>) {
+        if (profiles.isEmpty()) return
+        val normalized = profiles.map { normalizeForWrite(context, it) }
+        val encrypted = normalized.map(::encryptProfile)
+        val dao = AppDatabase.getDatabase(context).profileDao()
+        dao.insertAll(encrypted)
+        collectUnreferencedIcons(context)
+    }
+
     fun updateProfile(context: Context, profile: Profile) {
         AppDatabase.getDatabase(context).profileDao().update(encryptProfile(normalizeForWrite(context, profile)))
         collectUnreferencedIcons(context)
