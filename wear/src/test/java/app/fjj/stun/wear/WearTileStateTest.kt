@@ -17,7 +17,7 @@ class WearTileStateTest {
         assertEquals(CoreR.string.wear_tile_connected, wearTileStatusResource(VpnState.CONNECTED))
         assertEquals(CoreR.string.car_power_button_disconnect, wearTileToggleResource(VpnState.CONNECTED))
         assertEquals(CoreR.string.main_connecting, wearTileStatusResource(VpnState.CONNECTING))
-        assertEquals(CoreR.string.main_connecting, wearTileToggleResource(VpnState.RECONNECTING))
+        assertEquals(CoreR.string.cancel, wearTileToggleResource(VpnState.RECONNECTING))
     }
 
     @Test
