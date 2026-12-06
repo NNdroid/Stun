@@ -179,6 +179,10 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
         val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
         return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
     }
+
+    private companion object {
+        const val PROFILES_PER_PAGE = 3
+    }
 }
 
 private class CarRemoteDeviceScreen(
@@ -192,6 +196,7 @@ private class CarRemoteDeviceScreen(
     private var loading = false
     private var commandInFlight = false
     private var statusPollJob: Job? = null
+    private var profilePage = 0
 
     init {
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
@@ -252,10 +257,13 @@ private class CarRemoteDeviceScreen(
                         .build()
                 )
             }
-            if (remote.profileCount == 0) {
+            val profiles = remote.profiles.orEmpty()
+            val pageCount = (profiles.size + PROFILES_PER_PAGE - 1) / PROFILES_PER_PAGE
+            profilePage = profilePage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+            if (profiles.isEmpty()) {
                 list.addItem(Row.Builder().setTitle(carContext.getString(CoreR.string.main_empty_profiles)).build())
             } else {
-                remote.profiles.orEmpty().take(3).forEach { profile ->
+                profiles.drop(profilePage * PROFILES_PER_PAGE).take(PROFILES_PER_PAGE).forEach { profile ->
                     val selected = profile.id == remote.currentProfileId
                     val row = Row.Builder()
                         .setTitle(if (selected) "✓ ${profile.name.take(48)}" else profile.name.take(48))
@@ -277,6 +285,30 @@ private class CarRemoteDeviceScreen(
             val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
             val transitioning = remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
                 remote.vpnState.equals("RECONNECTING", ignoreCase = true)
+            val profileCount = remote.profiles.orEmpty().size
+            val pageCount = (profileCount + PROFILES_PER_PAGE - 1) / PROFILES_PER_PAGE
+            if (profilePage > 0) {
+                actionStrip.addAction(
+                    Action.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_previous_profiles))
+                        .setOnClickListener {
+                            profilePage = (profilePage - 1).coerceAtLeast(0)
+                            invalidate()
+                        }
+                        .build()
+                )
+            }
+            if (profilePage < pageCount - 1) {
+                actionStrip.addAction(
+                    Action.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_next_profiles))
+                        .setOnClickListener {
+                            profilePage = (profilePage + 1).coerceAtMost(pageCount - 1)
+                            invalidate()
+                        }
+                        .build()
+                )
+            }
             if (!transitioning && !commandInFlight &&
                 (connected || !remote.currentProfileId.isNullOrBlank())
             ) {
