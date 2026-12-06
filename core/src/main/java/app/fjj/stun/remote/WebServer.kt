@@ -1214,6 +1214,16 @@ object WebServer {
                 call.respond(HttpStatusCode.OK, settingsMap)
             }
 
+            // Explicitly reveal the local SOCKS5 secret only after normal WebUI token authentication.
+            // The general settings endpoint continues returning a mask sentinel and never exposes plaintext.
+            get("/api/settings/socks5-auth/reveal") {
+                if (!call.checkToken(appContext)) return@get
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respond(HttpStatusCode.OK, mapOf(
+                    "password" to SettingsManager.getSocks5AuthPass(appContext)
+                ))
+            }
+
             post("/api/settings/save") {
                 if (!call.checkToken(appContext)) return@post
                 try {
