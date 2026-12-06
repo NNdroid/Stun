@@ -822,4 +822,5 @@
     <string name="app_inventory_disclosure_message">Stun 會讀取本裝置上的應用程式名稱和套件 ID，讓你選擇哪些應用程式透過 VPN/代理轉送或略過代理。如果你授予「使用情況存取權」，Stun 也會讀取最近 7 天的使用紀錄，用來標示常用應用程式。當你透過本裝置上的 WebUI 或 MCP 伺服器要求應用程式清單時，任何依照目前驗證設定可存取該服務的用戶端，都可能收到應用程式名稱、套件 ID、版本資訊、是否為系統應用程式，以及篩選選取狀態。使用情況紀錄只會在本裝置處理，不會傳回 WebUI/MCP 用戶端。Stun 不會將這些清單或使用紀錄上傳至 Stun 雲端伺服器或 VPN 遠端節點。如果你不同意，請選擇「暫不」；應用程式清單存取和個別應用程式篩選將維持停用，但 Stun 其他功能仍可繼續使用。</string>
     <string name="app_inventory_disclosure_accept">同意並繼續</string>
     <string name="app_inventory_disclosure_decline">暫不</string>
+    <string name="app_inventory_consent_required">請在執行此 WebUI 的裝置上開啟 Stun，在個別應用程式路由畫面接受應用程式清單揭露，然後重新整理清單。</string>
 </resources>
