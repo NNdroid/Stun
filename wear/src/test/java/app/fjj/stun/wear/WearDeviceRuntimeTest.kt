@@ -10,7 +10,8 @@ class WearDeviceRuntimeTest {
     @Test
     fun standaloneWearSupportsLocalVpnAndProvisioning() {
         assertTrue(WearDeviceRuntime.supports(DeviceOperation.START_VPN))
-        assertTrue(WearDeviceRuntime.supports(DeviceOperation.START_TPROXY))
+        assertFalse(WearDeviceRuntime.supports(DeviceOperation.START_TPROXY))
+        assertTrue(WearDeviceRuntime.supports(DeviceOperation.START_TPROXY, isRooted = true))
         assertTrue(WearDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE))
         assertTrue(WearDeviceRuntime.supports(DeviceOperation.IMPORT_PROFILE))
         assertTrue(WearDeviceRuntime.supports(DeviceOperation.USE_TILE))
