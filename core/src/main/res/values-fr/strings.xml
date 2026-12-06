@@ -808,4 +808,5 @@
     <string name="xr_horizon_download">Réception</string>
     <string name="xr_horizon_status_error">Erreur VPN</string>
     <string name="xr_horizon_status_unknown">État VPN indisponible</string>
+    <string name="xr_horizon_tproxy_root_required">L’accès root est requis pour utiliser le proxy transparent sur cet appareil.</string>
 </resources>
