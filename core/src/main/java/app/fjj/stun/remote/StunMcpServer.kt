@@ -2594,6 +2594,16 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 
+        val toolDefinitions = McpTools.toolsList().getAsJsonArray("tools")
+        val toolCardsHtml = toolDefinitions.joinToString("\n") { element ->
+            val tool = element.asJsonObject
+            val name = tool.get("name").asString
+            val localizedKey = "tool_$name"
+            val localized = McpI18n.get(localizedKey, lang)
+            val description = if (localized == localizedKey) tool.get("description").asString else localized
+            "<div class=\\"tool-item\\"><div class=\\"tool-name\\">${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
+        }
+
         return McpDashboardHtml.render(
             t = { key -> McpI18n.get(key, lang) },
             lang = lang,
@@ -2608,6 +2618,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             configJson = htmlEscape(getClaudeConfigJson(context, scheme, host, maskSecrets = true)),
             codexConfigToml = htmlEscape(getCodexConfigToml(context, scheme, host, maskSecrets = true)),
             serverPort = serverPort,
+            toolCount = toolDefinitions.size(),
+            toolCardsHtml = toolCardsHtml,
         )
     }
 
