@@ -816,4 +816,6 @@
     <string name="xr_horizon_current_profile">Aktueller Knoten: %1$s</string>
     <string name="xr_horizon_upload">Upload</string>
     <string name="xr_horizon_download">Download</string>
+    <string name="xr_horizon_status_error">VPN-Fehler</string>
+    <string name="xr_horizon_status_unknown">VPN-Status unbekannt</string>
 </resources>
