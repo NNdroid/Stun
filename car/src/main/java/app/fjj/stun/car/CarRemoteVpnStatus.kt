@@ -3,21 +3,22 @@ package app.fjj.stun.car
 /**
  * Normalized status reported by a paired Stun endpoint.
  *
- * Unknown values are treated as ERROR rather than DISCONNECTED so protocol drift or
- * an older endpoint cannot silently present a failed status read as a healthy idle VPN.
+ * Unknown values remain UNKNOWN rather than DISCONNECTED: protocol drift must never
+ * make Android Auto offer a start action against a tunnel whose state is not understood.
  */
 internal enum class CarRemoteVpnStatus {
     CONNECTED,
     CONNECTING,
     DISCONNECTED,
-    ERROR
+    ERROR,
+    UNKNOWN
 }
 
 internal fun parseCarRemoteVpnStatus(value: String?): CarRemoteVpnStatus =
     when (value?.trim()?.uppercase()) {
         "CONNECTED" -> CarRemoteVpnStatus.CONNECTED
         "CONNECTING", "RECONNECTING" -> CarRemoteVpnStatus.CONNECTING
-        "DISCONNECTED" -> CarRemoteVpnStatus.DISCONNECTED
-        "ERROR" -> CarRemoteVpnStatus.ERROR
-        else -> CarRemoteVpnStatus.ERROR
+        "DISCONNECTED", "STOPPED", "IDLE" -> CarRemoteVpnStatus.DISCONNECTED
+        "ERROR", "FAILED" -> CarRemoteVpnStatus.ERROR
+        else -> CarRemoteVpnStatus.UNKNOWN
     }
