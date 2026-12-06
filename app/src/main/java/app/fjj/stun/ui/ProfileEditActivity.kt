@@ -1358,23 +1358,43 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         val scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0.28f; visibility = View.GONE }
         val previewText = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val previewAvatar = android.widget.TextView(this).apply {
+            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(48, 255, 255, 255))
+                setStroke(dp(1), Color.argb(100, 255, 255, 255))
+            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) }
+        }
+        val previewDetails = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
         }
         val previewTitle = android.widget.TextView(this).apply {
-            text = currentProfile.name.ifBlank { getString(CoreR.string.profile_background_preview) }
-            textSize = 17f
+            text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
+            textSize = 16f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
         val previewAddress = android.widget.TextView(this).apply {
-            text = currentProfile.sshAddr
+            text = binding.etSshAddr.text?.toString().orEmpty()
             textSize = 12f
             alpha = 0.86f
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
-        previewText.addView(previewTitle)
-        previewText.addView(previewAddress)
+        previewDetails.addView(previewTitle)
+        previewDetails.addView(previewAddress)
+        previewText.addView(previewAvatar)
+        previewText.addView(previewDetails, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         frame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
         frame.addView(scrim, android.widget.FrameLayout.LayoutParams(-1, -1))
         frame.addView(previewText, android.widget.FrameLayout.LayoutParams(-1, -1))
@@ -1521,6 +1541,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
 
         updatePreview = {
             val draft = backgroundDraft ?: currentProfile
+            previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
+            previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
+            previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
+            paletteTargetRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT) View.VISIBLE else View.GONE
             modeButtons.forEach { (type, button) ->
                 button.isChecked = type == draft.backgroundType
                 button.alpha = if (button.isChecked) 1f else 0.78f
@@ -1639,6 +1663,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 (resources.displayMetrics.heightPixels * 0.82f).toInt()
             )
         }
+        binding.etName.doAfterTextChanged { backgroundPreviewUpdater?.invoke() }
+        binding.etSshAddr.doAfterTextChanged { backgroundPreviewUpdater?.invoke() }
     }
 
     private fun importProfileBackground(uri: Uri) {
