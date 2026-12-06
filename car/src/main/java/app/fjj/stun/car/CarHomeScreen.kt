@@ -291,10 +291,12 @@ private class CarRemoteDeviceScreen(
                 actionStrip.addAction(
                     Action.Builder()
                         .setTitle(carContext.getString(CoreR.string.car_auto_previous_profiles))
-                        .setOnClickListener {
-                            profilePage = (profilePage - 1).coerceAtLeast(0)
-                            invalidate()
-                        }
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                profilePage = (profilePage - 1).coerceAtLeast(0)
+                                invalidate()
+                            }
+                        )
                         .build()
                 )
             }
@@ -302,10 +304,12 @@ private class CarRemoteDeviceScreen(
                 actionStrip.addAction(
                     Action.Builder()
                         .setTitle(carContext.getString(CoreR.string.car_auto_next_profiles))
-                        .setOnClickListener {
-                            profilePage = (profilePage + 1).coerceAtMost(pageCount - 1)
-                            invalidate()
-                        }
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                profilePage = (profilePage + 1).coerceAtMost(pageCount - 1)
+                                invalidate()
+                            }
+                        )
                         .build()
                 )
             }
