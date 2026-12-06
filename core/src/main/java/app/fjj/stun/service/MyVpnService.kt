@@ -136,7 +136,7 @@ class MyVpnService : VpnService() {
         // startForegroundService 启动的服务必须在系统时限内进入前台，否则超时抛
         // ForegroundServiceDidNotStartInTimeException。必须同步调用：会话守卫
         // （loopJob 还活着时跳过/排队启动）和 ACTION_STOP 路径都不能例外。
-        if (!VpnDisclosureManager.hasAccepted(this)) {
+        if (intent?.action != ACTION_STOP && !VpnDisclosureManager.hasAccepted(this)) {
             StunLogger.w(TAG, "VPN service start rejected until the in-app VPN data disclosure is accepted")
             StunRepository.vpnState.postValue(VpnState.ERROR)
             stopSelf(startId)
