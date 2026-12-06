@@ -34,6 +34,13 @@ class VpnDisclosureManagerTest {
     }
 
     @Test
+    fun olderDisclosureAcceptanceMustBeRenewedAfterDisclosureChanges() {
+        context.getSharedPreferences("stun_vpn_disclosure", Context.MODE_PRIVATE)
+            .edit().putInt("accepted_version", 1).commit()
+        assertFalse(VpnDisclosureManager.hasAccepted(context))
+    }
+
+    @Test
     fun prominentDisclosureIsLocalizedForEverySupportedAppLocale() {
         val english = context.getString(app.fjj.stun.R.string.vpn_disclosure_message)
         val supportedLocales = listOf("de", "fr", "ja", "zh-CN", "zh-TW")

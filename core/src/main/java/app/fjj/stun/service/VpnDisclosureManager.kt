@@ -13,7 +13,7 @@ import app.fjj.stun.R
 object VpnDisclosureManager {
     private const val PREFERENCES = "stun_vpn_disclosure"
     private const val ACCEPTED_VERSION = "accepted_version"
-    private const val DISCLOSURE_VERSION = 1
+    private const val DISCLOSURE_VERSION = 2
 
     fun hasAccepted(context: Context): Boolean =
         context.applicationContext
