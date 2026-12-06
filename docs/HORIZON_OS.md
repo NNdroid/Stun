@@ -50,3 +50,7 @@ CI compilation is not a substitute for a physical Quest test. Before declaring t
 6. Inspect the final APK for only arm64 native libraries, all required Stun runtime assets, and the expected manifest declarations.
 
 The first delivery intentionally does not claim a 3D network topology or multiple independent diagnostic panels. Those can be added after physical-device validation of the shared control panel.
+
+## VPN disclosure and consent sequence
+
+Both the 2D panel and immersive entry points must show the versioned Stun VPN data disclosure before invoking Android's `VpnService.prepare()`. The user must affirmatively accept the disclosure first; declining leaves the VPN disconnected. Android's system VPN authorization is a separate subsequent consent step. Keep both entry points aligned when changing VPN startup behavior.
