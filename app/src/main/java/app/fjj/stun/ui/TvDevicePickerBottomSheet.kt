@@ -24,6 +24,7 @@ import app.fjj.stun.remote.RemoteDeviceInfo
 import app.fjj.stun.remote.RemoteSyncManager
 import app.fjj.stun.remote.TvStatusResponse
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.util.ProfileTransferCodec
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -368,7 +369,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
         Toast.makeText(requireContext(), getString(CoreR.string.tv_waiting_confirmation), Toast.LENGTH_SHORT).show()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val result = RemoteSyncManager.pushProfileToDevice(device.host, device.port, profile)
+            val result = RemoteSyncManager.pushProfileToDevice(requireContext().applicationContext, device.host, device.port, profile)
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
                 if (result == PushResult.SUCCESS) {
@@ -386,7 +387,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
         Toast.makeText(requireContext(), getString(CoreR.string.car_bt_scanning), Toast.LENGTH_SHORT).show()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val payload = Gson().toJson(profile)
+            val payload = ProfileTransferCodec.encodeProfile(requireContext().applicationContext, profile)
             val reqJson = JSONObject().apply {
                 put("action", "push_profile")
                 put("payload", payload)
@@ -451,7 +452,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
             RemoteSyncManager.sendRemoteControl(device.host, device.port, action, profileId)
         },
         pushAndStart = { profile ->
-            if (RemoteSyncManager.pushProfileToDevice(device.host, device.port, profile) == PushResult.SUCCESS) {
+            if (RemoteSyncManager.pushProfileToDevice(requireContext().applicationContext, device.host, device.port, profile) == PushResult.SUCCESS) {
                 // 用 start_vpn 真正启动（与 BT 通道对齐）：未连接的设备上 select_profile 只选中
                 // 不启动，「推送并启动」会静默变「只推送」；并检查返回值 —— 推送成功但启动
                 // 失败不能报成功。start_vpn 在接收端也会先把选中节点设为该 id。
@@ -507,7 +508,7 @@ class TvDevicePickerBottomSheet : BottomSheetDialogFragment() {
             device,
             JSONObject()
                 .put("action", "push_profile")
-                .put("payload", Gson().toJson(profile))
+                .put("payload", ProfileTransferCodec.encodeProfile(requireContext().applicationContext, profile))
         )?.optString("status") == "success"
         if (!pushed) return false
         // 车机端的 start_vpn 会走它自己的 VPN 授权/通知权限流程（与在车机上手动点连接一致）。

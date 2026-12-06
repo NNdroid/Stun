@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import app.fjj.stun.repo.LogLevel
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.ProfileSecrets
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.repo.SettingsManager
@@ -1786,7 +1787,12 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "import_profiles" -> {
-                val content = args.get("content")?.asString?.trim().orEmpty()
+                val rawContent = args.get("content")?.asString?.trim().orEmpty()
+                val content = when {
+                    rawContent.startsWith("stun://", ignoreCase = true) -> rawContent.substring(7).trim()
+                    rawContent.startsWith("stun:", ignoreCase = true) -> rawContent.substring(5).removePrefix("//").trim()
+                    else -> rawContent
+                }
                 val pin = args.get("pin")?.asString?.trim().orEmpty()
                 if (content.isEmpty()) "Error: content is required."
                 else {
@@ -1801,7 +1807,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                         } else content
                         if (json.startsWith("Error:")) json
                         else {
-                            val profiles = parseProfilesFromJson(json)
+                            val profiles = parseProfilesFromJson(context, json)
                             if (profiles.isEmpty()) "Error: no profiles found in content."
                             else {
                                 var count = 0
@@ -1825,7 +1831,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                 if (pin.length < 4) "Error: pin must be at least 4 characters."
                 else {
                     val profiles = ProfileManager.getProfiles(context)
-                    val json = Gson().toJson(profiles)
+                    val json = ProfileTransferCodec.encodeProfiles(context, profiles)
                     val payload = app.fjj.stun.util.ShareCryptoUtils.encrypt(json, pin)
                     JsonObject().apply {
                         addProperty("payload", payload)
@@ -2448,15 +2454,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
     }
 
     /** JSON array/string → Profile list（import_profiles 与 import_from_content 共用）。 */
-    private fun parseProfilesFromJson(json: String): List<Profile> = try {
-        val type = object : com.google.gson.reflect.TypeToken<List<Profile>>() {}.type
-        Gson().fromJson<List<Profile>>(json, type).orEmpty()
-    } catch (_: Exception) {
-        try {
-            listOfNotNull(Gson().fromJson(json, Profile::class.java))
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    private fun parseProfilesFromJson(context: Context, json: String): List<Profile> =
+        ProfileTransferCodec.decodeProfiles(context, json)
 }
 

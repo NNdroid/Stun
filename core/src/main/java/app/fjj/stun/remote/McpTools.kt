@@ -149,6 +149,8 @@ internal object McpTools {
             add("appFilterOverride", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Override the global per-app VPN filter for this node") })
             add("filterMode", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 1); addProperty("description", "App filter mode: 0 = Disallow list, 1 = Allow list") })
             add("filterApps", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Package-name filter list; comma-separated, e.g. com.tencent.mm,com.example.app") })
+            add("iconType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("emoji"); add("image") }); addProperty("description", "Node icon type: default, emoji, or image") })
+            add("iconValue", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Emoji character or validated image content hash, depending on iconType") })
         }, listOf("name", "sshAddr"))
 
         // 8. update_profile
@@ -235,6 +237,8 @@ internal object McpTools {
             add("appFilterOverride", JsonObject().apply { addProperty("type", "boolean") })
             add("filterMode", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 1) })
             add("filterApps", JsonObject().apply { addProperty("type", "string") })
+            add("iconType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("default"); add("emoji"); add("image") }) })
+            add("iconValue", JsonObject().apply { addProperty("type", "string") })
         }, listOf("profileId"))
 
         // 9. delete_profile

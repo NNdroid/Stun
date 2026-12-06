@@ -379,6 +379,27 @@ object WebServer {
                 call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 
+            post("/api/profile-icons/upload") {
+                if (!call.checkToken(appContext)) return@post
+                try {
+                    val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                    if (contentLength != null && contentLength > 90 * 1024) {
+                        return@post call.respond(HttpStatusCode.PayloadTooLarge, mapOf("error" to "icon_too_large"))
+                    }
+                    val body = call.receive<Map<String, String>>()
+                    val dataUrl = body["data"].orEmpty()
+                    val prefix = "data:image/webp;base64,"
+                    if (!dataUrl.startsWith(prefix) || dataUrl.length > 90 * 1024) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_icon_data"))
+                    }
+                    val bytes = Base64.decode(dataUrl.removePrefix(prefix), Base64.DEFAULT)
+                    val digest = ProfileIconManager.saveWebp(appContext, bytes)
+                    call.respond(HttpStatusCode.OK, mapOf("status" to "success", "digest" to digest))
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "Invalid icon")))
+                }
+            }
+
             post("/api/profiles/update") {
                 if (!call.checkToken(appContext)) return@post
                 try {
@@ -406,6 +427,15 @@ object WebServer {
                     // ProfileManager.sanitize is only a last-resort guard for Gson
                     // import paths that bypass ProfileFields; it must not silently
                     // rewrite what a user just typed in the editor.
+                    if (updated.iconType == Profile.ICON_TYPE_IMAGE &&
+                        ProfileIconManager.loadWebp(appContext, updated.iconValue) == null
+                    ) {
+                        return@post call.respond(
+                            HttpStatusCode.BadRequest,
+                            mapOf("error" to "invalid_icon", "message" to "Custom icon resource is missing or invalid")
+                        )
+                    }
+
                     val fieldErrors = ProfileValidation.errorsOf(updated)
                     if (fieldErrors.isNotEmpty()) {
                         return@post call.respond(
@@ -583,11 +613,16 @@ object WebServer {
                 if (!call.checkToken(appContext)) return@post
                 try {
                     val body = call.receive<Map<String, String>>()
-                    val content = body["content"]?.trim()
+                    val rawContent = body["content"]?.trim()
                         ?: return@post call.respond(
                         HttpStatusCode.BadRequest,
                         mapOf("error" to "empty_content", "message" to "导入内容不能为空")
                     )
+                    val content = when {
+                        rawContent.startsWith("stun://", ignoreCase = true) -> rawContent.substring(7).trim()
+                        rawContent.startsWith("stun:", ignoreCase = true) -> rawContent.substring(5).removePrefix("//").trim()
+                        else -> rawContent
+                    }
                     val pin = body["pin"]?.trim() ?: ""
 
                     val isEncrypted = ShareCryptoUtils.isEncryptedPayload(content)
