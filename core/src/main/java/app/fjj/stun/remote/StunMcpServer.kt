@@ -1165,8 +1165,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Complete Tools Definition (27 Tools) ───
 
-    /** 工具清单已抽到 [McpTools]（纯 Gson 依赖，可单独读与测）。这里只做委托。 */
-    private fun handleToolsList(): JsonObject = McpTools.toolsList()
+    /** 工具清单已抽到 [McpCapabilityRegistry]（纯 Gson 依赖，可单独读与测）。这里只做委托。 */
+    private fun handleToolsList(): JsonObject = McpCapabilityRegistry.toolsList()
     // ─── Log query helpers (get_logs) ───
 
     /**
@@ -1957,60 +1957,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Resources Definition & Read ───
 
-    private fun handleResourcesList(): JsonObject {
-        val resources = JsonArray()
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://status")
-            addProperty("name", "Stun VPN Status")
-            addProperty("description", "Real-time snapshot of VPN connection status, bandwidth, and traffic metrics.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://profiles")
-            addProperty("name", "Stun Node Profiles")
-            addProperty("description", "List of all saved server nodes and protocols. Credentials are masked as \"*****\".")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://settings")
-            addProperty("name", "Stun Global Settings")
-            addProperty("description", "Global DNS, UDPGW, and routing settings.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://app-filter")
-            addProperty("name", "Stun Split-Tunneling App Filter")
-            addProperty("description", "Per-app proxy mode and selected package names.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://logs/recent")
-            addProperty("name", "Recent Stun Logs")
-            addProperty("description", "Recent runtime log entries.")
-            addProperty("mimeType", "text/plain")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://connections")
-            addProperty("name", "Live Proxy Connections")
-            addProperty("description", "Current TCP/UDP sessions with target domains, routing decisions, GeoSite/GeoIP matches, offline location, ASN and traffic counters.")
-            addProperty("mimeType", "application/json")
-        })
-
-        resources.add(JsonObject().apply {
-            addProperty("uri", "stun://backup")
-            addProperty("name", "WebDAV Backup Status")
-            addProperty("description", "WebDAV cloud backup configuration and the list of available backup snapshots on the server.")
-            addProperty("mimeType", "application/json")
-        })
-
-        return JsonObject().apply { add("resources", resources) }
-    }
+    private fun handleResourcesList(): JsonObject = McpCapabilityRegistry.resourcesList()
 
     private suspend fun handleResourcesRead(context: Context, params: JsonObject): JsonObject {
         val uri = params.get("uri")?.asString ?: ""
@@ -2121,31 +2068,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
     // ─── Prompts ───
 
-    private fun handlePromptsList(): JsonObject {
-        val prompts = JsonArray()
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "diagnose_vpn")
-            addProperty("description", "Analyze current connection metrics and error logs to diagnose connectivity issues.")
-        })
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "pick_best_node")
-            addProperty("description", "Test all nodes latency and recommend the fastest node.")
-        })
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "diagnose_active_connections")
-            addProperty("description", "Inspect live TCP/UDP sessions, target domains, routing decisions, GeoSite/GeoIP and ASN data, and domain activity.")
-        })
-
-        prompts.add(JsonObject().apply {
-            addProperty("name", "configure_split_tunneling")
-            addProperty("description", "Inspect installed apps on the phone and help configure per-app proxy rules.")
-        })
-
-        return JsonObject().apply { add("prompts", prompts) }
-    }
+    private fun handlePromptsList(): JsonObject = McpCapabilityRegistry.promptsList()
 
     private fun handlePromptsGet(params: JsonObject): JsonObject {
         val name = params.get("name")?.asString ?: ""
@@ -2647,7 +2570,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 
-        val toolDefinitions = McpTools.toolsList().getAsJsonArray("tools")
+        val toolDefinitions = McpCapabilityRegistry.toolsList().getAsJsonArray("tools")
         val toolCardsHtml = toolDefinitions.joinToString("\n") { element ->
             val tool = element.asJsonObject
             val name = tool.get("name").asString
