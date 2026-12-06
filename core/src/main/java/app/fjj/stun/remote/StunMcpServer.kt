@@ -265,8 +265,8 @@ object StunMcpServer {
         val authMode = context?.let { SettingsManager.getMcpAuthMode(it) } ?: SettingsManager.MCP_AUTH_MODE_NONE
         val apiKey = context?.let { SettingsManager.getMcpApiKey(it) } ?: ""
         fun tomlString(value: String): String = value
-            .replace("\", "\\\")
-            .replace("\"", "\\"")
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
             .replace("\r", "\\r")
             .replace("\n", "\\n")
 
