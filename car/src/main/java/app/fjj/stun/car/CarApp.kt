@@ -104,10 +104,10 @@ class CarApp : Application(), Configuration.Provider {
                 "restart_vpn" -> {
                     VpnControls.stop(this)
                     var waitedMs = 0L
-                    while (StunRepository.vpnState.value == VpnState.CONNECTING ||
-                        StunRepository.vpnState.value == VpnState.RECONNECTING
-                    ) {
-                        if (waitedMs >= 3_000L) return@runCatching false
+                    while (true) {
+                        val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+                        if (state == VpnState.DISCONNECTED || state == VpnState.ERROR) break
+                        if (waitedMs >= 5_000L) return@runCatching false
                         delay(100L)
                         waitedMs += 100L
                     }
