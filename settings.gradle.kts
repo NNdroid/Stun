@@ -28,16 +28,12 @@ pluginManagement {
                 includeGroup("org.gradle.toolchains")
             }
         }
-        // Foojay implementation is hosted on Maven Central (group org.gradle.toolchains).
-        // Use the Google-hosted Central mirror first to avoid shared-runner HTTP 429s.
-        maven("https://maven-central.storage-download.googleapis.com/maven2") {
-            content {
-                includeGroup("org.gradle.toolchains")
-                // KSP's implementation artifact is published to Maven Central, not the
-                // Gradle Plugin Portal. Keep the direct-module fallback reachable on CI.
-                includeGroup("com.google.devtools.ksp")
-            }
-        }
+        // Use Google's Maven Central mirror for the full Central dependency graph.
+        // Restricting this repository to only Foojay/KSP leaves AGP's transitive
+        // dependencies (ASM, JAXB, commons-io, httpmime, etc.) falling through to
+        // repo.maven.apache.org, which frequently returns HTTP 429 on shared CI runners.
+        // Maven Central remains the fallback if the mirror is unavailable.
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
         gradlePluginPortal()
     }
