@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * [McpTools] —— MCP 对外暴露的工具清单契约。
  *
- * 这 27 个 tool 是 **Stun 与 AI 客户端（Claude / Codex / Gemini）之间的公开接口**。
+ * 这 31 个 tool 是 **Stun 与 AI 客户端（Claude / Codex / Gemini）之间的公开接口**。
  * 它们的 name 与 inputSchema 一旦悄悄变动，外部客户端就会：
  *  - 找不到工具（模型侧直接放弃调用，不报错，只是"变笨了"）；
  *  - 传错参数（schema 与实现不一致，服务端报一个用户看不懂的参数错误）。
@@ -39,7 +39,8 @@ class McpToolsSchemaTest {
         )
         // 关键工具必须在场（这几个是 App 的核心能力，删掉等于功能回退）
         for (must in listOf("get_vpn_status", "start_vpn", "stop_vpn", "list_profiles",
-                            "import_profiles", "export_profiles", "get_device_info")) {
+                            "import_profiles", "export_profiles",
+        "get_active_connections", "get_boot_autostart_status", "set_boot_autostart", "get_device_info")) {
             assertTrue("核心工具 $must 不应缺失", must in actual)
         }
     }
