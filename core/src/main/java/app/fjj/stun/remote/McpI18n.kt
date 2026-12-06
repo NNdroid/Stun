@@ -249,7 +249,7 @@ object McpI18n {
             "oauth_approve" to "✅ 允許授權並連線 (Approve & Connect)",
             "oauth_cancel" to "取消授權",
             "oauth_code" to "授權碼 (Code)",
-            "theme_toggle_title" to "切換主題"
+            "theme_toggle_title" to "切換主題",
             "tool_get_active_connections" to "檢視即時 TCP/UDP 連線、路由與地理資訊",
             "tool_get_boot_autostart_status" to "讀取電視端開機自動啟動狀態",
             "tool_set_boot_autostart" to "設定電視端開機自動啟動",
