@@ -216,7 +216,8 @@ class KeepAliveSettingsParityTest {
         assertTrue("proxy auto-start checkbox must reflect persisted intent", appJs.contains("st.proxyBootAutoStartEnabled"))
         assertTrue("proxy auto-start status must expose the last startup stage", appJs.contains("st.proxyBootAutoStartResult"))
         assertTrue("boot receiver must persist startup failures", appJs.contains("ka_proxy_boot_result_start_rejected"))
-        assertTrue("proxy auto-start must use its dedicated endpoint", appJs.contains("/api/keepalive/proxy-boot-autostart"))
+        assertTrue("proxy auto-start must use the dedicated keepalive endpoint family", appJs.contains("fetch('/api/keepalive/' + kind"))
+        assertTrue("proxy auto-start checkbox must select its dedicated endpoint", indexHtml.contains("onKeepAliveToggle('proxy-boot-autostart', this)"))
     }
 
     @Test
