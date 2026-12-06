@@ -27,6 +27,6 @@ class ProfileIconRenderingCoverageTest {
             .contains("/api/profile-icons/{digest}"))
         val js = source("core/src/main/assets/web/app.js")
         assertTrue(js.contains("p.iconUrl"))
-        assertTrue(js.contains("/api/profile-icons/"))
+        assertTrue("The image URL must carry the WebUI authentication token", js.contains("?token="))
     }
 }
