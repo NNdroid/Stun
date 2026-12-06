@@ -5010,6 +5010,30 @@ function getLatencyBadgeHtml(id) {
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;
 }
 
+// Pick the text color with the strongest worst-case WCAG contrast across the supplied stops.
+// Sampling the gradient avoids choosing a color from only its arithmetic RGB midpoint.
+function getProfileBackgroundTextColor(hexColors) {
+  const luminance = (hex) => {
+    const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  };
+  const stops = hexColors.length > 1
+    ? Array.from({ length:  nine = 9 }, (_, index) => {
+        const ratio = index / (nine - 1);
+        return '#' + [1, 3, 5].map(offset => {
+          const start = parseInt(hexColors[0].slice(offset, offset + 2), 16);
+          const end = parseInt(hexColors[1].slice(offset, offset + 2), 16);
+          return Math.round(start + (end - start) * ratio).toString(16).padStart(2, '0');
+        }).join('');
+      })
+    : hexColors;
+  const values = stops.map(luminance);
+  const whiteContrast = Math.min(...values.map(value => 1.05 / (value + 0.05)));
+  const blackContrast = Math.min(...values.map(value => (value + 0.05) / 0.05));
+  return whiteContrast >= blackContrast ? '#fff' : '#111';
+}
+
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
@@ -5048,14 +5072,10 @@ function renderProfiles(profiles) {
     let cardBackgroundStyle = '';
     let cardTextColor = '';
     if (p.backgroundType === 'solid' && bgColor) {
-      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
-      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardTextColor = getProfileBackgroundTextColor([bgColor]);
       cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
-      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
-      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardTextColor = getProfileBackgroundTextColor([bgColor, bgEnd]);
       cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
