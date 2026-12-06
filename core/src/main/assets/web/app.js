@@ -6932,7 +6932,11 @@ function openMcpDashboard() {
 function updateMcpAuthFields() {
   const mode = Number(document.getElementById('select-mcp-auth-mode')?.value ?? 0);
   const secretGroup = document.getElementById('mcp-auth-secret-group');
-  if (secretGroup) secretGroup.hidden = mode === 0;
+  if (secretGroup) {
+    const visible = mode !== 0;
+    secretGroup.hidden = !visible;
+    secretGroup.style.display = visible ? 'flex' : 'none';
+  }
 }
 
 // Keep the password value in-place; only change the input presentation.
