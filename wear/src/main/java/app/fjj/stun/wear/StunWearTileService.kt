@@ -1,5 +1,6 @@
 package app.fjj.stun.wear
 
+import android.content.ComponentName
 import android.content.Context
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
@@ -28,6 +29,7 @@ internal fun buildStunTile(
     statusText: String,
     statusColor: Int,
     packageName: String,
+    toggleText: String = "Open",
 ): TileBuilders.Tile {
     // 1. Large prominent icon (52dp x 52dp)
     val iconElement = LayoutElementBuilders.Image.Builder()
@@ -53,17 +55,13 @@ internal fun buildStunTile(
         .setHeight(dp(8f))
         .build()
 
-    // 4. Click Modifier to launch App MainActivity
-    val launchAction = ActionBuilders.LaunchAction.Builder()
-        .setAndroidActivity(
-            ActionBuilders.AndroidActivity.Builder()
-                .setPackageName(packageName)
-                .setClassName("app.fjj.stun.wear.WearMainActivity")
-                .build()
-        )
-        .build()
-
-    val clickModifier = ModifiersBuilders.Modifiers.Builder()
+    // The status area opens the full app.
+    val activityComponent = ComponentName(
+        packageName,
+        "app.fjj.stun.wear.WearMainActivity"
+    )
+    val launchAction = ActionBuilders.launchAction(activityComponent)
+    val openModifier = ModifiersBuilders.Modifiers.Builder()
         .setClickable(
             ModifiersBuilders.Clickable.Builder()
                 .setOnClick(launchAction)
@@ -72,12 +70,60 @@ internal fun buildStunTile(
         )
         .build()
 
-    val column = LayoutElementBuilders.Column.Builder()
-        .setModifiers(clickModifier)
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+    // The lower action opens the app with an explicit toggle request. WearMainActivity
+    // reuses the normal VPN consent and notification permission flow before starting a service.
+    val toggleAction = ActionBuilders.launchAction(
+        activityComponent,
+        mapOf(
+            WearMainActivity.EXTRA_TILE_ACTION to
+                ActionBuilders.stringExtra(WearMainActivity.ACTION_TOGGLE_VPN)
+        )
+    )
+    val toggleModifier = ModifiersBuilders.Modifiers.Builder()
+        .setClickable(
+            ModifiersBuilders.Clickable.Builder()
+                .setOnClick(toggleAction)
+                .setId("action_toggle_vpn")
+                .build()
+        )
+        .build()
+
+    val statusRow = LayoutElementBuilders.Row.Builder()
+        .setModifiers(openModifier)
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         .addContent(iconElement)
-        .addContent(spacer)
+        .addContent(
+            LayoutElementBuilders.Spacer.Builder()
+                .setWidth(dp(8f))
+                .build()
+        )
         .addContent(textElement)
+        .build()
+
+    val toggleTextElement = LayoutElementBuilders.Text.Builder()
+        .setText(toggleText)
+        .setFontStyle(
+            LayoutElementBuilders.FontStyle.Builder()
+                .setSize(sp(13f))
+                .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
+                .setColor(argb(statusColor))
+                .build()
+        )
+        .build()
+    val toggleButton = LayoutElementBuilders.Box.Builder()
+        .setModifiers(toggleModifier)
+        .setWidth(dp(120f))
+        .setHeight(dp(48f))
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        .addContent(toggleTextElement)
+        .build()
+
+    val column = LayoutElementBuilders.Column.Builder()
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .addContent(statusRow)
+        .addContent(spacer)
+        .addContent(toggleButton)
         .build()
 
     val layout = LayoutElementBuilders.Layout.Builder()
@@ -116,7 +162,7 @@ internal fun buildStunTileResources(): ResourceBuilders.Resources {
 }
 
 internal object StunTileResources {
-    const val VERSION = "2"
+    const val VERSION = "3"
     const val ICON_ID = "stun_wear_tile_icon"
 
     const val CONNECTED_COLOR = 0xFF10B981.toInt()
@@ -144,7 +190,13 @@ class StunWearTileService : TileService() {
             else -> StunTileResources.DISCONNECTED_COLOR
         }
 
-        return Futures.immediateFuture(buildStunTile(statusText, statusColor, packageName))
+        val toggleText = when {
+            isConnected -> getString(CoreR.string.car_power_button_disconnect)
+            isConnecting -> getString(CoreR.string.main_connecting)
+            else -> getString(CoreR.string.car_power_button_connect)
+        }
+
+        return Futures.immediateFuture(buildStunTile(statusText, statusColor, packageName, toggleText))
     }
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =

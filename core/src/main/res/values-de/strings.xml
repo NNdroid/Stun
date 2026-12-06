@@ -188,6 +188,8 @@
     <string name="action_import_export">Sichern &amp; Wiederherstellen</string>
     <string name="action_export">Konfig exportieren</string>
     <string name="action_import">Konfig importieren</string>
+    <string name="wear_import_hint">Noch keine Knoten. Importiere einen Stun-Link oder eine Konfigurationsdatei.</string>
+    <string name="wear_import_invalid_payload">Die ausgewählte Datei oder der Stun-Link ist ungültig oder wird nicht unterstützt.</string>
     <string name="action_push_to_tv">An TV senden</string>
     <string name="push_success">Profil erfolgreich an TV gesendet</string>
     <string name="push_failed">Senden fehlgeschlagen. Sicherstellen, dass die TV-App offen und im selben Netzwerk ist.</string>
@@ -810,7 +812,8 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
-    <string name="action_refresh">Aktualisieren</string>
+    <string name="xr_spatial_quick_control">Schnellsteuerung</string>
+    <string name="xr_spatial_current_node">Aktueller Knoten</string>
     <string name="car_auto_no_paired_devices">Keine gekoppelten Bluetooth-Geräte gefunden. Kopple zuerst das Stun-Fahrzeuggerät.</string>
     <string name="car_auto_select_device_hint">Wähle ein gekoppeltes Bluetooth-Gerät aus, um Stun im Fahrzeug zu verbinden.</string>
     <string name="car_auto_bluetooth_permission_denied">Erlaube den Bluetooth-Zugriff auf Geräte in der Nähe, um ein gekoppeltes Stun-Fahrzeuggerät zu steuern.</string>

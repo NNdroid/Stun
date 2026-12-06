@@ -46,3 +46,11 @@
 -keep class androidx.work.impl.WorkDatabase_Impl {
     public <init>();
 }
+
+# Android XR extension APIs are supplied by supported XR runtimes, not by the
+# base Android SDK used for ordinary phone builds. Jetpack XR's split-engine
+# implementation has optional references to these runtime classes. Keep the
+# optional references non-fatal for non-XR fallback devices; do not add keep
+# rules because these classes are not packaged by Stun.
+-dontwarn android.extensions.xr.**
+-dontwarn com.android.extensions.xr.**

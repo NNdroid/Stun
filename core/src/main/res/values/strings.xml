@@ -205,6 +205,8 @@
     <string name="action_import_export">Backup &amp; Restore</string>
     <string name="action_export">Export Config</string>
     <string name="action_import">Import Config</string>
+    <string name="wear_import_hint">No nodes yet. Import a Stun link or configuration file.</string>
+    <string name="wear_import_invalid_payload">The selected file or Stun link is invalid or unsupported.</string>
     <string name="action_push_to_tv">Send to TV</string>
     <string name="push_success">Profile sent to TV successfully</string>
     <string name="push_failed">Failed to send profile. Ensure TV app is open and on same network.</string>
@@ -807,7 +809,8 @@
     <string name="profile_background_angle">Gradient direction: %1$d°</string>
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
-    <string name="action_refresh">Refresh</string>
+    <string name="xr_spatial_quick_control">Quick controls</string>
+    <string name="xr_spatial_current_node">Current node</string>
     <string name="car_auto_no_paired_devices">No paired Bluetooth devices found. Pair the Stun car device first.</string>
     <string name="car_auto_select_device_hint">Select a paired Bluetooth device to connect to your Stun car.</string>
     <string name="car_auto_bluetooth_permission_denied">Allow Bluetooth nearby-device access to control a paired Stun car device.</string>

@@ -17,6 +17,10 @@ interface ProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(profile: Profile)
 
+    /** Insert a complete import batch before orphaned profile images are collected. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAll(profiles: List<Profile>)
+
     @Update
     fun update(profile: Profile)
 

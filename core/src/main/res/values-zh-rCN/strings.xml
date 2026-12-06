@@ -189,6 +189,8 @@
     <string name="action_import_export">备份与还原</string>
     <string name="action_export">导出配置</string>
     <string name="action_import">导入配置</string>
+    <string name="wear_import_hint">尚无节点。请导入 Stun 链接或配置文件。</string>
+    <string name="wear_import_invalid_payload">所选文件或 Stun 链接无效或不受支持。</string>
     <string name="action_push_to_tv">推送至 TV</string>
     <string name="push_success">成功推送至 TV</string>
     <string name="push_failed">推送失败。请确保 TV 端已打开且在同一网络下。</string>
@@ -809,7 +811,8 @@
     <string name="profile_background_angle">渐变方向：%1$d°</string>
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
-    <string name="action_refresh">刷新</string>
+    <string name="xr_spatial_quick_control">快捷控制</string>
+    <string name="xr_spatial_current_node">当前节点</string>
     <string name="car_auto_no_paired_devices">未找到已配对的蓝牙设备。请先配对安装了 Stun 的车机。</string>
     <string name="car_auto_select_device_hint">选择已配对的蓝牙设备，以连接车机上的 Stun。</string>
     <string name="car_auto_bluetooth_permission_denied">需要允许蓝牙附近设备权限，才能控制已配对的 Stun 车机。</string>

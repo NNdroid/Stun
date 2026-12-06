@@ -187,6 +187,8 @@
     <string name="action_import_export">バックアップと復元</string>
     <string name="action_export">設定をエクスポート</string>
     <string name="action_import">設定をインポート</string>
+    <string name="wear_import_hint">ノードがありません。Stun リンクまたは設定ファイルをインポートしてください。</string>
+    <string name="wear_import_invalid_payload">選択したファイルまたは Stun リンクが無効か、サポートされていません。</string>
     <string name="action_push_to_tv">TV に送信</string>
     <string name="push_success">TV に送信しました</string>
     <string name="push_failed">送信失敗。TVアプリが開いているか確認してください。</string>
@@ -809,7 +811,8 @@
     <string name="profile_background_angle">グラデーション方向：%1$d°</string>
     <string name="profile_background_invalid_color">有効な #RRGGBB カラーを入力してください。</string>
     <string name="profile_background_import_failed">背景画像を読み込めませんでした：%1$s</string>
-    <string name="action_refresh">更新</string>
+    <string name="xr_spatial_quick_control">クイック操作</string>
+    <string name="xr_spatial_current_node">現在のノード</string>
     <string name="car_auto_no_paired_devices">ペア設定済みの Bluetooth デバイスが見つかりません。先に Stun を搭載した車載機とペア設定してください。</string>
     <string name="car_auto_select_device_hint">ペア設定済みの Bluetooth デバイスを選択して、車載機の Stun に接続してください。</string>
     <string name="car_auto_bluetooth_permission_denied">ペア設定済みの Stun 車載機を操作するには、Bluetooth の付近のデバイスへのアクセスを許可してください。</string>

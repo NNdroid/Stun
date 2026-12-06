@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.compose.compiler)
 }
 
 val gitHash = providers.exec {
@@ -68,6 +69,12 @@ if (ciBuild) {
 // 必须由下面的 signingConfigs 块接上；本地不传 → null → 整段空操作，
 // debug 仍用调试密钥、release 仍产 unsigned 包，本地构建完全不受影响。
 val ciSignStoreFile = providers.gradleProperty("android.injected.signing.store.file").orNull
+
+// Compose compiler mapping augmentation is optional R8 metadata, not required by the XR UI.
+// Keep minification enabled without making the build depend on a separate mapping artifact.
+composeCompiler {
+    includeComposeMappingFile = false
+}
 
 android {
     signingConfigs {
@@ -173,6 +180,7 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     lint {
@@ -199,6 +207,11 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.xr.compose)
 
     implementation(libs.androidx.lifecycle.livedata.ktx)
 

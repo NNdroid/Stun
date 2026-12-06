@@ -188,6 +188,8 @@
     <string name="action_import_export">Sauvegarde &amp; Restauration</string>
     <string name="action_export">Exporter config</string>
     <string name="action_import">Importer config</string>
+    <string name="wear_import_hint">Aucun nœud. Importez un lien Stun ou un fichier de configuration.</string>
+    <string name="wear_import_invalid_payload">Le fichier sélectionné ou le lien Stun est invalide ou non pris en charge.</string>
     <string name="action_push_to_tv">Envoyer vers TV</string>
     <string name="push_success">Profil envoyé avec succès vers TV</string>
     <string name="push_failed">Échec de l\'envoi. Assurez-vous que l\'app TV est ouverte et sur le même réseau.</string>
@@ -796,7 +798,8 @@
     <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
     <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
-    <string name="action_refresh">Actualiser</string>
+    <string name="xr_spatial_quick_control">Commandes rapides</string>
+    <string name="xr_spatial_current_node">Nœud actuel</string>
     <string name="car_auto_no_paired_devices">Aucun appareil Bluetooth associé trouvé. Associez d’abord l’appareil Stun du véhicule.</string>
     <string name="car_auto_select_device_hint">Sélectionnez un appareil Bluetooth associé pour vous connecter à Stun dans le véhicule.</string>
     <string name="car_auto_bluetooth_permission_denied">Autorisez l’accès Bluetooth aux appareils à proximité pour contrôler un appareil Stun associé.</string>
