@@ -4,7 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 
 /**
- * MCP「工具清单」的**唯一事实来源**（31 个 tool 的 name / description / inputSchema）。
+ * MCP「工具清单」的**唯一事实来源**（32 个 tool 的 name / description / inputSchema）。
  *
  * ## 为什么要单独成文件
  * 原来这 277 行是 `StunMcpServer` 里的一个私有方法，而那个对象有 3300+ 行、同时管着
@@ -401,6 +401,12 @@ internal object McpTools {
             add("webConsoleEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the Web Console should start after device boot") })
             add("proxyEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the selected proxy service should reconnect after device boot") })
         })
+
+        addTool("upload_profile_image", "Upload a custom WebP node icon or card background and attach it to an existing profile. Supply raw Base64 or a data:image/webp;base64 URI. Icons are limited to 64 KiB and 512 px; backgrounds are limited to 96 KiB and 640 px. Image bytes are validated and stored locally; only the content hash is saved in the profile.", JsonObject().apply {
+            add("profileId", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Existing profile ID") })
+            add("imageType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("icon"); add("background") }); addProperty("description", "Which profile image to replace") })
+            add("imageBase64", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Base64-encoded WebP bytes or data:image/webp;base64 URI") })
+        }, listOf("profileId", "imageType", "imageBase64"))
         return JsonObject().apply { add("tools", toolsArray) }
     }
 
