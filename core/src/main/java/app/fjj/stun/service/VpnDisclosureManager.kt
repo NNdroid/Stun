@@ -3,7 +3,7 @@ package app.fjj.stun.service
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
-import app.fjj.stun.R
+import app.fjj.stun.core.R
 
 /**
  * One-time, versioned prominent disclosure shown before Stun requests Android VpnService access.
