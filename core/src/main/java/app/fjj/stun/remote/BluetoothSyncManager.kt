@@ -98,6 +98,10 @@ object BluetoothSyncManager {
     @Volatile
     var vpnStateNameProvider: () -> String? = { StunRepository.vpnState.value?.name }
 
+    /** System VPN consent is injectable so action-contract tests do not depend on Robolectric's VPN state. */
+    @Volatile
+    var vpnPermissionGrantedProvider: (Context) -> Boolean = { VpnService.prepare(it) == null }
+
     private fun currentVpnStateName(): String = vpnStateNameProvider.invoke() ?: "UNKNOWN"
 
     private fun getBluetoothAdapter(context: Context): BluetoothAdapter? {
@@ -471,7 +475,7 @@ object BluetoothSyncManager {
         }
 
         val isTProxy = SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY
-        if (serviceCmd == "start" && !isTProxy && VpnService.prepare(context) != null) {
+        if (serviceCmd == "start" && !isTProxy && !vpnPermissionGrantedProvider(context)) {
             return false
         }
         val intentClass = if (isTProxy) MyTransparentProxyService::class.java else MyVpnService::class.java
