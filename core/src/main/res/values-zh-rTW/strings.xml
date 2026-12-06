@@ -661,6 +661,8 @@
     <string name="wear_tile_connected">代理已開啟</string>
     <string name="wear_tile_disconnected">代理已關閉</string>
     <string name="xr_app_name">Stun 空間版</string>
+    <string name="xr_horizon_switch_to_2d">切換至 2D 面板</string>
+    <string name="xr_horizon_switch_to_immersive">進入沉浸模式</string>
     <string name="xr_spatial_dashboard">懸浮空間儀表板</string>
     <string name="xr_spatial_status_connected">空間安全代理中</string>
     <string name="xr_spatial_status_connecting">空間安全代理連線中...</string>
