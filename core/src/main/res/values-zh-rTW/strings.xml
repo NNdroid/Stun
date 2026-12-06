@@ -847,4 +847,13 @@
 <string name="app_inventory_disclosure_accept">同意並繼續</string>
 <string name="app_inventory_disclosure_decline">暫不</string>
 <string name="app_inventory_consent_required">請在執行此 WebUI 的裝置上開啟 Stun，在個別應用程式路由畫面接受應用程式清單揭露，然後重新整理清單。</string>
+<string name="xr_horizon_switch_to_2d">切換至 2D 面板</string>
+<string name="xr_horizon_switch_to_immersive">進入沉浸模式</string>
+<string name="xr_horizon_vpn_status">VPN 狀態：%1$s</string>
+<string name="xr_horizon_current_profile">目前節點：%1$s</string>
+<string name="xr_horizon_upload">上傳</string>
+<string name="xr_horizon_download">下載</string>
+<string name="xr_horizon_status_error">VPN 異常</string>
+<string name="xr_horizon_status_unknown">VPN 狀態未知</string>
+<string name="xr_horizon_tproxy_root_required">此裝置需要 Root 權限才能使用透明代理。</string>
 </resources>
