@@ -17,6 +17,13 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [x] Before first VPN use, a separate, versioned, localized disclosure explains on-device processing of destination IP/DNS/SNI metadata, sending selected traffic through the configured tunnel, SSH/Noise payload encryption, intermediary proxy/CDN metadata visibility, and what the selected remote-node operator may observe. Declining blocks VPN startup; boot and non-UI starts cannot bypass the acceptance gate.
 - [x] The pinned `myssh` transport path runs every selected transport through `DialNode` → `dialSSH` → `ssh.NewClientConn`, with an explicit AES-GCM / ChaCha20-Poly1305 cipher allowlist. Disabling optional outer TLS (including XHTTP over HTTP) does not disable the inner SSH payload encryption. A source-level regression test guards this invariant.
 
+## Phone-only sensitive permission review
+
+- [x] The phone app's per-app routing selector shows a separate, localized affirmative disclosure before reading the installed-app inventory. If Usage Access has already been granted, the disclosure also explains the optional seven-day usage summary. Declining closes the selector without disabling the rest of Stun.
+- [ ] The phone artifact declares `QUERY_ALL_PACKAGES`, a restricted permission. Submit the Play Console Permissions Declaration Form and justify why broad package visibility is necessary for the user-facing per-app VPN routing selector. Clearly document per-app routing in the phone listing and state that the discovered inventory is processed locally, not used for ads or analytics. Approval is not guaranteed; if Play does not accept the justification, remove broad visibility and redesign the selector around narrower package visibility.
+- [ ] Review whether `PACKAGE_USAGE_STATS` is still needed. It is optional and only read when Usage Access is already granted; keep the disclosure and Data safety declarations aligned with the shipped behavior.
+- [x] The TV manifest does not request `QUERY_ALL_PACKAGES` or `PACKAGE_USAGE_STATS`; these permissions are phone-only.
+
 ## Required before submitting the TV release
 
 - [ ] Upload the signed TV `.aab` from the release build. Do not submit a TV APK as the Play publishing artifact.
