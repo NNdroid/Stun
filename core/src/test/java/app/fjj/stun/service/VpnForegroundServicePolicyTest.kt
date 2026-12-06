@@ -25,8 +25,12 @@ class VpnForegroundServicePolicyTest {
             val manifest = sourceFile("$module/src/main/AndroidManifest.xml")
             assertTrue("$module must request FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
                 manifest.contains("android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"))
-            val vpnService = Regex("<service\\b[\\s\\S]*?android:name=\"[^\"]*MyVpnService\"[\\s\\S]*?</service>")
-                .find(manifest)?.value ?: throw AssertionError("$module must declare MyVpnService")
+            val nameIndex = manifest.indexOf("MyVpnService")
+            assertTrue("$module must declare MyVpnService", nameIndex >= 0)
+            val start = manifest.lastIndexOf("<service", nameIndex)
+            val close = manifest.indexOf("</service>", nameIndex)
+            assertTrue("$module MyVpnService service block must be complete", start >= 0 && close > nameIndex)
+            val vpnService = manifest.substring(start, close + "</service>".length)
             assertTrue("$module MyVpnService must use systemExempted",
                 vpnService.contains("android:foregroundServiceType=\"systemExempted\""))
             assertTrue("$module MyVpnService must remain protected by BIND_VPN_SERVICE",
@@ -61,5 +65,13 @@ class VpnForegroundServicePolicyTest {
         val source = sourceFile("core/src/main/java/app/fjj/stun/service/MyVpnService.kt")
         assertTrue(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED"))
         assertFalse(source.contains("ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE"))
+    }
+
+    @Test
+    fun tvMinimumSdkRemainsCompatibleWithAndroidTvQualityBaseline() {
+        val build = sourceFile("tv/build.gradle.kts")
+        val minSdk = Regex("minSdk\\s*=\\s*(\\d+)").find(build)?.groupValues?.get(1)?.toIntOrNull()
+        assertTrue("Android TV quality baseline requires minSdk <= 31; found $minSdk",
+            minSdk != null && minSdk <= 31)
     }
 }
