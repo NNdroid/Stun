@@ -45,27 +45,27 @@ class BootAutoStartReceiverTest {
     }
 
     @Test
-    fun vpnBootAutoConnectIsIndependentAndNeverRequestsConsentFromBackground() {
+    fun proxyBootAutoStartIsIndependentAndNeverRequestsConsentFromBackground() {
         val manifest = source("tv/src/main/AndroidManifest.xml")
-        assertTrue(manifest.contains("android:name=\".VpnBootAutoConnectReceiver\""))
+        assertTrue(manifest.contains("android:name=\".ProxyBootAutoStartReceiver\""))
         assertTrue(manifest.contains("android:enabled=\"false\""))
-        val receiver = source("tv/src/main/java/app/fjj/stun/tv/VpnBootAutoConnectReceiver.kt")
-        assertTrue(receiver.contains("SettingsManager.isVpnBootAutoConnectEnabled(app)"))
-        assertTrue(receiver.contains("SettingsManager.SERVICE_MODE_VPN"))
+        val receiver = source("tv/src/main/java/app/fjj/stun/tv/ProxyBootAutoStartReceiver.kt")
+        assertTrue(receiver.contains("SettingsManager.isProxyBootAutoStartEnabled(app)"))
+        assertTrue(receiver.contains("SettingsManager.SERVICE_MODE_proxy service"))
         assertTrue(receiver.contains("VpnService.prepare(app) != null"))
         assertTrue(receiver.contains("SettingsManager.getSelectedProfileId(app).isNullOrBlank()"))
         assertTrue(receiver.contains("ContextCompat.startForegroundService"))
         assertTrue(receiver.contains("MyVpnService.ACTION_START"))
         assertFalse("Boot receiver must never launch the app UI", receiver.contains("startActivity("))
         val settings = source("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
-        assertTrue(settings.contains("KEY_VPN_BOOT_AUTO_CONNECT"))
-        assertTrue(settings.contains("devicePrefs(context).getBoolean(KEY_VPN_BOOT_AUTO_CONNECT, false)"))
-        assertTrue(settings.contains("syncVpnBootAutoConnectReceiver"))
+        assertTrue(settings.contains("KEY_PROXY_BOOT_AUTO_START"))
+        assertTrue(settings.contains("devicePrefs(context).getBoolean(KEY_PROXY_BOOT_AUTO_START, false)"))
+        assertTrue(settings.contains("syncProxyBootAutoStartReceiver"))
         val activity = source("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
-        assertTrue(activity.contains("setupVpnBootAutoConnectControl()"))
-        assertTrue(activity.contains("binding.btnVpnBootAutoConnect"))
+        assertTrue(activity.contains("setupProxyBootAutoStartControl()"))
+        assertTrue(activity.contains("binding.btnProxyBootAutoStart"))
         val tvApp = source("tv/src/main/java/app/fjj/stun/tv/TVApp.kt")
-        assertTrue(tvApp.contains("SettingsManager.syncVpnBootAutoConnectReceiver(this)"))
+        assertTrue(tvApp.contains("SettingsManager.syncProxyBootAutoStartReceiver(this)"))
     }
 
     @Test
@@ -73,8 +73,8 @@ class BootAutoStartReceiverTest {
         val required = listOf(
             "tv_boot_autostart_on", "tv_boot_autostart_off", "tv_boot_autostart_hint",
             "tv_boot_autostart_enabled", "tv_boot_autostart_disabled", "tv_boot_autostart_failed",
-            "tv_vpn_boot_autoconnect_on", "tv_vpn_boot_autoconnect_off", "tv_vpn_boot_autoconnect_hint",
-            "tv_vpn_boot_autoconnect_enabled", "tv_vpn_boot_autoconnect_disabled", "tv_vpn_boot_autoconnect_failed"
+            "tv_proxy_boot_autostart_on", "tv_proxy_boot_autostart_off", "tv_proxy_boot_autostart_hint",
+            "tv_proxy_boot_autostart_enabled", "tv_proxy_boot_autostart_disabled", "tv_proxy_boot_autostart_failed"
         )
         val locales = listOf("values", "values-zh-rCN", "values-zh-rTW", "values-de", "values-fr", "values-ja")
         locales.forEach { locale ->
