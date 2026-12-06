@@ -812,4 +812,9 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="wear_complication_service_label">Stun VPN-Status</string>
+    <string name="wear_complication_on">AN</string>
+    <string name="wear_complication_off">AUS</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>
