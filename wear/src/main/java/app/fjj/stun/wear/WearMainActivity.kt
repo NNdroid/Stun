@@ -1,5 +1,7 @@
 package app.fjj.stun.wear
 
+import app.fjj.stun.service.VpnDisclosureManager
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -549,13 +551,15 @@ class WearMainActivity : AppCompatActivity() {
             val intent = Intent(this, MyTransparentProxyService::class.java).apply { action = MyTransparentProxyService.ACTION_START }
             ContextCompat.startForegroundService(this, intent)
         } else {
-            val intent = VpnService.prepare(this)
-            if (intent != null) {
-                vpnLauncher.launch(intent)
-            } else {
-                val vpnIntent = Intent(this, MyVpnService::class.java).apply { action = MyVpnService.ACTION_START }
-                ContextCompat.startForegroundService(this, vpnIntent)
-            }
+            VpnDisclosureManager.showIfRequired(this, onAccepted = {
+                val intent = VpnService.prepare(this)
+                if (intent != null) {
+                    vpnLauncher.launch(intent)
+                } else {
+                    val vpnIntent = Intent(this, MyVpnService::class.java).apply { action = MyVpnService.ACTION_START }
+                    ContextCompat.startForegroundService(this, vpnIntent)
+                }
+            })
         }
     }
 
