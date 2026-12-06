@@ -235,6 +235,8 @@ class WebUiI18nCoverageTest {
             assertTrue("TV connection rows are missing vector icon $icon", renderer.contains(icon))
         }
         assertFalse("TV connection rows must not use decorative emoji glyphs", containsEmoji(renderer))
+        assertTrue("country flags remain visible as semantic location markers", renderer.contains("countryFlag"))
+        assertTrue("country flags expose their ISO code to accessibility services", renderer.contains("role=\\"img\\"") && renderer.contains("aria-label"))
         val iconHelperStart = appJs.indexOf("function connectionIconSvg")
         val iconHelperEnd = appJs.indexOf("\nfunction setConnectionLabel", iconHelperStart)
         assertTrue("connectionIconSvg helper is missing", iconHelperStart >= 0 && iconHelperEnd > iconHelperStart)
