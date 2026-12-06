@@ -123,7 +123,7 @@ class WebUiI18nCoverageTest {
         val apply = applyI18nRegion()
         assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\"t-conntrack-geo-note\""))
         assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
-        assertTrue("TV connection renderer must generate a semantic country flag from its ISO code", appJs.contains("normalizedCountryCode") && appJs.contains("countryFlag") && appJs.contains("0x1F1E6"))
+        assertTrue("TV connection renderer must generate a semantic country flag from its ISO code", appJs.contains("countryLabel") && appJs.contains("countryFlag") && appJs.contains("0x1F1E6"))
         assertTrue("TV connection renderer must display ASN details", appJs.contains("asnOrganization"))
         assertTrue("TV connection renderer must link DB-IP attribution", appJs.contains("https://db-ip.com/"))
         val required = listOf(
