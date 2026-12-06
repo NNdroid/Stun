@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+
+    <path android:fillColor="#131927" android:pathData="M0,0 h320 v180 h-320 z" />
+    <path android:fillColor="#1E293B" android:pathData="M0,0 L180,0 L120,180 L0,180 Z" />
+    <path android:fillColor="#1A2A1A05" android:pathData="M80,90 m-70,0 a70,70 0 1,0 140,0 a70,70 0 1,0 -140,0" />
+
+    <!-- The mascot uses the same paths, gradient stops and highlights as the phone launcher icon. -->

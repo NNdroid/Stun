@@ -8,7 +8,7 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [x] Touchscreen is optional; the TV build does not require touch input.
 - [x] TV launcher activity is landscape and uses `LEANBACK_LAUNCHER`.
 - [x] TV launcher icon is an adaptive vector icon with separate foreground/background layers. The fox artwork is derived from the phone vector artwork and constrained to the 72dp safe zone of a 108dp canvas.
-- [x] TV banner is a vector resource with a 16:9 viewport, full-bleed opaque background, and the exact `Stun TV` brand wordmark. Its 160dp × 90dp intrinsic size rasterizes to 320 × 180 px at xhdpi.
+- [x] TV banner is an adaptive 16:9 vector banner with separate background/foreground layers, a full-bleed opaque background, and the exact `Stun TV` brand wordmark. Each 160dp × 90dp layer rasterizes to 320 × 180 px at xhdpi.
 - [x] A matching banner resource exists for every currently declared TV locale: default, German, French, Japanese, Simplified Chinese, and Traditional Chinese. The product name remains the untranslated brand name `Stun TV` in all locales, matching the launcher label.
 - [x] Unit tests compare TV icon vector paths and gradient stops against the phone artwork, check the safe-zone transform, verify banner dimensions/locales, and assert the manifest references.
 - [x] Release workflow defaults to generating an Android App Bundle. Release-event builds always request AAB output.

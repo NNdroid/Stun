@@ -56,53 +56,61 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun tvBannerScalesTo320By180AtXhdpiWithMatchingFoxPalette() {
-        val banner = source("tv/src/main/res/drawable/tv_banner.xml").readText()
-        assertTrue(banner.contains("android:width=\"160dp\""))
-        assertTrue(banner.contains("android:height=\"90dp\""))
-        assertTrue(banner.contains("android:viewportWidth=\"320\""))
-        assertTrue(banner.contains("android:viewportHeight=\"180\""))
-        assertTrue(banner.contains("android:pathData=\"M0,0 h320 v180 h-320 z\""))
-        assertTrue(banner.contains("#FFC46B"))
-        assertTrue(banner.contains("#FB8C00"))
-        assertTrue(banner.contains("#FFE0B2"))
-        assertTrue(banner.contains("Stun TV wordmark"))
-        assertTrue(banner.contains("android:translateX=\"143\""))
+    fun tvBannerIsAnAdaptive16By9VectorWithAnOpaqueFullBleedBackground() {
+        val adaptive = source("tv/src/main/res/mipmap-anydpi-v26/tv_banner.xml").readText()
+        assertTrue(adaptive.contains("<adaptive-icon"))
+        assertTrue(adaptive.contains("@drawable/tv_banner_background"))
+        assertTrue(adaptive.contains("@drawable/tv_banner_foreground"))
+
+        val background = source("tv/src/main/res/drawable/tv_banner_background.xml").readText()
+        val foreground = source("tv/src/main/res/drawable/tv_banner_foreground.xml").readText()
+        for (layer in listOf(background, foreground)) {
+            assertTrue(layer.contains("android:width=\"160dp\""))
+            assertTrue(layer.contains("android:height=\"90dp\""))
+            assertTrue(layer.contains("android:viewportWidth=\"320\""))
+            assertTrue(layer.contains("android:viewportHeight=\"180\""))
+        }
+        assertTrue("opaque background must cover the complete banner",
+            background.contains("android:fillColor=\"#131927\"") &&
+                background.contains("android:pathData=\"M0,0 h320 v180 h-320 z\""))
+        assertTrue(foreground.contains("Stun TV wordmark"))
+        assertTrue(foreground.contains("#FFC46B"))
+        assertTrue(foreground.contains("#FB8C00"))
+        assertTrue(foreground.contains("#FFE0B2"))
+        assertTrue(foreground.contains("android:translateX=\"143\""))
+
         val phoneFox = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
         val phonePaths = pathData(phoneFox)
-        val bannerPaths = pathData(banner)
+        val bannerPaths = pathData(foreground)
         assertTrue("banner must reuse the phone fox paths",
             bannerPaths.windowed(phonePaths.size).any { it == phonePaths })
         assertTrue("banner must reuse the phone fox gradient",
-            gradientColors(banner).containsAll(gradientColors(phoneFox)))
+            gradientColors(foreground).containsAll(gradientColors(phoneFox)))
     }
 
     @Test
-    fun everySupportedLocaleHasItsOwnVectorBanner() {
+    fun everySupportedLocaleHasItsOwnAdaptiveBannerResource() {
         val res = sourceDir("tv/src/main/res")
         val localeDirs = res.listFiles { f ->
             f.isDirectory && f.name.startsWith("values-") && f.name != "values-night"
         }.orEmpty()
         assertTrue("expected localized TV resources", localeDirs.isNotEmpty())
         localeDirs.forEach { valuesDir ->
-            val bannerDirName = valuesDir.name.replaceFirst("values-", "drawable-")
-            val bannerFile = File(File(res, bannerDirName), "tv_banner.xml")
-            assertTrue("missing localized banner for ${valuesDir.name}", bannerFile.isFile)
+            val locale = valuesDir.name.removePrefix("values-")
+            val bannerFile = File(File(res, "mipmap-$locale-anydpi-v26"), "tv_banner.xml")
+            assertTrue("missing localized adaptive banner for ${valuesDir.name}", bannerFile.isFile)
             val localizedBanner = bannerFile.readText()
-            assertTrue(localizedBanner.contains("android:width=\"160dp\""))
-            assertTrue(localizedBanner.contains("android:height=\"90dp\""))
-            assertTrue(localizedBanner.contains("android:viewportWidth=\"320\""))
-            assertTrue(localizedBanner.contains("android:viewportHeight=\"180\""))
-            assertTrue(localizedBanner.contains("android:pathData=\"M0,0 h320 v180 h-320 z\""))
-            assertTrue(localizedBanner.contains("Stun TV wordmark"))
+            assertTrue(localizedBanner.contains("<adaptive-icon"))
+            assertTrue(localizedBanner.contains("@drawable/tv_banner_background"))
+            assertTrue(localizedBanner.contains("@drawable/tv_banner_foreground"))
         }
     }
 
     @Test
-    fun manifestSelectsAdaptiveIconAndVectorBanner() {
+    fun manifestSelectsAdaptiveIconAndAdaptiveBanner() {
         val manifest = source("tv/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:icon=\"@mipmap/ic_launcher_tv\""))
-        assertTrue(manifest.contains("android:banner=\"@drawable/tv_banner\""))
+        assertTrue(manifest.contains("android:banner=\"@mipmap/tv_banner\""))
         assertTrue(manifest.contains("android:screenOrientation=\"landscape\""))
         assertTrue(manifest.contains("android.software.leanback"))
         assertTrue(manifest.contains("android.hardware.touchscreen"))
@@ -111,11 +119,12 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun legacyDensityPngsCannotOverrideVectorResources() {
+    fun legacyDensityPngsAndFlattenedBannersCannotOverrideVectorResources() {
         val res = sourceDir("tv/src/main/res")
         val xhdpi = File(res, "drawable-xhdpi")
         assertFalse(File(xhdpi, "ic_launcher_tv.png").exists())
         assertFalse(File(xhdpi, "tv_banner.png").exists())
+        assertFalse(File(res, "drawable/tv_banner.xml").exists())
     }
 
     @Test
