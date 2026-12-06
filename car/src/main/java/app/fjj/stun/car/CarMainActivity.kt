@@ -124,7 +124,7 @@ class CarMainActivity : AppCompatActivity() {
         adapter = ProfileAdapterCar(
             onProfileClick = { profile ->
                 if (!CarDeviceRuntime.supports(localRuntime, DeviceOperation.SELECT_PROFILE)) {
-                    Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+                    UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
                 } else if (!isVpnRunning && !isVpnTransitioning) {
                     SettingsManager.setSelectedProfileId(this, profile.id)
                     loadProfiles()
@@ -259,7 +259,7 @@ class CarMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!CarDeviceRuntime.supports(localRuntime, operation)) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         VpnControls.handleStartStop(this) { checkAndRequestNotificationPermission() }
@@ -280,7 +280,7 @@ class CarMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!CarDeviceRuntime.supports(localRuntime, operation)) {
-            Toast.makeText(this, getString(CoreR.string.error_unknown), Toast.LENGTH_SHORT).show()
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
             return
         }
         VpnControls.start(this) { vpnLauncher.launch(it) }
