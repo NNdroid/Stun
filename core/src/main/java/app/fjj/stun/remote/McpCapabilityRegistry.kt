@@ -4,7 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 
 /**
- * MCP「工具清单」的**唯一事实来源**（27 个 tool 的 name / description / inputSchema）。
+ * MCP「工具清单」的**唯一事实来源**（32 个 tool 的 name / description / inputSchema）。
  *
  * ## 为什么要单独成文件
  * 原来这 277 行是 `StunMcpServer` 里的一个私有方法，而那个对象有 3300+ 行、同时管着
@@ -15,12 +15,12 @@ import com.google.gson.JsonObject
  * 现在它是**纯数据**（只依赖 Gson，零内部状态、零 Android 依赖），可以单独读、单独测。
  *
  * ## 一致性由测试保证
- * `McpToolsSchemaTest` 会校验：
+ * `McpCapabilityRegistrySchemaTest` 会校验：
  *  - 工具数量与名称集合（防止"删了一个工具"这种无声回归）；
  *  - 每个工具的 `inputSchema` 至少是 object（有 `type` 与 `properties`），
  *    `required` 非空时必须是数组 —— MCP 客户端据此做表单，缺了会直接报错。
  */
-internal object McpTools {
+internal object McpCapabilityRegistry {
 
     fun toolsList(): JsonObject {
         val toolsArray = JsonArray()
@@ -388,7 +388,70 @@ internal object McpTools {
             add("pin", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Encryption PIN (letters+digits, ≥4)") })
         }, listOf("pin"))
 
+
+        // Current application capabilities: live connection tracking and TV boot controls.
+        addTool("get_active_connections", "Inspect live TCP/UDP proxy sessions, target domains/IPs, DIRECT/PROXY routing, GeoSite/GeoIP matches, offline city/country and ASN enrichment, byte counters, domain activity and routing-cache statistics. Does not perform DNS lookups.", JsonObject().apply {
+            add("limit", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 1); addProperty("maximum", 1024); addProperty("description", "Maximum sessions returned (default 256, range 1..1024)") })
+            add("protocol", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("tcp"); add("udp") }); addProperty("description", "Optional transport filter") })
+            add("route", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("direct"); add("proxy") }); addProperty("description", "Optional outbound route filter") })
+            add("domainOnly", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Return only sessions whose target host is a domain name") })
+        })
+        addTool("get_boot_autostart_status", "Read TV boot-time auto-start settings for the Web Console and proxy service, including receiver availability and the last proxy boot-start result. These are separate from starting a VPN immediately.", JsonObject())
+        addTool("set_boot_autostart", "On supported Android TV builds, enable or disable boot-time auto-start for the Web Console and/or proxy service. This only changes what is restored after device reboot; it does not start or stop the current VPN. At least one setting must be supplied.", JsonObject().apply {
+            add("webConsoleEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the Web Console should start after device boot") })
+            add("proxyEnabled", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Whether the selected proxy service should reconnect after device boot") })
+        })
+
+        addTool("upload_profile_image", "Upload a custom WebP node icon or card background and attach it to an existing profile. Supply raw Base64 or a data:image/webp;base64 URI. Icons are limited to 64 KiB and 512 px; backgrounds are limited to 96 KiB and 640 px. Image bytes are validated and stored locally; only the content hash is saved in the profile.", JsonObject().apply {
+            add("profileId", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Existing profile ID") })
+            add("imageType", JsonObject().apply { addProperty("type", "string"); add("enum", JsonArray().apply { add("icon"); add("background") }); addProperty("description", "Which profile image to replace") })
+            add("imageBase64", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Base64-encoded WebP bytes or data:image/webp;base64 URI") })
+        }, listOf("profileId", "imageType", "imageBase64"))
         return JsonObject().apply { add("tools", toolsArray) }
+    }
+
+
+    /**
+     * MCP surface catalog. Protocol adapters must derive their public descriptors from here;
+     * resource/prompt read handlers remain explicit in StunMcpServer for auditable data access.
+     */
+    fun resourcesList(): JsonObject {
+        val resources = JsonArray()
+        val definitions = listOf(
+            Triple("stun://status", "Stun VPN Status", "Real-time snapshot of VPN connection status, bandwidth, and traffic metrics." to "application/json"),
+            Triple("stun://profiles", "Stun Node Profiles", "List of all saved server nodes and protocols. Credentials are masked as \"*****\"." to "application/json"),
+            Triple("stun://settings", "Stun Global Settings", "Global DNS, UDPGW, and routing settings." to "application/json"),
+            Triple("stun://app-filter", "Stun Split-Tunneling App Filter", "Per-app proxy mode and selected package names." to "application/json"),
+            Triple("stun://logs/recent", "Recent Stun Logs", "Recent runtime log entries." to "text/plain"),
+            Triple("stun://connections", "Live Proxy Connections", "Current TCP/UDP sessions with target domains, routing decisions, GeoSite/GeoIP matches, offline location, ASN and traffic counters." to "application/json"),
+            Triple("stun://backup", "WebDAV Backup Status", "WebDAV cloud backup configuration and the list of available backup snapshots on the server." to "application/json"),
+        )
+        definitions.forEach { (uri, name, details) ->
+            resources.add(JsonObject().apply {
+                addProperty("uri", uri)
+                addProperty("name", name)
+                addProperty("description", details.first)
+                addProperty("mimeType", details.second)
+            })
+        }
+        return JsonObject().apply { add("resources", resources) }
+    }
+
+    fun promptsList(): JsonObject {
+        val prompts = JsonArray()
+        val definitions = listOf(
+            "diagnose_vpn" to "Analyze current connection metrics and error logs to diagnose connectivity issues.",
+            "pick_best_node" to "Test all nodes latency and recommend the fastest node.",
+            "diagnose_active_connections" to "Inspect live TCP/UDP sessions, target domains, routing decisions, GeoSite/GeoIP and ASN data, and domain activity.",
+            "configure_split_tunneling" to "Inspect installed apps on the phone and help configure per-app proxy rules.",
+        )
+        definitions.forEach { (name, description) ->
+            prompts.add(JsonObject().apply {
+                addProperty("name", name)
+                addProperty("description", description)
+            })
+        }
+        return JsonObject().apply { add("prompts", prompts) }
     }
 
 }
