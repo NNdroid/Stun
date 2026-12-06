@@ -181,7 +181,8 @@ internal fun wearTileStatusResource(state: VpnState): Int = when (state) {
 
 internal fun wearTileToggleResource(state: VpnState): Int = when (state) {
     VpnState.CONNECTED -> CoreR.string.car_power_button_disconnect
-    VpnState.CONNECTING, VpnState.RECONNECTING -> CoreR.string.main_connecting
+    // The same action cancels a pending connection through the existing stop path.
+    VpnState.CONNECTING, VpnState.RECONNECTING -> CoreR.string.cancel
     VpnState.ERROR, VpnState.DISCONNECTED -> CoreR.string.car_power_button_connect
 }
 
