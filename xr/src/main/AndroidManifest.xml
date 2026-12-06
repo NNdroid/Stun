@@ -74,7 +74,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="TProxy on XR." />
+                android:value="User-enabled transparent-proxy mode; keeps the configured packet-redirection tunnel active while device traffic is routed through it." />
         </service>
 
     </application>
