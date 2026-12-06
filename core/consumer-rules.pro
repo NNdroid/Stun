@@ -58,7 +58,7 @@
 
 # ─── 3. Room Database & DAOs ───
 # 这里原先五条规则已全部删除，两条原因：
-#   a) 本仓库 Room 2.8.4 走 KSP（com.google.devtools.ksp 2.3.6），注解在编译期被
+#   a) 本仓库 Room 2.8.4 走 KSP（com.google.devtools.ksp 2.3.12），注解在编译期被
 #      room-compiler 消费，生成代码直引实体字段与 DAO 方法，运行时不反射这三个注解。
 #   b) 全工程 @Entity/@Dao/@Database 只出现在 app.fjj.stun.repo 包的 5 个文件里
 #      （Profile/Subscription/AppDatabase/ProfileDao/SubscriptionDao），而该包已被下面
