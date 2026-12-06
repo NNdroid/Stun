@@ -1625,8 +1625,6 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
             previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
             previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
-            previewAvatarImage.visibility = View.GONE
-            previewAvatarImage.setImageDrawable(null)
             paletteTargetRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT) View.VISIBLE else View.GONE
             modeButtons.forEach { (type, button) ->
                 button.isChecked = type == draft.backgroundType
