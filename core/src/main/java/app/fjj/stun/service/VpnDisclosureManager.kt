@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import app.fjj.stun.core.R
+import app.fjj.stun.repo.SettingsManager
 
 /**
  * One-time, versioned prominent disclosure shown before Stun requests Android VpnService access.
@@ -19,6 +20,11 @@ object VpnDisclosureManager {
         context.applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(ACCEPTED_VERSION, 0) >= DISCLOSURE_VERSION
+
+    /** Whether the current service mode needs the affirmative Android VPN data disclosure. */
+    fun requiresAcceptance(context: Context): Boolean =
+        SettingsManager.getServiceMode(context) != SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasAccepted(context)
 
     internal fun accept(context: Context) {
         context.applicationContext
