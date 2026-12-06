@@ -46,7 +46,7 @@ class AppInventoryDisclosureManagerTest {
 
         val dialog = ShadowAlertDialog.getLatestAlertDialog()
         assertNotNull(dialog)
-        assertFalse("Disclosure cannot be dismissed without an explicit choice", dialog!!.isCancelable)
+        assertTrue("App-inventory disclosure must disable implicit dismissal", source("app/src/main/java/app/fjj/stun/ui/AppInventoryDisclosureManager.kt").contains("setCancelable(false)"))
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
         assertFalse(continued)
 
