@@ -31,6 +31,7 @@ let webdavSyncMode = 'upload';
 
 const I18N = {
   'zh-CN': {
+    app_inventory_consent_required: "请先在应用中查看并同意应用列表访问说明，再使用此功能。",
     active_route_direct: "直连", active_route_proxy: "代理", active_route_direct_title: "直连连接", active_route_proxy_title: "代理转发连接",
     edit_sec_1_title: "🖥️ 基础连接与 SSH 认证",
     edit_profile_icon_label: "节点图标",
@@ -624,6 +625,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日志）",
   },
   'zh-TW': {
+    app_inventory_consent_required: "請先在應用程式中查看並同意應用程式清單存取說明，再使用此功能。",
     active_route_direct: "直連", active_route_proxy: "代理", active_route_direct_title: "直連連線", active_route_proxy_title: "代理轉發連線",
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
     edit_profile_icon_label: "節點圖示",
@@ -1216,6 +1218,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日誌）",
   },
   'en': {
+    app_inventory_consent_required: "Review and accept the app inventory disclosure in the app before using this feature.",
     active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_title: "Direct connection", active_route_proxy_title: "Proxied connection",
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
     edit_profile_icon_label: "Node icon",
@@ -1810,6 +1813,7 @@ label_tunnel_tls: '🔒 TLS encryption',
     opt_log_all: "ALL (all logs)",
   },
   'ja': {
+    app_inventory_consent_required: "この機能を使用する前に、アプリ内でアプリ一覧へのアクセスに関する説明を確認し、同意してください。",
     active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_direct_title: "直接接続", active_route_proxy_title: "プロキシ経由の接続",
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
     edit_profile_icon_label: "ノードアイコン",
@@ -2402,6 +2406,7 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     opt_log_all: "ALL（すべてのログ）",
   },
   'de': {
+    app_inventory_consent_required: "Bitte lesen und akzeptieren Sie in der App den Hinweis zum Zugriff auf die App-Liste, bevor Sie diese Funktion verwenden.",
     active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_title: "Direkte Verbindung", active_route_proxy_title: "Über Proxy geleitete Verbindung",
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
     edit_profile_icon_label: "Knotensymbol",
@@ -2996,6 +3001,7 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     opt_log_all: "ALL (alle Protokolle)",
   },
   'fr': {
+    app_inventory_consent_required: "Veuillez consulter et accepter dans l’application l’avis relatif à l’accès à la liste des applications avant d’utiliser cette fonctionnalité.",
     active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_title: "Connexion directe", active_route_proxy_title: "Connexion via proxy",
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
     edit_profile_icon_label: "Icône du nœud",
