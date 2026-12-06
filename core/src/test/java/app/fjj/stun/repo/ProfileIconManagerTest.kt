@@ -2,6 +2,8 @@ package app.fjj.stun.repo
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -19,11 +22,29 @@ import java.io.File
 class ProfileIconManagerTest {
     private val context: Context get() = org.robolectric.RuntimeEnvironment.getApplication()
 
-    private fun createWebp(): ByteArray =
-        android.util.Base64.decode(
-            "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==",
-            android.util.Base64.DEFAULT
-        )
+    /**
+     * Produce a real WebP through Android's encoder. A hand-written RIFF sample can
+     * pass the signature check but fail Robolectric's platform decoder, which is
+     * exactly the validation path exercised by ProfileIconManager.isValidWebp().
+     */
+    private fun createWebp(): ByteArray {
+        val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(0xff336699.toInt())
+            val bytes = ByteArrayOutputStream().use { output ->
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.WEBP, 85, output))
+                output.toByteArray()
+            }
+            assertEquals("image/webp", BitmapFactory.Options().run {
+                inJustDecodeBounds = true
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, this)
+                outMimeType
+            })
+            return bytes
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
