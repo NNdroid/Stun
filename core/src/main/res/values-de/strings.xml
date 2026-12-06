@@ -814,4 +814,11 @@
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
     <string name="xr_spatial_quick_control">Schnellsteuerung</string>
     <string name="xr_spatial_current_node">Aktueller Knoten</string>
+    <string name="wear_current_node_format">Knoten: %1$s</string>
+    <string name="wear_tile_error">VPN-Fehler</string>
+    <string name="wear_complication_service_label">Stun VPN-Status</string>
+    <string name="wear_complication_on">AN</string>
+    <string name="wear_complication_off">AUS</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>

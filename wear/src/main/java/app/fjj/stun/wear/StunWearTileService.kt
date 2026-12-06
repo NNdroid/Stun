@@ -15,6 +15,7 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import com.google.common.util.concurrent.Futures
@@ -171,30 +172,31 @@ internal object StunTileResources {
     const val DISCONNECTED_COLOR = 0xFFF44336.toInt()
 }
 
+internal fun wearTileStatusResource(state: VpnState): Int = when (state) {
+    VpnState.CONNECTED -> CoreR.string.wear_tile_connected
+    VpnState.CONNECTING, VpnState.RECONNECTING -> CoreR.string.main_connecting
+    VpnState.ERROR -> CoreR.string.wear_tile_error
+    VpnState.DISCONNECTED -> CoreR.string.wear_tile_disconnected
+}
+
+internal fun wearTileToggleResource(state: VpnState): Int = when (state) {
+    VpnState.CONNECTED -> CoreR.string.car_power_button_disconnect
+    // The same action cancels a pending connection through the existing stop path.
+    VpnState.CONNECTING, VpnState.RECONNECTING -> CoreR.string.cancel
+    VpnState.ERROR, VpnState.DISCONNECTED -> CoreR.string.car_power_button_connect
+}
+
 class StunWearTileService : TileService() {
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val isConnected = state == VpnState.CONNECTED
-        val isConnecting = state == VpnState.CONNECTING || state == VpnState.RECONNECTING
-
-        val statusText = when {
-            isConnected -> getString(CoreR.string.wear_tile_connected)
-            isConnecting -> getString(CoreR.string.main_connecting)
-            else -> getString(CoreR.string.wear_tile_disconnected)
+        val statusText = getString(wearTileStatusResource(state))
+        val statusColor = when (state) {
+            VpnState.CONNECTED -> StunTileResources.CONNECTED_COLOR
+            VpnState.CONNECTING, VpnState.RECONNECTING -> StunTileResources.CONNECTING_COLOR
+            VpnState.ERROR, VpnState.DISCONNECTED -> StunTileResources.DISCONNECTED_COLOR
         }
-
-        val statusColor = when {
-            isConnected -> StunTileResources.CONNECTED_COLOR
-            isConnecting -> StunTileResources.CONNECTING_COLOR
-            else -> StunTileResources.DISCONNECTED_COLOR
-        }
-
-        val toggleText = when {
-            isConnected -> getString(CoreR.string.car_power_button_disconnect)
-            isConnecting -> getString(CoreR.string.main_connecting)
-            else -> getString(CoreR.string.car_power_button_connect)
-        }
+        val toggleText = getString(wearTileToggleResource(state))
 
         return Futures.immediateFuture(buildStunTile(statusText, statusColor, packageName, toggleText))
     }
@@ -209,6 +211,7 @@ class StunWearTileService : TileService() {
          * 连接后表盘最长 30s 还显示旧状态，所以观察者里每个状态变化都推一次。
          */
         fun requestTileUpdate(context: Context) {
+            if (!WearDeviceRuntime.supports(DeviceOperation.USE_TILE)) return
             runCatching {
                 TileService.getUpdater(context).requestUpdate(StunWearTileService::class.java)
             }

@@ -811,4 +811,11 @@
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
     <string name="xr_spatial_quick_control">Quick controls</string>
     <string name="xr_spatial_current_node">Current node</string>
+    <string name="wear_current_node_format">Node: %1$s</string>
+    <string name="wear_tile_error">VPN error</string>
+    <string name="wear_complication_service_label">Stun VPN status</string>
+    <string name="wear_complication_on">ON</string>
+    <string name="wear_complication_off">OFF</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>

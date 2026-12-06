@@ -813,4 +813,11 @@
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
     <string name="xr_spatial_quick_control">快捷控制</string>
     <string name="xr_spatial_current_node">当前节点</string>
+    <string name="wear_current_node_format">当前节点：%1$s</string>
+    <string name="wear_tile_error">VPN 异常</string>
+    <string name="wear_complication_service_label">Stun VPN 状态</string>
+    <string name="wear_complication_on">开</string>
+    <string name="wear_complication_off">关</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">错</string>
 </resources>

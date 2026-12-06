@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.Base64
 import android.view.View
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.widget.Toast
 import android.widget.EditText
 import java.io.ByteArrayOutputStream
@@ -19,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
@@ -28,6 +31,7 @@ import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.ProfileTransferCodec
+import app.fjj.stun.util.RootShell
 import app.fjj.stun.util.ShareCryptoUtils
 import app.fjj.stun.wear.databinding.ActivityWearMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +45,7 @@ class WearMainActivity : AppCompatActivity() {
     private lateinit var adapter: ProfileAdapterWear
     private var isVpnRunning = false
     private var isVpnTransitioning = false
+    private var hasRootForTProxy = false
 
     private val profileImportLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -87,6 +92,7 @@ class WearMainActivity : AppCompatActivity() {
         binding = ActivityWearMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupRotaryInput()
         setupRecyclerView()
         setupListeners()
         observeData()
@@ -95,10 +101,33 @@ class WearMainActivity : AppCompatActivity() {
         handleTileAction(intent)
     }
 
+    /**
+     * Wear rotary crowns send SOURCE_ROTARY_ENCODER scroll events rather than touch gestures.
+     * Route them to the single parent scroller so the nested, non-scrolling node list remains usable.
+     */
+    private fun setupRotaryInput() {
+        val rotaryListener = View.OnGenericMotionListener { _, event ->
+            if (event.action == MotionEvent.ACTION_SCROLL &&
+                event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)
+            ) {
+                val pixels = (-event.getAxisValue(MotionEvent.AXIS_SCROLL) *
+                    48f * resources.displayMetrics.density).toInt()
+                if (pixels != 0) binding.wearScroll.scrollBy(0, pixels)
+                true
+            } else {
+                false
+            }
+        }
+        binding.wearScroll.setOnGenericMotionListener(rotaryListener)
+        binding.rvWearNodes.setOnGenericMotionListener(rotaryListener)
+    }
+
     private fun setupRecyclerView() {
         adapter = ProfileAdapterWear(
             onProfileClick = { profile ->
                 when {
+                    !WearDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE) ->
+                        UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
                     isVpnTransitioning ->
                         Toast.makeText(this, getString(CoreR.string.main_profile_switch_disabled), Toast.LENGTH_SHORT).show()
                     // 与 TV 对齐：连接中点别的节点 → 确认后「切换 + 重连」
@@ -149,7 +178,11 @@ class WearMainActivity : AppCompatActivity() {
             handleStartStop()
         }
         binding.btnWearImport.setOnClickListener {
-            profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            if (WearDeviceRuntime.supports(DeviceOperation.IMPORT_PROFILE)) {
+                profileImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            } else {
+                UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            }
         }
     }
 
@@ -324,8 +357,6 @@ class WearMainActivity : AppCompatActivity() {
     private fun observeData() {
         StunRepository.vpnState.observe(this) { state ->
             updateVpnUi(state)
-            // 状态变化即请求刷新 Tile（默认 30s freshness 太迟钝）
-            StunWearTileService.requestTileUpdate(applicationContext)
         }
 
         StunRepository.txRate.observe(this) { rate ->
@@ -384,6 +415,12 @@ class WearMainActivity : AppCompatActivity() {
             val selectedId = SettingsManager.getSelectedProfileId(this@WearMainActivity)
             withContext(Dispatchers.Main) {
                 adapter.updateProfiles(profiles, selectedId)
+                val selectedName = profiles.firstOrNull { it.id == selectedId }?.name
+                binding.tvWearCurrentNode.text = selectedName?.let {
+                    getString(CoreR.string.wear_current_node_format, it)
+                }.orEmpty()
+                binding.tvWearCurrentNode.visibility =
+                    if (selectedName.isNullOrBlank()) View.GONE else View.VISIBLE
                 // 空列表提示：手表没有添加节点的入口，必须告诉用户去手机端推送
                 binding.tvWearEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             }
@@ -420,7 +457,7 @@ class WearMainActivity : AppCompatActivity() {
                 binding.wearStatusDot.backgroundTintList =
                     android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
                 binding.tvWearStatus.text =
-                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.main_disconnected)
+                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.wear_tile_error)
             }
             else -> {
                 isVpnRunning = false
@@ -438,6 +475,38 @@ class WearMainActivity : AppCompatActivity() {
 
     private fun handleStartStop() {
         val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+        val operation = if (
+            currentState == VpnState.CONNECTED ||
+            currentState == VpnState.CONNECTING ||
+            currentState == VpnState.RECONNECTING
+        ) {
+            DeviceOperation.STOP_ACTIVE_SERVICE
+        } else if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        val isActive = currentState == VpnState.CONNECTED ||
+            currentState == VpnState.CONNECTING || currentState == VpnState.RECONNECTING
+        if (!isActive &&
+            SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasRootForTProxy
+        ) {
+            // su may show a superuser prompt; request it only after an explicit power/tile action.
+            lifecycleScope.launch {
+                hasRootForTProxy = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                if (hasRootForTProxy) {
+                    handleStartStop()
+                } else {
+                    UserFeedback.error(this@WearMainActivity, binding.root, getString(CoreR.string.error_root_required))
+                }
+            }
+            return
+        }
+        if (!WearDeviceRuntime.supports(operation, isRooted = hasRootForTProxy)) {
+            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            return
+        }
         when (currentState) {
             VpnState.CONNECTED -> stopVpnService()
             // 连接中再按 = 取消连接（此前按钮被禁用，卡死的重连无处可逃）
@@ -457,6 +526,19 @@ class WearMainActivity : AppCompatActivity() {
     }
 
     private fun startSelectedService() {
+        val operation = if (SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY) {
+            DeviceOperation.START_TPROXY
+        } else {
+            DeviceOperation.START_VPN
+        }
+        if (!WearDeviceRuntime.supports(operation, isRooted = hasRootForTProxy)) {
+            UserFeedback.error(
+                this,
+                binding.root,
+                getString(if (operation == DeviceOperation.START_TPROXY) CoreR.string.error_root_required else CoreR.string.error_unknown)
+            )
+            return
+        }
         // 没选节点就拉服务只会空转重连（首跑点了电源没反应的根因）
         if (SettingsManager.getSelectedProfileId(this) == null) {
             Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()

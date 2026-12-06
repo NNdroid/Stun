@@ -2,6 +2,7 @@ package app.fjj.stun.wear
 
 import android.app.Application
 import androidx.work.Configuration
+import androidx.lifecycle.Observer
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
@@ -17,6 +18,12 @@ class WearApp : Application(), Configuration.Provider {
             .build()
 
     private var goLogReceiver: LogReceiver? = null
+
+    private val vpnStateObserver = Observer<app.fjj.stun.repo.VpnState> {
+        // Both glance surfaces must follow the service state while WearMainActivity is closed.
+        StunWearTileService.requestTileUpdate(applicationContext)
+        StunComplicationDataSourceService.requestUpdate(applicationContext)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -42,6 +49,11 @@ class WearApp : Application(), Configuration.Provider {
         // 交给 AppBootstrap：IO + 判定只此一处（规则库不再看 last_update_time，见 needsDeploy），
         // 规则库更新检查也由它在部署完成后做 —— 部署还在跑时去问「文件在不在」只会白排下载。
         AppBootstrap.start(this)
+
+        // Complication refresh must not depend on WearMainActivity being visible. The VPN
+        // service updates this process-wide LiveData directly while the app is in the background;
+        // observe it at Application scope so every active watch-face slot receives the new state.
+        StunRepository.vpnState.observeForever(vpnStateObserver)
     }
 
     private fun initLogger() {
