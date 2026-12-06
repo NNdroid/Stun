@@ -14,18 +14,15 @@ class CarDeviceRuntimeTest {
     fun projectionOnlyExposesPairedRemoteControlWhenPermissionAndSyncAreEnabled() {
         val ready = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_PROJECTION,
-            hasBluetoothConnectPermission = true,
-            remoteSyncEnabled = true
+            hasBluetoothConnectPermission = true
         )
         val denied = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_PROJECTION,
-            hasBluetoothConnectPermission = false,
-            remoteSyncEnabled = true
+            hasBluetoothConnectPermission = false
         )
         val disabled = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_PROJECTION,
-            hasBluetoothConnectPermission = true,
-            remoteSyncEnabled = false
+            hasBluetoothConnectPermission = true
         )
 
         assertEquals(DevicePlatform.ANDROID_AUTO, ready.platform)
