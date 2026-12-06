@@ -213,14 +213,14 @@
     <string name="main_selected">Ausgewählt: %1$s</string>
     <string name="main_empty_profiles">Keine Knoten gefunden. Fügen Sie einen aus dem Werkzeugkasten hinzu!</string>
     <string name="main_qr_fail">Fehler beim Erzeugen des QR-Codes</string>
-    <string name="main_profile_switch_disabled">VPN vor dem Knotenwechsel stoppen.</string>
+    <string name="main_profile_switch_disabled">proxy service vor dem Knotenwechsel stoppen.</string>
 
     <string name="service_mode">Arbeitsmodus</string>
-    <string name="service_mode_vpn">VPN-Modus</string>
+    <string name="service_mode_vpn">proxy service-Modus</string>
     <string name="service_mode_tproxy">Transparenter Proxy (Root)</string>
 
     <string name="app_filtering">Split-Tunneling</string>
-    <string name="app_filtering_subtitle">Wählen Sie, welche Apps über das VPN verbunden werden.</string>
+    <string name="app_filtering_subtitle">Wählen Sie, welche Apps über das proxy service verbunden werden.</string>
     <string name="filter_mode">Filter-Modus</string>
     <string name="filter_apps_hint">Paketnamen (kommagetrennt)</string>
     <string name="override_app_filtering">Globales Split-Tunneling überschreiben</string>
@@ -248,7 +248,7 @@
     <string name="profile_added">Knoten hinzugefügt: %1$s</string>
     <string name="profile_already_exists">Knoten mit derselben Adresse existiert bereits</string>
     <string name="invalid_qr">Ungültiges QR-Code-Format</string>
-    <string name="vpn_permission_denied">VPN-Berechtigung verweigert</string>
+    <string name="vpn_permission_denied">proxy service-Berechtigung verweigert</string>
     <string name="notification_permission_required">Benachrichtigungsberechtigung für Stabilität erforderlich.</string>
     <string name="notification_permission_denied_continue">Benachrichtigungen sind deaktiviert; die Verbindung wird ohne Benachrichtigungsdetails fortgesetzt.</string>
     <string name="error_root_required">Transparenter Proxy erfordert Root-Zugriff.</string>
@@ -406,7 +406,7 @@
     <string name="tv_stop_sync">Sync-Server stoppen</string>
     <string name="tv_start_sync">Sync-Server starten</string>
     <string name="tv_select_node_hint">Bitte zuerst einen Knoten wählen</string>
-    <string name="tv_vpn_permission_denied">VPN-Berechtigung verweigert</string>
+    <string name="tv_vpn_permission_denied">proxy service-Berechtigung verweigert</string>
     <string name="tv_push_confirm_title">Knoten-Übertragungsanfrage</string>
     <string name="tv_push_confirm_message">Von Gerät: [%1$s]\nKnoten: „%2$s“\nServer: %3$s\nProtokoll: %4$s\n\nAkzeptieren und auf TV speichern?</string>
     <string name="tv_push_accepted">Knoten akzeptiert: %1$s</string>
@@ -425,13 +425,13 @@
     <string name="tv_action_control">TV fernsteuern</string>
     <string name="tv_remote_connected">Verbunden</string>
     <string name="tv_remote_disconnected">Getrennt</string>
-    <string name="tv_remote_start_vpn">TV-VPN starten</string>
-    <string name="tv_remote_stop_vpn">TV-VPN trennen</string>
+    <string name="tv_remote_start_vpn">TV-proxy service starten</string>
+    <string name="tv_remote_stop_vpn">TV-proxy service trennen</string>
     <string name="tv_remote_reconnecting">Verbindung wird hergestellt…</string>
     <string name="tv_remote_disconnecting">Trennung läuft…</string>
     <string name="tv_remote_starting">Wird gestartet…</string>
     <string name="tv_remote_reconnect">Neu verbinden</string>
-    <string name="tv_remote_reconnecting_action">TV-VPN wird neu gestartet…</string>
+    <string name="tv_remote_reconnecting_action">TV-proxy service wird neu gestartet…</string>
     <string name="tv_remote_switch_node">TV-Knoten wechseln</string>
     <string name="tv_remote_push_and_start">Aktuellen Knoten senden und starten</string>
     <string name="tv_remote_traffic_live">Echtzeit-Datenverkehr</string>
@@ -443,7 +443,7 @@
     <string name="tv_remote_node_switched">TV-Knoten gewechselt zu: %1$s</string>
     <string name="tv_waiting_confirmation">Warte auf Bestätigung am TV…</string>
     <string name="mcp_server_title">MCP-Agent-Server</string>
-    <string name="mcp_server_summary">Ermöglicht Codex, Claude Code und anderen MCP-Clients die VPN-Steuerung und Knotenabfrage</string>
+    <string name="mcp_server_summary">Ermöglicht Codex, Claude Code und anderen MCP-Clients die proxy service-Steuerung und Knotenabfrage</string>
     <string name="mcp_server_port">MCP-Port</string>
     <string name="mcp_server_copy_config">Codex / Claude Code-Konfiguration kopieren</string>
     <string name="mcp_server_config_copied">MCP-Konfiguration in die Zwischenablage kopiert</string>
@@ -599,7 +599,7 @@
     <string name="tv_profile_focus_hint">[OK] Knoten wechseln  ·  [Menü/Langer Druck] Test &amp; Löschen</string>
     <string name="tv_latency_testing">Teste...</string>
     <string name="tv_switch_confirm_title">Knoten wechseln</string>
-    <string name="tv_switch_confirm_message">VPN ist verbunden. Zu „%1$s“ wechseln und neu verbinden?</string>
+    <string name="tv_switch_confirm_message">proxy service ist verbunden. Zu „%1$s“ wechseln und neu verbinden?</string>
     <string name="tv_web_no_auth_warning">Authentifizierung ist aus: Jedes Gerät in diesem Netzwerk kann diesen Fernseher steuern.</string>
     <string name="auth_password_badge">Passwort</string>
     <string name="auth_private_key_badge">Privater Schlüssel</string>
@@ -637,7 +637,7 @@
     <string name="car_dashboard_title">Fahrzeug-Dashboard</string>
     <string name="car_power_button_connect">VERBINDEN</string>
     <string name="car_power_button_disconnect">TRENNEN</string>
-    <string name="car_vpn_consent_required">VPN-Genehmigung erforderlich — bitte zuerst Stun auf diesem Gerät öffnen und die Verbindungsberechtigung erteilen</string>
+    <string name="car_vpn_consent_required">proxy service-Genehmigung erforderlich — bitte zuerst Stun auf diesem Gerät öffnen und die Verbindungsberechtigung erteilen</string>
     <string name="car_status_protected">Geschützt</string>
     <string name="car_status_unprotected">Ungeschützt</string>
     <string name="car_bt_sync_on">Bluetooth-Sync: EIN</string>
@@ -656,13 +656,13 @@
     <!-- &ear&OS & XR Specific -->
     <string name="wear_app_name">Stun Wear</string>
     <string name="wear_tile_title">Stun Schalter</string>
-    <string name="wear_tile_connected">VPN Aktiv</string>
-    <string name="wear_tile_disconnected">VPN Aus</string>
+    <string name="wear_tile_connected">proxy service Aktiv</string>
+    <string name="wear_tile_disconnected">proxy service Aus</string>
     <string name="xr_app_name">Stun XR</string>
     <string name="xr_spatial_dashboard">Raum-Panel</string>
     <string name="xr_spatial_status_connected">Räumlicher Schutz Aktiv</string>
     <string name="xr_spatial_status_connecting">Räumlicher Schutz verbindet...</string>
-    <string name="car_automotive_unavailable">Auf diesem Automotive-System kann kein VPN aufgebaut werden - bitte die Phone-App verwenden.</string>
+    <string name="car_automotive_unavailable">Auf diesem Automotive-System kann kein proxy service aufgebaut werden - bitte die Phone-App verwenden.</string>
     <string name="xr_spatial_status_disconnected">Räumlicher Schutz Aus</string>
 
     <!-- Sh&rtcuts & Gemini App Actions -->
@@ -709,8 +709,8 @@
     <string name="bandwidth_upload">Upload</string>
     <string name="bandwidth_test_done">Download %1$s · Upload %2$s</string>
     <string name="bandwidth_test_downloading">Download wird über den Knoten getestet…</string>
-    <string name="bandwidth_test_hint">Misst den echten Download-/Upload-Durchsatz durch den Knoten-Tunnel. Zuerst VPN verbinden.</string>
-    <string name="bandwidth_test_need_vpn">Bitte zuerst das VPN verbinden, um den Test zu starten.</string>
+    <string name="bandwidth_test_hint">Misst den echten Download-/Upload-Durchsatz durch den Knoten-Tunnel. Zuerst proxy service verbinden.</string>
+    <string name="bandwidth_test_need_vpn">Bitte zuerst das proxy service verbinden, um den Test zu starten.</string>
     <string name="bandwidth_test_idle">Zum Starten des Tests tippen.</string>
     <string name="bandwidth_test_running">Teste…</string>
     <string name="bandwidth_test_start">Test starten</string>
@@ -778,12 +778,12 @@
     <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
     <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
     <string name="tv_boot_autostart_failed">Boot-Autostart konnte nicht aktualisiert werden</string>
-    <string name="tv_vpn_boot_autoconnect_on">VPN-Autoverbindung beim Start: EIN</string>
-    <string name="tv_vpn_boot_autoconnect_off">VPN-Autoverbindung beim Start: AUS</string>
-    <string name="tv_vpn_boot_autoconnect_hint">Nach dem Start und der Benutzerentsperrung wird versucht, die VPN-Verbindung mit dem zuletzt ausgewählten Knoten wiederherzustellen. Die VPN-Berechtigung muss bereits erteilt sein. Die App-Oberfläche wird nicht geöffnet. Der TProxy-Modus ist nicht betroffen.</string>
-    <string name="tv_vpn_boot_autoconnect_enabled">VPN-Autoverbindung beim Start aktiviert</string>
-    <string name="tv_vpn_boot_autoconnect_disabled">VPN-Autoverbindung beim Start deaktiviert</string>
-    <string name="tv_vpn_boot_autoconnect_failed">VPN-Autoverbindungseinstellung konnte nicht aktualisiert werden</string>
+    <string name="tv_proxy_boot_autostart_on">proxy service-Autoverbindung beim Start: EIN</string>
+    <string name="tv_proxy_boot_autostart_off">proxy service-Autoverbindung beim Start: AUS</string>
+    <string name="tv_proxy_boot_autostart_hint">Nach dem Start und der Benutzerentsperrung wird versucht, die proxy service-Verbindung mit dem zuletzt ausgewählten Knoten wiederherzustellen. Die proxy service-Berechtigung muss bereits erteilt sein. Die App-Oberfläche wird nicht geöffnet. Der TProxy-Modus ist nicht betroffen.</string>
+    <string name="tv_proxy_boot_autostart_enabled">proxy service-Autoverbindung beim Start aktiviert</string>
+    <string name="tv_proxy_boot_autostart_disabled">proxy service-Autoverbindung beim Start deaktiviert</string>
+    <string name="tv_proxy_boot_autostart_failed">proxy service-Autoverbindungseinstellung konnte nicht aktualisiert werden</string>
     <string name="profile_icon">Knotensymbol</string>
     <string name="profile_icon_change">Ändern</string>
     <string name="profile_icon_default">Standardsymbol wird verwendet</string>
