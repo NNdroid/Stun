@@ -818,7 +818,7 @@
     <string name="xr_spatial_quick_control">クイック操作</string>
     <string name="xr_spatial_current_node">現在のノード</string>
     <string name="app_inventory_disclosure_title">Stun によるアプリ一覧の使用について</string>
-    <string name="app_inventory_disclosure_message">Stun は、この端末にインストールされているアプリの名前とパッケージ ID を読み取り、VPN/プロキシ経由にするアプリ、または対象外にするアプリを選択できるようにします。Usage Access を許可している場合、よく使うアプリを表示するため、過去 7 日間のアプリ使用記録も読み取ります。これらの情報はアプリフィルター画面のためにこの端末上で処理され、検出したアプリ一覧や使用履歴が Stun のサーバーやリモートノードにアップロードされることはありません。同意しない場合は「今はしない」を選択してください。アプリフィルター画面は閉じますが、アプリごとのフィルターを使わずに Stun を引き続き利用できます。</string>
+    <string name="app_inventory_disclosure_message">Stun は、この端末上のアプリ名とパッケージ ID を読み取り、VPN/プロキシ経由にするアプリ、または対象外にするアプリを選べるようにします。Usage Access を許可した場合、よく使うアプリを表示するため過去 7 日間の使用記録も読み取ります。この端末の認証済み WebUI または MCP サーバー経由でアプリ一覧を要求すると、接続クライアントにアプリ名、パッケージ ID、バージョン情報、システムアプリかどうか、フィルター選択状態が返される場合があります。使用記録はこの端末内でのみ処理され、WebUI/MCP クライアントには返されません。これらの一覧や使用履歴が Stun のクラウドサーバーや VPN リモートノードにアップロードされることはありません。同意しない場合は「今はしない」を選択してください。アプリ一覧へのアクセスとアプリ別フィルターは無効のままですが、Stun の他の機能は引き続き利用できます。</string>
     <string name="app_inventory_disclosure_accept">同意して続行</string>
     <string name="app_inventory_disclosure_decline">今はしない</string>
 </resources>
