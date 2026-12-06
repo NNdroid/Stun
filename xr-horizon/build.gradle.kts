@@ -76,7 +76,9 @@ android {
     defaultConfig {
         applicationId = "app.fjj.stun"
         minSdk = 34
-        targetSdk = 37
+        // Meta Horizon Store requires API 34 for apps that include an immersive entry point.
+        // API 35–37 is only accepted for 2D-only panel apps.
+        targetSdk = 34
         versionCode = autoVersionCode
         versionName = autoVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
