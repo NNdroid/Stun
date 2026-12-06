@@ -17,6 +17,12 @@ class XRDeviceRuntimeTest {
     }
 
     @Test
+    fun tproxyRequiresExplicitRootCapability() {
+        val rooted = XRDeviceRuntime.create(spatialUiEnabled = true, isRooted = true)
+        assertTrue(XRDeviceRuntime.supports(rooted, DeviceOperation.START_TPROXY))
+    }
+
+    @Test
     fun localVpnAndProfileSelectionRemainAvailableInBothModes() {
         listOf(
             XRDeviceRuntime.create(spatialUiEnabled = true),
@@ -24,6 +30,7 @@ class XRDeviceRuntimeTest {
         ).forEach { runtime ->
             assertTrue(XRDeviceRuntime.supports(runtime, DeviceOperation.START_VPN))
             assertTrue(XRDeviceRuntime.supports(runtime, DeviceOperation.SELECT_PROFILE))
+            assertFalse(XRDeviceRuntime.supports(runtime, DeviceOperation.START_TPROXY))
         }
     }
 }

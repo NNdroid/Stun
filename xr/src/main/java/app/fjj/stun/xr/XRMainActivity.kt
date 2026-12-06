@@ -52,6 +52,7 @@ import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.GridSpans
 import app.fjj.stun.util.PingResults
+import app.fjj.stun.util.RootShell
 import app.fjj.stun.xr.databinding.ActivityXrMainBinding
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,8 @@ class XRMainActivity : AppCompatActivity() {
     private var spatialTxRate by mutableStateOf(0L)
     private var spatialRxRate by mutableStateOf(0L)
     private var spatialProfileName by mutableStateOf("")
+    private var spatialServiceMode by mutableStateOf(SettingsManager.SERVICE_MODE_VPN)
+    private var hasRootForTProxy = false
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -98,6 +101,7 @@ class XRMainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityXrMainBinding.inflate(layoutInflater)
+        spatialServiceMode = SettingsManager.getServiceMode(this)
         installAdaptiveContent()
 
         setupRecyclerView()
@@ -142,6 +146,7 @@ class XRMainActivity : AppCompatActivity() {
                             XRSpatialQuickPanel(
                                 vpnState = spatialVpnState,
                                 profileName = spatialProfileName,
+                                serviceMode = spatialServiceMode,
                                 txRate = spatialTxRate,
                                 rxRate = spatialRxRate,
                                 onToggle = ::handleStartStop
@@ -153,6 +158,13 @@ class XRMainActivity : AppCompatActivity() {
                 AndroidView(factory = { binding.root })
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The native 2D settings screen may change VPN/TProxy mode while the spatial panel
+        // remains alive; refresh this small piece of Compose state whenever we return.
+        spatialServiceMode = SettingsManager.getServiceMode(this)
     }
 
     private fun setupRecyclerView() {
@@ -314,8 +326,25 @@ class XRMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
+        val isActive = state == VpnState.CONNECTED ||
+            state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        if (!isActive &&
+            SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasRootForTProxy
+        ) {
+            // Do not trigger a superuser prompt until the user explicitly starts TProxy.
+            lifecycleScope.launch {
+                hasRootForTProxy = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                if (hasRootForTProxy) {
+                    handleStartStop()
+                } else {
+                    UserFeedback.error(this@XRMainActivity, binding.root, getString(CoreR.string.error_root_required))
+                }
+            }
+            return
+        }
         if (!XRDeviceRuntime.supports(
-                XRDeviceRuntime.create(spatialUiEnabled = false),
+                XRDeviceRuntime.create(spatialUiEnabled = false, isRooted = hasRootForTProxy),
                 operation
             )
         ) {
@@ -340,7 +369,7 @@ class XRMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!XRDeviceRuntime.supports(
-                XRDeviceRuntime.create(spatialUiEnabled = false),
+                XRDeviceRuntime.create(spatialUiEnabled = false, isRooted = hasRootForTProxy),
                 operation
             )
         ) {
@@ -407,6 +436,7 @@ class XRMainActivity : AppCompatActivity() {
 private fun XRSpatialQuickPanel(
     vpnState: VpnState,
     profileName: String,
+    serviceMode: Int,
     txRate: Long,
     rxRate: Long,
     onToggle: () -> Unit,
@@ -442,6 +472,24 @@ private fun XRSpatialQuickPanel(
                     color = if (connected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface
                 )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(CoreR.string.service_mode),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(
+                            if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY) {
+                                CoreR.string.service_mode_tproxy
+                            } else {
+                                CoreR.string.service_mode_vpn
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 if (profileName.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
