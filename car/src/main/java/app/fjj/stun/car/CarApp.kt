@@ -103,6 +103,9 @@ class CarApp : Application(), Configuration.Provider {
                 }
                 "restart_vpn" -> {
                     VpnControls.stop(this)
+                    // Let the asynchronous ACTION_STOP reach the service before observing state;
+                    // DISCONNECTED may still be the old value while the stop intent is queued.
+                    delay(600L)
                     var waitedMs = 0L
                     while (true) {
                         val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
