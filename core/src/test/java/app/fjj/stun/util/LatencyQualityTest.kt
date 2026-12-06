@@ -22,6 +22,17 @@ class LatencyQualityTest {
     }
 
     @Test
+    fun computesMeanAbsoluteAdjacentRttVariation() {
+        assertEquals(15L, QualityCalculator.jitter(listOf(40L, 50L, 70L)))
+    }
+
+    @Test
+    fun jitterNeedsAtLeastTwoSuccessfulSamples() {
+        assertEquals(0L, QualityCalculator.jitter(emptyList()))
+        assertEquals(0L, QualityCalculator.jitter(listOf(42L)))
+    }
+
+    @Test
     fun rejectsPlaceholdersAndErrorMessagesWithNumbers() {
         listOf(null, "", "—", "...", "timeout", "HTTP 200", "0 ms", "-1 ms", "500ms error")
             .forEach {

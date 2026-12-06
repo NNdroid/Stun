@@ -192,6 +192,15 @@ const I18N = {
     stat_speed: '⚡ 实时速率 (↑ / ↓)',
     stat_total: 'Σ 累计传输总量',
     stat_filter: '🔀 应用分流状态',
+    quality_title: '📶 连接质量',
+    quality_current: '当前 RTT',
+    quality_average: '平均 RTT',
+    quality_jitter: '抖动',
+    quality_loss: '丢包率',
+    quality_min: '最小 RTT',
+    quality_max: '最大 RTT',
+    quality_p95: 'P95 RTT',
+    quality_samples: '样本',
     server_banner_title: '🖥️ 服务端 Banner',
     server_banner_version_label: 'SSH 服务器标识',
     stat_active_conns: '🔌 当前活跃连接数',
@@ -727,6 +736,15 @@ label_tunnel_tls: '🔒 TLS 加密',
     stat_speed: '⚡ 即時速率 (↑ / ↓)',
     stat_total: 'Σ 累計傳輸總量',
     stat_filter: '🔀 應用分流狀態',
+    quality_title: '📶 連線品質',
+    quality_current: '目前 RTT',
+    quality_average: '平均 RTT',
+    quality_jitter: '抖動',
+    quality_loss: '丟包率',
+    quality_min: '最小 RTT',
+    quality_max: '最大 RTT',
+    quality_p95: 'P95 RTT',
+    quality_samples: '樣本',
     server_banner_title: '🖥️ 伺服端 Banner',
     server_banner_version_label: 'SSH 伺服器識別',
     stat_active_conns: '🔌 當前活躍連線數',
@@ -1261,6 +1279,15 @@ label_tunnel_tls: '🔒 TLS 加密',
     stat_speed: '⚡ Live Speed (↑ / ↓)',
     stat_total: 'Σ Total Traffic',
     stat_filter: '🔀 App Routing',
+    quality_title: '📶 Connection Quality',
+    quality_current: 'Current RTT',
+    quality_average: 'Average RTT',
+    quality_jitter: 'Jitter',
+    quality_loss: 'Packet Loss',
+    quality_min: 'Min RTT',
+    quality_max: 'Max RTT',
+    quality_p95: 'P95 RTT',
+    quality_samples: 'Samples',
     server_banner_title: '🖥️ Server Banner',
     server_banner_version_label: 'SSH Server Identity',
     stat_active_conns: '🔌 Active Conns',
@@ -1797,6 +1824,15 @@ label_tunnel_tls: '🔒 TLS encryption',
     stat_speed: '⚡ リアルタイム速度',
     stat_total: 'Σ 総通信量',
     stat_filter: '🔀 分割トンネル状態',
+    quality_title: '📶 接続品質',
+    quality_current: '現在の RTT',
+    quality_average: '平均 RTT',
+    quality_jitter: 'ジッター',
+    quality_loss: 'パケット損失',
+    quality_min: '最小 RTT',
+    quality_max: '最大 RTT',
+    quality_p95: 'P95 RTT',
+    quality_samples: 'サンプル',
     server_banner_title: '🖥️ サーバー Banner',
     server_banner_version_label: 'SSH サーバー識別子',
     stat_active_conns: '🔌 アクティブ接続',
@@ -2331,6 +2367,15 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     stat_speed: '⚡ Live-Geschwindigkeit',
     stat_total: 'Σ Gesamtverkehr',
     stat_filter: '🔀 App-Routing',
+    quality_title: '📶 Verbindungsqualität',
+    quality_current: 'Aktuelle RTT',
+    quality_average: 'Durchschnittliche RTT',
+    quality_jitter: 'Jitter',
+    quality_loss: 'Paketverlust',
+    quality_min: 'Min. RTT',
+    quality_max: 'Max. RTT',
+    quality_p95: 'P95 RTT',
+    quality_samples: 'Messwerte',
     server_banner_title: '🖥️ Server-Banner',
     server_banner_version_label: 'SSH-Server-Kennung',
     stat_active_conns: '🔌 Aktive Verbindungen',
@@ -2867,6 +2912,15 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     stat_speed: '⚡ Débit en direct',
     stat_total: 'Σ Trafic total',
     stat_filter: '🔀 Routage des applications',
+    quality_title: '📶 Qualité de connexion',
+    quality_current: 'RTT actuel',
+    quality_average: 'RTT moyen',
+    quality_jitter: 'Gigue',
+    quality_loss: 'Perte de paquets',
+    quality_min: 'RTT min.',
+    quality_max: 'RTT max.',
+    quality_p95: 'RTT P95',
+    quality_samples: 'Échantillons',
     server_banner_title: '🖥️ Bannière du serveur',
     server_banner_version_label: 'Identité du serveur SSH',
     stat_active_conns: '🔌 Connexions actives',
@@ -3997,6 +4051,42 @@ function sanitizeBannerHtml(raw) {
   return box.innerHTML;
 }
 
+function drawQualityTrend(values) {
+  const canvas = document.getElementById('quality-trend');
+  if (!canvas) return;
+  const samples = Array.isArray(values) ? values.map(Number).filter(v => Number.isFinite(v) && v > 0) : [];
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(1, Math.floor(rect.width));
+  const height = Math.max(1, Math.floor(rect.height));
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border-hover').trim() || '#64748B';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 2; i++) {
+    const y = height * i / 3;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+  if (samples.length < 2) return;
+  const min = Math.min(...samples);
+  const max = Math.max(...samples);
+  const range = Math.max(1, max - min);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--success').trim() || '#10B981';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  samples.forEach((value, index) => {
+    const x = width * index / (samples.length - 1);
+    const y = height - ((value - min) / range) * (height - 8) - 4;
+    if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
 async function fetchStatus() {
   try {
     const res = await fetch('/api/status?token=' + token);
@@ -4023,6 +4113,24 @@ async function fetchStatus() {
     document.getElementById('stat-speed').textContent = '↑ ' + formatBytes(data.txRate) + '/s   ↓ ' + formatBytes(data.rxRate) + '/s';
     document.getElementById('stat-total').textContent = '↑ ' + formatBytes(data.txTotal) + '   ↓ ' + formatBytes(data.rxTotal);
     document.getElementById('stat-filter').textContent = data.filterMode === 1 ? t('filter_status_allow', {count: data.filterAppsCount}) : t('filter_status_disallow', {count: data.filterAppsCount});
+
+    const quality = data.qualityStats || {};
+    const qualitySamples = Number(quality.totalSamples) || 0;
+    const formatQualityMs = value => Number.isFinite(Number(value)) && Number(value) >= 0
+      ? Math.round(Number(value)) + ' ms' : '—';
+    const qualityCard = document.getElementById('quality-card');
+    if (qualityCard) qualityCard.style.display = qualitySamples > 0 ? 'flex' : 'none';
+    document.getElementById('quality-current').textContent = formatQualityMs(quality.currentMs);
+    document.getElementById('quality-average').textContent = formatQualityMs(quality.averageMs);
+    document.getElementById('quality-jitter').textContent = formatQualityMs(quality.jitterMs);
+    document.getElementById('quality-loss').textContent =
+      Number.isFinite(Number(quality.lossPercent)) ? Number(quality.lossPercent).toFixed(1) + '%' : '—';
+    document.getElementById('quality-min').textContent = formatQualityMs(quality.minMs);
+    document.getElementById('quality-max').textContent = formatQualityMs(quality.maxMs);
+    document.getElementById('quality-p95').textContent = formatQualityMs(quality.p95Ms);
+    document.getElementById('quality-samples').textContent =
+      t('quality_samples') + ' ' + (Number(quality.successfulSamples) || 0) + '/' + qualitySamples;
+    drawQualityTrend(data.latencyTrend || []);
 
     // 服务端 Banner：SSH 标识 + 认证 banner，两者皆空则隐藏整卡
     const bannerCard = document.getElementById('server-banner-card');

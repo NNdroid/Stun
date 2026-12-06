@@ -684,3 +684,10 @@ input:checked + .toggle-slider:before{
   background: rgba(56, 189, 248, 0.13);
   border-color: rgba(56, 189, 248, 0.32);
 }
+
+
+/* ── Connection quality trend ── */
+.quality-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.quality-grid .stat-box{padding:10px 12px;gap:4px}
+.quality-grid .stat-value{font-size:1.05rem}
+.quality-trend{display:block;width:100%;height:72px;margin-top:8px;overflow:visible}

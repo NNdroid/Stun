@@ -75,4 +75,7 @@
     <string name="qr_stream_scan_checksum_failed">The assembled data failed verification. Please scan again.</string>
     <string name="qr_stream_scan_too_large">This transfer is too large to receive.</string>
     <string name="qr_stream_camera_denied">Camera permission is required to scan QR codes.</string>
+    <string name="connection_quality_details_title">Connection quality statistics</string>
+    <string name="connection_quality_stats_format">Average RTT: %1$s · Min: %2$s · Max: %3$s\nJitter: %4$s · Loss: %5$.1f%% · P95: %6$s\nSamples: %7$d/%8$d</string>
+    <string name="connection_quality_trend_desc">RTT trend over the rolling 30-minute window</string>
 </resources>
