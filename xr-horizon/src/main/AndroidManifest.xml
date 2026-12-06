@@ -30,8 +30,7 @@
         android:enableOnBackInvokedCallback="true"
         android:icon="@drawable/ic_fox_logo"
         android:label="@string/xr_app_name"
-        android:supportsRtl="true"
-        android:usesCleartextTraffic="true">
+        android:supportsRtl="true">
 
         <provider
             android:name="androidx.startup.InitializationProvider"
