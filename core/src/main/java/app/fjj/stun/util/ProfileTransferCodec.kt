@@ -68,7 +68,7 @@ object ProfileTransferCodec {
                 require(ProfileValidation.isValidIconHash(profile.iconValue)) { "Invalid profile icon reference" }
                 val bytes = ProfileIconManager.loadWebp(context, profile.iconValue)
                     ?: throw IllegalStateException("Profile image icon is missing or invalid")
-                require(ProfileIconManager.isDecodableWebp(bytes)) {
+                require(ProfileIconManager.isValidWebp(bytes)) {
                     "Profile image icon cannot be decoded"
                 }
                 imageBytes = bytes.size
