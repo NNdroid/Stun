@@ -842,7 +842,7 @@
 <string name="vpn_disclosure_accept">同意して続行</string>
 <string name="vpn_disclosure_decline">今はしない</string>
 <string name="app_inventory_disclosure_title">Stun によるアプリ一覧の使用について</string>
-<string name="app_inventory_disclosure_message">Stun は、この端末上のアプリ名とパッケージ ID を読み取り、VPN/プロキシ経由にするアプリ、または対象外にするアプリを選べるようにします。Usage Access を許可した場合、よく使うアプリを表示するため過去 7 日間の使用記録も読み取ります。この端末の WebUI または MCP サーバー経由でアプリ一覧を要求すると、現在の認証設定に従ってそのサービスへアクセスできるクライアントに、アプリ名、パッケージ ID、バージョン情報、システムアプリかどうか、フィルター選択状態が返される場合があります。使用記録はこの端末内でのみ処理され、WebUI/MCP クライアントには返されません。これらの一覧や使用履歴が Stun のクラウドサーバーや VPN リモートノードにアップロードされることはありません。同意しない場合は「今はしない」を選択してください。アプリ一覧へのアクセスとアプリ別フィルターは無効のままですが、Stun の他の機能は引き続き利用できます。</string>
+<string name="app_inventory_disclosure_message">Stun は、この端末上のアプリ名とパッケージ ID を読み取り、VPN/プロキシ経由にするアプリ、または対象外にするアプリを選べるようにします。Usage Access を許可した場合、よく使うアプリを表示するため過去 7 日間の使用記録も読み取ります。この端末の WebUI または MCP サーバー経由でアプリ一覧を要求すると、現在の認証設定に従ってそのサービスへアクセスできるクライアントに、アプリ名、パッケージ ID、バージョン情報、システムアプリかどうか、フィルター選択状態が返される場合があります。WebUI クライアントはアプリアイコンも要求できます。使用記録はこの端末内でのみ処理され、WebUI/MCP クライアントには返されません。これらの一覧や使用履歴が Stun のクラウドサーバーや VPN リモートノードにアップロードされることはありません。同意しない場合は「今はしない」を選択してください。アプリ一覧へのアクセスとアプリ別フィルターは無効のままですが、Stun の他の機能は引き続き利用できます。</string>
 <string name="app_inventory_disclosure_accept">同意して続行</string>
 <string name="app_inventory_disclosure_decline">今はしない</string>
 <string name="app_inventory_consent_required">この WebUI を実行している端末で Stun を開き、アプリ別ルーティング画面でアプリ一覧の開示に同意してから、一覧を再読み込みしてください。</string>
