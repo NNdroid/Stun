@@ -123,7 +123,7 @@ class WebUiI18nCoverageTest {
         val apply = applyI18nRegion()
         assertTrue("index.html is missing the GeoIP explanation", indexHtml.contains("id=\"t-conntrack-geo-note\""))
         assertTrue("applyI18n does not bind the GeoIP explanation", apply.contains("t('conntrack_geo_note')"))
-        assertTrue("TV connection renderer must display country flags", appJs.contains("countryFlag"))
+        assertTrue("TV connection renderer must retain the ISO country-code label", appJs.contains("countryLabel"))
         assertTrue("TV connection renderer must display ASN details", appJs.contains("asnOrganization"))
         assertTrue("TV connection renderer must link DB-IP attribution", appJs.contains("https://db-ip.com/"))
         val required = listOf(
@@ -150,9 +150,7 @@ class WebUiI18nCoverageTest {
 
     private fun containsEmoji(value: String): Boolean =
         value.codePoints().toArray().any { codePoint ->
-            // Regional-indicator letters are reserved for the semantic country-flag pair.
-            (codePoint in 0x1F000..0x1FAFF && codePoint !in 0x1F1E6..0x1F1FF) ||
-                codePoint in 0x2600..0x27BF
+            codePoint in 0x1F000..0x1FAFF || codePoint in 0x2600..0x27BF
         }
 
     private fun androidActiveConnectionStrings(path: String): Map<String, String> {
@@ -197,8 +195,8 @@ class WebUiI18nCoverageTest {
             assertTrue("connection row layout is missing standalone icon $icon", rowLayout.contains("@drawable/$icon"))
         }
         val fragment = appSource("java/app/fjj/stun/ui/ActiveConnectionsFragment.kt")
-        assertTrue("country flags remain a semantic location marker", fragment.contains("toCountryFlagEmoji"))
-        assertTrue("country code is normalized before generating the country flag", fragment.contains("countryLabel") && fragment.contains("countryFlag"))
+        assertFalse("country flags must not be rendered as emoji", fragment.contains("toCountryFlagEmoji"))
+        assertTrue("country code remains visible as plain text", fragment.contains("countryLabel"))
     }
 
     @Test
@@ -237,8 +235,12 @@ class WebUiI18nCoverageTest {
             assertTrue("TV connection rows are missing vector icon $icon", renderer.contains(icon))
         }
         assertFalse("TV connection rows must not use decorative emoji glyphs", containsEmoji(renderer))
-        assertTrue("country flags remain available as semantic location markers", renderer.contains("countryFlag"))
-        assertTrue("decorative SVGs must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
+        val iconHelperStart = appJs.indexOf("function connectionIconSvg")
+        val iconHelperEnd = appJs.indexOf("\nfunction setConnectionLabel", iconHelperStart)
+        assertTrue("connectionIconSvg helper is missing", iconHelperStart >= 0 && iconHelperEnd > iconHelperStart)
+        val iconHelper = appJs.substring(iconHelperStart, iconHelperEnd)
+        assertTrue("decorative SVGs must be hidden from assistive technology", iconHelper.contains("aria-hidden=\"true\""))
+        assertTrue("decorative SVGs must not receive keyboard focus", iconHelper.contains("focusable=\"false\""))
     }
 
     @Test
