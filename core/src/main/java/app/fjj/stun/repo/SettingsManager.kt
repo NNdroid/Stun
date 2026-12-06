@@ -658,6 +658,10 @@ object SettingsManager {
         val prefs = devicePrefs(context)
         val previous = prefs.getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
         if (!prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, enabled).commit()) return false
+        prefs.edit().putString(
+            KEY_PROXY_BOOT_AUTO_START_RESULT,
+            if (enabled) "waiting_for_boot" else "disabled",
+        ).apply()
         return try {
             context.packageManager.setComponentEnabledSetting(
                 proxyBootAutoStartReceiver(context),
