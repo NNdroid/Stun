@@ -818,6 +818,7 @@
     <string name="car_auto_no_devices">此网络中未发现 Stun 设备。</string>
     <string name="car_auto_searching">正在读取已配对的蓝牙设备…</string>
     <string name="car_auto_open_device">查看远程状态和控制项</string>
+    <string name="car_auto_bluetooth_device">蓝牙设备 %1$s</string>
     <string name="car_auto_vpn_status">VPN 状态：%1$s</string>
     <string name="car_auto_current_profile">当前配置：%1$s</string>
     <string name="car_auto_remote_unavailable">无法通过蓝牙连接此设备。请确认车机上的 Stun 正在运行。</string>
