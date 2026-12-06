@@ -77,6 +77,8 @@ class CarApp : Application(), Configuration.Provider {
         return runCatching {
             when (action) {
                 "start_vpn" -> {
+                    val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
+                    if (currentState == VpnState.CONNECTED || isVpnTransitioning()) return@runCatching false
                     if (profileId != null) {
                         val exists = ProfileManager.getProfiles(this).any { it.id == profileId }
                         if (!exists) return@runCatching false
