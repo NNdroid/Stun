@@ -4,30 +4,16 @@ import android.app.Activity
 import android.content.Context
 import androidx.appcompat.app.AlertDialog
 import app.fjj.stun.core.R as CoreR
+import app.fjj.stun.remote.AppInventoryConsent
 
 /**
  * Versioned prominent disclosure shown before reading the installed-app inventory or UsageStats.
- * The inventory and optional seven-day usage summary are used only to build the on-device
- * per-app routing selector; declining leaves the rest of Stun usable.
+ * Core WebUI/MCP endpoints share the same consent gate before returning an app inventory.
  */
 internal object AppInventoryDisclosureManager {
-    private const val PREFERENCES = "stun_app_inventory_disclosure"
-    private const val ACCEPTED_VERSION = "accepted_version"
-    private const val DISCLOSURE_VERSION = 1
+    fun hasAccepted(context: Context): Boolean = AppInventoryConsent.hasAccepted(context)
 
-    fun hasAccepted(context: Context): Boolean =
-        context.applicationContext
-            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getInt(ACCEPTED_VERSION, 0) >= DISCLOSURE_VERSION
-
-    internal fun accept(context: Context) {
-        context.applicationContext
-            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit()
-            .putInt(ACCEPTED_VERSION, DISCLOSURE_VERSION)
-            .putLong("accepted_at", System.currentTimeMillis())
-            .apply()
-    }
+    internal fun accept(context: Context) = AppInventoryConsent.accept(context)
 
     fun showIfRequired(
         activity: Activity,
