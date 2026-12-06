@@ -812,4 +812,8 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="xr_horizon_vpn_status">VPN-Status: %1$s</string>
+    <string name="xr_horizon_current_profile">Aktueller Knoten: %1$s</string>
+    <string name="xr_horizon_upload">Upload</string>
+    <string name="xr_horizon_download">Download</string>
 </resources>
