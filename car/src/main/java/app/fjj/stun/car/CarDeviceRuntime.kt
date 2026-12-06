@@ -12,14 +12,13 @@ internal object CarDeviceRuntime {
 
     fun create(
         connectionType: Int,
-        hasBluetoothConnectPermission: Boolean,
-        remoteSyncEnabled: Boolean
+        hasBluetoothConnectPermission: Boolean
     ): DeviceRuntime = when (connectionType) {
         CarConnection.CONNECTION_TYPE_NATIVE -> automotive()
         CarConnection.CONNECTION_TYPE_PROJECTION -> DeviceRuntime(
             platform = DevicePlatform.ANDROID_AUTO,
             capabilities = buildSet {
-                if (hasBluetoothConnectPermission && remoteSyncEnabled) {
+                if (hasBluetoothConnectPermission) {
                     add(DeviceCapability.REMOTE_DEVICE_CONTROL)
                     add(DeviceCapability.PROFILE_SELECTION)
                 }
