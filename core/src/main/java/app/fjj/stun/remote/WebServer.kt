@@ -859,6 +859,16 @@ object WebServer {
 
             get("/api/apps") {
                 if (!call.checkToken(appContext)) return@get
+                if (!AppInventoryConsent.hasAccepted(appContext)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "error" to "app_inventory_consent_required",
+                            "message" to "Open Stun's per-app routing screen and review the app-inventory disclosure before requesting installed-app details."
+                        )
+                    )
+                    return@get
+                }
                 // refresh=1：前端点「刷新」时强制重建清单缓存（例如刚装完新应用）
                 if (call.request.queryParameters["refresh"] == "1") invalidateAppsMetaCache()
                 val filterApps = SettingsManager.getFilterApps(appContext).split(",").filter { it.isNotBlank() }.toSet()
