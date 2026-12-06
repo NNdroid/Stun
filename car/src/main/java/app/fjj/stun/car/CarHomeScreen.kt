@@ -95,7 +95,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_searching)).build()
             )
             permissionDenied -> listBuilder.addItem(
-                Row.Builder().setTitle(carContext.getString(CoreR.string.bluetooth_permission_denied)).build()
+                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_bluetooth_permission_denied)).build()
             )
             pairedDevices.isEmpty() -> listBuilder.addItem(
                 Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_no_paired_devices)).build()
