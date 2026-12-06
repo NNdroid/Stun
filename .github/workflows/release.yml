@@ -613,7 +613,6 @@ jobs:
             xr/build/outputs/apk/**/*.apk
             xr-horizon/build/outputs/apk/**/*.apk
             xr/build/outputs/bundle/**/*.aab
-            xr-horizon/build/outputs/apk/**/*.apk
             xr-horizon/build/outputs/bundle/**/*.aab
             core/libs/*.aar
             build/mapping/*.gz
