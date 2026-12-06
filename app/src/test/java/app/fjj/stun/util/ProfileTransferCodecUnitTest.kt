@@ -3,6 +3,7 @@ package app.fjj.stun.util
 import android.app.Application
 import android.content.Context
 import app.fjj.stun.qr.AnimatedQrProtocol
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.Profile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
