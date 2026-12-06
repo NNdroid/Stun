@@ -75,8 +75,8 @@ Current gaps confirmed by source inspection:
 ### PR F — Meta Quest / Horizon OS experience
 
 - Preserve a Horizon-compatible 2D panel build from the shared XR module.
-- Add a separate Horizon/OpenXR adapter only for features that require immersive rendering; do not make Jetpack XR APIs a hard dependency of the Quest path.
-- Use the Khronos Android OpenXR loader supported by the target Quest OS range and gate immersive mode by runtime capability. Keep all VPN engine work in the existing Android services/core.
+- Add a Horizon OS adapter based on Meta Spatial SDK for Android-native spatial panels, input, and immersive presentation; keep the existing Android UI usable as a 2D panel.
+- Use the Khronos Android OpenXR loader only for lower-level native OpenXR features that are not covered by Spatial SDK. Isolate that optional path from the normal Android UI and keep all VPN engine work in the existing Android services/core.
 - Acceptance: Meta Spatial Simulator for 2D panel behavior, then physical Quest validation for OpenXR lifecycle, controller/hand input, suspend/resume, and VPN service continuity. A simulator pass is not a substitute for headset validation.
 
 ### PR G — CI, test matrix, and release hardening
@@ -91,7 +91,7 @@ Current gaps confirmed by source inspection:
 
 - Android Auto and AAOS are separate execution models. A Car App Library service is not a substitute for an AAOS native app.
 - Android Auto supports only declared app categories and host-approved templates. A VPN control screen must not be disguised as an unrelated category; if local VPN control is not eligible, the Android Auto surface is limited to a policy-compliant connected Stun-device workflow.
-- Android XR and Horizon OS are not the same spatial runtime. Android XR uses Jetpack XR capabilities; immersive Quest apps use the Meta-supported OpenXR Android path. A Horizon 2D panel app is still useful but must not be described as an immersive OpenXR app.
+- Android XR and Horizon OS are not the same spatial runtime. Android XR uses Jetpack XR capabilities; Horizon OS provides Meta Spatial SDK for Android-native spatial experiences and supports the Khronos OpenXR loader for lower-level native immersive work. A Horizon 2D panel app must not be described as an immersive OpenXR app.
 - Wear standalone means the watch can provision a usable profile and run the VPN without a paired phone. Optional sync does not satisfy this requirement by itself.
 
 ## Out of scope for the first delivery
