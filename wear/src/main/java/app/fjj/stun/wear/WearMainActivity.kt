@@ -185,13 +185,22 @@ class WearMainActivity : AppCompatActivity() {
         }
 
         try {
+            require(payload.isNotEmpty()) { "Empty import payload" }
+            require(payload.length <= ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES * 2) {
+                "Import payload exceeds the supported size limit"
+            }
             val json = if (payload.startsWith("{") || payload.startsWith("[")) {
-                payload
+                payload.also {
+                    require(it.toByteArray(Charsets.UTF_8).size <= ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES) {
+                        "Profile transfer exceeds the 4 MiB limit"
+                    }
+                }
             } else {
-                String(
-                    Base64.decode(payload.filterNot { it.isWhitespace() }, Base64.DEFAULT),
-                    Charsets.UTF_8
-                )
+                val decoded = Base64.decode(payload.filterNot { it.isWhitespace() }, Base64.DEFAULT)
+                require(decoded.size <= ProfileTransferCodec.MAX_TRANSFER_JSON_BYTES) {
+                    "Profile transfer exceeds the 4 MiB limit"
+                }
+                String(decoded, Charsets.UTF_8)
             }
             importProfilesFromJson(json)
         } catch (error: Exception) {
