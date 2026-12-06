@@ -176,7 +176,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
     private fun deviceLabel(device: BluetoothDevice): String {
         val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
-        return name.ifBlank { "Bluetooth ${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
+        return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
     }
 }
 
@@ -355,6 +355,6 @@ private class CarRemoteDeviceScreen(
 
     private fun deviceLabel(device: BluetoothDevice): String {
         val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
-        return name.ifBlank { "Bluetooth ${runCatching { device.address.takeLast(5) }.getOrDefault("")}" }
+        return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
     }
 }
