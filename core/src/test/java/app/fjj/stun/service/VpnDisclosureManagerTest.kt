@@ -1,9 +1,12 @@
 package app.fjj.stun.service
 
+import android.app.Activity
 import android.content.Context
+import android.content.DialogInterface
 import app.fjj.stun.repo.SettingsManager
 import java.io.File
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -12,6 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -36,6 +41,40 @@ class VpnDisclosureManagerTest {
         assertFalse(VpnDisclosureManager.hasAccepted(context))
         VpnDisclosureManager.accept(context)
         assertTrue(VpnDisclosureManager.hasAccepted(context))
+    }
+
+    @Test
+    fun affirmativeDialogActionPersistsConsentAndContinues() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        var continued = false
+
+        VpnDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        assertNotNull(dialog)
+        assertFalse("Disclosure cannot be dismissed without an explicit choice", dialog!!.isCancelable)
+        assertFalse(VpnDisclosureManager.hasAccepted(context))
+        assertFalse(continued)
+
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+
+        assertTrue(VpnDisclosureManager.hasAccepted(context))
+        assertTrue(continued)
+        activity.finish()
+    }
+
+    @Test
+    fun decliningDialogDoesNotPersistConsentOrContinue() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        var continued = false
+
+        VpnDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        assertNotNull(dialog)
+        dialog!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+
+        assertFalse(VpnDisclosureManager.hasAccepted(context))
+        assertFalse(continued)
+        activity.finish()
     }
 
     @Test
