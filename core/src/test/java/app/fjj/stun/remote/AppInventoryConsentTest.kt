@@ -35,9 +35,9 @@ class AppInventoryConsentTest {
     }
 
     @Test
-    fun legacyConsentMustBeRenewedForExpandedWebUiAndMcpDisclosure() {
+    fun previousConsentMustBeRenewedForWebUiAppIconDisclosure() {
         context.getSharedPreferences("stun_app_inventory_disclosure", Context.MODE_PRIVATE)
-            .edit().putInt("accepted_version", 1).commit()
+            .edit().putInt("accepted_version", 2).commit()
 
         assertFalse(AppInventoryConsent.hasAccepted(context))
     }
