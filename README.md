@@ -104,10 +104,23 @@ If you prefer not to use Google Play, you can download the latest compiled APK d
 - **Web Console:** The controlled device (TV / Car) serves a browser-based management UI — nodes, logs and backup restore from any browser.
 - **MCP Server:** Native Model Context Protocol server so AI assistants can inspect status and drive settings.
 - **Encrypted Cloud Backup:** PIN-encrypted WebDAV backup with three sync modes (upload / download / two-way) — see [☁️ Cloud Backup](#️-cloud-backup-webdav).
-- **Multi-form-factor:** One codebase, five faces — phone, Android TV, car head units, Wear OS (Tiles) and XR.
+- **Multi-form-factor:** One codebase, six faces — phone, Android TV, Android Auto / Automotive OS, standalone Wear OS, Android XR and Meta Quest / Horizon OS.
 - **QR Code Integration:** Easily import or share configurations via QR codes.
 - **Multilingual:** English, Simplified Chinese, Traditional Chinese, German, French, and Japanese — with an in-app language override (follow system by default).
 - **Dark Mode:** Fully compatible with system-wide dark and light themes.
+
+## 🧭 Platform modules
+
+| Module | Target | Device-specific experience |
+| :--- | :--- | :--- |
+| `app` | Android phones / tablets | Full configuration, routing, profile management and diagnostics |
+| `tv` | Android TV | D-pad-first UI, Web Console and remote-control host |
+| `car` | Android Auto + Android Automotive OS | Paired-device controller for Android Auto; native local VPN UI on AAOS |
+| `wear` | Wear OS standalone | On-watch profile import, VPN controls, Tile and Complication; phone sync is optional |
+| `xr` | Android XR | Adaptive 2D fallback and movable/resizable spatial control panel |
+| `xr-horizon` | Meta Quest / Horizon OS | Meta Spatial SDK immersive control panel plus a 2D panel entry point |
+
+Android Auto projection and Android Automotive OS are different execution models. The projected Car UI controls a paired Stun endpoint over bonded Bluetooth; it does not toggle the phone's own VPN. Horizon OS uses Meta Spatial SDK, while Android XR uses Jetpack XR.
 
 ## 🌐 Supported Protocols & Server Implementations
 
@@ -132,7 +145,8 @@ Stun supports a wide range of underlying transport protocols to bypass network r
 - **Background Tasks:** WorkManager for GeoData updates
 - **Native:** JNI/NDK for high-performance core logic
 - **Embedded Servers:** Ktor for the Web console, MCP server and LAN sync
-- **Wear OS:** Tiles-based companion experience
+- **Wear OS:** Standalone watch app with local profile import, VPN controls, Tiles and Complications
+- **XR:** Jetpack XR spatial panels for Android XR; Meta Spatial SDK immersive and 2D panel experiences for Quest / Horizon OS
 - **UI:** ViewBinding, Material 3, and ConstraintLayout
 
 ## 📦 Building from Source
@@ -152,7 +166,7 @@ Stun supports a wide range of underlying transport protocols to bypass network r
    ```
 2. Open the project in Android Studio.
 3. Sync Gradle and build the project.
-4. Run the `app` module on your device or emulator. Companion builds (`tv`, `car`, `wear`, `xr`) build from the same source tree.
+4. Run the `app` module on your device or emulator. Platform builds (`tv`, `car`, `wear`, `xr`, `xr-horizon`) build from the same source tree. The Quest / Horizon OS target is arm64-only and requires a Horizon OS 69+ runtime.
 
 ## ⚙️ Configuration
 
