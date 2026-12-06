@@ -82,15 +82,29 @@ object ProfileManager {
      * would abort an entire batch import because of one bad legacy node. Interactive
      * editors call [ProfileValidation.errorsOf] first and report a precise error.
      */
-    private fun normalizeForWrite(profile: Profile): Profile {
-        val cleaned = ProfileValidation.sanitize(profile)
+    private fun normalizeForWrite(context: Context, profile: Profile): Profile {
+        var cleaned = ProfileValidation.sanitize(profile)
+        if (cleaned.iconType == Profile.ICON_TYPE_IMAGE &&
+            ProfileIconManager.loadWebp(context, cleaned.iconValue) == null
+        ) {
+            Log.w(TAG, "Reset missing or invalid custom icon for profile ${profile.id}")
+            cleaned = cleaned.copy(iconType = Profile.ICON_TYPE_DEFAULT, iconValue = "")
+        }
         if (cleaned !== profile) {
             Log.w(
-                TAG, "Normalized illegal xhttp fields for profile ${profile.id}: " +
+                TAG, "Normalized invalid profile fields for profile ${profile.id}: " +
                     ProfileValidation.errorsOf(profile).joinToString("; ")
             )
         }
         return cleaned
+    }
+
+    private fun collectUnreferencedIcons(context: Context) {
+        val referenced = getProfiles(context)
+            .filter { it.iconType == Profile.ICON_TYPE_IMAGE }
+            .map { it.iconValue }
+            .toSet()
+        ProfileIconManager.collectUnreferenced(context, referenced)
     }
 
     fun getProfilesLiveData(context: Context): LiveData<List<Profile>> {
@@ -108,21 +122,24 @@ object ProfileManager {
     }
 
     fun addProfile(context: Context, profile: Profile) {
-        AppDatabase.getDatabase(context).profileDao().insert(encryptProfile(normalizeForWrite(profile)))
+        AppDatabase.getDatabase(context).profileDao().insert(encryptProfile(normalizeForWrite(context, profile)))
     }
 
     fun updateProfile(context: Context, profile: Profile) {
-        AppDatabase.getDatabase(context).profileDao().update(encryptProfile(normalizeForWrite(profile)))
+        AppDatabase.getDatabase(context).profileDao().update(encryptProfile(normalizeForWrite(context, profile)))
+        collectUnreferencedIcons(context)
     }
 
     fun deleteProfile(context: Context, profile: Profile) {
         AppDatabase.getDatabase(context).profileDao().delete(profile)
+        collectUnreferencedIcons(context)
     }
 
     fun saveProfiles(context: Context, profiles: List<Profile>) {
         val dao = AppDatabase.getDatabase(context).profileDao()
         dao.deleteAll()
-        profiles.forEach { dao.insert(encryptProfile(normalizeForWrite(it))) }
+        profiles.forEach { dao.insert(encryptProfile(normalizeForWrite(context, it))) }
+        collectUnreferencedIcons(context)
     }
 
     fun getSelectedProfile(context: Context): Profile {

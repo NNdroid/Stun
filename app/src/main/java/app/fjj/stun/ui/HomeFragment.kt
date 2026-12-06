@@ -292,36 +292,46 @@ class HomeFragment : Fragment() {
         val text = stripStunScheme(raw)
         when {
             ShareCryptoUtils.isEncryptedPayload(text) -> showPinInputDialog(text)
-            text.startsWith("{") && text.endsWith("}") && text.contains("\"sshAddr\"") -> importProfileFromJsonString(text)
+            (text.startsWith("{") || text.startsWith("[")) && (text.endsWith("}") || text.endsWith("]")) -> importProfileFromJsonString(text)
             else -> importProfileFromJsonBase64(text)
         }
     }
 
     private fun importProfileFromJsonString(jsonString: String) {
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val profile = Gson().fromJson(jsonString, Profile::class.java)
-                if (profile.sshAddr.isBlank()) {
-                    throw IllegalArgumentException("Missing sshAddr")
+                val profiles = ProfileTransferCodec.decodeProfiles(appContext, jsonString)
+                require(profiles.isNotEmpty()) { "No profiles found" }
+                require(profiles.all { it.sshAddr.isNotBlank() }) { "Missing sshAddr" }
+
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
+                val imported = profiles.filter { incoming ->
+                    seen.add(incoming.name to incoming.sshAddr)
                 }
-                
-                val existing = ProfileManager.getProfiles(requireContext())
-                if (existing.any { it.name == profile.name && it.sshAddr == profile.sshAddr }) {
+                if (imported.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(requireContext(), getString(CoreR.string.profile_already_exists), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(appContext, getString(CoreR.string.profile_already_exists), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
 
-                val newProfile = profile.copy(id = UUID.randomUUID().toString())
-                ProfileManager.addProfile(requireContext(), newProfile)
+                imported.forEach { profile ->
+                    ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
+                }
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(requireContext(), getString(CoreR.string.profile_added, profile.name), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        appContext,
+                        getString(CoreR.string.profiles_imported_count, imported.size),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             } catch (e: Exception) {
                 StunLogger.e("HomeFragment", "Scan QR Code failed", e)
                 withContext(Dispatchers.Main) {
-                    UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.invalid_qr))
+                    UserFeedback.error(appContext, _binding?.root, getString(CoreR.string.invalid_qr))
                 }
             }
         }
@@ -1823,6 +1833,7 @@ class HomeFragment : Fragment() {
 
     private fun showShareDialog(profile: Profile) {
         val pin = ShareCryptoUtils.generateRandomPIN()
+        val appContext = requireContext().applicationContext
 
         // Keep the QR code usable in portrait, landscape, split-screen, and large-screen windows.
         val displayMetrics = resources.displayMetrics
@@ -1941,15 +1952,18 @@ class HomeFragment : Fragment() {
             pinEditJob = viewLifecycleOwner.lifecycleScope.launch {
                 // 防抖：等待 300ms 无新输入再执行 PBKDF2
                 kotlinx.coroutines.delay(300)
-                val encrypted = withContext(Dispatchers.Default) {
-                    runCatching {
-                        ShareCryptoUtils.encrypt(Gson().toJson(profile), newPin)
-                    }.onFailure {
-                        if (it !is kotlinx.coroutines.CancellationException) {
-                            StunLogger.e("HomeFragment", "Failed to prepare share payload", it)
-                        }
-                    }.getOrNull()
-                }
+                val encrypted = runCatching {
+                    val json = withContext(Dispatchers.IO) {
+                        ProfileTransferCodec.encodeProfile(appContext, profile)
+                    }
+                    withContext(Dispatchers.Default) {
+                        ShareCryptoUtils.encrypt(json, newPin)
+                    }
+                }.onFailure {
+                    if (it !is kotlinx.coroutines.CancellationException) {
+                        StunLogger.e("HomeFragment", "Failed to prepare share payload", it)
+                    }
+                }.getOrNull()
                 if (!dialog.isShowing) return@launch
                 if (encrypted == null) {
                     showShareFailure()
@@ -2528,7 +2542,7 @@ class HomeFragment : Fragment() {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         val profiles = ProfileManager.getProfiles(requireContext())
-                        val json = Gson().toJson(profiles)
+                        val json = ProfileTransferCodec.encodeProfiles(requireContext().applicationContext, profiles)
                         val encryptedJson = ShareCryptoUtils.encrypt(json, pin)
                         requireContext().contentResolver.openOutputStream(uri)?.use { it.write(encryptedJson.toByteArray()) }
                         withContext(Dispatchers.Main) { Toast.makeText(requireContext(), getString(CoreR.string.export_success), Toast.LENGTH_SHORT).show() }
@@ -2576,21 +2590,28 @@ class HomeFragment : Fragment() {
     }
 
     private fun processImportJson(json: String) {
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val type = object : com.google.gson.reflect.TypeToken<List<Profile>>() {}.type
-                val profiles: List<Profile> = Gson().fromJson(json, type)
-                val existing = ProfileManager.getProfiles(requireContext())
+                val profiles = ProfileTransferCodec.decodeProfiles(appContext, json)
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
                 var count = 0
                 profiles.forEach { profile ->
-                    if (existing.none { it.name == profile.name && it.sshAddr == profile.sshAddr }) {
-                        ProfileManager.addProfile(requireContext(), profile.copy(id = UUID.randomUUID().toString()))
+                    if (seen.add(profile.name to profile.sshAddr)) {
+                        ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
                         count++
                     }
                 }
-                withContext(Dispatchers.Main) { Toast.makeText(requireContext(), getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show() }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(appContext, appContext.getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show()
+                }
             } catch (e: Exception) {
-                UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.import_failed, e.message))
+                StunLogger.e("HomeFragment", "JSON backup import failed", e)
+                withContext(Dispatchers.Main) {
+                    UserFeedback.error(appContext, _binding?.root, appContext.getString(CoreR.string.import_failed, e.message.orEmpty()))
+                }
             }
         }
     }

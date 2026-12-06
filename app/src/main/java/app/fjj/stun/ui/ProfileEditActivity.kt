@@ -1,6 +1,8 @@
 package app.fjj.stun.ui
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
@@ -12,6 +14,7 @@ import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
@@ -24,6 +27,8 @@ import app.fjj.stun.databinding.ViewProfileKcpOptionsBinding
 import app.fjj.stun.databinding.ViewProfileUdpCustomOptionsBinding
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.ui.viewmodel.ProfileEditViewModel
 import app.fjj.stun.ui.UserFeedback
 import app.fjj.stun.util.ClipboardUtils
@@ -55,6 +60,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private var isSaveInProgress = false
     private var imeVisible = false
     private var geoTagPickerTarget: com.google.android.material.textfield.TextInputEditText? = null
+    private val profileIconPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) importProfileIcon(uri)
+    }
     private var kcpOptionsBinding: ViewProfileKcpOptionsBinding? = null
     private var udpCustomOptionsBinding: ViewProfileUdpCustomOptionsBinding? = null
     private val authTypes = arrayOf(Profile.AUTH_TYPE_PASSWORD, Profile.AUTH_TYPE_PRIVATEKEY)
@@ -311,6 +319,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     }
 
     private fun setupListeners() {
+        binding.btnProfileIcon.setOnClickListener { showProfileIconOptions() }
         // Dropdown changes
         binding.spinnerTunnelType.setOnItemClickListener { _, _, _, _ -> updateUIBasedOnSettings() }
         binding.switchTunnelTls.setOnCheckedChangeListener { _, _ -> updateUIBasedOnSettings() }
@@ -528,6 +537,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private fun bindProfileToUI(profile: Profile) {
         // 回填期间挂起实时校验（setText 会触发 watcher），并结束统一计算一次
         bindingInProgress = true
+        renderProfileIcon(profile)
         binding.apply {
             etName.setText(profile.name)
             etSshAddr.setText(profile.sshAddr)
@@ -1176,7 +1186,143 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }
         }
         collect(binding.root)
-        return values.sorted().joinToString("\u0000")
+        values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}"
+        return values.sorted().joinToString("\\u0000")
+    }
+
+    private fun showProfileIconOptions() {
+        val options = arrayOf(
+            getString(CoreR.string.profile_icon_emoji),
+            getString(CoreR.string.profile_icon_image),
+            getString(CoreR.string.profile_icon_use_default)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.profile_icon)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showEmojiPicker()
+                    1 -> profileIconPicker.launch("image/*")
+                    2 -> applyProfileIcon(Profile.ICON_TYPE_DEFAULT, "")
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showEmojiPicker() {
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+        }
+        val input = TextInputEditText(this).apply {
+            hint = getString(CoreR.string.profile_icon_emoji_hint)
+            textSize = 24f
+            setSingleLine(true)
+        }
+        content.addView(input, android.widget.LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val presets = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf("🌐", "🇭🇰", "🇯🇵", "🇺🇸", "🇸🇬", "🇹🇼", "🇩🇪", "🇬🇧", "🚀", "⭐").forEach { emoji ->
+            val item = android.widget.TextView(this).apply {
+                text = emoji
+                textSize = 25f
+                gravity = Gravity.CENTER
+                setPadding(5, 12, 5, 12)
+                setOnClickListener {
+                    input.setText(emoji)
+                    input.setSelection(input.text?.length ?: 0)
+                }
+            }
+            presets.addView(item, android.widget.LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
+        }
+        content.addView(presets)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.profile_icon_emoji_title)
+            .setView(content)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val emoji = input.text?.toString().orEmpty()
+                if (ProfileValidation.isValidEmoji(emoji)) {
+                    applyProfileIcon(Profile.ICON_TYPE_EMOJI, emoji)
+                } else {
+                    Toast.makeText(this, CoreR.string.profile_icon_invalid_emoji, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        input.requestFocus()
+    }
+
+    private fun applyProfileIcon(type: String, value: String) {
+        currentProfile = currentProfile.copy(iconType = type, iconValue = value)
+        renderProfileIcon(currentProfile)
+    }
+
+    private fun importProfileIcon(uri: Uri) {
+        binding.btnProfileIcon.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val digest = withContext(Dispatchers.IO) {
+                    ProfileIconManager.importImage(this@ProfileEditActivity, uri)
+                }
+                applyProfileIcon(Profile.ICON_TYPE_IMAGE, digest)
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@ProfileEditActivity,
+                    getString(CoreR.string.profile_icon_import_failed, error.localizedMessage ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                binding.btnProfileIcon.isEnabled = true
+            }
+        }
+    }
+
+    private fun renderProfileIcon(profile: Profile) {
+        binding.ivProfileIconPreview.setImageDrawable(null)
+        binding.ivProfileIconPreview.isVisible = false
+        binding.tvProfileIconPreview.isVisible = true
+        when (profile.iconType) {
+            Profile.ICON_TYPE_EMOJI -> {
+                binding.tvProfileIconPreview.text = profile.iconValue
+                binding.tvProfileIconSummary.text = getString(
+                    CoreR.string.profile_icon_emoji_selected, profile.iconValue
+                )
+            }
+            Profile.ICON_TYPE_IMAGE -> {
+                val digest = profile.iconValue
+                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconSummary.text = getString(CoreR.string.profile_icon_image_selected)
+                lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        ProfileIconManager.loadWebp(this@ProfileEditActivity, digest)?.let {
+                            BitmapFactory.decodeByteArray(it, 0, it.size)
+                        }
+                    }
+                    if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
+                        currentProfile.iconValue == digest && bitmap != null
+                    ) {
+                        binding.tvProfileIconPreview.isVisible = false
+                        binding.ivProfileIconPreview.setImageBitmap(bitmap)
+                        binding.ivProfileIconPreview.isVisible = true
+                    } else {
+                        bitmap?.recycle()
+                    }
+                }
+            }
+            else -> {
+                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconSummary.text = getString(CoreR.string.profile_icon_default)
+            }
+        }
     }
 
     private fun showSSHDetailsDialog(jsonStr: String) {
