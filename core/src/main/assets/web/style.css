@@ -623,7 +623,6 @@ input:checked + .toggle-slider:before{
 /* Compact, monochrome vector iconography for active connection intelligence. */
 .connection-icon-svg{display:inline-block;flex:0 0 auto;vertical-align:-.18em;color:currentColor}
 .connection-geo-location,.connection-geo-asn,.connection-geo-source{display:flex;align-items:flex-start;gap:5px}
-.connection-country-flag{display:inline-flex;align-items:center;line-height:1;flex:0 0 auto}
 .connection-geo-location{font-weight:600}
 .connection-geo-asn{padding-top:2px}
 .connection-geo-source{opacity:.86}
