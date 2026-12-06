@@ -810,4 +810,14 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="car_auto_native_hint">Öffne Stun über den Fahrzeug-Launcher, um das lokale VPN dieses Geräts zu verwalten.</string>
+    <string name="car_auto_projection_required">Verbinde Android Auto, um Stun-Geräte in der Nähe zu finden und zu steuern.</string>
+    <string name="car_auto_no_devices">Keine Stun-Geräte in diesem Netzwerk gefunden.</string>
+    <string name="car_auto_searching">Suche nach Stun-Geräten…</string>
+    <string name="car_auto_open_device">Remote-Status und Steuerung öffnen</string>
+    <string name="car_auto_vpn_status">VPN-Status: %1$s</string>
+    <string name="car_auto_current_profile">Aktuelles Profil: %1$s</string>
+    <string name="car_auto_remote_unavailable">Gerätestatus nicht verfügbar. Netzwerk und Stun-Dienst prüfen.</string>
+    <string name="car_auto_control_failed">Fernsteuerung fehlgeschlagen. Öffne Stun auf dem Zielgerät und versuche es erneut.</string>
 </resources>
