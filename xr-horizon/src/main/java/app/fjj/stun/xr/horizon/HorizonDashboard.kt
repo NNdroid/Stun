@@ -122,7 +122,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                             }
                             if (loadError) {
                                 Text(
-                                    text = stringResource(CoreR.string.car_auto_remote_unavailable),
+                                    text = stringResource(CoreR.string.error_unknown),
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
