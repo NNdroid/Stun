@@ -6188,8 +6188,24 @@ function updateEditProfileBackgroundPreview() {
   const type = document.getElementById('edit-node-background-type')?.value || 'default';
   const previewName = document.getElementById('edit-node-background-preview-name');
   const previewAddress = document.getElementById('edit-node-background-preview-address');
+  const previewIcon = document.getElementById('edit-node-background-preview-icon');
+  const previewBadge = document.querySelector('#edit-node-background-preview .edit-background-preview-badge');
   if (previewName) previewName.textContent = document.getElementById('edit-node-name')?.value || 'Node';
   if (previewAddress) previewAddress.textContent = document.getElementById('edit-node-ssh-addr')?.value || '';
+  if (previewIcon) {
+    const iconType = document.getElementById('edit-node-icon-type')?.value || 'default';
+    const iconValue = document.getElementById('edit-node-icon-value')?.value || '';
+    if (iconType === 'image' && /^[0-9a-f]{64}$/.test(iconValue)) {
+      previewIcon.textContent = '';
+      previewIcon.style.backgroundImage = 'url("/api/profile-icons/' + iconValue + '?token=' + encodeURIComponent(token) + '")';
+      previewIcon.style.backgroundSize = 'cover';
+      previewIcon.style.backgroundPosition = 'center';
+    } else {
+      previewIcon.style.backgroundImage = 'none';
+      previewIcon.textContent = iconType === 'emoji' && iconValue ? iconValue : '🌐';
+    }
+  }
+  if (previewBadge) previewBadge.textContent = (document.getElementById('edit-node-tunnel-type')?.value || 'SSH').toUpperCase();
   const start = document.getElementById('edit-node-background-color')?.value || '#263449';
   const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
   const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
@@ -6303,6 +6319,7 @@ function renderEditProfileIconPreview() {
     emoji.style.display = 'inline-flex';
     emoji.textContent = type === 'emoji' && value ? value : '🌐';
   }
+  updateEditProfileBackgroundPreview();
 }
 
 function updateEditProfileEmoji() {
