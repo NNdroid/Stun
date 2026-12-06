@@ -128,13 +128,13 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = stringResource(CoreR.string.car_auto_vpn_status, stateLabel),
+                                text = stringResource(CoreR.string.xr_horizon_vpn_status, stateLabel),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
                             status?.currentProfileName?.let { name ->
                                 Text(
-                                    text = stringResource(CoreR.string.car_auto_current_profile, name),
+                                    text = stringResource(CoreR.string.xr_horizon_current_profile, name),
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                             }
@@ -177,7 +177,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = stringResource(CoreR.string.stats_upload),
+                                text = stringResource(CoreR.string.xr_horizon_upload),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -188,7 +188,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = stringResource(CoreR.string.stats_download),
+                                text = stringResource(CoreR.string.xr_horizon_download),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
