@@ -3680,13 +3680,13 @@ function applyI18n() {
   const bannerVerEl = document.getElementById('server-banner-version');
   if (bannerVerEl) bannerVerEl.title = t('server_banner_version_label');
 
-  document.getElementById('t-stat-active-conns').textContent = t('stat_active_conns');
-  document.getElementById('t-stat-total-conns').textContent = t('stat_total_conns');
-  document.getElementById('t-stat-route-hit-rate').textContent = t('stat_route_hit_rate');
-  document.getElementById('t-conntrack-title').textContent = t('conntrack_title');
-  document.getElementById('t-domain-ranking-title').textContent = t('domain_ranking_title');
+  setConnectionLabel('t-stat-active-conns', 'stat_active_conns', 'globe');
+  setConnectionLabel('t-stat-total-conns', 'stat_total_conns', 'traffic');
+  setConnectionLabel('t-stat-route-hit-rate', 'stat_route_hit_rate', 'route');
+  setConnectionLabel('t-conntrack-title', 'conntrack_title', 'route');
+  setConnectionLabel('t-domain-ranking-title', 'domain_ranking_title', 'globe');
   document.getElementById('conns-search').placeholder = t('search_conns_placeholder');
-  document.getElementById('t-btn-refresh-conns').textContent = t('btn_refresh');
+  setConnectionLabel('t-btn-refresh-conns', 'btn_refresh', 'refresh');
   document.getElementById('th-target').textContent = t('th_target');
   const conntrackDomainNote = document.getElementById('t-conntrack-domain-note');
   if (conntrackDomainNote) conntrackDomainNote.textContent = t('conntrack_domain_note');
@@ -4666,11 +4666,24 @@ const CONNECTION_ICON_PATHS = {
   building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"></path>',
   warning: '<path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path>',
   database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
-  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>'
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>',
+  traffic: '<path d="M4 20V11m5 9V5m6 15V8m5 12V3"></path>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"></path>'
 };
 function connectionIconSvg(name) {
   const paths = CONNECTION_ICON_PATHS[name];
   return paths ? '<svg class="connection-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>' : '';
+}
+
+function setConnectionLabel(id, key, iconName) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  const icon = document.createElement('span');
+  icon.className = 'conntrack-label-icon';
+  icon.innerHTML = connectionIconSvg(iconName);
+  const label = document.createElement('span');
+  label.textContent = t(key);
+  element.replaceChildren(icon, label);
 }
 
 function renderConnections() {
