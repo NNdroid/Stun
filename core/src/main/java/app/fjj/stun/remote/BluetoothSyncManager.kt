@@ -460,9 +460,13 @@ object BluetoothSyncManager {
      * 旧 `toggle_vpn` 的直启实现：不经宿主回调、不做任何 UI 联动，按当前服务模式直接起/停前台服务。
      * 保留给未注册 [onRemoteControlRequested] 的宿主（以及老手机 APK 的 `toggle_vpn`）。
      */
-    private fun startOrStopService(context: Context, serviceCmd: String, profileId: String): Boolean {
+    private suspend fun startOrStopService(context: Context, serviceCmd: String, profileId: String): Boolean {
         if (serviceCmd == "start" && profileId.isNotEmpty()) {
-            if (ProfileManager.getProfiles(context).none { it.id == profileId }) return false
+            // Room's synchronous profile lookup must never run on the Bluetooth request/main thread.
+            val profileExists = withContext(Dispatchers.IO) {
+                ProfileManager.getProfiles(context).any { it.id == profileId }
+            }
+            if (!profileExists) return false
             SettingsManager.setSelectedProfileId(context, profileId)
         }
 
