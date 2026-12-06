@@ -823,4 +823,6 @@
     <string name="car_auto_current_profile">当前配置：%1$s</string>
     <string name="car_auto_remote_unavailable">无法通过蓝牙连接此设备。请确认车机上的 Stun 正在运行。</string>
     <string name="car_auto_control_failed">远程控制失败。请在目标设备上打开 Stun 后重试。</string>
+    <string name="car_auto_next_profiles">下一组节点</string>
+    <string name="car_auto_previous_profiles">上一组节点</string>
 </resources>
