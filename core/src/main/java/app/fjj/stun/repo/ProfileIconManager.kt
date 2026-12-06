@@ -138,16 +138,16 @@ object ProfileIconManager {
                 "VP8 " -> {
                     if (size < 10) return false
                     val frame = dataStart + 3
-                    if (bytes[frame].toInt() and 0xff != 0x9d ||
-                        bytes[frame + 1].toInt() and 0xff != 0x01 ||
-                        bytes[frame + 2].toInt() and 0xff != 0x2a
+                    if ((bytes[frame].toInt() and 0xff) != 0x9d ||
+                        (bytes[frame + 1].toInt() and 0xff) != 0x01 ||
+                        (bytes[frame + 2].toInt() and 0xff) != 0x2a
                     ) return false
                     val width = readUInt16LE(bytes, frame + 3) and 0x3fff
                     val height = readUInt16LE(bytes, frame + 5) and 0x3fff
                     width to height
                 }
                 "VP8L" -> {
-                    if (size < 5 || bytes[dataStart].toInt() and 0xff != 0x2f) return false
+                    if (size < 5 || (bytes[dataStart].toInt() and 0xff) != 0x2f) return false
                     val b1 = bytes[dataStart + 1].toInt() and 0xff
                     val b2 = bytes[dataStart + 2].toInt() and 0xff
                     val b3 = bytes[dataStart + 3].toInt() and 0xff
