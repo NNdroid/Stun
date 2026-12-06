@@ -239,7 +239,7 @@ jobs:
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
-        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
+        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :app:testDebugUnitTest :xr-horizon:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
 
       - name: Validate WebUI JavaScript syntax
         run: node --check core/src/main/assets/web/app.js
@@ -256,12 +256,12 @@ jobs:
 
       # 上面只编译 :core —— app / tv / car / wear / xr 的 Kotlin 源码在 PR CI 里从未被
       # 编译过（Gradle 会配置全部模块的 build 脚本，但不会执行它们的任务图），
-      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的五个模块都过一遍。
+      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的六个模块都过一遍。
       - name: Compile all app modules (debug)
         run: |
           ./gradlew \
             :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
-            :wear:assembleDebug :xr:assembleDebug \
+            :wear:assembleDebug :xr:assembleDebug :xr-horizon:assembleDebug \
             --stacktrace --no-daemon --max-workers=2
 
       # Keep release in a separate Gradle invocation. Both copyTProxyBinaries
@@ -272,7 +272,7 @@ jobs:
           ./gradlew \
             :core:assembleRelease \
             :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
-            :wear:assembleRelease :xr:assembleRelease \
+            :wear:assembleRelease :xr:assembleRelease :xr-horizon:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
 
       # The TV Play publishing artifact is an AAB, not the split APK set. Build and
@@ -325,7 +325,7 @@ jobs:
           trap 'rc=$?; echo "::error::Runtime payload verification aborted (exit=$rc, line=${LINENO}, command=${BASH_COMMAND})"; exit "$rc"' ERR
 
           ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
-          MODULES=(app tv car wear xr)
+          MODULES=(app tv car wear xr xr-horizon)
           REQUIRED_CORE_FILES=(
             assets/scripts/tproxy.sh
             assets/scripts/watchdog.sh
@@ -450,6 +450,10 @@ jobs:
             done
 
             for module in "${MODULES[@]}"; do
+              module_abis=("${ABIS[@]}")
+              if [[ "$module" == "xr-horizon" ]]; then
+                module_abis=("arm64-v8a")
+              fi
               apk_dir="$module/build/outputs/apk/$variant"
               log "Discovering APKs: module=$module variant=$variant path=$apk_dir"
               if [[ ! -d "$apk_dir" ]]; then
@@ -478,8 +482,8 @@ jobs:
                 asset_count="$(grep -Ec '^assets/' <<< "$entries" || true)"
                 log "APK entries=$entry_count native_libraries=$native_count assets=$asset_count"
 
-                expected_abis=("${ABIS[@]}")
-                for abi in "${ABIS[@]}"; do
+                expected_abis=("${module_abis[@]}")
+                for abi in "${module_abis[@]}"; do
                   if [[ "$name" == *-"$abi"-* ]]; then
                     expected_abis=("$abi")
                     break
