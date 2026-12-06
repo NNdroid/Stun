@@ -42,11 +42,15 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
     private var connectionType = CarConnection.CONNECTION_TYPE_NOT_CONNECTED
     private var pairedDevices: List<BluetoothDevice> = emptyList()
     private var loading = false
+    private var hasLoadedDevices = false
     private var permissionDenied = false
 
     init {
         CarConnection(carContext).type.observe(this) { type ->
             connectionType = type
+            if (type == CarConnection.CONNECTION_TYPE_PROJECTION && hasBluetoothPermission() && !hasLoadedDevices) {
+                loadPairedDevices()
+            }
             invalidate()
         }
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
@@ -97,6 +101,9 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
             permissionDenied -> listBuilder.addItem(
                 Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_bluetooth_permission_denied)).build()
             )
+            !hasLoadedDevices -> listBuilder.addItem(
+                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_select_device_hint)).build()
+            )
             pairedDevices.isEmpty() -> listBuilder.addItem(
                 Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_no_paired_devices)).build()
             )
@@ -129,13 +136,15 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
             .build()
     }
 
-    private fun requestBluetoothPermissionAndLoad() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+    private fun hasBluetoothPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             ContextCompat.checkSelfPermission(
                 carContext,
                 Manifest.permission.BLUETOOTH_CONNECT
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
+            ) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestBluetoothPermissionAndLoad() {
+        if (!hasBluetoothPermission()) {
             carContext.requestPermissions(listOf(Manifest.permission.BLUETOOTH_CONNECT)) { granted, _ ->
                 if (Manifest.permission.BLUETOOTH_CONNECT in granted) {
                     loadPairedDevices()
@@ -159,6 +168,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 BluetoothSyncManager.getPairedBluetoothDevices(carContext)
                     .sortedBy { deviceLabel(it).lowercase() }
             }
+            hasLoadedDevices = true
             loading = false
             invalidate()
         }
