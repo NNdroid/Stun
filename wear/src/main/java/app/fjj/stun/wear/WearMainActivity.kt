@@ -249,12 +249,10 @@ class WearMainActivity : AppCompatActivity() {
                     .map { it.name to it.sshAddr }
                     .toMutableSet()
                 val imported = profiles.filter { existing.add(it.name to it.sshAddr) }
-                imported.forEach { profile ->
-                    ProfileManager.addProfile(
-                        applicationContext,
-                        profile.copy(id = UUID.randomUUID().toString())
-                    )
-                }
+                ProfileManager.addProfiles(
+                    applicationContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
                 if (SettingsManager.getSelectedProfileId(applicationContext) == null) {
                     (imported.firstOrNull() ?: ProfileManager.getProfiles(applicationContext).firstOrNull())?.let {
                         SettingsManager.setSelectedProfileId(applicationContext, it.id)
