@@ -36,8 +36,10 @@ class WearApp : Application(), Configuration.Provider {
             StunRepository.setupLogBridge()
             StunRepository.registerEngineCallback(this)
             StunRepository.initCrashOutput(this)
-            // Keep watch-face surfaces in sync even when the Activity is not visible.
-            // The Application owns this observer for exactly the process lifetime.
+        }
+        // Keep watch-face surfaces in sync even when the Activity is not visible.
+        // The Application owns this observer for exactly the process lifetime.
+        runCatching {
             StunRepository.vpnState.observeForever {
                 StunWearTileService.requestTileUpdate(this)
                 StunWearComplicationDataSourceService.requestUpdate(this)
