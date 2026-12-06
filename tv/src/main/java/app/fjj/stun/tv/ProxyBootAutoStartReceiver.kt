@@ -62,6 +62,7 @@ class ProxyBootAutoStartReceiver : BroadcastReceiver() {
                 }
             }
 
+            serviceIntent.putExtra(MyVpnService.EXTRA_BOOT_AUTO_START, true)
             ContextCompat.startForegroundService(app, serviceIntent)
             SettingsManager.saveProxyBootAutoStartResult(app, "requested")
             StunLogger.i(TAG, "Boot auto-start requested for the selected proxy service mode")
