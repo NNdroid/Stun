@@ -107,7 +107,7 @@ internal fun buildStunTile(
         .addContent(textElement)
         .build()
 
-    val toggleElement = LayoutElementBuilders.Text.Builder()
+    val toggleTextElement = LayoutElementBuilders.Text.Builder()
         .setText(toggleText)
         .setFontStyle(
             LayoutElementBuilders.FontStyle.Builder()
@@ -116,14 +116,21 @@ internal fun buildStunTile(
                 .setColor(argb(statusColor))
                 .build()
         )
+        .build()
+    val toggleButton = LayoutElementBuilders.Box.Builder()
         .setModifiers(toggleModifier)
+        .setWidth(dp(120f))
+        .setHeight(dp(48f))
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        .addContent(toggleTextElement)
         .build()
 
     val column = LayoutElementBuilders.Column.Builder()
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .addContent(statusRow)
         .addContent(spacer)
-        .addContent(toggleElement)
+        .addContent(toggleButton)
         .build()
 
     val layout = LayoutElementBuilders.Layout.Builder()
