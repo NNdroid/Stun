@@ -239,7 +239,7 @@ jobs:
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
-        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
+        run: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :tv:testDebugUnitTest :car:testDebugUnitTest :wear:testDebugUnitTest :xr:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
 
       - name: Validate WebUI JavaScript syntax
         run: node --check core/src/main/assets/web/app.js
