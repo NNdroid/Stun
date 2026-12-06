@@ -790,4 +790,5 @@
     <string name="profile_icon_emoji_selected">Emoji: %1$s</string>
     <string name="profile_icon_image_selected">Eigenes Bildsymbol</string>
     <string name="profile_icon_import_failed">Bild konnte nicht importiert werden: %1$s</string>
+    <string name="profiles_imported_count">%1$d Profil(e) importiert.</string>
 </resources>

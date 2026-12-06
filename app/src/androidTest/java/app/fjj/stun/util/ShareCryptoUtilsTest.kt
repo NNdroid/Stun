@@ -160,6 +160,16 @@ class ShareCryptoUtilsTest {
     }
 
     @Test
+    fun encrypt_rejectsPlaintextAboveBoundedSize() {
+        try {
+            ShareCryptoUtils.encrypt("x".repeat(ShareCryptoUtils.MAX_PLAINTEXT_BYTES + 1), pin)
+            throw AssertionError("Expected oversized plaintext to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("8 MiB"))
+        }
+    }
+
+    @Test
     fun generateRandomPIN_isSixDigits() {
         val p = ShareCryptoUtils.generateRandomPIN()
         assertTrue("PIN 应为 6 位数字，实际=$p", p.matches(Regex("\\d{6}")))
