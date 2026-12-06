@@ -318,9 +318,10 @@ class HomeFragment : Fragment() {
                     return@launch
                 }
 
-                imported.forEach { profile ->
-                    ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
-                }
+                ProfileManager.addProfiles(
+                    appContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         appContext,
@@ -2597,13 +2598,14 @@ class HomeFragment : Fragment() {
                 val seen = ProfileManager.getProfiles(appContext)
                     .map { it.name to it.sshAddr }
                     .toMutableSet()
-                var count = 0
-                profiles.forEach { profile ->
-                    if (seen.add(profile.name to profile.sshAddr)) {
-                        ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
-                        count++
-                    }
+                val imported = profiles.filter { profile ->
+                    seen.add(profile.name to profile.sshAddr)
                 }
+                ProfileManager.addProfiles(
+                    appContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
+                val count = imported.size
                 withContext(Dispatchers.Main) {
                     Toast.makeText(appContext, appContext.getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show()
                 }
