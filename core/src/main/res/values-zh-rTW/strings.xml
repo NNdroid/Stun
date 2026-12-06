@@ -826,4 +826,5 @@
     <string name="car_auto_control_failed">遠端控制失敗。請在目標裝置上開啟 Stun 後再試一次。</string>
     <string name="car_auto_next_profiles">下一組節點</string>
     <string name="car_auto_previous_profiles">上一組節點</string>
+    <string name="car_auto_pair_hint">請先在手機藍牙設定中與 AAOS 車機配對，然後重新整理。</string>
 </resources>
