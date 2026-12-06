@@ -809,4 +809,9 @@
     <string name="profile_background_angle">Gradient direction: %1$d°</string>
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
+    <string name="wear_complication_service_label">Stun VPN status</string>
+    <string name="wear_complication_on">ON</string>
+    <string name="wear_complication_off">OFF</string>
+    <string name="wear_complication_wait">…</string>
+    <string name="wear_complication_error">ERR</string>
 </resources>
