@@ -97,7 +97,7 @@ object SettingsManager {
     private const val KEY_WEB_CONSOLE_EVER_STARTED = "web_console_ever_started"
     // TV boot policy is device-local and must never be restored from a cloud backup.
     private const val KEY_WEB_CONSOLE_BOOT_AUTOSTART = "web_console_boot_autostart"
-    private const val KEY_PROXY_BOOT_AUTO_START = "vpn_boot_auto_connect"
+    private const val KEY_PROXY_BOOT_AUTO_START = "proxy_boot_auto_start"
 
     // ── 远程控制监听面（本机角色，两个都是设备态）──
     // 刻意放进 [DEVICE_PREF_NAME] 而不是 `stun_settings`：后者全量参与 WebDAV 云备份
@@ -125,7 +125,7 @@ object SettingsManager {
     private const val KEY_WEB_PERMANENT_TOKEN = "web_permanent_token"
     private const val KEY_WEB_CUSTOM_TOKEN = "web_custom_token"
 
-    const val SERVICE_MODE_proxy service = 0
+    const val SERVICE_MODE_VPN = 0
     const val SERVICE_MODE_TPROXY = 1
 
     private const val KEY_MCP_SERVER_ENABLED = "mcp_server_enabled"
@@ -544,7 +544,7 @@ object SettingsManager {
     fun getFilterMode(context: Context): Int = getPrefs(context).getInt(KEY_FILTER_MODE, 0)
     fun saveFilterMode(context: Context, mode: Int) = getPrefs(context).edit { putInt(KEY_FILTER_MODE, mode) }
 
-    fun getServiceMode(context: Context): Int = getPrefs(context).getInt(KEY_SERVICE_MODE, SERVICE_MODE_proxy service)
+    fun getServiceMode(context: Context): Int = getPrefs(context).getInt(KEY_SERVICE_MODE, SERVICE_MODE_VPN)
     fun saveServiceMode(context: Context, mode: Int) = getPrefs(context).edit { putInt(KEY_SERVICE_MODE, mode) }
 
     fun getLanguage(context: Context): String = getPrefs(context).getString(KEY_LANGUAGE, "auto") ?: "auto"
@@ -628,7 +628,7 @@ object SettingsManager {
         }
     }
 
-    /** Whether the TV proxy service service should reconnect after BOOT_COMPLETED. */
+    /** Whether the TV proxy service should reconnect after BOOT_COMPLETED. */
     private fun proxyBootAutoStartReceiver(context: Context) =
         ComponentName(context, "app.fjj.stun.tv.ProxyBootAutoStartReceiver")
 
