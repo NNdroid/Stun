@@ -1478,7 +1478,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             angle.visibility = if (gradient) View.VISIBLE else View.GONE
             chooseImage.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
             angleLabel.text = getString(CoreR.string.profile_background_angle, angle.progress)
-            val fallback = Color.DKGRAY
+            val fallback = runCatching {
+                val value = android.util.TypedValue()
+                theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, value, true)
+                value.data
+            }.getOrDefault(Color.DKGRAY)
             val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
             val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
             previewImage.setImageDrawable(null)
