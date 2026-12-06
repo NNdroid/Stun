@@ -42,14 +42,14 @@ class VpnDisclosureManagerTest {
 
     @Test
     fun prominentDisclosureIsLocalizedForEverySupportedAppLocale() {
-        val english = context.getString(app.fjj.stun.R.string.vpn_disclosure_message)
+        val english = context.getString(app.fjj.stun.core.R.string.vpn_disclosure_message)
         val supportedLocales = listOf("de", "fr", "ja", "zh-CN", "zh-TW")
 
         supportedLocales.forEach { languageTag ->
             val configuration = android.content.res.Configuration(context.resources.configuration)
             configuration.setLocale(java.util.Locale.forLanguageTag(languageTag))
             val localizedContext = context.createConfigurationContext(configuration)
-            val localized = localizedContext.getString(app.fjj.stun.R.string.vpn_disclosure_message)
+            val localized = localizedContext.getString(app.fjj.stun.core.R.string.vpn_disclosure_message)
 
             assertTrue("$languageTag disclosure must be substantial", localized.length > 150)
             assertNotEquals("$languageTag must not silently fall back to English", english, localized)
