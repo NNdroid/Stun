@@ -63,6 +63,13 @@ class TvLauncherAssetsTest {
         assertTrue(banner.contains("#FFE0B2"))
         assertTrue(banner.contains("Stun TV wordmark"))
         assertTrue(banner.contains("android:translateX=\"143\""))
+        val phoneFox = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
+        val phonePaths = pathData(phoneFox)
+        val bannerPaths = pathData(banner)
+        assertTrue("banner must reuse the phone fox paths",
+            bannerPaths.windowed(phonePaths.size).any { it == phonePaths })
+        assertTrue("banner must reuse the phone fox gradient",
+            gradientColors(banner).containsAll(gradientColors(phoneFox)))
     }
 
     @Test
