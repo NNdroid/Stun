@@ -1204,7 +1204,13 @@ object WebServer {
                     "mcpServerEnabled" to SettingsManager.isMcpServerEnabled(appContext),
                     "mcpServerPort" to SettingsManager.getMcpServerPort(appContext),
                     "mcpAuthMode" to SettingsManager.getMcpAuthMode(appContext),
+                    // Keep the legacy alias for older WebUI clients; each auth mode has its own persisted credentials.
                     "mcpAuthSecret" to SettingsManager.getMcpApiKey(appContext),
+                    "mcpApiKey" to SettingsManager.getMcpApiKey(appContext),
+                    "mcpBasicUser" to SettingsManager.getMcpBasicUser(appContext),
+                    "mcpBasicPass" to SettingsManager.getMcpBasicPass(appContext),
+                    "mcpOAuthClientId" to SettingsManager.getMcpOAuthClientId(appContext),
+                    "mcpOAuthClientSecret" to SettingsManager.getMcpOAuthClientSecret(appContext),
                     "mcpIsRunning" to StunMcpServer.isRunning(),
                     // 本地 SOCKS5 入站认证：用户名明文；密码走 ProfileSecrets 掩码哨兵，
                     // 前端原样回传表示「保持原值」。
@@ -1262,9 +1268,31 @@ object WebServer {
                         SettingsManager.setMcpAuthMode(appContext, mcpAuthMode)
                         restartMcp = true
                     }
-                    val mcpAuthSecret = body["mcpAuthSecret"] as? String
-                    if (mcpAuthSecret != null && mcpAuthSecret != SettingsManager.getMcpApiKey(appContext)) {
-                        SettingsManager.setMcpApiKey(appContext, mcpAuthSecret)
+                    // Persist all mode-specific credentials independently so switching modes never
+                    // overwrites another mode's saved credentials.
+                    val mcpApiKey = (body["mcpApiKey"] as? String) ?: (body["mcpAuthSecret"] as? String)
+                    if (mcpApiKey != null && mcpApiKey != SettingsManager.getMcpApiKey(appContext)) {
+                        SettingsManager.setMcpApiKey(appContext, mcpApiKey)
+                        restartMcp = true
+                    }
+                    val mcpBasicUser = body["mcpBasicUser"] as? String
+                    if (mcpBasicUser != null && mcpBasicUser != SettingsManager.getMcpBasicUser(appContext)) {
+                        SettingsManager.setMcpBasicUser(appContext, mcpBasicUser)
+                        restartMcp = true
+                    }
+                    val mcpBasicPass = body["mcpBasicPass"] as? String
+                    if (mcpBasicPass != null && mcpBasicPass != SettingsManager.getMcpBasicPass(appContext)) {
+                        SettingsManager.setMcpBasicPass(appContext, mcpBasicPass)
+                        restartMcp = true
+                    }
+                    val mcpOAuthClientId = body["mcpOAuthClientId"] as? String
+                    if (mcpOAuthClientId != null && mcpOAuthClientId != SettingsManager.getMcpOAuthClientId(appContext)) {
+                        SettingsManager.setMcpOAuthClientId(appContext, mcpOAuthClientId)
+                        restartMcp = true
+                    }
+                    val mcpOAuthClientSecret = body["mcpOAuthClientSecret"] as? String
+                    if (mcpOAuthClientSecret != null && mcpOAuthClientSecret != SettingsManager.getMcpOAuthClientSecret(appContext)) {
+                        SettingsManager.setMcpOAuthClientSecret(appContext, mcpOAuthClientSecret)
                         restartMcp = true
                     }
                     if (restartMcp) {
