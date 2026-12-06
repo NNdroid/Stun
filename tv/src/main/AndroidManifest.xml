@@ -36,9 +36,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun.TV">
 
-        <!-- Independent opt-in receiver: reconnect the previously authorized VPN service, never launch an Activity. -->
+        <!-- Independent opt-in receiver: reconnect the previously authorized proxy service service, never launch an Activity. -->
         <receiver
-            android:name=".VpnBootAutoConnectReceiver"
+            android:name=".ProxyBootAutoStartReceiver"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -91,13 +91,13 @@
             android:name="app.fjj.stun.service.MyVpnService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
-            android:permission="android.permission.BIND_VPN_SERVICE" >
+            android:permission="android.permission.BIND_proxy service_SERVICE" >
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="VPN on TV." />
+                android:value="proxy service on TV." />
         </service>
 
         <service
