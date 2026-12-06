@@ -40,7 +40,22 @@ class BluetoothSyncActionsTest {
     fun setUp() {
         // 默认读取口会碰 StunRepository（类初始化加载 myssh 的 JNI 库，单测环境起不来）；
         // 动作分发层把它做成可注入后，这里替换成常量即可覆盖协议本身。
+        runCatching { KeystoreUtils.init(context) }
         BluetoothSyncManager.vpnStateNameProvider = { "DISCONNECTED" }
+    }
+
+    private fun onIo(action: () -> Unit) {
+        var thrown: Throwable? = null
+        val worker = Thread {
+            try {
+                action()
+            } catch (error: Throwable) {
+                thrown = error
+            }
+        }
+        worker.start()
+        worker.join(30_000)
+        thrown?.let { throw it }
     }
 
     @org.junit.After
@@ -145,12 +160,21 @@ class BluetoothSyncActionsTest {
 
     @Test
     fun `旧 toggle_vpn 语义保持不变`() = runBlocking {
-        // 只验证「带 profileId 会先选中」这一半；真正拉起服务的部分由 startOrStopService 完成，
-        // 在 Robolectric 下 startForegroundService 只是记录 intent，不会真的起服务。
-        val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
-        assertEquals("success", res.optString("status"))
-        assertEquals("id-tv", app.fjj.stun.repo.SettingsManager.getSelectedProfileId(context))
-        assertNotNull(res.opt("vpnState"))
+        // 旧协议要求先验证 profileId 确实存在，再保存选中节点并启动服务。
+        onIo {
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-tv"
+                name = "TV test profile"
+            })
+        }
+        try {
+            val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
+            assertEquals("success", res.optString("status"))
+            assertEquals("id-tv", app.fjj.stun.repo.SettingsManager.getSelectedProfileId(context))
+            assertNotNull(res.opt("vpnState"))
+        } finally {
+            onIo { ProfileManager.deleteProfile(context, Profile().apply { id = "id-tv" }) }
+        }
     }
 
     @Test
