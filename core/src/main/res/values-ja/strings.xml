@@ -823,4 +823,6 @@
     <string name="car_auto_current_profile">現在のプロファイル: %1$s</string>
     <string name="car_auto_remote_unavailable">Bluetooth でこのデバイスに接続できません。車載機で Stun が実行中か確認してください。</string>
     <string name="car_auto_control_failed">リモート操作に失敗しました。対象デバイスで Stun を開いて再試行してください。</string>
+    <string name="car_auto_next_profiles">次のノード</string>
+    <string name="car_auto_previous_profiles">前のノード</string>
 </resources>
