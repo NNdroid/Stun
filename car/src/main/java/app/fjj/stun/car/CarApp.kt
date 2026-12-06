@@ -8,6 +8,7 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.VpnControls
+import app.fjj.stun.service.VpnDisclosureManager
 import kotlinx.coroutines.delay
 import app.fjj.stun.util.AppBootstrap
 import app.fjj.stun.util.KeystoreUtils
@@ -140,6 +141,11 @@ class CarApp : Application(), Configuration.Provider {
         }.getOrDefault(false)
 
     private fun startVpnWithoutActivity(): Boolean {
+        // This path runs from the Application process without an Activity. It cannot display
+        // the required prominent disclosure, so never report a successful start before consent.
+        if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
+            !VpnDisclosureManager.hasAccepted(this)
+        ) return false
         var consentRequired = false
         VpnControls.start(this) { consentRequired = true }
         return !consentRequired
