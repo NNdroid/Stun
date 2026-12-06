@@ -8,15 +8,16 @@ The `:xr-horizon` module is the Meta Quest / Horizon OS target. It is deliberate
 
 ## Platform requirements
 
-- Horizon OS SDK manifest level: 69
+- Meta VR OS SDK API level: 207 (declared with the current `uses-metavr-sdk` manifest element)
 - Android minSdk: 34 (Horizon OS / Android 14 baseline)
-- Compile / target SDK: 37
+- Compile SDK: 37
+- Android target SDK: 34 (required for a build that includes the immersive activity)
 - ABI: `arm64-v8a` only
 - Meta Spatial SDK: 0.15.0
 - Compose BOM: 2026.11.01
-- Supported device metadata: Quest 2, Quest Pro, Quest 3
+- Supported device metadata: Quest 2, Quest Pro, Quest 3, Quest 3S
 
-The Spatial SDK usage-data collection setting is disabled. The module does not require a scene exported from Meta Spatial Editor: its first iteration is a panel-only app.
+The Spatial SDK usage-data collection setting is disabled. The manifest uses the current `metavr:uses-metavr-sdk` element rather than the deprecated `horizonos:uses-horizonos-sdk` form. The module does not require a scene exported from Meta Spatial Editor: its first iteration is a panel-only app.
 
 ## Entry points
 
