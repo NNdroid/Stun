@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,8 +47,10 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 interface HorizonVpnHost {
+    val modeSwitchLabelRes: Int?
     fun startVpn()
     fun stopVpn()
+    fun switchMode()
 }
 
 @Composable
@@ -94,12 +97,23 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                     modifier = Modifier.weight(0.95f).fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = "STUN",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 3.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "STUN",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 3.sp
+                        )
+                        host.modeSwitchLabelRes?.let { labelRes ->
+                            TextButton(onClick = host::switchMode) {
+                                Text(stringResource(labelRes))
+                            }
+                        }
+                    }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
