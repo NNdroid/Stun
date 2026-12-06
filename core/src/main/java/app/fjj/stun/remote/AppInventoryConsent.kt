@@ -1,0 +1,29 @@
+package app.fjj.stun.remote
+
+import android.content.Context
+
+/**
+ * Shared consent gate for every surface that can enumerate installed applications.
+ *
+ * The app UI owns the affirmative disclosure; core endpoints only read this versioned state
+ * and must refuse to return the inventory until the user has accepted it.
+ */
+object AppInventoryConsent {
+    private const val PREFERENCES = "stun_app_inventory_disclosure"
+    private const val ACCEPTED_VERSION = "accepted_version"
+    const val CURRENT_VERSION = 2
+
+    fun hasAccepted(context: Context): Boolean =
+        context.applicationContext
+            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getInt(ACCEPTED_VERSION, 0) >= CURRENT_VERSION
+
+    fun accept(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(ACCEPTED_VERSION, CURRENT_VERSION)
+            .putLong("accepted_at", System.currentTimeMillis())
+            .apply()
+    }
+}
