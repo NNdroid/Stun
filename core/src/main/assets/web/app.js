@@ -41,6 +41,18 @@ const I18N = {
     edit_profile_icon_upload_failed: "图标上传失败",
     edit_profile_icon_invalid_emoji: "请输入有效的 Emoji（最多 16 个字符）。",
     edit_profile_icon_image_too_large: "图片过大或无法处理。",
+    edit_profile_background_label: "节点卡片背景",
+    edit_profile_background_default: "跟随主题",
+    edit_profile_background_solid: "纯色",
+    edit_profile_background_gradient: "渐变",
+    edit_profile_background_image: "图片",
+    edit_profile_background_choose: "选择背景图片",
+    edit_profile_background_reset: "恢复主题默认",
+    edit_profile_background_start: "起始颜色",
+    edit_profile_background_end: "结束颜色",
+    edit_profile_background_angle: "渐变方向",
+    edit_profile_background_uploading: "正在压缩并上传背景图片…",
+    edit_profile_background_upload_failed: "背景图片上传失败"
     edit_sec_2_title: "🚀 传输协议与专属配置",
     edit_sec_3_title: "🛡️ 安全加密与指纹校验",
     edit_sec_4_title: "🌐 节点独立分流与规则覆盖",
@@ -607,6 +619,18 @@ label_tunnel_tls: '🔒 TLS 加密',
     edit_profile_icon_upload_failed: "圖示上傳失敗",
     edit_profile_icon_invalid_emoji: "請輸入有效的 Emoji（最多 16 個字元）。",
     edit_profile_icon_image_too_large: "圖片過大或無法處理。",
+    edit_profile_background_label: "節點卡片背景",
+    edit_profile_background_default: "跟隨主題",
+    edit_profile_background_solid: "純色",
+    edit_profile_background_gradient: "漸層",
+    edit_profile_background_image: "圖片",
+    edit_profile_background_choose: "選擇背景圖片",
+    edit_profile_background_reset: "還原主題預設",
+    edit_profile_background_start: "起始顏色",
+    edit_profile_background_end: "結束顏色",
+    edit_profile_background_angle: "漸層方向",
+    edit_profile_background_uploading: "正在壓縮並上傳背景圖片…",
+    edit_profile_background_upload_failed: "背景圖片上傳失敗"
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
     edit_sec_3_title: "🛡️ 安全加密與指紋校驗",
     edit_sec_4_title: "🌐 節點獨立分流與規則覆蓋",
@@ -1172,6 +1196,18 @@ label_tunnel_tls: '🔒 TLS 加密',
     edit_profile_icon_upload_failed: "Icon upload failed",
     edit_profile_icon_invalid_emoji: "Enter a valid emoji (up to 16 code points).",
     edit_profile_icon_image_too_large: "Image is too large or unsupported.",
+    edit_profile_background_label: "Node card background",
+    edit_profile_background_default: "Theme",
+    edit_profile_background_solid: "Solid",
+    edit_profile_background_gradient: "Gradient",
+    edit_profile_background_image: "Image",
+    edit_profile_background_choose: "Choose background image",
+    edit_profile_background_reset: "Restore theme default",
+    edit_profile_background_start: "Start color",
+    edit_profile_background_end: "End color",
+    edit_profile_background_angle: "Gradient direction",
+    edit_profile_background_uploading: "Compressing and uploading background…",
+    edit_profile_background_upload_failed: "Background upload failed"
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
     edit_sec_3_title: "🛡️ Security & Fingerprint Verification",
     edit_sec_4_title: "🌐 Routing & App Filter Overrides",
@@ -1739,6 +1775,18 @@ label_tunnel_tls: '🔒 TLS encryption',
     edit_profile_icon_upload_failed: "アイコンのアップロードに失敗しました",
     edit_profile_icon_invalid_emoji: "有効な絵文字を入力してください（最大16コードポイント）。",
     edit_profile_icon_image_too_large: "画像が大きすぎるか、対応していません。",
+    edit_profile_background_label: "ノードカードの背景",
+    edit_profile_background_default: "テーマに合わせる",
+    edit_profile_background_solid: "単色",
+    edit_profile_background_gradient: "グラデーション",
+    edit_profile_background_image: "画像",
+    edit_profile_background_choose: "背景画像を選択",
+    edit_profile_background_reset: "テーマの既定に戻す",
+    edit_profile_background_start: "開始色",
+    edit_profile_background_end: "終了色",
+    edit_profile_background_angle: "グラデーション方向",
+    edit_profile_background_uploading: "背景画像を圧縮してアップロード中…",
+    edit_profile_background_upload_failed: "背景画像のアップロードに失敗しました"
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
     edit_sec_3_title: "🛡️ セキュリティ & フィンガープリント検証",
     edit_sec_4_title: "🌐 ルーティング & アプリ分離オーバーライド",
@@ -2304,6 +2352,18 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     edit_profile_icon_upload_failed: "Symbol konnte nicht hochgeladen werden",
     edit_profile_icon_invalid_emoji: "Gültiges Emoji eingeben (maximal 16 Codepoints).",
     edit_profile_icon_image_too_large: "Bild ist zu groß oder wird nicht unterstützt.",
+    edit_profile_background_label: "Kartenhintergrund des Knotens",
+    edit_profile_background_default: "Design",
+    edit_profile_background_solid: "Einfarbig",
+    edit_profile_background_gradient: "Verlauf",
+    edit_profile_background_image: "Bild",
+    edit_profile_background_choose: "Hintergrundbild auswählen",
+    edit_profile_background_reset: "Designstandard wiederherstellen",
+    edit_profile_background_start: "Startfarbe",
+    edit_profile_background_end: "Endfarbe",
+    edit_profile_background_angle: "Verlaufsrichtung",
+    edit_profile_background_uploading: "Hintergrund wird komprimiert und hochgeladen…",
+    edit_profile_background_upload_failed: "Hintergrund-Upload fehlgeschlagen"
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
     edit_sec_3_title: "🛡️ Sicherheit & Fingerabdruckprüfung",
     edit_sec_4_title: "🌐 Routing- & App-Filter-Überschreibungen",
@@ -2871,6 +2931,18 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     edit_profile_icon_upload_failed: "Échec de l’envoi de l’icône",
     edit_profile_icon_invalid_emoji: "Saisissez un emoji valide (16 points de code maximum).",
     edit_profile_icon_image_too_large: "Image trop volumineuse ou non prise en charge.",
+    edit_profile_background_label: "Arrière-plan de la carte du nœud",
+    edit_profile_background_default: "Thème",
+    edit_profile_background_solid: "Uni",
+    edit_profile_background_gradient: "Dégradé",
+    edit_profile_background_image: "Image",
+    edit_profile_background_choose: "Choisir une image de fond",
+    edit_profile_background_reset: "Rétablir le thème par défaut",
+    edit_profile_background_start: "Couleur de début",
+    edit_profile_background_end: "Couleur de fin",
+    edit_profile_background_angle: "Direction du dégradé",
+    edit_profile_background_uploading: "Compression et envoi du fond…",
+    edit_profile_background_upload_failed: "Échec de l’envoi du fond"
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
     edit_sec_3_title: "🛡️ Sécurité & Vérification d'empreinte",
     edit_sec_4_title: "🌐 Routage & Remplacement de filtre d'app",
@@ -3843,6 +3915,20 @@ function applyI18n() {
   if (iconDefaultButton) iconDefaultButton.textContent = t('edit_profile_icon_default');
   const iconEmojiInput = document.getElementById('edit-node-icon-emoji');
   if (iconEmojiInput) iconEmojiInput.placeholder = t('edit_profile_icon_emoji_placeholder');
+  const bgLabel = document.getElementById('t-edit-background-label');
+  if (bgLabel) bgLabel.textContent = t('edit_profile_background_label');
+  const bgButtons = [
+    ['opt-background-default', 'edit_profile_background_default'],
+    ['opt-background-solid', 'edit_profile_background_solid'],
+    ['opt-background-gradient', 'edit_profile_background_gradient'],
+    ['opt-background-image', 'edit_profile_background_image'],
+    ['t-edit-background-image', 'edit_profile_background_choose'],
+    ['t-edit-background-default', 'edit_profile_background_reset'],
+    ['t-edit-background-start', 'edit_profile_background_start'],
+    ['t-edit-background-end', 'edit_profile_background_end'],
+    ['t-edit-background-angle', 'edit_profile_background_angle']
+  ];
+  bgButtons.forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.textContent = t(key); });
   const sec2 = document.getElementById('t-edit-sec-2-title');
   if (sec2) sec2.textContent = t('edit_sec_2_title');
   const sec3 = document.getElementById('t-edit-sec-3-title');
@@ -4869,16 +4955,25 @@ function renderProfiles(profiles) {
     const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
     const bgAngle = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
     let cardBackgroundStyle = '';
+    let cardTextColor = '';
     if (p.backgroundType === 'solid' && bgColor) {
-      cardBackgroundStyle = `background:${bgColor};`;
+      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
-      cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});`;
+      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
-      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url("${escapeHtml(imageUrl)}");background-size:cover;background-position:center;`;
+      cardTextColor = '#fff';
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url("${escapeHtml(imageUrl)}");background-size:cover;background-position:center;color:#fff;`;
     }
+    const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''}" style="${cardBackgroundStyle}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
@@ -5791,7 +5886,15 @@ async function openEditModal(id) {
   document.getElementById('edit-node-icon-type').value = p.iconType || 'default';
   document.getElementById('edit-node-icon-value').value = p.iconValue || '';
   document.getElementById('edit-node-icon-emoji').value = p.iconType === 'emoji' ? (p.iconValue || '') : '';
+  document.getElementById('edit-node-background-type').value = p.backgroundType || 'default';
+  document.getElementById('edit-node-background-color').value = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '#263449';
+  document.getElementById('edit-node-background-color-end').value = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '#111827';
+  document.getElementById('edit-node-background-angle').value = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
+  document.getElementById('edit-node-background-image-hash').value = p.backgroundImageHash || '';
+  document.getElementById('edit-node-background-preview-name').textContent = p.name || 'Node';
+  document.getElementById('edit-node-background-preview-address').textContent = p.sshAddr || '';
   renderEditProfileIconPreview();
+  updateEditProfileBackgroundPreview();
   document.getElementById('edit-node-auth-type').value = p.authType || 'password';
   document.getElementById('edit-node-user').value = p.user || '';
   document.getElementById('edit-node-pass').value = p.pass || '';
@@ -5983,6 +6086,100 @@ function toggleSelectAllNodeApps() {
 }
 
 let profileIconUploadInProgress = false;
+let profileBackgroundUploadInProgress = false;
+
+function updateEditProfileBackgroundPreview() {
+  const preview = document.getElementById('edit-node-background-preview');
+  if (!preview) return;
+  const type = document.getElementById('edit-node-background-type')?.value || 'default';
+  const start = document.getElementById('edit-node-background-color')?.value || '#263449';
+  const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
+  const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
+  const hash = document.getElementById('edit-node-background-image-hash')?.value || '';
+  const endWrap = document.getElementById('edit-node-background-end-wrap');
+  const angleWrap = document.getElementById('edit-node-background-angle-wrap');
+  if (endWrap) endWrap.style.display = type === 'gradient' ? '' : 'none';
+  if (angleWrap) angleWrap.style.display = type === 'gradient' ? '' : 'none';
+  preview.style.background = '';
+  preview.style.backgroundImage = '';
+  preview.style.backgroundSize = '';
+  preview.style.backgroundPosition = '';
+  preview.classList.toggle('has-custom-background', type !== 'default');
+  if (type === 'solid') preview.style.background = start;
+  else if (type === 'gradient') preview.style.background = `linear-gradient(${angle}deg,${start},${end})`;
+  else if (type === 'image' && /^[0-9a-f]{64}$/.test(hash)) {
+    preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+  }
+  const avg = [0, 2, 4].map(i => (parseInt(start.slice(i + 1, i + 3), 16) + parseInt(end.slice(i + 1, i + 3), 16)) / 2);
+  const luminance = (0.2126 * avg[0] + 0.7152 * avg[1] + 0.0722 * avg[2]) / 255;
+  preview.style.color = type === 'image' || luminance < .48 ? '#fff' : '#111';
+}
+
+function resetEditProfileBackground() {
+  document.getElementById('edit-node-background-type').value = 'default';
+  document.getElementById('edit-node-background-image-hash').value = '';
+  document.getElementById('edit-node-background-file').value = '';
+  updateEditProfileBackgroundPreview();
+}
+
+async function uploadEditProfileBackground(event) {
+  const input = event?.target;
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) {
+    showToast(t('edit_profile_icon_image_too_large'));
+    input.value = '';
+    return;
+  }
+  profileBackgroundUploadInProgress = true;
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = async () => {
+    try {
+      if (!image.width || !image.height || image.width * image.height > 80000000) throw new Error('image dimensions exceed limit');
+      const scale = Math.min(1, 640 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas unavailable');
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      let dataUrl = '';
+      for (const quality of [.86, .78, .70, .62, .54, .46, .38]) {
+        const candidate = canvas.toDataURL('image/webp', quality);
+        if (!candidate.startsWith('data:image/webp;base64,')) throw new Error('WebP encoding unavailable');
+        if (candidate.length <= 131136) { dataUrl = candidate; break; }
+      }
+      if (!dataUrl) throw new Error('compressed background exceeds 96 KiB');
+      showToast(t('edit_profile_background_uploading'));
+      const response = await fetch('/api/profile-backgrounds/upload?token=' + encodeURIComponent(token), {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: dataUrl})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
+      document.getElementById('edit-node-background-type').value = 'image';
+      document.getElementById('edit-node-background-image-hash').value = result.digest;
+      updateEditProfileBackgroundPreview();
+    } catch (error) {
+      showToast(t('edit_profile_background_upload_failed') + ': ' + (error.message || ''));
+    } finally {
+      profileBackgroundUploadInProgress = false;
+      URL.revokeObjectURL(objectUrl);
+      if (input) input.value = '';
+    }
+  };
+  image.onerror = () => {
+    profileBackgroundUploadInProgress = false;
+    URL.revokeObjectURL(objectUrl);
+    input.value = '';
+    showToast(t('edit_profile_background_upload_failed'));
+  };
+  image.src = objectUrl;
+}
+
+
 
 function renderEditProfileIconPreview() {
   const type = document.getElementById('edit-node-icon-type')?.value || 'default';
@@ -6112,6 +6309,10 @@ async function submitEditProfile() {
 }
 
 async function submitEditProfileImpl() {
+  if (profileIconUploadInProgress || profileBackgroundUploadInProgress) {
+    showToast(t('edit_profile_background_uploading'));
+    return;
+  }
   if (profileIconUploadInProgress) {
     showToast(t('edit_profile_icon_uploading'));
     return;
@@ -6123,6 +6324,21 @@ async function submitEditProfileImpl() {
   const favorite = document.getElementById('edit-node-favorite').checked;
   const iconType = document.getElementById('edit-node-icon-type').value || 'default';
   const iconValue = document.getElementById('edit-node-icon-value').value || '';
+  const backgroundType = document.getElementById('edit-node-background-type').value || 'default';
+  const backgroundColor = document.getElementById('edit-node-background-color').value || '#263449';
+  const backgroundColorEnd = document.getElementById('edit-node-background-color-end').value || '#111827';
+  const backgroundGradientAngle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle').value) || 135));
+  const backgroundImageHash = document.getElementById('edit-node-background-image-hash').value || '';
+  if (['solid', 'gradient'].includes(backgroundType) &&
+      (!/^#[0-9a-fA-F]{6}$/.test(backgroundColor) ||
+       (backgroundType === 'gradient' && !/^#[0-9a-fA-F]{6}$/.test(backgroundColorEnd)))) {
+    showToast(t('edit_profile_background_upload_failed'));
+    return;
+  }
+  if (backgroundType === 'image' && !/^[0-9a-f]{64}$/.test(backgroundImageHash)) {
+    showToast(t('edit_profile_background_upload_failed'));
+    return;
+  }
   if (iconType === 'emoji' && (!iconValue || [...iconValue].length > 16 || /[\u0000-\u001f\u007f]/.test(iconValue))) {
     showToast(t('edit_profile_icon_invalid_emoji'));
     return;
@@ -6254,7 +6470,7 @@ async function submitEditProfileImpl() {
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
 
   const payload = {
-    id, name, sshAddr, note, favorite, iconType, iconValue, authType, user, pass, keyPass, privateKey,
+    id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle, backgroundImageHash, authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,

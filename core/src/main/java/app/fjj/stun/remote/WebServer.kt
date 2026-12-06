@@ -406,7 +406,31 @@ object WebServer {
                 call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 
-            post("/api/profile-icons/upload")
+            post("/api/profile-backgrounds/upload") {
+                if (!call.checkToken(appContext)) return@post
+                try {
+                    val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                    if (contentLength != null && contentLength > 140 * 1024) {
+                        return@post call.respond(HttpStatusCode.PayloadTooLarge, mapOf("error" to "background_too_large"))
+                    }
+                    val body = call.receive<Map<String, String>>()
+                    val dataUrl = body["data"].orEmpty()
+                    val prefix = "data:image/webp;base64,"
+                    if (!dataUrl.startsWith(prefix) || dataUrl.length > ProfileBackgroundManager.MAX_ENCODED_BYTES + 64) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_background_data"))
+                    }
+                    val bytes = Base64.decode(dataUrl.removePrefix(prefix), Base64.DEFAULT)
+                    if (!ProfileBackgroundManager.isDecodableWebp(bytes)) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_background_image"))
+                    }
+                    val digest = ProfileBackgroundManager.saveWebp(appContext, bytes)
+                    call.respond(HttpStatusCode.OK, mapOf("status" to "success", "digest" to digest))
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "Invalid background")))
+                }
+            }
+
+            post("/api/profile-icons/upload") {
                 if (!call.checkToken(appContext)) return@post
                 try {
                     val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()

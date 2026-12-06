@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.util.LruCache
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -21,6 +22,9 @@ object ProfileBackgroundManager {
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
 
     @Synchronized
     fun saveWebp(context: Context, bytes: ByteArray): String {
@@ -49,9 +53,14 @@ object ProfileBackgroundManager {
         return bytes.takeIf { sha256(it) == hash && isValidWebp(it) }
     }
 
+    @Synchronized
     fun loadBitmap(context: Context, hash: String): Bitmap? {
+        if (!hashPattern.matches(hash)) return null
+        bitmapCache.get(hash)?.let { return it }
         val bytes = loadWebp(context, hash) ?: return null
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        bitmapCache.put(hash, bitmap)
+        return bitmap
     }
 
     fun isValidWebp(bytes: ByteArray): Boolean =

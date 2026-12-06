@@ -218,6 +218,31 @@ object ProfileTransferCodec {
                     }
                     else -> throw IllegalArgumentException("Unsupported profile background type")
                 }
+            } else {
+                // Old JSON may contain metadata but no portable image payload. A sender-local
+                // content hash is meaningful only when the corresponding resource exists here.
+                val type = objectCopy.get("backgroundType")?.asString ?: Profile.BACKGROUND_TYPE_DEFAULT
+                val start = objectCopy.get("backgroundColor")?.asString ?: "#263449"
+                val end = objectCopy.get("backgroundColorEnd")?.asString ?: "#111827"
+                require(Regex("^#[0-9a-fA-F]{6}$").matches(start) && Regex("^#[0-9a-fA-F]{6}$").matches(end)) {
+                    "Invalid background color metadata"
+                }
+                when (type) {
+                    Profile.BACKGROUND_TYPE_DEFAULT -> objectCopy.addProperty("backgroundImageHash", "")
+                    Profile.BACKGROUND_TYPE_SOLID -> Unit
+                    Profile.BACKGROUND_TYPE_GRADIENT -> objectCopy.addProperty(
+                        "backgroundGradientAngle",
+                        objectCopy.get("backgroundGradientAngle")?.asInt?.coerceIn(0, 360) ?: 135
+                    )
+                    Profile.BACKGROUND_TYPE_IMAGE -> {
+                        val hash = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
+                        if (ProfileBackgroundManager.loadWebp(context, hash) == null) {
+                            objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
+                            objectCopy.addProperty("backgroundImageHash", "")
+                        }
+                    }
+                    else -> throw IllegalArgumentException("Unsupported profile background type")
+                }
             }
 
             Pending(gson.fromJson(objectCopy, Profile::class.java), imageBytes, backgroundBytes)

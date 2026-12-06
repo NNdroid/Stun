@@ -213,6 +213,7 @@ class ProfileAdapterTV(
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.clearColorFilter()
                 view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
                 view.visibility = View.VISIBLE
             }
@@ -230,6 +231,7 @@ class ProfileAdapterTV(
                     else -> GradientDrawable.Orientation.TL_BR
                 }
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.clearColorFilter()
                 view.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
                 view.visibility = View.VISIBLE
             }
@@ -238,10 +240,25 @@ class ProfileAdapterTV(
                 if (bitmap != null) {
                     holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                     view.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                    view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     view.visibility = View.VISIBLE
                 } else view.visibility = View.GONE
             }
-            else -> view.visibility = View.GONE
+            else -> { view.visibility = View.GONE; view.clearColorFilter() }
+        }
+        if (profile.backgroundType != Profile.BACKGROUND_TYPE_DEFAULT) {
+            val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE else {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
+                val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)
+                    runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
+                val luminance = (0.2126 * (Color.red(start) + Color.red(end)) / 2 +
+                    0.7152 * (Color.green(start) + Color.green(end)) / 2 +
+                    0.0722 * (Color.blue(start) + Color.blue(end)) / 2) / 255.0
+                if (luminance < 0.48) Color.WHITE else Color.BLACK
+            }
+            holder.tvName.setTextColor(contrast)
+            holder.tvAddr.setTextColor(contrast)
+            holder.tvTraffic.setTextColor(contrast)
         }
     }
 
