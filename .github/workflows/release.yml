@@ -660,7 +660,7 @@ jobs:
           # 混淆表随 Release 走，而不是只挂 run artifact：run artifact 90 天后过期，
           # 那时线上崩溃堆栈已经无法反解了。所以它必须跟 tag 一起长期保留。
           if [ "${{ steps.options.outputs.upload_mapping }}" == "true" ]; then
-            for MOD in app tv car wear xr; do
+            for MOD in app tv car wear xr xr-horizon; do
               [ -f "build/mapping/${MOD}.mapping.txt.gz" ] && FILES+=("build/mapping/${MOD}.mapping.txt.gz")
             done
           fi
