@@ -38,6 +38,12 @@ class AppInventoryDisclosureManagerTest {
     }
 
     @Test
+    fun disclosureExplainsWebUiAppIconExposure() {
+        val message = context.getString(app.fjj.stun.core.R.string.app_inventory_disclosure_message)
+        assertTrue(message.contains("WebUI client may also request app icons"))
+    }
+
+    @Test
     fun disclosureIsLocalizedForEverySupportedAppLocale() {
         val english = context.getString(app.fjj.stun.core.R.string.app_inventory_disclosure_message)
         listOf("de", "fr", "ja", "zh-CN", "zh-TW").forEach { tag ->
