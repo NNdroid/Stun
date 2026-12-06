@@ -836,4 +836,13 @@
 <string name="car_auto_next_profiles">下一组节点</string>
 <string name="car_auto_previous_profiles">上一组节点</string>
 <string name="car_auto_pair_hint">请先在手机蓝牙设置中与 AAOS 车机配对，然后刷新。</string>
+<string name="vpn_disclosure_title">Stun 如何使用 VPN 服务</string>
+<string name="vpn_disclosure_message">Stun 使用 Android VPN 服务，将你的配置文件所选流量通过你配置的远程节点转发。为了应用路由规则并显示活跃连接，Stun 会在本设备上读取和处理连接元数据，包括目标 IP 地址、DNS 名称，以及可获取时的 TLS 服务器名称（SNI）。所选流量及路由所需的连接数据会通过已配置的隧道发送到所选节点。SSH 会话会加密隧道内传输的数据；部分自定义传输还会额外使用 Noise 加密。根据你选择的传输方式以及代理或 CDN 设置，中间服务提供方可能会看到连接元数据，例如端点、主机名或请求路径、请求头、连接时间和数据量。远程节点运营者可能会看到目标元数据，以及未受端到端加密保护的流量，并可能按照其自身规则记录或保留这些数据。Stun 无法控制这些服务提供方或其数据处理方式。如果你不同意，请选择“暂不”；VPN 将不会启动。</string>
+<string name="vpn_disclosure_accept">同意并继续</string>
+<string name="vpn_disclosure_decline">暂不</string>
+<string name="app_inventory_disclosure_title">Stun 如何使用你的应用列表</string>
+<string name="app_inventory_disclosure_message">Stun 会读取本设备上的应用名称和包名，以便你选择哪些应用通过 VPN/代理转发或绕过代理。如果你授予“使用情况访问权限”，Stun 还会读取最近 7 天的使用记录，用于标记常用应用。当你通过本设备上的 WebUI 或 MCP 服务请求应用清单时，任何按照当前认证设置能够访问该服务的客户端，都可能收到应用名称、包名、应用版本信息、是否为系统应用以及过滤选择状态。使用情况记录只在本设备处理，不会返回给 WebUI/MCP 客户端。Stun 不会将这些清单或使用历史上传到 Stun 云服务器或 VPN 远程节点。如果你不同意，请选择“暂不”；应用清单访问和分应用过滤将保持不可用，但 Stun 的其他功能仍可继续使用。</string>
+<string name="app_inventory_disclosure_accept">同意并继续</string>
+<string name="app_inventory_disclosure_decline">暂不</string>
+<string name="app_inventory_consent_required">请在运行此 WebUI 的设备上打开 Stun，在分应用路由界面接受应用清单披露，然后刷新应用列表。</string>
 </resources>
