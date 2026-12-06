@@ -38,6 +38,17 @@ class CarDeviceRuntimeTest {
     }
 
     @Test
+    fun nativeActivityKeepsLocalVpnAvailableOnPhoneAndAAOSBuilds() {
+        val phone = CarDeviceRuntime.localHost(isAutomotive = false)
+        val automotive = CarDeviceRuntime.localHost(isAutomotive = true)
+
+        assertEquals(DevicePlatform.PHONE, phone.platform)
+        assertEquals(DevicePlatform.ANDROID_AUTOMOTIVE, automotive.platform)
+        assertTrue(CarDeviceRuntime.supports(phone, DeviceOperation.START_VPN))
+        assertTrue(CarDeviceRuntime.supports(automotive, DeviceOperation.START_VPN))
+    }
+
+    @Test
     fun unknownConnectionIsNotAssumedToBeAutomotive() {
         val runtime = CarDeviceRuntime.create(
             CarConnection.CONNECTION_TYPE_NOT_CONNECTED,
