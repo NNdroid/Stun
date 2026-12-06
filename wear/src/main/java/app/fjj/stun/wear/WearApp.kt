@@ -38,6 +38,17 @@ class WearApp : Application(), Configuration.Provider {
             StunRepository.initCrashOutput(this)
         }
 
+        // Keep the Wear Tile synchronized even when WearMainActivity is not visible.
+        // The application process remains alive with the VPN foreground service, so this
+        // observer is the process-level source of tile refreshes for standalone operation.
+        StunRepository.vpnState.observeForever {
+            runCatching {
+                StunWearTileService.requestTileUpdate(applicationContext)
+            }.onFailure { error ->
+                StunLogger.e("WearApp", "Failed to refresh Wear Tile after VPN state change", error)
+            }
+        }
+
         // Multi-MB geo asset copies must not run on the main thread (ANR on Wear hardware).
         // 交给 AppBootstrap：IO + 判定只此一处（规则库不再看 last_update_time，见 needsDeploy），
         // 规则库更新检查也由它在部署完成后做 —— 部署还在跑时去问「文件在不在」只会白排下载。
