@@ -31,6 +31,7 @@ let webdavSyncMode = 'upload';
 
 const I18N = {
   'zh-CN': {
+    app_inventory_consent_required: "请先在应用中查看并同意应用列表访问说明，再使用此功能。",
     active_route_direct: "直连", active_route_proxy: "代理", active_route_direct_title: "直连连接", active_route_proxy_title: "代理转发连接",
     edit_sec_1_title: "🖥️ 基础连接与 SSH 认证",
     edit_profile_icon_label: "节点图标",
@@ -248,6 +249,7 @@ const I18N = {
     conntrack_geo_asn_pending: '⚠️ ASN 数据库尚不可用。',
     conntrack_geo_asn_source: '🗄️ ASN 数据：DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "连接信息加载失败，请稍后重试。",
+    app_inventory_consent_required: "请先在 Stun 的应用分流页面查看并接受应用清单说明。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '传输流量 (↑ / ↓)',
     th_duration: '持续时间',
@@ -624,6 +626,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日志）",
   },
   'zh-TW': {
+    app_inventory_consent_required: "請先在應用程式中查看並同意應用程式清單存取說明，再使用此功能。",
     active_route_direct: "直連", active_route_proxy: "代理", active_route_direct_title: "直連連線", active_route_proxy_title: "代理轉發連線",
     edit_sec_1_title: "🖥️ 基礎連線與 SSH 認證",
     edit_profile_icon_label: "節點圖示",
@@ -841,6 +844,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     conntrack_geo_asn_pending: '⚠️ ASN 資料庫尚不可用。',
     conntrack_geo_asn_source: '🗄️ ASN 資料：DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "連線資訊載入失敗，請稍後再試。",
+    app_inventory_consent_required: "請先在 Stun 的應用程式分流頁面檢視並接受應用程式清單說明。",
     th_proxy: '出站路由 (Outbound)',
     th_traffic: '傳輸流量 (↑ / ↓)',
     th_duration: '持續時間',
@@ -1216,6 +1220,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     opt_log_all: "ALL（全部日誌）",
   },
   'en': {
+    app_inventory_consent_required: "Review and accept the app inventory disclosure in the app before using this feature.",
     active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_title: "Direct connection", active_route_proxy_title: "Proxied connection",
     edit_sec_1_title: "🖥️ Basic Connection & SSH Auth",
     edit_profile_icon_label: "Node icon",
@@ -1433,6 +1438,7 @@ label_tunnel_tls: '🔒 TLS 加密',
     conntrack_geo_asn_pending: '⚠️ ASN database is not available yet.',
     conntrack_geo_asn_source: '🗄️ ASN data: DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "Failed to load connection details. Please try again.",
+    app_inventory_consent_required: "Review and accept the app inventory disclosure in Stun's per-app routing screen first.",
     th_proxy: 'Outbound Route',
     th_traffic: 'Traffic (↑ / ↓)',
     th_duration: 'Duration',
@@ -1810,6 +1816,7 @@ label_tunnel_tls: '🔒 TLS encryption',
     opt_log_all: "ALL (all logs)",
   },
   'ja': {
+    app_inventory_consent_required: "この機能を使用する前に、アプリ内でアプリ一覧へのアクセスに関する説明を確認し、同意してください。",
     active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_direct_title: "直接接続", active_route_proxy_title: "プロキシ経由の接続",
     edit_sec_1_title: "🖥️ 基本接続 & SSH 認証",
     edit_profile_icon_label: "ノードアイコン",
@@ -2027,6 +2034,7 @@ label_tunnel_tls: '🔒 TLS encryption',
     conntrack_geo_asn_pending: '⚠️ ASN データベースを利用できません。',
     conntrack_geo_asn_source: '🗄️ ASN データ：DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "接続情報を読み込めませんでした。しばらくしてから再試行してください。",
+    app_inventory_consent_required: "先に Stun のアプリ別ルーティング画面でアプリ一覧の説明を確認し、同意してください。",
     th_proxy: '送信プロキシ',
     th_traffic: '通信量 (↑ / ↓)',
     th_duration: '接続時間',
@@ -2402,6 +2410,7 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     opt_log_all: "ALL（すべてのログ）",
   },
   'de': {
+    app_inventory_consent_required: "Bitte lesen und akzeptieren Sie in der App den Hinweis zum Zugriff auf die App-Liste, bevor Sie diese Funktion verwenden.",
     active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_title: "Direkte Verbindung", active_route_proxy_title: "Über Proxy geleitete Verbindung",
     edit_sec_1_title: "🖥️ Grundverbindung & SSH-Authentifizierung",
     edit_profile_icon_label: "Knotensymbol",
@@ -2619,6 +2628,7 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     conntrack_geo_asn_pending: '⚠️ ASN-Datenbank ist noch nicht verfügbar.',
     conntrack_geo_asn_source: '🗄️ ASN-Daten: DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "Verbindungsdaten konnten nicht geladen werden. Bitte erneut versuchen.",
+    app_inventory_consent_required: "Bitte lesen und akzeptieren Sie zuerst den Hinweis zur App-Liste in Stuns App-Routing-Bildschirm.",
     th_proxy: 'Ausgangs-Proxy',
     th_traffic: 'Verkehr (↑ / ↓)',
     th_duration: 'Dauer',
@@ -2996,6 +3006,7 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     opt_log_all: "ALL (alle Protokolle)",
   },
   'fr': {
+    app_inventory_consent_required: "Veuillez consulter et accepter dans l’application l’avis relatif à l’accès à la liste des applications avant d’utiliser cette fonctionnalité.",
     active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_title: "Connexion directe", active_route_proxy_title: "Connexion via proxy",
     edit_sec_1_title: "🖥️ Connexion de base & Authentification SSH",
     edit_profile_icon_label: "Icône du nœud",
@@ -3213,6 +3224,7 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     conntrack_geo_asn_pending: '⚠️ Base ASN indisponible pour le moment.',
     conntrack_geo_asn_source: '🗄️ Données ASN : DB-IP Lite · CC BY 4.0',
     conntrack_load_failed: "Échec du chargement des informations de connexion. Veuillez réessayer.",
+    app_inventory_consent_required: "Veuillez d’abord consulter et accepter l’avis sur l’inventaire des applications dans l’écran de routage par application de Stun.",
     th_proxy: 'Proxy sortant',
     th_traffic: 'Trafic (↑ / ↓)',
     th_duration: 'Durée',
@@ -5010,31 +5022,6 @@ function getLatencyBadgeHtml(id) {
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;
 }
 
-// Pick the text color with the strongest worst-case WCAG contrast across the supplied stops.
-// Sampling the gradient avoids choosing a color from only its arithmetic RGB midpoint.
-function getProfileBackgroundTextColor(hexColors) {
-  const luminance = (hex) => {
-    const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-  };
-  const sampleCount = 9;
-  const stops = hexColors.length > 1
-    ? Array.from({ length: sampleCount }, (_, index) => {
-        const ratio = index / (sampleCount - 1);
-        return '#' + [1, 3, 5].map(offset => {
-          const start = parseInt(hexColors[0].slice(offset, offset + 2), 16);
-          const end = parseInt(hexColors[1].slice(offset, offset + 2), 16);
-          return Math.round(start + (end - start) * ratio).toString(16).padStart(2, '0');
-        }).join('');
-      })
-    : hexColors;
-  const values = stops.map(luminance);
-  const whiteContrast = Math.min(...values.map(value => 1.05 / (value + 0.05)));
-  const blackContrast = Math.min(...values.map(value => (value + 0.05) / 0.05));
-  return whiteContrast >= blackContrast ? '#fff' : '#111';
-}
-
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
@@ -5062,26 +5049,31 @@ function renderProfiles(profiles) {
     const pid = jsArg(p.id);
     const pname = jsArg(p.name);
     const badge = escapeHtml((p.tunnelType === 'kcptun' ? 'KCP' : (p.tunnelType || 'TLS')).toUpperCase());
+    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:9px;overflow:hidden;font-size:21px;vertical-align:middle';
     const profileIcon = p.iconType === 'emoji' && p.iconValue
-      ? `<span class="profile-icon" aria-hidden="true">${escapeHtml(p.iconValue)}</span>`
+      ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
       : p.iconType === 'image' && p.iconUrl
-        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy">`
-        : `<span class="profile-icon" aria-hidden="true">🌐</span>`;
+        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
+        : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
     const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
     const bgAngle = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
     let cardBackgroundStyle = '';
     let cardTextColor = '';
     if (p.backgroundType === 'solid' && bgColor) {
-      cardTextColor = getProfileBackgroundTextColor([bgColor]);
+      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
       cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
-      cardTextColor = getProfileBackgroundTextColor([bgColor, bgEnd]);
+      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
       cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
       cardTextColor = '#fff';
-      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
@@ -6208,24 +6200,8 @@ function updateEditProfileBackgroundPreview() {
   const type = document.getElementById('edit-node-background-type')?.value || 'default';
   const previewName = document.getElementById('edit-node-background-preview-name');
   const previewAddress = document.getElementById('edit-node-background-preview-address');
-  const previewIcon = document.getElementById('edit-node-background-preview-icon');
-  const previewBadge = document.querySelector('#edit-node-background-preview .edit-background-preview-badge');
   if (previewName) previewName.textContent = document.getElementById('edit-node-name')?.value || 'Node';
   if (previewAddress) previewAddress.textContent = document.getElementById('edit-node-ssh-addr')?.value || '';
-  if (previewIcon) {
-    const iconType = document.getElementById('edit-node-icon-type')?.value || 'default';
-    const iconValue = document.getElementById('edit-node-icon-value')?.value || '';
-    if (iconType === 'image' && /^[0-9a-f]{64}$/.test(iconValue)) {
-      previewIcon.textContent = '';
-      previewIcon.style.backgroundImage = 'url("/api/profile-icons/' + iconValue + '?token=' + encodeURIComponent(token) + '")';
-      previewIcon.style.backgroundSize = 'cover';
-      previewIcon.style.backgroundPosition = 'center';
-    } else {
-      previewIcon.style.backgroundImage = 'none';
-      previewIcon.textContent = iconType === 'emoji' && iconValue ? iconValue : '🌐';
-    }
-  }
-  if (previewBadge) previewBadge.textContent = (document.getElementById('edit-node-tunnel-type')?.value || 'SSH').toUpperCase();
   const start = document.getElementById('edit-node-background-color')?.value || '#263449';
   const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
   const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
@@ -6339,7 +6315,6 @@ function renderEditProfileIconPreview() {
     emoji.style.display = 'inline-flex';
     emoji.textContent = type === 'emoji' && value ? value : '🌐';
   }
-  updateEditProfileBackgroundPreview();
 }
 
 function updateEditProfileEmoji() {
@@ -6884,7 +6859,15 @@ async function fetchCached(cache, path, ttlMs, force) {
   cache.inflight = (async () => {
     try {
       const res = await fetch(path + '?token=' + token + (force ? '&refresh=1' : ''));
-      if (!res.ok) return cache.data;
+      if (!res.ok) {
+        if (res.status === 403) {
+          const error = await res.clone().json().catch(() => null);
+          if (error?.error === 'app_inventory_consent_required') {
+            showToast(t('app_inventory_consent_required'));
+          }
+        }
+        return cache.data;
+      }
       const data = await res.json();
       if (data != null) { cache.data = data; cache.at = Date.now(); }
       return cache.data;
