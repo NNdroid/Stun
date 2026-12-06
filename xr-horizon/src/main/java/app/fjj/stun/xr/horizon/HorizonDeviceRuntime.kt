@@ -6,18 +6,18 @@ import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.platform.DevicePlatform
 import app.fjj.stun.platform.DeviceRuntime
 
-/** Horizon OS uses the Meta Spatial runtime; it is not inferred from Android XR APIs. */
+/** Horizon OS uses Meta Spatial UI; TProxy is advertised only after a real root check. */
 internal object HorizonDeviceRuntime {
-    val runtime = DeviceRuntime(
-        platform = DevicePlatform.HORIZON_OS,
-        capabilities = setOf(
-            DeviceCapability.VPN_SERVICE,
-            DeviceCapability.TPROXY_SERVICE,
-            DeviceCapability.PROFILE_SELECTION,
-            DeviceCapability.SPATIAL_UI
-        )
-    )
+    fun create(isRooted: Boolean): DeviceRuntime {
+        val capabilities = buildSet {
+            add(DeviceCapability.VPN_SERVICE)
+            add(DeviceCapability.PROFILE_SELECTION)
+            add(DeviceCapability.SPATIAL_UI)
+            if (isRooted) add(DeviceCapability.TPROXY_SERVICE)
+        }
+        return DeviceRuntime(DevicePlatform.HORIZON_OS, capabilities)
+    }
 
-    fun supports(operation: DeviceOperation): Boolean =
-        DeviceCapabilityPolicy.supports(runtime, operation)
+    fun supports(operation: DeviceOperation, isRooted: Boolean = false): Boolean =
+        DeviceCapabilityPolicy.supports(create(isRooted), operation)
 }
