@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.service.VpnControls
+import app.fjj.stun.service.VpnDisclosureManager
 
 class HorizonPancakeActivity : ComponentActivity(), HorizonVpnHost {
 
@@ -29,6 +30,13 @@ class HorizonPancakeActivity : ComponentActivity(), HorizonVpnHost {
     }
 
     override fun startVpn() {
+        if (!VpnDisclosureManager.hasAccepted(this)) {
+            VpnDisclosureManager.showIfRequired(
+                activity = this,
+                onAccepted = { startVpn() }
+            )
+            return
+        }
         VpnControls.start(this) { consentIntent ->
             startActivityForResult(consentIntent, REQUEST_VPN_PERMISSION)
         }
