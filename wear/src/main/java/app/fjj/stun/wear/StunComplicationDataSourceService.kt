@@ -38,16 +38,9 @@ class StunComplicationDataSourceService : SuspendingComplicationDataSourceServic
     private fun buildStatusData(preview: Boolean = false): ShortTextComplicationData {
         val state = if (preview) VpnState.CONNECTED
             else StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val (shortLabel, description) = when (state) {
-            VpnState.CONNECTED -> getString(CoreR.string.wear_complication_on) to
-                getString(CoreR.string.main_connected)
-            VpnState.CONNECTING, VpnState.RECONNECTING -> getString(CoreR.string.wear_complication_wait) to
-                getString(CoreR.string.main_connecting)
-            VpnState.ERROR -> getString(CoreR.string.wear_complication_error) to
-                getString(CoreR.string.main_disconnected)
-            else -> getString(CoreR.string.wear_complication_off) to
-                getString(CoreR.string.main_disconnected)
-        }
+        val (shortLabelRes, descriptionRes) = complicationTextResources(state)
+        val shortLabel = getString(shortLabelRes)
+        val description = getString(descriptionRes)
         val launchIntent = Intent(this, WearMainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
@@ -83,4 +76,15 @@ class StunComplicationDataSourceService : SuspendingComplicationDataSourceServic
             }
         }
     }
+}
+
+
+/** Keep complication labels semantic and independently testable without an Android runtime. */
+internal fun complicationTextResources(state: VpnState): Pair<Int, Int> = when (state) {
+    VpnState.CONNECTED -> CoreR.string.wear_complication_on to CoreR.string.main_connected
+    VpnState.CONNECTING, VpnState.RECONNECTING ->
+        CoreR.string.wear_complication_wait to CoreR.string.main_connecting
+    VpnState.ERROR -> CoreR.string.wear_complication_error to CoreR.string.error_unknown
+    VpnState.DISCONNECTED ->
+        CoreR.string.wear_complication_off to CoreR.string.main_disconnected
 }
