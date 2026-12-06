@@ -189,6 +189,7 @@
     <string name="action_export">Exporter config</string>
     <string name="action_import">Importer config</string>
     <string name="wear_import_hint">Aucun nœud. Importez un lien Stun ou un fichier de configuration.</string>
+    <string name="wear_import_invalid_payload">Le fichier sélectionné ou le lien Stun est invalide ou non pris en charge.</string>
     <string name="action_push_to_tv">Envoyer vers TV</string>
     <string name="push_success">Profil envoyé avec succès vers TV</string>
     <string name="push_failed">Échec de l\'envoi. Assurez-vous que l\'app TV est ouverte et sur le même réseau.</string>
