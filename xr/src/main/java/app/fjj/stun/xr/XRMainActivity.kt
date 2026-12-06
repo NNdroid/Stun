@@ -73,6 +73,7 @@ class XRMainActivity : AppCompatActivity() {
     private var spatialRxRate by mutableStateOf(0L)
     private var spatialProfileName by mutableStateOf("")
     private var spatialServiceMode by mutableStateOf(SettingsManager.SERVICE_MODE_VPN)
+    private var hasRootForTProxy = false
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -324,8 +325,25 @@ class XRMainActivity : AppCompatActivity() {
         } else {
             DeviceOperation.START_VPN
         }
+        val isActive = state == VpnState.CONNECTED ||
+            state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        if (!isActive &&
+            SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
+            !hasRootForTProxy
+        ) {
+            // Do not trigger a superuser prompt until the user explicitly starts TProxy.
+            lifecycleScope.launch {
+                hasRootForTProxy = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                if (hasRootForTProxy) {
+                    handleStartStop()
+                } else {
+                    UserFeedback.error(this@XRMainActivity, binding.root, getString(CoreR.string.error_root_required))
+                }
+            }
+            return
+        }
         if (!XRDeviceRuntime.supports(
-                XRDeviceRuntime.create(spatialUiEnabled = false),
+                XRDeviceRuntime.create(spatialUiEnabled = false, isRooted = hasRootForTProxy),
                 operation
             )
         ) {
@@ -350,7 +368,7 @@ class XRMainActivity : AppCompatActivity() {
             DeviceOperation.START_VPN
         }
         if (!XRDeviceRuntime.supports(
-                XRDeviceRuntime.create(spatialUiEnabled = false),
+                XRDeviceRuntime.create(spatialUiEnabled = false, isRooted = hasRootForTProxy),
                 operation
             )
         ) {
