@@ -63,7 +63,7 @@ object ProfileIconManager {
         val file = File(iconDirectory(context), "$digest.webp")
         if (!file.isFile || file.length() !in 1..MAX_IMAGE_BYTES.toLong()) return null
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-        return bytes.takeIf { sha256(it) == digest && isValidWebp(it) }
+        return bytes.takeIf { sha256(it) == digest && hasValidWebpStructure(it) }
     }
 
     @kotlin.jvm.Synchronized
@@ -107,65 +107,102 @@ object ProfileIconManager {
         return removed
     }
 
+    /**
+     * Validate both the bounded RIFF/chunk structure and the actual compressed image.
+     * Header-only validation is insufficient: a tiny VP8X-only container can advertise
+     * valid dimensions while containing no decodable image payload.
+     */
     fun isValidWebp(bytes: ByteArray): Boolean {
-        if (bytes.size !in 16..MAX_IMAGE_BYTES) return false
+        val dimensions = parseWebpDimensions(bytes) ?: return false
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        return try {
+            bitmap.width == dimensions.first && bitmap.height == dimensions.second
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /**
+     * Fast structural validation for already content-addressed files on the UI path.
+     * Full decoding is performed on import/save and again by loadBitmap when rendered.
+     */
+    private fun hasValidWebpStructure(bytes: ByteArray): Boolean =
+        parseWebpDimensions(bytes) != null
+
+    private fun parseWebpDimensions(bytes: ByteArray): Pair<Int, Int>? {
+        if (bytes.size !in 16..MAX_IMAGE_BYTES) return null
         if (!bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray(Charsets.US_ASCII)) ||
             !bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray(Charsets.US_ASCII))
-        ) return false
+        ) return null
 
-        val riffSize = readUInt32LE(bytes, 4) ?: return false
-        if (riffSize + 8L > bytes.size || riffSize < 12L) return false
+        val riffSize = readUInt32LE(bytes, 4) ?: return null
+        if (riffSize < 12L || riffSize + 8L != bytes.size.toLong()) return null
 
+        val end = bytes.size
         var offset = 12
-        val end = (riffSize + 8L).toInt()
-        var dimensions: Pair<Int, Int>? = null
-        while (offset + 8 <= end) {
+        var canvasDimensions: Pair<Int, Int>? = null
+        var imageDimensions: Pair<Int, Int>? = null
+
+        while (offset < end) {
+            if (offset + 8 > end) return null
             val chunkType = bytes.copyOfRange(offset, offset + 4)
                 .toString(Charsets.US_ASCII)
-            val chunkSize = readUInt32LE(bytes, offset + 4) ?: return false
+            val chunkSize = readUInt32LE(bytes, offset + 4) ?: return null
+            if (chunkSize > Int.MAX_VALUE) return null
+
             val dataStart = offset + 8
             val dataEnd = dataStart.toLong() + chunkSize
-            if (chunkSize > Int.MAX_VALUE || dataEnd > end || dataEnd < dataStart) return false
+            if (dataEnd > end || dataEnd < dataStart) return null
             val size = chunkSize.toInt()
 
-            dimensions = when (chunkType) {
+            when (chunkType) {
                 "VP8X" -> {
-                    if (size < 10) return false
+                    // Extended WebP requires VP8X to be the first chunk and exactly 10 bytes.
+                    if (offset != 12 || canvasDimensions != null || size != 10) return null
                     val width = 1 + readUInt24LE(bytes, dataStart + 4)
                     val height = 1 + readUInt24LE(bytes, dataStart + 7)
-                    width to height
+                    canvasDimensions = width to height
                 }
                 "VP8 " -> {
-                    if (size < 10) return false
+                    if (imageDimensions != null || size < 10) return null
                     val frame = dataStart + 3
                     if ((bytes[frame].toInt() and 0xff) != 0x9d ||
                         (bytes[frame + 1].toInt() and 0xff) != 0x01 ||
                         (bytes[frame + 2].toInt() and 0xff) != 0x2a
-                    ) return false
+                    ) return null
                     val width = readUInt16LE(bytes, frame + 3) and 0x3fff
                     val height = readUInt16LE(bytes, frame + 5) and 0x3fff
-                    width to height
+                    if (width == 0 || height == 0) return null
+                    imageDimensions = width to height
                 }
                 "VP8L" -> {
-                    if (size < 5 || (bytes[dataStart].toInt() and 0xff) != 0x2f) return false
+                    if (imageDimensions != null || size < 5 ||
+                        (bytes[dataStart].toInt() and 0xff) != 0x2f
+                    ) return null
                     val b1 = bytes[dataStart + 1].toInt() and 0xff
                     val b2 = bytes[dataStart + 2].toInt() and 0xff
                     val b3 = bytes[dataStart + 3].toInt() and 0xff
                     val b4 = bytes[dataStart + 4].toInt() and 0xff
                     val width = 1 + b1 + ((b2 and 0x3f) shl 8)
                     val height = 1 + ((b2 ushr 6) or (b3 shl 2) or ((b4 and 0x0f) shl 10))
-                    width to height
+                    imageDimensions = width to height
                 }
-                else -> null
+                "ANIM", "ANMF" -> return null // Profile icons are deliberately static images.
             }
-            if (dimensions != null) break
-            offset = dataEnd.toInt() + (size and 1)
+
+            val nextOffset = dataEnd.toInt() + (size and 1)
+            if (nextOffset > end) return null
+            offset = nextOffset
         }
 
-        val (width, height) = dimensions ?: return false
-        return width in 1..MAX_IMAGE_DIMENSION &&
-            height in 1..MAX_IMAGE_DIMENSION &&
-            width.toLong() * height.toLong() <= MAX_IMAGE_DIMENSION.toLong() * MAX_IMAGE_DIMENSION
+        if (offset != end) return null
+        val image = imageDimensions ?: return null
+        val canvas = canvasDimensions
+        if (canvas != null && canvas != image) return null
+        val (width, height) = image
+        if (width !in 1..MAX_IMAGE_DIMENSION || height !in 1..MAX_IMAGE_DIMENSION) return null
+        if (width.toLong() * height.toLong() > MAX_IMAGE_DIMENSION.toLong() * MAX_IMAGE_DIMENSION) return null
+        return image
     }
 
     private fun readUInt16LE(bytes: ByteArray, offset: Int): Int =
