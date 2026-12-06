@@ -2,6 +2,7 @@ package app.fjj.stun.remote
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -137,6 +138,21 @@ class WebUiI18nCoverageTest {
         }
     }
 
+    private fun appSource(path: String): String {
+        val candidates = listOf(
+            File("../app/src/main/$path"),
+            File("app/src/main/$path"),
+            File("../../app/src/main/$path"),
+        )
+        return candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find Android source $path: $candidates")
+    }
+
+    private fun containsEmoji(value: String): Boolean =
+        value.codePoints().toArray().any { codePoint ->
+            codePoint in 0x1F000..0x1FAFF || codePoint in 0x2600..0x27BF
+        }
+
     private fun androidActiveConnectionStrings(path: String): Map<String, String> {
         val candidates = listOf(
             File("../app/src/main/res/$path"),
@@ -175,9 +191,20 @@ class WebUiI18nCoverageTest {
         )
         for ((path, values) in translations) {
             for (key in requiredIconKeys) {
-                assertTrue("$path:$key is missing its semantic icon", values.getValue(key).any { it.code > 0x7F })
+                assertFalse("$path:$key must use text only; icons belong in drawable resources", containsEmoji(values.getValue(key)))
             }
         }
+        val summaryLayout = appSource("res/layout/fragment_active_connections.xml")
+        val rowLayout = appSource("res/layout/item_active_connection.xml")
+        for (icon in listOf("ic_shield_outline", "ic_menu_connections", "ic_download_arrow", "ic_upload_arrow", "ic_traffic")) {
+            assertTrue("summary layout is missing standalone icon $icon", summaryLayout.contains("@drawable/$icon"))
+        }
+        for (icon in listOf("ic_clock_outline", "ic_location_pin", "ic_network_nodes", "ic_database", "ic_domain_globe", "ic_info_outline")) {
+            assertTrue("connection row layout is missing standalone icon $icon", rowLayout.contains("@drawable/$icon"))
+        }
+        val fragment = appSource("java/app/fjj/stun/ui/ActiveConnectionsFragment.kt")
+        assertFalse("country flags must not be rendered as emoji", fragment.contains("toCountryFlagEmoji"))
+        assertTrue("country code remains visible as plain text", fragment.contains("countryLabel"))
     }
 
     @Test
@@ -186,10 +213,11 @@ class WebUiI18nCoverageTest {
         val end = appJs.indexOf("\nfunction renderDomainActivity", start)
         assertTrue("renderConnections is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
-        for (icon in listOf("connection-icon-target", "🔀", "⏱️", "🏢", "🗄️")) {
-            assertTrue("TV connection rows are missing icon $icon", renderer.contains(icon))
+        for (icon in listOf("connectionIconSvg('globe')", "connectionIconSvg('route')", "connectionIconSvg('upload')", "connectionIconSvg('download')", "connectionIconSvg('clock')", "connectionIconSvg('building')", "connectionIconSvg('database')", "connectionIconSvg('pin')")) {
+            assertTrue("TV connection rows are missing vector icon $icon", renderer.contains(icon))
         }
-        assertTrue("decorative icons must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
+        assertFalse("TV connection rows must not use emoji glyphs", containsEmoji(renderer))
+        assertTrue("decorative SVGs must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
     }
 
     @Test
@@ -204,7 +232,9 @@ class WebUiI18nCoverageTest {
         val domainsEnd = appJs.indexOf("\nasync function loadProfiles", domainsStart)
         assertTrue("renderDomainActivity is missing", domainsStart >= 0 && domainsEnd > domainsStart)
         val domainRenderer = appJs.substring(domainsStart, domainsEnd)
-        assertTrue("domain ranking values must be assigned through textContent", domainRenderer.contains("nameNode.textContent = '🌐 ' + name"))
+        assertTrue("domain ranking values must be assigned through textContent", domainRenderer.contains("nameNode.textContent = name"))
+        assertTrue("domain ranking uses a separate decorative vector icon", domainRenderer.contains("iconNode.innerHTML = connectionIconSvg('globe')"))
+        assertFalse("domain ranking must not use emoji glyphs", containsEmoji(domainRenderer))
         assertTrue("domain ranking must not interpolate untrusted names into HTML", !domainRenderer.contains("innerHTML") || domainRenderer.contains("escapeHtml(t('no_domain_activity'))"))
     }
 
