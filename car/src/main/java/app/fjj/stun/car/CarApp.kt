@@ -2,13 +2,9 @@ package app.fjj.stun.car
 
 import android.app.Application
 import androidx.work.Configuration
-import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
-import app.fjj.stun.repo.VpnState
-import app.fjj.stun.service.VpnControls
-import kotlinx.coroutines.delay
 import app.fjj.stun.util.AppBootstrap
 import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
@@ -61,77 +57,11 @@ class CarApp : Application(), Configuration.Provider {
             val isAutomotiveDevice = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)
             if (isAutomotiveDevice) {
                 app.fjj.stun.remote.RemoteControlHost.enableLanSync()
-                // LAN control must survive CarMainActivity being backgrounded while Android Auto
-                // is controlling this AAOS endpoint. Require prior VPN consent for background starts.
-                app.fjj.stun.remote.RemoteSyncManager.onRemoteControlRequested = { action, profileId ->
-                    handleLanRemoteControl(action, profileId)
-                }
                 app.fjj.stun.remote.RemoteControlHost.startAll(this)
             } else {
                 StunLogger.i("CarApp", "Phone projection client: skipping local remote-control host listeners")
             }
         }
-    }
-
-    private suspend fun handleLanRemoteControl(action: String, profileId: String?): Boolean {
-        return runCatching {
-            when (action) {
-                "start_vpn" -> {
-                    val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-                    if (currentState == VpnState.CONNECTED || isVpnTransitioning()) return@runCatching false
-                    if (profileId != null) {
-                        val exists = ProfileManager.getProfiles(this).any { it.id == profileId }
-                        if (!exists) return@runCatching false
-                        SettingsManager.setSelectedProfileId(this, profileId)
-                    }
-                    startVpnWithoutActivity()
-                }
-                "stop_vpn" -> {
-                    VpnControls.stop(this)
-                    true
-                }
-                "restart_vpn" -> {
-                    VpnControls.stop(this)
-                    delay(600L)
-                    var waitedMs = 0L
-                    while (isVpnTransitioning() && waitedMs < 3_000L) {
-                        delay(100L)
-                        waitedMs += 100L
-                    }
-                    startVpnWithoutActivity()
-                }
-                "select_profile" -> {
-                    if (profileId.isNullOrBlank() || isVpnTransitioning() ||
-                        StunRepository.vpnState.value == VpnState.CONNECTED
-                    ) {
-                        false
-                    } else {
-                        val exists = ProfileManager.getProfiles(this).any { it.id == profileId }
-                        if (exists) SettingsManager.setSelectedProfileId(this, profileId)
-                        exists
-                    }
-                }
-                else -> false
-            }
-        }.onFailure { error ->
-            StunLogger.e("CarApp", "LAN remote control '$action' failed", error)
-        }.getOrDefault(false)
-    }
-
-    /**
-     * Start without an Activity only when Android has already granted VPN consent.
-     * If consent is missing, leave the service stopped and ask the user to open Stun
-     * on the target head unit to complete the system permission flow.
-     */
-    private fun startVpnWithoutActivity(): Boolean {
-        var consentRequired = false
-        VpnControls.start(this) { consentRequired = true }
-        return !consentRequired
-    }
-
-    private fun isVpnTransitioning(): Boolean {
-        val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        return state == VpnState.CONNECTING || state == VpnState.RECONNECTING
     }
 
     private fun initLogger() {
