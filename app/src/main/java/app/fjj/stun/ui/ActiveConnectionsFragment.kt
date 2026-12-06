@@ -375,13 +375,15 @@ private class ActiveConnectionAdapter :
             }
             val countryLabel = countryCode.takeIf { it.matches(Regex("[A-Za-z]{2}")) }
                 ?.uppercase(Locale.ROOT)
-            val locationText = listOfNotNull(countryLabel, ip.takeIf { it.isNotBlank() }, place.takeIf { it.isNotBlank() })
+            // Keep the country flag as a semantic location marker; all decorative status/metadata
+            // glyphs are vector drawables so the flag remains the only color-emoji exception.
+            val countryFlag = countryLabel?.toCountryFlagEmoji().orEmpty()
+            val locationText = listOfNotNull(ip.takeIf { it.isNotBlank() }, place.takeIf { it.isNotBlank() })
                 .joinToString(" · ")
-            binding.tvConnectionLocation.text = if (locationText.isBlank()) {
-                context.getString(R.string.active_connections_location_unknown)
-            } else {
-                locationText
-            }
+            binding.tvConnectionLocation.text = listOf(
+                countryFlag,
+                locationText.ifBlank { context.getString(R.string.active_connections_location_unknown) }
+            ).filter { it.isNotBlank() }.joinToString(" ")
             val asnParts = buildList {
                 connection.geoAsnNumber?.let { add("AS$it") }
                 connection.geoAsnOrganization?.takeIf { it.isNotBlank() }?.let(::add)
@@ -504,3 +506,10 @@ private fun formatBytes(bytes: Long): String {
     return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
 }
 
+
+private fun String.toCountryFlagEmoji(): String {
+    if (length != 2 || any { it !in 'A'..'Z' }) return ""
+    val first = 0x1F1E6 + (this[0] - 'A')
+    val second = 0x1F1E6 + (this[1] - 'A')
+    return String(Character.toChars(first)) + String(Character.toChars(second))
+}
