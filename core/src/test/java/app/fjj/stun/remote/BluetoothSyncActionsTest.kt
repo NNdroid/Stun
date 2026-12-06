@@ -150,9 +150,11 @@ class BluetoothSyncActionsTest {
         // 旧动作仍会先选中指定节点，但未获 VpnService consent 时必须拒绝启动。
         // Robolectric 默认没有 VPN 授权，因此这里应返回 error，而不是伪造启动成功。
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            AppDatabase.getDatabase(context).profileDao().insert(
+            ProfileManager.addProfile(
+                context,
                 Profile(id = "id-tv", name = "TV node", sshAddr = "127.0.0.1:22")
             )
+            assertTrue(ProfileManager.getProfiles(context).any { it.id == "id-tv" })
         }
         val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
         assertEquals("error", res.optString("status"))
