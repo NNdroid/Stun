@@ -71,9 +71,10 @@ object VpnControls {
         }
         if (!VpnDisclosureManager.hasAccepted(context)) {
             val activity = context as? Activity ?: return
-            VpnDisclosureManager.showIfRequired(activity) {
-                start(context, onPrepareRequired)
-            }
+            VpnDisclosureManager.showIfRequired(
+                activity = activity,
+                onAccepted = { start(context, onPrepareRequired) }
+            )
             return
         }
         val prepare = VpnService.prepare(context)
