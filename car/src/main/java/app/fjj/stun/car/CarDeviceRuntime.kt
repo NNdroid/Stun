@@ -27,6 +27,15 @@ internal object CarDeviceRuntime {
         else -> DeviceRuntime(DevicePlatform.PHONE, emptySet())
     }
 
+    fun localHost(isAutomotive: Boolean): DeviceRuntime = DeviceRuntime(
+        platform = if (isAutomotive) DevicePlatform.ANDROID_AUTOMOTIVE else DevicePlatform.PHONE,
+        capabilities = setOf(
+            DeviceCapability.VPN_SERVICE,
+            DeviceCapability.TPROXY_SERVICE,
+            DeviceCapability.PROFILE_SELECTION
+        )
+    )
+
     fun automotive(): DeviceRuntime = DeviceRuntime(
         platform = DevicePlatform.ANDROID_AUTOMOTIVE,
         capabilities = setOf(
