@@ -265,8 +265,8 @@ object StunMcpServer {
         val authMode = context?.let { SettingsManager.getMcpAuthMode(it) } ?: SettingsManager.MCP_AUTH_MODE_NONE
         val apiKey = context?.let { SettingsManager.getMcpApiKey(it) } ?: ""
         fun tomlString(value: String): String = value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
+            .replace("\", "\\\")
+            .replace("\"", "\\"")
             .replace("\r", "\\r")
             .replace("\n", "\\n")
 
@@ -2652,7 +2652,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             val localizedKey = "tool_$name"
             val localized = McpI18n.get(localizedKey, lang)
             val description = if (localized == localizedKey) tool.get("description").asString else localized
-            "<div class=\\"tool-item\\"><div class=\\"tool-name\\">${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
+            "<div class=\"tool-item\"><div class=\"tool-name\">${htmlEscape(name)}</div>${htmlEscape(description)}</div>"
         }
 
         return McpDashboardHtml.render(
