@@ -224,11 +224,15 @@ class WearMainActivity : AppCompatActivity() {
                     Toast.makeText(this, getString(CoreR.string.error_pin_empty), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                val decrypted = ShareCryptoUtils.decrypt(encryptedPayload, pin)
-                if (decrypted == null) {
-                    Toast.makeText(this, getString(CoreR.string.error_invalid_pin), Toast.LENGTH_LONG).show()
-                } else {
-                    importProfilesFromJson(decrypted)
+                lifecycleScope.launch(Dispatchers.Default) {
+                    val decrypted = ShareCryptoUtils.decrypt(encryptedPayload, pin)
+                    withContext(Dispatchers.Main) {
+                        if (decrypted == null) {
+                            Toast.makeText(this@WearMainActivity, getString(CoreR.string.error_invalid_pin), Toast.LENGTH_LONG).show()
+                        } else {
+                            importProfilesFromJson(decrypted)
+                        }
+                    }
                 }
             }
             .show()
@@ -252,7 +256,7 @@ class WearMainActivity : AppCompatActivity() {
                     )
                 }
                 if (SettingsManager.getSelectedProfileId(applicationContext) == null) {
-                    imported.firstOrNull()?.let {
+                    (imported.firstOrNull() ?: ProfileManager.getProfiles(applicationContext).firstOrNull())?.let {
                         SettingsManager.setSelectedProfileId(applicationContext, it.id)
                     }
                 }
