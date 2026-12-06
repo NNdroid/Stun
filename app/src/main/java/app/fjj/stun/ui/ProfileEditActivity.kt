@@ -1494,17 +1494,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 }
                 Profile.BACKGROUND_TYPE_GRADIENT -> {
                     previewCard.setCardBackgroundColor(Color.TRANSPARENT)
-                    val orientation = when (angle.progress / 45) {
-                        0 -> GradientDrawable.Orientation.LEFT_RIGHT
-                        1 -> GradientDrawable.Orientation.BL_TR
-                        2 -> GradientDrawable.Orientation.BOTTOM_TOP
-                        3 -> GradientDrawable.Orientation.BR_TL
-                        4 -> GradientDrawable.Orientation.RIGHT_LEFT
-                        5 -> GradientDrawable.Orientation.TR_BL
-                        6 -> GradientDrawable.Orientation.TOP_BOTTOM
-                        else -> GradientDrawable.Orientation.TL_BR
-                    }
-                    previewImage.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
+                    previewImage.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, angle.progress))
                     previewImage.visibility = View.VISIBLE
                     scrim.visibility = View.GONE
                 }

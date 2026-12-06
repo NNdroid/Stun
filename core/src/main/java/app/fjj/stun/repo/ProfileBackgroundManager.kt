@@ -5,6 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
@@ -14,6 +19,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Bounded, content-addressed WebP storage for per-node card backgrounds. */
 object ProfileBackgroundManager {
@@ -62,6 +70,45 @@ object ProfileBackgroundManager {
         bitmapCache.put(hash, bitmap)
         return bitmap
     }
+
+    fun gradientDrawable(startColor: Int, endColor: Int, angleDegrees: Int): Drawable =
+        object : Drawable() {
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+            override fun draw(canvas: Canvas) {
+                val rect = bounds
+                if (rect.isEmpty) return
+                val radians = Math.toRadians(angleDegrees.coerceIn(0, 360).toDouble())
+                val dx = sin(radians).toFloat()
+                val dy = -cos(radians).toFloat()
+                val halfLength = (abs(rect.width() * dx) + abs(rect.height() * dy)) / 2f
+                val centerX = rect.exactCenterX()
+                val centerY = rect.exactCenterY()
+                paint.shader = LinearGradient(
+                    centerX - dx * halfLength,
+                    centerY - dy * halfLength,
+                    centerX + dx * halfLength,
+                    centerY + dy * halfLength,
+                    startColor,
+                    endColor,
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rect, paint)
+            }
+
+            override fun setAlpha(alpha: Int) {
+                paint.alpha = alpha
+                invalidateSelf()
+            }
+
+            override fun setColorFilter(colorFilter: ColorFilter?) {
+                paint.colorFilter = colorFilter
+                invalidateSelf()
+            }
+
+            @Deprecated("Deprecated in Android")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
 
     fun isValidWebp(bytes: ByteArray): Boolean =
         bytes.size in 16..MAX_IMAGE_BYTES &&

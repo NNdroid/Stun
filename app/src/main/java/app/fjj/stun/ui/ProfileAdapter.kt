@@ -326,20 +326,9 @@ class ProfileAdapter(
             Profile.BACKGROUND_TYPE_GRADIENT -> {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
                 val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(fallbackColor)
-                val orientation = when (((profile.backgroundGradientAngle % 360) + 360) % 360) {
-                    in 0..22, in 338..359 -> GradientDrawable.Orientation.LEFT_RIGHT
-                    in 23..67 -> GradientDrawable.Orientation.BL_TR
-                    in 68..112 -> GradientDrawable.Orientation.BOTTOM_TOP
-                    in 113..157 -> GradientDrawable.Orientation.BR_TL
-                    in 158..202 -> GradientDrawable.Orientation.RIGHT_LEFT
-                    in 203..247 -> GradientDrawable.Orientation.TR_BL
-                    in 248..292 -> GradientDrawable.Orientation.TOP_BOTTOM
-                    else -> GradientDrawable.Orientation.TL_BR
-                }
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
-                image.clearColorFilter()
-                image.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
+                image.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
                 image.visibility = View.VISIBLE
                 renderedCustom = true
             }
