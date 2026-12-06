@@ -802,4 +802,6 @@
     <string name="xr_horizon_current_profile">Nœud actuel : %1$s</string>
     <string name="xr_horizon_upload">Envoi</string>
     <string name="xr_horizon_download">Réception</string>
+    <string name="xr_horizon_status_error">Erreur VPN</string>
+    <string name="xr_horizon_status_unknown">État VPN indisponible</string>
 </resources>
