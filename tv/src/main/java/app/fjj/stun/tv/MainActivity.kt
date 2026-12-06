@@ -121,6 +121,7 @@ class MainActivity : FragmentActivity() {
 
         setupUI()
         setupBootAutoStartControl()
+        setupVpnBootAutoConnectControl()
         setupRemoteCallbacks()
         observeData()
         checkPreviousCrash()
@@ -189,6 +190,34 @@ class MainActivity : FragmentActivity() {
             if (enabled) CoreR.string.tv_boot_autostart_on else CoreR.string.tv_boot_autostart_off
         )
         binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
+    }
+
+    // ── VPN service boot auto-connect (independent from app/WebUI auto-start) ──
+    private fun setupVpnBootAutoConnectControl() {
+        binding.btnVpnBootAutoConnect.setOnClickListener {
+            val enabled = !SettingsManager.isVpnBootAutoConnectEnabled(this)
+            if (!SettingsManager.saveVpnBootAutoConnectEnabled(this, enabled)) {
+                Toast.makeText(this, getString(CoreR.string.tv_vpn_boot_autoconnect_failed), Toast.LENGTH_SHORT).show()
+                updateVpnBootAutoConnectControl()
+                return@setOnClickListener
+            }
+            StunLogger.i("MainActivity", "VPN boot auto-connect ${if (enabled) "enabled" else "disabled"}")
+            updateVpnBootAutoConnectControl()
+            Toast.makeText(
+                this,
+                getString(if (enabled) CoreR.string.tv_vpn_boot_autoconnect_enabled else CoreR.string.tv_vpn_boot_autoconnect_disabled),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        updateVpnBootAutoConnectControl()
+    }
+
+    private fun updateVpnBootAutoConnectControl() {
+        val enabled = SettingsManager.isVpnBootAutoConnectEnabled(this)
+        binding.btnVpnBootAutoConnect.text = getString(
+            if (enabled) CoreR.string.tv_vpn_boot_autoconnect_on else CoreR.string.tv_vpn_boot_autoconnect_off
+        )
+        binding.tvVpnBootAutoConnectHint.text = getString(CoreR.string.tv_vpn_boot_autoconnect_hint)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -382,7 +411,7 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart
+            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart, binding.btnVpnBootAutoConnect
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -903,6 +932,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         updateBootAutoStartControl()
+        updateVpnBootAutoConnectControl()
         if (!SettingsManager.isRemoteSyncEnabled(this)) return
         // prompt=false：只静默尝试，不在每次切回前台时弹权限框。真要授权走同步开关
         // （toggleSyncServer → startBluetoothSyncServer）或系统设置。
