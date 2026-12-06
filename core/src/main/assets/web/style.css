@@ -215,7 +215,7 @@ main{
 
 /* ── 节点卡片列表 ── */
 .profile-grid{
-  display:grid;grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));gap:12px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;
 }
 .profile-card{
   background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);
@@ -227,6 +227,14 @@ main{
   border-color:var(--primary);background:var(--bg-input);box-shadow:0 0 0 1.5px var(--primary);
 }
 .profile-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.profile-icon{
+  width:36px;height:36px;flex:0 0 36px;display:inline-flex;
+  align-items:center;justify-content:center;border-radius:50%;overflow:hidden;
+  object-fit:cover;background:rgba(127,127,127,.14);
+  border:1px solid rgba(127,127,127,.28);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  font-size:20px;line-height:1;vertical-align:middle;
+}
 /* 列表筛选 tab（全部/收藏/最近）：胶囊形，选中态填充主色 */
 .filter-tab{border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);border-radius:999px;font-weight:700}
 .filter-tab:hover{color:var(--text)}
