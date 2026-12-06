@@ -836,4 +836,5 @@
 <string name="car_auto_next_profiles">次のノード</string>
 <string name="car_auto_previous_profiles">前のノード</string>
 <string name="car_auto_pair_hint">スマートフォンの Bluetooth 設定で AAOS の Stun デバイスをペア設定してから更新してください。</string>
+    <string name="car_auto_public_ip">パブリック IP：%1$s</string>
 </resources>

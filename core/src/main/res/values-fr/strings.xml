@@ -823,4 +823,5 @@
 <string name="car_auto_next_profiles">Nœuds suivants</string>
 <string name="car_auto_previous_profiles">Nœuds précédents</string>
 <string name="car_auto_pair_hint">Associez l’appareil Stun AAOS dans les paramètres Bluetooth du téléphone, puis actualisez.</string>
+    <string name="car_auto_public_ip">IP publique : %1$s</string>
 </resources>
