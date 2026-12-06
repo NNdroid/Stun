@@ -1,193 +1,445 @@
 package app.fjj.stun.car
 
-import android.content.Intent
-import android.net.VpnService
+import android.Manifest
+import android.bluetooth.BluetoothDevice
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
+import androidx.car.app.connection.CarConnection
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import app.fjj.stun.core.R as CoreR
-import app.fjj.stun.repo.Profile
-import app.fjj.stun.repo.ProfileManager
-import app.fjj.stun.repo.SettingsManager
-import app.fjj.stun.repo.StunRepository
-import app.fjj.stun.repo.VpnState
-import app.fjj.stun.service.MyTransparentProxyService
-import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.platform.DeviceOperation
+import app.fjj.stun.platform.DevicePlatform
+import app.fjj.stun.remote.BluetoothSyncManager
+import app.fjj.stun.remote.TvStatusResponse
+import com.google.gson.Gson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
+/**
+ * Android Auto is a bonded-device IoT controller. It never toggles the phone's local VPN:
+ * the target must be a paired AAOS Stun endpoint running the Bluetooth control service.
+ * Native AAOS local VPN management remains in CarMainActivity.
+ */
 class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
-    /** Automotive OS 车机上 MyVpnService 无法建立本地 VPN —— 投影模式（跑在手机上）才提供连接操作。 */
-    private val isAutomotive: Boolean =
-        (carContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
-            android.content.res.Configuration.UI_MODE_TYPE_CAR
-
-    @Volatile
-    private var cachedProfiles: List<Profile>? = null
-
-    @Volatile
-    private var errorMessage: String? = null
-
-    @Volatile
-    private var vpnConsentRequired = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var connectionType = CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+    private var pairedDevices: List<BluetoothDevice> = emptyList()
+    private var loading = false
+    private var hasLoadedDevices = false
+    private var permissionDenied = false
 
     init {
-        // Screen implements LifecycleOwner (car-app 1.4.0); the LiveData observer is
-        // auto-removed when the screen is destroyed and only fires while it is started.
-        StunRepository.vpnState.observe(this) { invalidate() }
-
-        // 引擎报错 / Panic 在 Auto 表面上要可见（原来只有 Activity 里的 Snackbar，
-        // 投影时用户看不到任何失败原因）
-        StunRepository.engineError.observe(this) { msg ->
-            errorMessage = msg
-            invalidate()
-        }
-        StunRepository.crashEvent.observe(this) { crash ->
-            if (!crash.isNullOrEmpty()) {
-                errorMessage = crash
-                invalidate()
-                StunRepository.crashEvent.postValue(null)
+        CarConnection(carContext).type.observe(this) { type ->
+            connectionType = type
+            if (type == CarConnection.CONNECTION_TYPE_PROJECTION && hasBluetoothPermission() && !hasLoadedDevices) {
+                loadPairedDevices()
             }
-        }
-
-        // 节点列表跟随 LiveData（原来只加载一次，BT 推送/编辑后列表不刷新；
-        // 也不再用裸 Thread，生命周期绑定交给 LiveData）
-        ProfileManager.getProfilesLiveData(carContext).observe(this) { profiles ->
-            cachedProfiles = profiles
             invalidate()
+        }
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY) scope.cancel()
+        })
+    }
+
+    private fun currentRuntime() = CarDeviceRuntime.create(
+        connectionType,
+        hasBluetoothPermission()
+    )
+
+    override fun onGetTemplate(): Template {
+        val runtime = currentRuntime()
+        return when {
+            runtime.platform == DevicePlatform.ANDROID_AUTOMOTIVE -> buildNativeHostHint()
+            runtime.platform == DevicePlatform.ANDROID_AUTO -> buildProjectionDeviceList(runtime)
+            else -> buildProjectionRequiredHint()
         }
     }
 
-    override fun onGetTemplate(): Template {
-        // onGetTemplate runs on the main thread; Room access must happen off it.
-        val profiles = cachedProfiles ?: emptyList()
-        val selectedId = SettingsManager.getSelectedProfileId(carContext)
-        val vpnState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val isTransitioning = vpnState == VpnState.CONNECTING || vpnState == VpnState.RECONNECTING
-        val canSelectProfile = vpnState == VpnState.DISCONNECTED && !isAutomotive
+    private fun buildNativeHostHint(): Template {
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_native_hint))
+                    .build()
+            )
+            .build()
+        return ListTemplate.Builder()
+            .setTitle(carContext.getString(CoreR.string.car_app_name))
+            .setSingleList(list)
+            .build()
+    }
 
+    private fun buildProjectionRequiredHint(): Template {
+        val list = ItemList.Builder()
+            .addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_projection_required))
+                    .build()
+            )
+            .build()
+        return ListTemplate.Builder()
+            .setTitle(carContext.getString(CoreR.string.car_app_name))
+            .setSingleList(list)
+            .build()
+    }
+
+    private fun buildProjectionDeviceList(runtime: app.fjj.stun.platform.DeviceRuntime): Template {
         val listBuilder = ItemList.Builder()
-
-        if (isAutomotive) {
-            listBuilder.addItem(
+        when {
+            loading -> listBuilder.addItem(
+                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_searching)).build()
+            )
+            permissionDenied -> listBuilder.addItem(
+                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_bluetooth_permission_denied)).build()
+            )
+            !hasLoadedDevices -> listBuilder.addItem(
+                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_select_device_hint)).build()
+            )
+            pairedDevices.isEmpty() -> listBuilder.addItem(
                 Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.car_automotive_unavailable))
+                    .setTitle(carContext.getString(CoreR.string.car_auto_no_paired_devices))
+                    .addText(carContext.getString(CoreR.string.car_auto_pair_hint))
                     .build()
             )
-        }
-
-        errorMessage?.takeIf { it.isNotBlank() }?.let { msg ->
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle("⚠ " + msg.take(80))
-                    .build()
-            )
-        }
-
-        if (vpnConsentRequired) {
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.car_vpn_consent_required))
-                    .build()
-            )
-        }
-
-        if (profiles.isEmpty()) {
-            listBuilder.addItem(
-                Row.Builder()
-                    .setTitle(carContext.getString(CoreR.string.main_empty_profiles))
-                    .build()
-            )
-        } else {
-            profiles.forEach { profile ->
-                val isSelected = profile.id == selectedId
-                val rowBuilder = Row.Builder()
-                    .setTitle(profile.name)
-                    .addText(if (profile.proxyAddr.isNotBlank()) profile.proxyAddr else profile.sshAddr)
-
-                if (!isAutomotive && isSelected && !isTransitioning) {
-                    rowBuilder.setOnClickListener {
-                        toggleVpn()
-                    }
-                } else if (!isAutomotive && !isSelected && canSelectProfile) {
-                    rowBuilder.setOnClickListener {
-                        SettingsManager.setSelectedProfileId(carContext, profile.id)
-                        invalidate()
-                    }
-                }
-
-                listBuilder.addItem(rowBuilder.build())
-            }
-        }
-
-        if (!isAutomotive) {
-            val isConnected = vpnState == VpnState.CONNECTED
-            val actionText = when {
-                isTransitioning -> carContext.getString(CoreR.string.main_connecting)
-                isConnected -> carContext.getString(CoreR.string.car_power_button_disconnect)
-                else -> carContext.getString(CoreR.string.car_power_button_connect)
-            }
-
-            val toggleAction = Action.Builder()
-                .setTitle(actionText)
-                .setBackgroundColor(if (isConnected) CarColor.RED else CarColor.GREEN)
-                .setOnClickListener {
-                    if (!isTransitioning) toggleVpn()
-                }
-                .build()
-
-            return ListTemplate.Builder()
-                .setTitle(carContext.getString(CoreR.string.car_app_name))
-                .setSingleList(listBuilder.build())
-                .setActionStrip(
-                    ActionStrip.Builder()
-                        .addAction(toggleAction)
+            else -> pairedDevices.take(6).forEach { device ->
+                listBuilder.addItem(
+                    Row.Builder()
+                        .setTitle(deviceLabel(device))
+                        .addText(carContext.getString(CoreR.string.car_auto_open_device))
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE)) {
+                                    screenManager.push(CarRemoteDeviceScreen(carContext, device, runtime))
+                                }
+                            }
+                        )
                         .build()
                 )
-                .build()
+            }
         }
+
+        val chooseDevice = Action.Builder()
+            .setTitle(carContext.getString(CoreR.string.car_bt_select_device))
+            .setOnClickListener(
+                ParkedOnlyOnClickListener.create { requestBluetoothPermissionAndLoad() }
+            )
+            .build()
 
         return ListTemplate.Builder()
             .setTitle(carContext.getString(CoreR.string.car_app_name))
             .setSingleList(listBuilder.build())
+            .setActionStrip(ActionStrip.Builder().addAction(chooseDevice).build())
             .build()
     }
 
-    private fun toggleVpn() {
-        val currentState = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
-        val mode = SettingsManager.getServiceMode(carContext)
-        val isTProxy = mode == SettingsManager.SERVICE_MODE_TPROXY
-        if (currentState == VpnState.CONNECTING || currentState == VpnState.RECONNECTING) return
-        val isStopping = currentState == VpnState.CONNECTED
+    private fun hasBluetoothPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(
+                carContext,
+                Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED
 
-        if (!isStopping && !isTProxy && VpnService.prepare(carContext) != null) {
-            // Starting the VPN service without consent would make it spin in its
-            // reconnect loop forever; surface the requirement in the template instead.
-            vpnConsentRequired = true
-            invalidate()
-            return
-        }
-        vpnConsentRequired = false
-
-        val intentClass = if (isTProxy) {
-            MyTransparentProxyService::class.java
+    private fun requestBluetoothPermissionAndLoad() {
+        if (!hasBluetoothPermission()) {
+            carContext.requestPermissions(listOf(Manifest.permission.BLUETOOTH_CONNECT)) { granted, _ ->
+                if (Manifest.permission.BLUETOOTH_CONNECT in granted) {
+                    loadPairedDevices()
+                } else {
+                    permissionDenied = true
+                    invalidate()
+                }
+            }
         } else {
-            MyVpnService::class.java
+            loadPairedDevices()
         }
+    }
 
-        val action = if (isStopping) {
-            if (isTProxy) MyTransparentProxyService.ACTION_STOP else MyVpnService.ACTION_STOP
-        } else {
-            if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
-        }
-
-        val intent = Intent(carContext, intentClass).apply { this.action = action }
-        carContext.startForegroundService(intent)
+    private fun loadPairedDevices() {
+        if (loading) return
+        loading = true
+        permissionDenied = false
         invalidate()
+        scope.launch {
+            pairedDevices = withContext(Dispatchers.IO) {
+                BluetoothSyncManager.getPairedBluetoothDevices(carContext)
+                    .sortedBy { deviceLabel(it).lowercase() }
+            }
+            hasLoadedDevices = true
+            loading = false
+            invalidate()
+        }
+    }
+
+    private fun deviceLabel(device: BluetoothDevice): String {
+        val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
+        return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
+    }
+
+}
+
+private const val PROFILES_PER_PAGE = 3
+
+private class CarRemoteDeviceScreen(
+    carContext: CarContext,
+    private val device: BluetoothDevice,
+    private val runtime: app.fjj.stun.platform.DeviceRuntime
+) : Screen(carContext) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var status: TvStatusResponse? = null
+    private var errorMessage: String? = null
+    private var loading = false
+    private var commandInFlight = false
+    private var statusPollJob: Job? = null
+    private var profilePage = 0
+
+    init {
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    refreshStatus()
+                    if (statusPollJob?.isActive != true) {
+                        statusPollJob = scope.launch {
+                            // Refresh only while this device detail screen is visible. Android Auto
+                            // projection can be suspended by the host, so do not poll in background.
+                            while (true) {
+                                delay(5_000L)
+                                refreshStatus()
+                            }
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    statusPollJob?.cancel()
+                    statusPollJob = null
+                }
+                Lifecycle.Event.ON_DESTROY -> {
+                    statusPollJob?.cancel()
+                    scope.cancel()
+                }
+                else -> Unit
+            }
+        })
+    }
+
+    override fun onGetTemplate(): Template {
+        val list = ItemList.Builder()
+        if (loading) {
+            list.addItem(Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_searching)).build())
+        }
+        errorMessage?.let { message ->
+            list.addItem(Row.Builder().setTitle(message.take(100)).build())
+        }
+
+        status?.let { remote ->
+            val remoteState = parseCarRemoteVpnStatus(remote.vpnState)
+            val connected = remoteState == CarRemoteVpnStatus.CONNECTED
+            val transitioning = remoteState == CarRemoteVpnStatus.CONNECTING
+            val stateText = when (remoteState) {
+                CarRemoteVpnStatus.CONNECTED -> carContext.getString(CoreR.string.main_connected)
+                CarRemoteVpnStatus.CONNECTING -> carContext.getString(CoreR.string.main_connecting)
+                CarRemoteVpnStatus.DISCONNECTED -> carContext.getString(CoreR.string.main_disconnected)
+                CarRemoteVpnStatus.ERROR, CarRemoteVpnStatus.UNKNOWN -> carContext.getString(CoreR.string.error_unknown)
+            }
+            list.addItem(
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_vpn_status, stateText))
+                    .build()
+            )
+            remote.currentProfileName?.let { name ->
+                list.addItem(
+                    Row.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_current_profile, name.take(48)))
+                        .build()
+                )
+            }
+            val profiles = remote.profiles.orEmpty()
+            val pageCount = (profiles.size + PROFILES_PER_PAGE - 1) / PROFILES_PER_PAGE
+            profilePage = profilePage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+            if (profiles.isEmpty()) {
+                list.addItem(Row.Builder().setTitle(carContext.getString(CoreR.string.main_empty_profiles)).build())
+            } else {
+                profiles.drop(profilePage * PROFILES_PER_PAGE).take(PROFILES_PER_PAGE).forEach { profile ->
+                    val selected = profile.id == remote.currentProfileId
+                    val row = Row.Builder()
+                        .setTitle(if (selected) "✓ ${profile.name.take(48)}" else profile.name.take(48))
+                        .addText(profile.tunnelType)
+                    if (CarDeviceRuntime.supports(runtime, DeviceOperation.SELECT_PROFILE) &&
+                        remoteState in setOf(CarRemoteVpnStatus.DISCONNECTED, CarRemoteVpnStatus.ERROR)
+                    ) {
+                        row.setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                sendRemoteCommand("select_profile", profile.id)
+                            }
+                        )
+                    }
+                    list.addItem(row.build())
+                }
+            }
+        }
+
+        val actionStrip = ActionStrip.Builder()
+        status?.let { remote ->
+            val remoteState = parseCarRemoteVpnStatus(remote.vpnState)
+            val connected = remoteState == CarRemoteVpnStatus.CONNECTED
+            val transitioning = remoteState == CarRemoteVpnStatus.CONNECTING
+            val stateAllowsControl = remoteState in setOf(
+                CarRemoteVpnStatus.CONNECTED,
+                CarRemoteVpnStatus.DISCONNECTED,
+                CarRemoteVpnStatus.ERROR
+            )
+            val profileCount = remote.profiles.orEmpty().size
+            val pageCount = (profileCount + PROFILES_PER_PAGE - 1) / PROFILES_PER_PAGE
+            if (profilePage > 0) {
+                actionStrip.addAction(
+                    Action.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_previous_profiles))
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                profilePage = (profilePage - 1).coerceAtLeast(0)
+                                invalidate()
+                            }
+                        )
+                        .build()
+                )
+            }
+            if (profilePage < pageCount - 1) {
+                actionStrip.addAction(
+                    Action.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_next_profiles))
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                profilePage = (profilePage + 1).coerceAtMost(pageCount - 1)
+                                invalidate()
+                            }
+                        )
+                        .build()
+                )
+            }
+            if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE) &&
+                stateAllowsControl && !transitioning && !commandInFlight &&
+                (connected || !remote.currentProfileId.isNullOrBlank())
+            ) {
+                val action = Action.Builder()
+                    .setTitle(
+                        carContext.getString(
+                            if (connected) CoreR.string.car_power_button_disconnect
+                            else CoreR.string.car_power_button_connect
+                        )
+                    )
+                    .setBackgroundColor(if (connected) CarColor.RED else CarColor.GREEN)
+                    .setOnClickListener(
+                        ParkedOnlyOnClickListener.create {
+                            if (!commandInFlight) {
+                                sendRemoteCommand(
+                                    if (connected) "stop_vpn" else "start_vpn",
+                                    if (connected) null else remote.currentProfileId
+                                )
+                            }
+                        }
+                    )
+                    .build()
+                actionStrip.addAction(action)
+            }
+        }
+        val refresh = Action.Builder()
+            .setTitle(carContext.getString(CoreR.string.refresh))
+            .setOnClickListener { refreshStatus() }
+            .build()
+        actionStrip.addAction(refresh)
+
+        return ListTemplate.Builder()
+            .setTitle(deviceLabel(device))
+            .setSingleList(list.build())
+            .setActionStrip(actionStrip.build())
+            .build()
+    }
+
+    private fun refreshStatus() {
+        if (loading || commandInFlight) return
+        loading = true
+        errorMessage = null
+        invalidate()
+        scope.launch {
+            try {
+                status = withContext(Dispatchers.IO) {
+                    val request = JSONObject().put("action", "get_tv_status")
+                    val response = JSONObject(BluetoothSyncManager.sendBluetoothCommand(device, request.toString()))
+                    check(response.optString("status") == "ok") {
+                        response.optString("message", "Invalid Bluetooth status response")
+                    }
+                    val payload = response.optJSONObject("tvStatus")
+                        ?: error("Missing remote status payload")
+                    Gson().fromJson(payload.toString(), TvStatusResponse::class.java)
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("CarRemote", "Unable to read paired Stun device status", error)
+                status = null
+                errorMessage = carContext.getString(CoreR.string.car_auto_remote_unavailable)
+            } finally {
+                loading = false
+                invalidate()
+            }
+        }
+    }
+
+    private fun sendRemoteCommand(action: String, profileId: String?) {
+        if (!CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE)) return
+        if (commandInFlight || loading) return
+        commandInFlight = true
+        errorMessage = null
+        invalidate()
+        scope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    val request = JSONObject().put("action", action)
+                    if (profileId != null) request.put("profileId", profileId)
+                    JSONObject(BluetoothSyncManager.sendBluetoothCommand(device, request.toString()))
+                }
+                if (response.optString("status") == "success") {
+                    commandInFlight = false
+                    delay(500L)
+                    refreshStatus()
+                } else {
+                    val reason = response.optString("message")
+                    errorMessage = if (reason == "vpn_consent_required_or_profile_missing") {
+                        carContext.getString(CoreR.string.car_vpn_consent_required)
+                    } else {
+                        carContext.getString(CoreR.string.car_auto_control_failed)
+                    }
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("CarRemote", "Bluetooth remote command failed: $action", error)
+                errorMessage = carContext.getString(CoreR.string.car_auto_control_failed)
+            } finally {
+                commandInFlight = false
+                invalidate()
+            }
+        }
+    }
+
+    private fun deviceLabel(device: BluetoothDevice): String {
+        val name = runCatching { device.name }.getOrNull()?.trim().orEmpty()
+        return name.ifBlank { carContext.getString(CoreR.string.car_auto_bluetooth_device, runCatching { device.address.takeLast(5) }.getOrDefault("")) }
     }
 }

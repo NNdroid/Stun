@@ -820,4 +820,20 @@
     <string name="wear_complication_off">OFF</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">ERR</string>
+<string name="car_auto_no_paired_devices">ペア設定済みの Bluetooth デバイスが見つかりません。先に Stun を搭載した車載機とペア設定してください。</string>
+<string name="car_auto_select_device_hint">ペア設定済みの Bluetooth デバイスを選択して、車載機の Stun に接続してください。</string>
+<string name="car_auto_bluetooth_permission_denied">ペア設定済みの Stun 車載機を操作するには、Bluetooth の付近のデバイスへのアクセスを許可してください。</string>
+<string name="car_auto_native_hint">この車両のローカル VPN を管理するには、車両ランチャーから Stun を開いてください。</string>
+<string name="car_auto_projection_required">Android Auto に接続して、近くの Stun デバイスを検出・操作してください。</string>
+<string name="car_auto_no_devices">このネットワークに Stun デバイスが見つかりません。</string>
+<string name="car_auto_searching">ペア設定済み Bluetooth デバイスを読み込み中…</string>
+<string name="car_auto_open_device">リモート状態と操作を表示</string>
+<string name="car_auto_bluetooth_device">Bluetooth デバイス %1$s</string>
+<string name="car_auto_vpn_status">VPN 状態: %1$s</string>
+<string name="car_auto_current_profile">現在のプロファイル: %1$s</string>
+<string name="car_auto_remote_unavailable">Bluetooth でこのデバイスに接続できません。車載機で Stun が実行中か確認してください。</string>
+<string name="car_auto_control_failed">リモート操作に失敗しました。対象デバイスで Stun を開いて再試行してください。</string>
+<string name="car_auto_next_profiles">次のノード</string>
+<string name="car_auto_previous_profiles">前のノード</string>
+<string name="car_auto_pair_hint">スマートフォンの Bluetooth 設定で AAOS の Stun デバイスをペア設定してから更新してください。</string>
 </resources>
