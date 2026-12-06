@@ -311,17 +311,16 @@ class HomeFragment : Fragment() {
                 val imported = profiles.filter { incoming ->
                     seen.add(incoming.name to incoming.sshAddr)
                 }
+                ProfileManager.addProfiles(
+                    appContext,
+                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
+                )
                 if (imported.isEmpty()) {
                     withContext(Dispatchers.Main) {
                         Toast.makeText(appContext, getString(CoreR.string.profile_already_exists), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
-
-                ProfileManager.addProfiles(
-                    appContext,
-                    imported.map { it.copy(id = UUID.randomUUID().toString()) }
-                )
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         appContext,
