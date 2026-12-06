@@ -86,7 +86,7 @@ data class OperationAvailability(
  */
 object DeviceCapabilityPolicy {
 
-    private val requirements = mapOf(
+    private val requirements: Map<DeviceOperation, Set<DeviceCapability>> = mapOf(
         DeviceOperation.OBSERVE_CONNECTION_STATUS to emptySet(),
         DeviceOperation.START_VPN to setOf(DeviceCapability.VPN_SERVICE),
         DeviceOperation.START_TPROXY to setOf(DeviceCapability.TPROXY_SERVICE),
