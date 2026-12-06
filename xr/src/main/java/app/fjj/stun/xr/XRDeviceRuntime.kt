@@ -8,11 +8,11 @@ import app.fjj.stun.platform.DeviceRuntime
 
 /** Runtime adapter: spatial UI is exposed only when the OS reports it as enabled. */
 internal object XRDeviceRuntime {
-    fun create(spatialUiEnabled: Boolean): DeviceRuntime {
+    fun create(spatialUiEnabled: Boolean, isRooted: Boolean = false): DeviceRuntime {
         val capabilities = buildSet {
             add(DeviceCapability.VPN_SERVICE)
-            add(DeviceCapability.TPROXY_SERVICE)
             add(DeviceCapability.PROFILE_SELECTION)
+            if (isRooted) add(DeviceCapability.TPROXY_SERVICE)
             if (spatialUiEnabled) add(DeviceCapability.SPATIAL_UI)
         }
         return DeviceRuntime(DevicePlatform.ANDROID_XR, capabilities)
