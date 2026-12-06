@@ -810,4 +810,14 @@
     <string name="profile_background_angle">漸層方向：%1$d°</string>
     <string name="profile_background_invalid_color">請輸入有效的 #RRGGBB 顏色。</string>
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
+    <string name="action_refresh">重新整理</string>
+    <string name="car_auto_native_hint">如需管理車機本地 VPN，請從車載啟動器開啟 Stun 應用程式。</string>
+    <string name="car_auto_projection_required">請連線 Android Auto，以探索並控制附近的 Stun 裝置。</string>
+    <string name="car_auto_no_devices">此網路中找不到 Stun 裝置。</string>
+    <string name="car_auto_searching">正在搜尋 Stun 裝置…</string>
+    <string name="car_auto_open_device">檢視遠端狀態與控制項</string>
+    <string name="car_auto_vpn_status">VPN 狀態：%1$s</string>
+    <string name="car_auto_current_profile">目前設定：%1$s</string>
+    <string name="car_auto_remote_unavailable">無法讀取裝置狀態。請檢查網路與 Stun 服務。</string>
+    <string name="car_auto_control_failed">遠端控制失敗。請在目標裝置上開啟 Stun 後再試一次。</string>
 </resources>
