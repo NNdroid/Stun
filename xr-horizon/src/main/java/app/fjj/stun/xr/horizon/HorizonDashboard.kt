@@ -76,26 +76,33 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         }
     }
 
-    val vpnState = status?.vpnState ?: "DISCONNECTED"
-    val connected = vpnState.equals("CONNECTED", ignoreCase = true)
-    val transitioning = vpnState.equals("CONNECTING", ignoreCase = true) ||
-        vpnState.equals("RECONNECTING", ignoreCase = true)
-    val stateLabel = when {
-        connected -> stringResource(CoreR.string.main_connected)
-        transitioning -> stringResource(CoreR.string.main_connecting)
-        else -> stringResource(CoreR.string.main_disconnected)
+    val vpnUiState = HorizonVpnUiState.parse(status?.vpnState)
+    val connected = vpnUiState == HorizonVpnUiState.CONNECTED
+    val transitioning = vpnUiState == HorizonVpnUiState.CONNECTING
+    val stateLabel = when (vpnUiState) {
+        HorizonVpnUiState.CONNECTED -> stringResource(CoreR.string.main_connected)
+        HorizonVpnUiState.CONNECTING -> stringResource(CoreR.string.main_connecting)
+        HorizonVpnUiState.DISCONNECTED -> stringResource(CoreR.string.main_disconnected)
+        HorizonVpnUiState.ERROR -> stringResource(CoreR.string.xr_horizon_status_error)
+        HorizonVpnUiState.UNKNOWN -> stringResource(CoreR.string.xr_horizon_status_unknown)
     }
     val canStart = status?.currentProfileId?.isNotBlank() == true
-    val vpnOperation = if (connected) DeviceOperation.STOP_ACTIVE_SERVICE else
-        if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
-            DeviceOperation.START_TPROXY
-        } else {
-            DeviceOperation.START_VPN
-        }
-    val canToggle = status != null && !transitioning && (connected || canStart) &&
-        HorizonDeviceRuntime.supports(vpnOperation)
-    val canSelectProfile = !connected && !transitioning && !selectingProfile &&
-        HorizonDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE)
+    val startOperation = if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
+        DeviceOperation.START_TPROXY
+    } else {
+        DeviceOperation.START_VPN
+    }
+    val canToggle = status != null && when (vpnUiState) {
+        HorizonVpnUiState.CONNECTED, HorizonVpnUiState.ERROR ->
+            HorizonDeviceRuntime.supports(DeviceOperation.STOP_ACTIVE_SERVICE)
+        HorizonVpnUiState.DISCONNECTED ->
+            canStart && HorizonDeviceRuntime.supports(startOperation)
+        HorizonVpnUiState.CONNECTING, HorizonVpnUiState.UNKNOWN -> false
+    }
+    val canSelectProfile = vpnUiState in setOf(
+        HorizonVpnUiState.DISCONNECTED,
+        HorizonVpnUiState.ERROR
+    ) && !selectingProfile && HorizonDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE)
 
     val colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = colorScheme) {
@@ -161,7 +168,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                     }
 
                     Button(
-                        onClick = { if (connected) host.stopVpn() else host.startVpn() },
+                        onClick = { if (connected || vpnUiState == HorizonVpnUiState.ERROR) host.stopVpn() else host.startVpn() },
                         enabled = canToggle,
                         modifier = Modifier.fillMaxWidth().height(68.dp),
                         shape = RoundedCornerShape(20.dp),
