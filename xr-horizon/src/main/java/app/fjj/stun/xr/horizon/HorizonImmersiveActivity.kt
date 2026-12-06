@@ -71,7 +71,7 @@ class HorizonImmersiveActivity : AppSystemActivity(), HorizonVpnHost {
     }
 
     override fun startVpn() {
-        if (!VpnDisclosureManager.hasAccepted(this)) {
+        if (VpnDisclosureManager.requiresAcceptance(this)) {
             VpnDisclosureManager.showIfRequired(
                 activity = this,
                 onAccepted = { startVpn() }
