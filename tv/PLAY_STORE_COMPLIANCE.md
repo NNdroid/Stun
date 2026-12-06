@@ -13,6 +13,7 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [x] Unit tests compare TV icon vector paths and gradient stops against the phone artwork, check the safe-zone transform, verify banner dimensions/locales, and assert the manifest references.
 - [x] Release workflow defaults to generating an Android App Bundle. Release-event builds always request AAB output.
 - [x] PR CI builds the TV release AAB and verifies that it contains both `armeabi-v7a` and `arm64-v8a`; it checks every packaged 32/64-bit native shared library's ELF `PT_LOAD` alignment is at least 16 KB.
+- [x] VPN foreground service uses Android 14+ `systemExempted` in both manifest and runtime `startForeground`; TProxy/WebUI keepalive remain `specialUse` and declare reviewable subtype explanations across all five form factors.
 
 ## Required before submitting the TV release
 
@@ -23,6 +24,7 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [ ] Test on a real Android TV / Google TV device and a TV emulator: cold launch, D-pad navigation through every screen and dialog, Back behavior, focus visibility, landscape layout/overscan, connect/disconnect, background/foreground transitions, and no crashes or blank screens.
 - [ ] Ensure the Play listing accurately describes the features available in the TV artifact; do not advertise mobile-only or unavailable TV functionality.
 - [ ] Complete the Google Play **VpnService declaration**. Stun's TV artifact declares and uses `VpnService`; the declaration and review video must accurately show the VPN as a core function and demonstrate its use. Document VPN use in the store listing.
+- [ ] In Play Console's Foreground Service declaration, declare `systemExempted` for the active VPN service and `specialUse` for the user-enabled TProxy/WebUI services; provide a clear justification and review evidence for each `specialUse` use case.
 - [ ] Verify and document that device-to-tunnel-endpoint traffic is encrypted. Review every supported service mode and transport; do not infer this solely from the manifest.
 - [ ] Complete Data safety and privacy-policy declarations against actual runtime behavior. If the VPN implementation accesses or collects personal/sensitive data beyond what users reasonably expect, show a separate prominent in-app disclosure before consent and obtain affirmative consent. Do not rely only on the store listing or privacy-policy URL.
 - [ ] If the app requires account sign-in or gated credentials for review, provide working reviewer access in Play Console. If no sign-in is required, this item does not apply.
