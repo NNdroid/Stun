@@ -33,6 +33,9 @@ pluginManagement {
         maven("https://maven-central.storage-download.googleapis.com/maven2") {
             content {
                 includeGroup("org.gradle.toolchains")
+                // KSP's implementation artifact is published to Maven Central, not the
+                // Gradle Plugin Portal. Keep the direct-module fallback reachable on CI.
+                includeGroup("com.google.devtools.ksp")
             }
         }
         mavenCentral()
