@@ -37,7 +37,9 @@ class WebUiPayloadParityTest {
         val end = js.indexOf("};", start)
         if (end < 0) fail("payload 块没有闭合")
         val block = js.substring(start, end)
-        return Regex("[A-Za-z_][A-Za-z0-9_]*").findAll(block)
+        // Ignore quoted values such as the "image" string in a ternary expression.
+        val codeOnly = block.replace(Regex("\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'"), " ")
+        return Regex("[A-Za-z_][A-Za-z0-9_]*").findAll(codeOnly)
             .map { it.value }
             .filter { it != "const" && it != "payload" }
             .toSet()
@@ -104,6 +106,7 @@ class WebUiPayloadParityTest {
         val ACCEPTED_FIELDS = setOf(
             "id",
             "name", "sshAddr", "user", "pass", "authType", "privateKey", "keyPass", "iconType", "iconValue",
+            "backgroundType", "backgroundColor", "backgroundColorEnd", "backgroundGradientAngle", "backgroundImageHash",
             "tunnelType", "tunnelTlsEnabled", "proxyAddr", "customHost", "serverName",
             "customPath", "enableCustomPath", "httpPayload", "disableStatusCheck", "alpn",
             "proxyAuthRequired", "proxyAuthToken", "proxyAuthUser", "proxyAuthPass",
