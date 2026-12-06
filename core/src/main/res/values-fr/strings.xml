@@ -764,6 +764,12 @@
     <string name="tv_boot_autostart_enabled">Démarrage automatique activé</string>
     <string name="tv_boot_autostart_disabled">Démarrage automatique désactivé</string>
     <string name="tv_boot_autostart_failed">Impossible de mettre à jour le démarrage automatique</string>
+    <string name="tv_proxy_boot_autostart_on">Démarrage automatique du proxy : OUI</string>
+    <string name="tv_proxy_boot_autostart_off">Démarrage automatique du proxy : NON</string>
+    <string name="tv_proxy_boot_autostart_hint">Après le démarrage et le déverrouillage, le mode proxy sélectionné démarre avec le dernier nœud. Le mode VPN nécessite une autorisation préalable ; TProxy nécessite l’accès root. L’application ne sera pas ouverte.</string>
+    <string name="tv_proxy_boot_autostart_enabled">Démarrage automatique du proxy activé</string>
+    <string name="tv_proxy_boot_autostart_disabled">Démarrage automatique du proxy désactivé</string>
+    <string name="tv_proxy_boot_autostart_failed">Impossible de mettre à jour le démarrage automatique du proxy</string>
     <string name="profile_icon">Icône du nœud</string>
     <string name="profile_icon_change">Modifier</string>
     <string name="profile_icon_default">Icône par défaut utilisée</string>

@@ -778,6 +778,12 @@
     <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
     <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
     <string name="tv_boot_autostart_failed">Boot-Autostart konnte nicht aktualisiert werden</string>
+    <string name="tv_proxy_boot_autostart_on">Proxy-Dienst-Autostart beim Start: EIN</string>
+    <string name="tv_proxy_boot_autostart_off">Proxy-Dienst-Autostart beim Start: AUS</string>
+    <string name="tv_proxy_boot_autostart_hint">Nach dem Start und der Benutzerentsperrung wird der zuletzt gewählte Proxy-Modus mit dem letzten Knoten gestartet. VPN benötigt eine bereits erteilte VPN-Berechtigung; TProxy benötigt Root-Zugriff. Die App-Oberfläche wird nicht geöffnet.</string>
+    <string name="tv_proxy_boot_autostart_enabled">Proxy-Dienst-Autostart aktiviert</string>
+    <string name="tv_proxy_boot_autostart_disabled">Proxy-Dienst-Autostart deaktiviert</string>
+    <string name="tv_proxy_boot_autostart_failed">Proxy-Dienst-Autostart konnte nicht aktualisiert werden</string>
     <string name="profile_icon">Knotensymbol</string>
     <string name="profile_icon_change">Ändern</string>
     <string name="profile_icon_default">Standardsymbol wird verwendet</string>

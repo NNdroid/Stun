@@ -97,6 +97,7 @@ object SettingsManager {
     private const val KEY_WEB_CONSOLE_EVER_STARTED = "web_console_ever_started"
     // TV boot policy is device-local and must never be restored from a cloud backup.
     private const val KEY_WEB_CONSOLE_BOOT_AUTOSTART = "web_console_boot_autostart"
+    private const val KEY_PROXY_BOOT_AUTO_START = "proxy_boot_auto_start"
 
     // ── 远程控制监听面（本机角色，两个都是设备态）──
     // 刻意放进 [DEVICE_PREF_NAME] 而不是 `stun_settings`：后者全量参与 WebDAV 云备份
@@ -624,6 +625,58 @@ object SettingsManager {
             )
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to synchronize Web console boot receiver state", t)
+        }
+    }
+
+    /** Whether the TV proxy service should reconnect after BOOT_COMPLETED. */
+    private fun proxyBootAutoStartReceiver(context: Context) =
+        ComponentName(context, "app.fjj.stun.tv.ProxyBootAutoStartReceiver")
+
+    /** True only in the TV APK, where the proxy service boot receiver is packaged. */
+    fun isProxyBootAutoStartAvailable(context: Context): Boolean = runCatching {
+        context.packageManager.getReceiverInfo(
+            proxyBootAutoStartReceiver(context),
+            PackageManager.MATCH_DISABLED_COMPONENTS
+        )
+    }.isSuccess
+
+    fun isProxyBootAutoStartEnabled(context: Context): Boolean =
+        devicePrefs(context).getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
+
+    /** Persist opt-in and receiver state atomically; this setting never syncs through WebDAV. */
+    fun saveProxyBootAutoStartEnabled(context: Context, enabled: Boolean): Boolean {
+        if (!isProxyBootAutoStartAvailable(context)) return false
+        val prefs = devicePrefs(context)
+        val previous = prefs.getBoolean(KEY_PROXY_BOOT_AUTO_START, false)
+        if (!prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, enabled).commit()) return false
+        return try {
+            context.packageManager.setComponentEnabledSetting(
+                proxyBootAutoStartReceiver(context),
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+            true
+        } catch (t: Throwable) {
+            prefs.edit().putBoolean(KEY_PROXY_BOOT_AUTO_START, previous).commit()
+            Log.e(TAG, "Failed to update Proxy service boot auto-start receiver state", t)
+            false
+        }
+    }
+
+    /** Reconcile the persisted preference with PackageManager after upgrades. */
+    fun syncProxyBootAutoStartReceiver(context: Context) {
+        if (!isProxyBootAutoStartAvailable(context)) return
+        val enabled = isProxyBootAutoStartEnabled(context)
+        try {
+            context.packageManager.setComponentEnabledSetting(
+                proxyBootAutoStartReceiver(context),
+                if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP
+            )
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to synchronize Proxy service boot auto-start receiver state", t)
         }
     }
 

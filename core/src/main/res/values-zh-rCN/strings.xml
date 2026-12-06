@@ -777,6 +777,12 @@
     <string name="tv_boot_autostart_enabled">已启用开机后台自启</string>
     <string name="tv_boot_autostart_disabled">已关闭开机后台自启</string>
     <string name="tv_boot_autostart_failed">开机自启设置更新失败</string>
+    <string name="tv_proxy_boot_autostart_on">代理服务开机自动启动：开</string>
+    <string name="tv_proxy_boot_autostart_off">代理服务开机自动启动：关</string>
+    <string name="tv_proxy_boot_autostart_hint">设备开机并完成用户解锁后，按当前服务模式使用上次选中的节点启动代理。VPN 模式需事先完成 VPN 授权；透明代理模式需具备可用的 Root 权限。不会启动应用界面。</string>
+    <string name="tv_proxy_boot_autostart_enabled">已启用代理服务开机自动启动</string>
+    <string name="tv_proxy_boot_autostart_disabled">已关闭代理服务开机自动启动</string>
+    <string name="tv_proxy_boot_autostart_failed">代理服务开机自动启动设置更新失败</string>
     <string name="profile_icon">节点图标</string>
     <string name="profile_icon_change">修改</string>
     <string name="profile_icon_default">正在使用默认图标</string>

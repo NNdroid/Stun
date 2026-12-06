@@ -36,6 +36,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stun.TV">
 
+        <!-- Independent opt-in receiver: reconnect the previously authorized proxy service, never launch an Activity. -->
+        <receiver
+            android:name=".ProxyBootAutoStartReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Runs after user unlock; restores only the background Web console service, never an Activity. -->
         <receiver
             android:name=".BootAutoStartReceiver"

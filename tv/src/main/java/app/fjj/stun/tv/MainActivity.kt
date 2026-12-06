@@ -121,6 +121,7 @@ class MainActivity : FragmentActivity() {
 
         setupUI()
         setupBootAutoStartControl()
+        setupProxyBootAutoStartControl()
         setupRemoteCallbacks()
         observeData()
         checkPreviousCrash()
@@ -189,6 +190,34 @@ class MainActivity : FragmentActivity() {
             if (enabled) CoreR.string.tv_boot_autostart_on else CoreR.string.tv_boot_autostart_off
         )
         binding.tvBootAutoStartHint.text = getString(CoreR.string.tv_boot_autostart_hint)
+    }
+
+    // ── Proxy service boot auto-start (independent from app/WebUI auto-start) ──
+    private fun setupProxyBootAutoStartControl() {
+        binding.btnProxyBootAutoStart.setOnClickListener {
+            val enabled = !SettingsManager.isProxyBootAutoStartEnabled(this)
+            if (!SettingsManager.saveProxyBootAutoStartEnabled(this, enabled)) {
+                Toast.makeText(this, getString(CoreR.string.tv_proxy_boot_autostart_failed), Toast.LENGTH_SHORT).show()
+                updateProxyBootAutoStartControl()
+                return@setOnClickListener
+            }
+            StunLogger.i("MainActivity", "Proxy service boot auto-start ${if (enabled) "enabled" else "disabled"}")
+            updateProxyBootAutoStartControl()
+            Toast.makeText(
+                this,
+                getString(if (enabled) CoreR.string.tv_proxy_boot_autostart_enabled else CoreR.string.tv_proxy_boot_autostart_disabled),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        updateProxyBootAutoStartControl()
+    }
+
+    private fun updateProxyBootAutoStartControl() {
+        val enabled = SettingsManager.isProxyBootAutoStartEnabled(this)
+        binding.btnProxyBootAutoStart.text = getString(
+            if (enabled) CoreR.string.tv_proxy_boot_autostart_on else CoreR.string.tv_proxy_boot_autostart_off
+        )
+        binding.tvProxyBootAutoStartHint.text = getString(CoreR.string.tv_proxy_boot_autostart_hint)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -382,7 +411,7 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart
+            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart, binding.btnProxyBootAutoStart
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -903,6 +932,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         updateBootAutoStartControl()
+        updateProxyBootAutoStartControl()
         if (!SettingsManager.isRemoteSyncEnabled(this)) return
         // prompt=false：只静默尝试，不在每次切回前台时弹权限框。真要授权走同步开关
         // （toggleSyncServer → startBluetoothSyncServer）或系统设置。
