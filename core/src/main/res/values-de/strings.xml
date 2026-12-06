@@ -778,6 +778,12 @@
     <string name="tv_boot_autostart_enabled">Autostart aktiviert</string>
     <string name="tv_boot_autostart_disabled">Autostart deaktiviert</string>
     <string name="tv_boot_autostart_failed">Boot-Autostart konnte nicht aktualisiert werden</string>
+    <string name="tv_vpn_boot_autoconnect_on">VPN-Autoverbindung beim Start: EIN</string>
+    <string name="tv_vpn_boot_autoconnect_off">VPN-Autoverbindung beim Start: AUS</string>
+    <string name="tv_vpn_boot_autoconnect_hint">Nach dem Start und der Benutzerentsperrung wird versucht, die VPN-Verbindung mit dem zuletzt ausgewählten Knoten wiederherzustellen. Die VPN-Berechtigung muss bereits erteilt sein. Die App-Oberfläche wird nicht geöffnet. Der TProxy-Modus ist nicht betroffen.</string>
+    <string name="tv_vpn_boot_autoconnect_enabled">VPN-Autoverbindung beim Start aktiviert</string>
+    <string name="tv_vpn_boot_autoconnect_disabled">VPN-Autoverbindung beim Start deaktiviert</string>
+    <string name="tv_vpn_boot_autoconnect_failed">VPN-Autoverbindungseinstellung konnte nicht aktualisiert werden</string>
     <string name="profile_icon">Knotensymbol</string>
     <string name="profile_icon_change">Ändern</string>
     <string name="profile_icon_default">Standardsymbol wird verwendet</string>
