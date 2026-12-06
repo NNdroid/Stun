@@ -150,7 +150,9 @@ class WebUiI18nCoverageTest {
 
     private fun containsEmoji(value: String): Boolean =
         value.codePoints().toArray().any { codePoint ->
-            codePoint in 0x1F000..0x1FAFF || codePoint in 0x2600..0x27BF
+            // Regional-indicator letters are reserved for the semantic country-flag pair.
+            (codePoint in 0x1F000..0x1FAFF && codePoint !in 0x1F1E6..0x1F1FF) ||
+                codePoint in 0x2600..0x27BF
         }
 
     private fun androidActiveConnectionStrings(path: String): Map<String, String> {
@@ -195,8 +197,8 @@ class WebUiI18nCoverageTest {
             assertTrue("connection row layout is missing standalone icon $icon", rowLayout.contains("@drawable/$icon"))
         }
         val fragment = appSource("java/app/fjj/stun/ui/ActiveConnectionsFragment.kt")
-        assertFalse("country flags must not be rendered as emoji", fragment.contains("toCountryFlagEmoji"))
-        assertTrue("country code remains visible as plain text", fragment.contains("countryLabel"))
+        assertTrue("country flags remain a semantic location marker", fragment.contains("toCountryFlagEmoji"))
+        assertTrue("country code is normalized before generating the country flag", fragment.contains("countryLabel") && fragment.contains("countryFlag"))
     }
 
     @Test
@@ -234,7 +236,8 @@ class WebUiI18nCoverageTest {
         for (icon in listOf("connectionIconSvg('globe')", "connectionIconSvg('route')", "connectionIconSvg('upload')", "connectionIconSvg('download')", "connectionIconSvg('clock')", "connectionIconSvg('building')", "connectionIconSvg('database')", "connectionIconSvg('pin')")) {
             assertTrue("TV connection rows are missing vector icon $icon", renderer.contains(icon))
         }
-        assertFalse("TV connection rows must not use emoji glyphs", containsEmoji(renderer))
+        assertFalse("TV connection rows must not use decorative emoji glyphs", containsEmoji(renderer))
+        assertTrue("country flags remain available as semantic location markers", renderer.contains("countryFlag"))
         assertTrue("decorative SVGs must be hidden from assistive technology", renderer.contains("aria-hidden=\"true\""))
     }
 
