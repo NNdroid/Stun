@@ -187,6 +187,8 @@
     <string name="action_import_export">バックアップと復元</string>
     <string name="action_export">設定をエクスポート</string>
     <string name="action_import">設定をインポート</string>
+    <string name="wear_import_hint">ノードがありません。Stun リンクまたは設定ファイルをインポートしてください。</string>
+    <string name="wear_import_invalid_payload">選択したファイルまたは Stun リンクが無効か、サポートされていません。</string>
     <string name="action_push_to_tv">TV に送信</string>
     <string name="push_success">TV に送信しました</string>
     <string name="push_failed">送信失敗。TVアプリが開いているか確認してください。</string>

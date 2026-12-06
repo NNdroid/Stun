@@ -188,6 +188,8 @@
     <string name="action_import_export">Sichern &amp; Wiederherstellen</string>
     <string name="action_export">Konfig exportieren</string>
     <string name="action_import">Konfig importieren</string>
+    <string name="wear_import_hint">Noch keine Knoten. Importiere einen Stun-Link oder eine Konfigurationsdatei.</string>
+    <string name="wear_import_invalid_payload">Die ausgewählte Datei oder der Stun-Link ist ungültig oder wird nicht unterstützt.</string>
     <string name="action_push_to_tv">An TV senden</string>
     <string name="push_success">Profil erfolgreich an TV gesendet</string>
     <string name="push_failed">Senden fehlgeschlagen. Sicherstellen, dass die TV-App offen und im selben Netzwerk ist.</string>

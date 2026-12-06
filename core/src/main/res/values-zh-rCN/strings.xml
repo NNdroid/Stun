@@ -189,6 +189,8 @@
     <string name="action_import_export">备份与还原</string>
     <string name="action_export">导出配置</string>
     <string name="action_import">导入配置</string>
+    <string name="wear_import_hint">尚无节点。请导入 Stun 链接或配置文件。</string>
+    <string name="wear_import_invalid_payload">所选文件或 Stun 链接无效或不受支持。</string>
     <string name="action_push_to_tv">推送至 TV</string>
     <string name="push_success">成功推送至 TV</string>
     <string name="push_failed">推送失败。请确保 TV 端已打开且在同一网络下。</string>
