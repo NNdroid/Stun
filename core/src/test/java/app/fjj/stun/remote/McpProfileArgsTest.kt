@@ -297,9 +297,9 @@ class McpProfileArgsTest {
         assertEquals("h2", p.masqueAlpn)
     }
 
-    /** 从 `McpTools.toolsList()` 里取 create_profile 的 inputSchema 属性名。 */
+    /** 从 `McpCapabilityRegistry.toolsList()` 里取 create_profile 的 inputSchema 属性名。 */
     private fun createProfileSchemaKeys(): Set<String> {
-        val tools = McpTools.toolsList().getAsJsonArray("tools")
+        val tools = McpCapabilityRegistry.toolsList().getAsJsonArray("tools")
         for (el in tools) {
             val o = el.asJsonObject
             if (o.get("name").asString == "create_profile") {
