@@ -94,8 +94,20 @@ object ProfileValidation {
      * other tunnel types are inert and must not block an otherwise valid save.
      */
     fun errorsOf(profile: Profile): List<String> {
-        if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return emptyList()
         val out = mutableListOf<String>()
+        when (profile.iconType) {
+            Profile.ICON_TYPE_DEFAULT -> if (profile.iconValue.isNotEmpty()) {
+                out += "iconValue: must be empty for the default icon"
+            }
+            Profile.ICON_TYPE_EMOJI -> if (!isValidEmoji(profile.iconValue)) {
+                out += "iconValue: emoji must contain 1..16 code points and no control characters"
+            }
+            Profile.ICON_TYPE_IMAGE -> if (!isValidIconHash(profile.iconValue)) {
+                out += "iconValue: image reference must be a 64-character SHA-256 hex digest"
+            }
+            else -> out += "iconType: unsupported icon type"
+        }
+        if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return out
         if (!isXhttpPadding(profile.xhttpPadding)) {
             out += "xhttpPadding: use 400-600, BELOW:MIN-MAX bands, off, or leave blank"
         }
@@ -119,17 +131,58 @@ object ProfileValidation {
      * Returns the original instance when nothing needs fixing, avoiding needless copies.
      */
     fun sanitize(profile: Profile): Profile {
-        if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return profile
-        val padding = if (isXhttpPadding(profile.xhttpPadding)) profile.xhttpPadding else ""
-        val window = if (isXhttpWindowSizeMB(profile.xhttpWindowSizeMB.toString())) profile.xhttpWindowSizeMB else 0
-        val conns = if (isXhttpMaxConns(profile.xhttpMaxConns.toString())) profile.xhttpMaxConns else 0
-        return if (padding == profile.xhttpPadding &&
-            window == profile.xhttpWindowSizeMB &&
-            conns == profile.xhttpMaxConns
+        val iconValid = when (profile.iconType) {
+            Profile.ICON_TYPE_DEFAULT -> profile.iconValue.isEmpty()
+            Profile.ICON_TYPE_EMOJI -> isValidEmoji(profile.iconValue)
+            Profile.ICON_TYPE_IMAGE -> isValidIconHash(profile.iconValue)
+            else -> false
+        }
+        val cleaned = if (iconValid) profile else profile.copy(
+            iconType = Profile.ICON_TYPE_DEFAULT,
+            iconValue = ""
+        )
+        if (cleaned.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return cleaned
+        val padding = if (isXhttpPadding(cleaned.xhttpPadding)) cleaned.xhttpPadding else ""
+        val window = if (isXhttpWindowSizeMB(cleaned.xhttpWindowSizeMB.toString())) cleaned.xhttpWindowSizeMB else 0
+        val conns = if (isXhttpMaxConns(cleaned.xhttpMaxConns.toString())) cleaned.xhttpMaxConns else 0
+        return if (padding == cleaned.xhttpPadding &&
+            window == cleaned.xhttpWindowSizeMB &&
+            conns == cleaned.xhttpMaxConns
         ) {
-            profile
+            cleaned
         } else {
-            profile.copy(xhttpPadding = padding, xhttpWindowSizeMB = window, xhttpMaxConns = conns)
+            cleaned.copy(xhttpPadding = padding, xhttpWindowSizeMB = window, xhttpMaxConns = conns)
         }
     }
+
+    fun isValidEmoji(value: String): Boolean {
+        if (value.isBlank() || value.length > 64) return false
+        if (value.codePointCount(0, value.length) !in 1..16) return false
+        val hasKeycap = value.contains('\u20E3')
+        var offset = 0
+        var hasEmojiSymbol = false
+        while (offset < value.length) {
+            val codePoint = value.codePointAt(offset)
+            if (Character.isISOControl(codePoint)) return false
+            val emojiSymbol = codePoint in 0x1F000..0x1FAFF ||
+                codePoint in 0x2600..0x27BF ||
+                codePoint in 0x2300..0x23FF ||
+                codePoint in 0x2B00..0x2BFF ||
+                codePoint == 0x00A9 || codePoint == 0x00AE ||
+                codePoint == 0x2122 || codePoint == 0x3030 ||
+                codePoint == 0x303D
+            val sequenceControl = codePoint == 0x200D || codePoint == 0xFE0E ||
+                codePoint == 0xFE0F || codePoint == 0x20E3 ||
+                codePoint in 0xE0020..0xE007F
+            val keycapBase = hasKeycap &&
+                (codePoint in 0x30..0x39 || codePoint == '#'.code || codePoint == '*'.code)
+            if (!emojiSymbol && !sequenceControl && !keycapBase) return false
+            if (emojiSymbol) hasEmojiSymbol = true
+            offset += Character.charCount(codePoint)
+        }
+        return hasEmojiSymbol || hasKeycap
+    }
+
+    fun isValidIconHash(value: String): Boolean =
+        value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
 }

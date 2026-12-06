@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v26：myssh 24195a2 的三个 xhttp 调优项；
+ * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v27：节点图标元数据；v26：myssh 24195a2 的三个 xhttp 调优项；
  * v25：订阅升格为独立表 + 关联键由 URL 换成 subId）。
  *
  * ## 为什么需要它
@@ -62,6 +62,25 @@ class SubscriptionSchemaPinTest {
     /** 从 `\`a\`, \`b\` …` 形式的反引号清单里抽列名。 */
     private fun parseBackticked(list: String): List<String> =
         Regex("`([A-Za-z0-9_]+)`").findAll(list).map { it.groupValues[1] }.toList()
+
+    @Test
+    fun `v27 profiles 建表语句与 Room schema 逐字一致`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V27_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(27, "profiles"), built)
+    }
+
+    @Test
+    fun `v27 profiles 列序等于 v26 加两个图标字段`() {
+        assertEquals(
+            schemaColumns(27, "profiles"),
+            parseBackticked(AppDatabase.PROFILES_V27_COLUMN_NAMES)
+        )
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V26_COLUMN_NAMES) + listOf("iconType", "iconValue"),
+            parseBackticked(AppDatabase.PROFILES_V27_COLUMN_NAMES)
+        )
+    }
 
     @Test
     fun `v26 subscriptions 建表语句与 Room schema 逐字一致`() {
