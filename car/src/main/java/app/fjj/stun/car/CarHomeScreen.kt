@@ -23,6 +23,7 @@ import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.platform.DevicePlatform
 import app.fjj.stun.remote.BluetoothSyncManager
 import app.fjj.stun.remote.TvStatusResponse
+import app.fjj.stun.util.AppUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -270,6 +271,31 @@ private class CarRemoteDeviceScreen(
                 list.addItem(
                     Row.Builder()
                         .setTitle(carContext.getString(CoreR.string.car_auto_current_profile, name.take(48)))
+                        .build()
+                )
+            }
+            remote.publicIp?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }?.let { ip ->
+                list.addItem(
+                    Row.Builder()
+                        .setTitle(carContext.getString(CoreR.string.car_auto_public_ip, ip.take(64)))
+                        .build()
+                )
+            }
+            if (connected) {
+                list.addItem(
+                    Row.Builder()
+                        .setTitle(
+                            carContext.getString(
+                                CoreR.string.traffic_up_format,
+                                AppUtils.formatBytes(remote.txRate)
+                            )
+                        )
+                        .addText(
+                            carContext.getString(
+                                CoreR.string.traffic_down_format,
+                                AppUtils.formatBytes(remote.rxRate)
+                            )
+                        )
                         .build()
                 )
             }
