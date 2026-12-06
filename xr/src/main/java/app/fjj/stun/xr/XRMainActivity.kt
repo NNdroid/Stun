@@ -262,6 +262,8 @@ class XRMainActivity : AppCompatActivity() {
             }
             VpnState.CONNECTING, VpnState.RECONNECTING -> {
                 isVpnRunning = false
+                spatialTxRate = 0L
+                spatialRxRate = 0L
                 isVpnTransitioning = true
                 binding.btnXrPower.isEnabled = false
                 // 禁用态给视觉反馈（原来只挡点击，界面毫无变化）
@@ -274,6 +276,8 @@ class XRMainActivity : AppCompatActivity() {
             }
             else -> {
                 isVpnRunning = false
+                spatialTxRate = 0L
+                spatialRxRate = 0L
                 isVpnTransitioning = false
                 binding.btnXrPower.isEnabled = true
                 binding.btnXrPower.alpha = 1f
