@@ -30,7 +30,7 @@ on:
         description: '📦 生成 App Bundle (AAB)'
         required: true
         type: boolean
-        default: false
+        default: true
       sign_release:
         description: '✍️ 对 Release 进行签名'
         required: true
