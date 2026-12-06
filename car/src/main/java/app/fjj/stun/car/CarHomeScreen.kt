@@ -8,6 +8,7 @@ import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.ParkedOnlyOnClickListener
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.Lifecycle
@@ -107,9 +108,11 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
                         .setTitle(device.model.ifBlank { device.name })
                         .addText(device.host)
                         .addText(carContext.getString(CoreR.string.car_auto_open_device))
-                        .setOnClickListener {
-                            screenManager.push(CarRemoteDeviceScreen(carContext, device))
-                        }
+                        .setOnClickListener(
+                            ParkedOnlyOnClickListener.create {
+                                screenManager.push(CarRemoteDeviceScreen(carContext, device))
+                            }
+                        )
                         .build()
                 )
             }
@@ -198,24 +201,31 @@ private class CarRemoteDeviceScreen(
                         .build()
                 )
             }
+            val transitioning = remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
+                remote.vpnState.equals("RECONNECTING", ignoreCase = true)
             remote.profiles.orEmpty().forEach { profile ->
                 val selected = profile.id == remote.currentProfileId
-                list.addItem(
-                    Row.Builder()
-                        .setTitle(if (selected) "✓ ${profile.name}" else profile.name)
-                        .addText(profile.tunnelType)
-                        .setOnClickListener {
+                val row = Row.Builder()
+                    .setTitle(if (selected) "✓ ${profile.name}" else profile.name)
+                    .addText(profile.tunnelType)
+                if (!connected && !transitioning) {
+                    row.setOnClickListener(
+                        ParkedOnlyOnClickListener.create {
                             sendRemoteCommand("select_profile", profile.id)
                         }
-                        .build()
-                )
+                    )
+                }
+                list.addItem(row.build())
             }
         }
 
         val actionStrip = ActionStrip.Builder()
         status?.let { remote ->
             val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
-            val action = Action.Builder()
+            val transitioning = remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
+                remote.vpnState.equals("RECONNECTING", ignoreCase = true)
+            if (!transitioning && !commandInFlight) {
+                val action = Action.Builder()
                 .setTitle(
                     carContext.getString(
                         if (connected) CoreR.string.car_power_button_disconnect
@@ -232,7 +242,8 @@ private class CarRemoteDeviceScreen(
                     }
                 }
                 .build()
-            actionStrip.addAction(action)
+                actionStrip.addAction(action)
+            }
         }
         val refresh = Action.Builder()
             .setTitle(carContext.getString(CoreR.string.action_refresh))
