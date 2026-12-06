@@ -20,7 +20,7 @@ import com.google.gson.JsonObject
  *  - 每个工具的 `inputSchema` 至少是 object（有 `type` 与 `properties`），
  *    `required` 非空时必须是数组 —— MCP 客户端据此做表单，缺了会直接报错。
  */
-internal object McpTools {
+internal object McpCapabilityRegistry {
 
     fun toolsList(): JsonObject {
         val toolsArray = JsonArray()
@@ -408,6 +408,50 @@ internal object McpTools {
             add("imageBase64", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Base64-encoded WebP bytes or data:image/webp;base64 URI") })
         }, listOf("profileId", "imageType", "imageBase64"))
         return JsonObject().apply { add("tools", toolsArray) }
+    }
+
+
+    /**
+     * MCP surface catalog. Protocol adapters must derive their public descriptors from here;
+     * resource/prompt read handlers remain explicit in StunMcpServer for auditable data access.
+     */
+    fun resourcesList(): JsonObject {
+        val resources = JsonArray()
+        val definitions = listOf(
+            Triple("stun://status", "Stun VPN Status", "Real-time snapshot of VPN connection status, bandwidth, and traffic metrics." to "application/json"),
+            Triple("stun://profiles", "Stun Node Profiles", "List of all saved server nodes and protocols. Credentials are masked as \"*****\"." to "application/json"),
+            Triple("stun://settings", "Stun Global Settings", "Global DNS, UDPGW, and routing settings." to "application/json"),
+            Triple("stun://app-filter", "Stun Split-Tunneling App Filter", "Per-app proxy mode and selected package names." to "application/json"),
+            Triple("stun://logs/recent", "Recent Stun Logs", "Recent runtime log entries." to "text/plain"),
+            Triple("stun://connections", "Live Proxy Connections", "Current TCP/UDP sessions with target domains, routing decisions, GeoSite/GeoIP matches, offline location, ASN and traffic counters." to "application/json"),
+            Triple("stun://backup", "WebDAV Backup Status", "WebDAV cloud backup configuration and the list of available backup snapshots on the server." to "application/json"),
+        )
+        definitions.forEach { (uri, name, details) ->
+            resources.add(JsonObject().apply {
+                addProperty("uri", uri)
+                addProperty("name", name)
+                addProperty("description", details.first)
+                addProperty("mimeType", details.second)
+            })
+        }
+        return JsonObject().apply { add("resources", resources) }
+    }
+
+    fun promptsList(): JsonObject {
+        val prompts = JsonArray()
+        val definitions = listOf(
+            "diagnose_vpn" to "Analyze current connection metrics and error logs to diagnose connectivity issues.",
+            "pick_best_node" to "Test all nodes latency and recommend the fastest node.",
+            "diagnose_active_connections" to "Inspect live TCP/UDP sessions, target domains, routing decisions, GeoSite/GeoIP and ASN data, and domain activity.",
+            "configure_split_tunneling" to "Inspect installed apps on the phone and help configure per-app proxy rules.",
+        )
+        definitions.forEach { (name, description) ->
+            prompts.add(JsonObject().apply {
+                addProperty("name", name)
+                addProperty("description", description)
+            })
+        }
+        return JsonObject().apply { add("prompts", prompts) }
     }
 
 }
