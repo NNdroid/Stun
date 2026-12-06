@@ -90,6 +90,9 @@ class CarApp : Application(), Configuration.Provider {
                     if (state == VpnState.CONNECTED || state == VpnState.CONNECTING ||
                         state == VpnState.RECONNECTING
                     ) return@runCatching false
+                    if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
+                        !VpnDisclosureManager.hasAccepted(this)
+                    ) return@runCatching false
                     if (profileId != null) {
                         if (ProfileManager.getProfiles(this).none { it.id == profileId }) {
                             return@runCatching false
@@ -103,6 +106,9 @@ class CarApp : Application(), Configuration.Provider {
                     true
                 }
                 "restart_vpn" -> {
+                    if (SettingsManager.getServiceMode(this) != SettingsManager.SERVICE_MODE_TPROXY &&
+                        !VpnDisclosureManager.hasAccepted(this)
+                    ) return@runCatching false
                     VpnControls.stop(this)
                     // Let the asynchronous ACTION_STOP reach the service before observing state;
                     // DISCONNECTED may still be the old value while the stop intent is queued.
