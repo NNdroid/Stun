@@ -88,7 +88,7 @@ class McpToolSchemaParityTest {
     fun everyRegisteredToolHasAnExecutionBranch() {
         val source = stripComments(repoFile("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt"))
         val registered = tools().map { it.get("name").asString }.toSet()
-        val dispatched = Regex("""(?m)^\\s*"([a-z0-9_]+)"\\s*->""")
+        val dispatched = Regex("""(?m)^\s*"([a-z0-9_]+)"\s*->""")
             .findAll(source).map { it.groupValues[1] }.toSet()
         val missing = registered - dispatched
         assertTrue(
@@ -104,8 +104,8 @@ class McpToolSchemaParityTest {
             .map { it.asJsonObject.get("uri").asString }
         val promptNames = McpCapabilityRegistry.promptsList().getAsJsonArray("prompts")
             .map { it.asJsonObject.get("name").asString }
-        val missingResources = resourceUris.filterNot { source.contains("\\"$it\\" ->") }
-        val missingPrompts = promptNames.filterNot { source.contains("\\"$it\\" ->") }
+        val missingResources = resourceUris.filterNot { source.contains("\"$it\" ->") }
+        val missingPrompts = promptNames.filterNot { source.contains("\"$it\" ->") }
         assertTrue("已注册但没有读取处理器的 resources：$missingResources", missingResources.isEmpty())
         assertTrue("已注册但没有生成处理器的 prompts：$missingPrompts", missingPrompts.isEmpty())
     }
