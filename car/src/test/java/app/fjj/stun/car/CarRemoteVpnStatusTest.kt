@@ -18,10 +18,12 @@ class CarRemoteVpnStatusTest {
     }
 
     @Test
-    fun errorAndUnknownProtocolValuesNeverMasqueradeAsDisconnected() {
+    fun errorAndUnknownProtocolValuesRemainDistinctAndNonDisconnected() {
         assertEquals(CarRemoteVpnStatus.ERROR, parseCarRemoteVpnStatus("ERROR"))
-        assertEquals(CarRemoteVpnStatus.ERROR, parseCarRemoteVpnStatus("UNKNOWN"))
-        assertEquals(CarRemoteVpnStatus.ERROR, parseCarRemoteVpnStatus(null))
+        assertEquals(CarRemoteVpnStatus.ERROR, parseCarRemoteVpnStatus("FAILED"))
+        assertEquals(CarRemoteVpnStatus.UNKNOWN, parseCarRemoteVpnStatus("UNKNOWN"))
+        assertEquals(CarRemoteVpnStatus.UNKNOWN, parseCarRemoteVpnStatus(null))
+        assertEquals(CarRemoteVpnStatus.UNKNOWN, parseCarRemoteVpnStatus("FUTURE_STATE"))
     }
 
     @Test
