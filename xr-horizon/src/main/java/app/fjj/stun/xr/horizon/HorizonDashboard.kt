@@ -8,6 +8,7 @@ import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
+import app.fjj.stun.util.RootShell
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,7 +67,14 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
     var status by remember { mutableStateOf<TvStatusResponse?>(null) }
     var loadError by remember { mutableStateOf(false) }
     var selectingProfile by remember { mutableStateOf(false) }
+    var hasRoot by remember { mutableStateOf(false) }
+    var serviceMode by remember { mutableStateOf(SettingsManager.getServiceMode(context)) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(context) {
+        // RootShell performs a su handshake; never run it on the Compose/UI thread.
+        hasRoot = withContext(Dispatchers.IO) { RootShell.isRoot() }
+    }
 
     // Room-backed profile metadata is refreshed infrequently. Live tunnel state and rates
     // arrive through process-local LiveData observers, avoiding a full database snapshot every
@@ -168,6 +176,55 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                     Text(stringResource(labelRes))
                                 }
                             }
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(CoreR.string.service_mode),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(
+                                    enabled = !connected && !transitioning,
+                                    onClick = {
+                                        serviceMode = SettingsManager.SERVICE_MODE_VPN
+                                        SettingsManager.saveServiceMode(context, serviceMode)
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(CoreR.string.service_mode_vpn),
+                                        fontWeight = if (serviceMode == SettingsManager.SERVICE_MODE_VPN) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                                TextButton(
+                                    enabled = hasRoot && !connected && !transitioning,
+                                    onClick = {
+                                        serviceMode = SettingsManager.SERVICE_MODE_TPROXY
+                                        SettingsManager.saveServiceMode(context, serviceMode)
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(CoreR.string.service_mode_tproxy),
+                                        fontWeight = if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                            if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY && !hasRoot) {
+                                Text(
+                                    text = stringResource(CoreR.string.xr_horizon_tproxy_root_required),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
                     }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
