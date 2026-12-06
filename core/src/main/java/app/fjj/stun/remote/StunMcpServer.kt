@@ -1451,6 +1451,15 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "get_app_filter_list" -> {
+                if (!AppInventoryConsent.hasAccepted(context)) {
+                    gson.toJson(JsonObject().apply {
+                        addProperty("error", "app_inventory_consent_required")
+                        addProperty(
+                            "message",
+                            "Open Stun's per-app routing screen and review the app-inventory disclosure before requesting installed-app details."
+                        )
+                    })
+                } else {
                 val pm = context.packageManager
                 val installed = pm.getInstalledApplications(0)
                 val filterAppsStr = SettingsManager.getFilterApps(context)
@@ -1476,6 +1485,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     add("apps", appList)
                 }
                 gson.toJson(result)
+                }
             }
 
             "set_app_filter" -> {
