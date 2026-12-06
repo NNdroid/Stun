@@ -178,10 +178,12 @@ class StunWearTileService : TileService() {
         val state = StunRepository.vpnState.value ?: VpnState.DISCONNECTED
         val isConnected = state == VpnState.CONNECTED
         val isConnecting = state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        val isError = state == VpnState.ERROR
 
         val statusText = when {
             isConnected -> getString(CoreR.string.wear_tile_connected)
             isConnecting -> getString(CoreR.string.main_connecting)
+            isError -> getString(CoreR.string.wear_tile_error)
             else -> getString(CoreR.string.wear_tile_disconnected)
         }
 
