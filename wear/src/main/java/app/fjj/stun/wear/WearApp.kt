@@ -42,7 +42,6 @@ class WearApp : Application(), Configuration.Provider {
         runCatching {
             StunRepository.vpnState.observeForever {
                 StunWearTileService.requestTileUpdate(this)
-                StunWearComplicationDataSourceService.requestUpdate(this)
             }
         }
 
