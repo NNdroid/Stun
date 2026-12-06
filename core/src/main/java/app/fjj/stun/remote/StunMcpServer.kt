@@ -10,6 +10,8 @@ import app.fjj.stun.geo.ActiveConnectionGeoLookup
 import app.fjj.stun.geo.ActiveConnections
 import app.fjj.stun.repo.LogLevel
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.repo.ProfileSecrets
@@ -64,6 +66,7 @@ import java.net.URI
 import java.security.KeyStore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -1599,7 +1602,6 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     "Error: Proxy boot auto-start is not available in this app variant (TV receiver missing)."
                 } else {
                     val previousWeb = SettingsManager.isWebConsoleBootAutoStartEnabled(context)
-                    val previousProxy = SettingsManager.isProxyBootAutoStartEnabled(context)
                     val webOk = !setWebConsole || SettingsManager.saveWebConsoleBootAutoStartEnabled(
                         context, args.get("webConsoleEnabled").asBoolean
                     )
@@ -1615,6 +1617,55 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                             "Error: failed to update proxy boot auto-start. Web Console rollback ${if (rollbackOk) "succeeded" else "failed"}. Current state: ${gson.toJson(buildBootAutoStartStatus(context))}"
                         } else {
                             "Boot auto-start settings updated: ${gson.toJson(buildBootAutoStartStatus(context))}"
+                        }
+                    }
+                }
+            }
+
+            "upload_profile_image" -> {
+                val profileId = args.get("profileId")?.asString.orEmpty()
+                val imageType = args.get("imageType")?.asString?.lowercase().orEmpty()
+                val rawPayload = args.get("imageBase64")?.asString.orEmpty().trim()
+                val profile = ProfileManager.getProfileById(context, profileId)
+                if (profile == null) {
+                    "Error: profile not found: $profileId"
+                } else if (imageType != "icon" && imageType != "background") {
+                    "Error: imageType must be icon or background."
+                } else if (rawPayload.isBlank()) {
+                    "Error: imageBase64 is required."
+                } else if (rawPayload.startsWith("data:", ignoreCase = true) &&
+                    !rawPayload.startsWith("data:image/webp;base64,", ignoreCase = true)
+                ) {
+                    "Error: only WebP image data is accepted."
+                } else {
+                    val encoded = rawPayload.substringAfter("base64,", rawPayload).trim()
+                    val maxBytes = if (imageType == "icon") ProfileIconManager.MAX_IMAGE_BYTES
+                        else ProfileBackgroundManager.MAX_IMAGE_BYTES
+                    val maxEncodedChars = ((maxBytes + 2) / 3) * 4
+                    if (encoded.length > maxEncodedChars) {
+                        "Error: encoded image exceeds the $maxBytes-byte $imageType limit."
+                    } else {
+                        val bytes = runCatching { Base64.getDecoder().decode(encoded) }.getOrNull()
+                        if (bytes == null || bytes.isEmpty() || bytes.size > maxBytes) {
+                            "Error: invalid Base64 or image exceeds the $maxBytes-byte $imageType limit."
+                        } else if (imageType == "icon" && !ProfileIconManager.isDecodableWebp(bytes)) {
+                            "Error: icon must be a decodable WebP image no larger than 512 px."
+                        } else if (imageType == "background" && !ProfileBackgroundManager.isDecodableWebp(bytes)) {
+                            "Error: background must be a decodable WebP image no larger than 640 px."
+                        } else {
+                            val hash = if (imageType == "icon") {
+                                ProfileIconManager.saveWebp(context, bytes).also {
+                                    profile.iconType = Profile.ICON_TYPE_IMAGE
+                                    profile.iconValue = it
+                                }
+                            } else {
+                                ProfileBackgroundManager.saveWebp(context, bytes).also {
+                                    profile.backgroundType = Profile.BACKGROUND_TYPE_IMAGE
+                                    profile.backgroundImageHash = it
+                                }
+                            }
+                            ProfileManager.updateProfile(context, profile)
+                            "Profile $imageType image updated successfully: profileId=$profileId, sha256=$hash"
                         }
                     }
                 }
