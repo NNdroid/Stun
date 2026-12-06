@@ -1768,7 +1768,18 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 dialog.dismiss()
             }
         }
-        dialog.setOnDismissListener { backgroundPreviewUpdater = null; backgroundDraft = null }
+        val namePreviewWatcher = binding.etName.doAfterTextChanged {
+            backgroundPreviewUpdater?.invoke()
+        }
+        val addressPreviewWatcher = binding.etSshAddr.doAfterTextChanged {
+            backgroundPreviewUpdater?.invoke()
+        }
+        dialog.setOnDismissListener {
+            backgroundPreviewUpdater = null
+            backgroundDraft = null
+            binding.etName.removeTextChangedListener(namePreviewWatcher)
+            binding.etSshAddr.removeTextChangedListener(addressPreviewWatcher)
+        }
         dialog.show()
         dialog.window?.let { window ->
             window.setLayout(
@@ -1776,8 +1787,6 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 (resources.displayMetrics.heightPixels * 0.82f).toInt()
             )
         }
-        binding.etName.doAfterTextChanged { backgroundPreviewUpdater?.invoke() }
-        binding.etSshAddr.doAfterTextChanged { backgroundPreviewUpdater?.invoke() }
     }
 
     private fun importProfileBackground(uri: Uri) {
