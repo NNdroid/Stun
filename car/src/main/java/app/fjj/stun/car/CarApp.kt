@@ -50,22 +50,26 @@ class CarApp : Application(), Configuration.Provider {
         // 之前蓝牙只在这一行起，进程被系统回收后没有前台保活服务把进程顶在 foreground 优先级，
         // 通道随进程一起消失，WorkManager / Service 唤活又不会重建 Activity ⇒ 车机远控彻底没了。
         runCatching {
-            app.fjj.stun.remote.RemoteControlHost.enableLanSync()
-            // 状态源必须进程级注册：原先挂在 CarMainActivity 上，界面一销毁就被置 null，
-            // 手机只看到一份 profileCount=0 的空状态（重新打开界面又恢复，看着像「必须开着
-            // App 才有数据」）。BT 是车机主用的通道，但 LAN 也一并注册 —— enableLanSync 就在
-            // 上面，两个通道共享同一个数据源，不会出现一条有数据、另一条没有。
             val tvStatusProvider: () -> app.fjj.stun.remote.TvStatusResponse =
                 { app.fjj.stun.remote.TvStatusSource.build(this) }
             app.fjj.stun.remote.BluetoothSyncManager.tvStatusProvider = tvStatusProvider
             app.fjj.stun.remote.RemoteSyncManager.tvStatusProvider = tvStatusProvider
-            // LAN remote control must not depend on CarMainActivity being visible. Android Auto
-            // runs on the phone while this AAOS app is a background target; keep the safe
-            // service-level dispatcher registered for the lifetime of the process.
-            app.fjj.stun.remote.RemoteSyncManager.onRemoteControlRequested = { action, profileId ->
-                handleLanRemoteControl(action, profileId)
+
+            // The Car build is also installed on phones to provide the Android Auto projection
+            // client. Only an actual AAOS device is a remote-control host; otherwise the phone
+            // would advertise itself and Android Auto could discover/control its own local VPN.
+            val isAutomotiveDevice = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)
+            if (isAutomotiveDevice) {
+                app.fjj.stun.remote.RemoteControlHost.enableLanSync()
+                // LAN control must survive CarMainActivity being backgrounded while Android Auto
+                // is controlling this AAOS endpoint. Require prior VPN consent for background starts.
+                app.fjj.stun.remote.RemoteSyncManager.onRemoteControlRequested = { action, profileId ->
+                    handleLanRemoteControl(action, profileId)
+                }
+                app.fjj.stun.remote.RemoteControlHost.startAll(this)
+            } else {
+                StunLogger.i("CarApp", "Phone projection client: skipping local remote-control host listeners")
             }
-            app.fjj.stun.remote.RemoteControlHost.startAll(this)
         }
     }
 
