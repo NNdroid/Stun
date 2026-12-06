@@ -303,9 +303,11 @@ class HomeFragment : Fragment() {
                 require(profiles.isNotEmpty()) { "No profiles found" }
                 require(profiles.all { it.sshAddr.isNotBlank() }) { "Missing sshAddr" }
 
-                val existing = ProfileManager.getProfiles(appContext)
-                val imported = profiles.filterNot { incoming ->
-                    existing.any { it.name == incoming.name && it.sshAddr == incoming.sshAddr }
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
+                val imported = profiles.filter { incoming ->
+                    seen.add(incoming.name to incoming.sshAddr)
                 }
                 if (imported.isEmpty()) {
                     withContext(Dispatchers.Main) {
@@ -2498,21 +2500,28 @@ class HomeFragment : Fragment() {
     }
 
     private fun processImportJson(json: String) {
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val appContext = requireContext().applicationContext
                 val profiles = ProfileTransferCodec.decodeProfiles(appContext, json)
-                val existing = ProfileManager.getProfiles(appContext)
+                val seen = ProfileManager.getProfiles(appContext)
+                    .map { it.name to it.sshAddr }
+                    .toMutableSet()
                 var count = 0
                 profiles.forEach { profile ->
-                    if (existing.none { it.name == profile.name && it.sshAddr == profile.sshAddr }) {
+                    if (seen.add(profile.name to profile.sshAddr)) {
                         ProfileManager.addProfile(appContext, profile.copy(id = UUID.randomUUID().toString()))
                         count++
                     }
                 }
-                withContext(Dispatchers.Main) { Toast.makeText(requireContext(), getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show() }
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(appContext, appContext.getString(CoreR.string.import_success, count), Toast.LENGTH_SHORT).show()
+                }
             } catch (e: Exception) {
-                UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.import_failed, e.message))
+                StunLogger.e("HomeFragment", "JSON backup import failed", e)
+                withContext(Dispatchers.Main) {
+                    UserFeedback.error(appContext, _binding?.root, appContext.getString(CoreR.string.import_failed, e.message.orEmpty()))
+                }
             }
         }
     }
