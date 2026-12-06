@@ -1264,30 +1264,28 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
             "start_vpn" -> {
                 if (VpnDisclosureManager.requiresAcceptance(context)) {
-                    return "VPN start blocked: open Stun and accept the VPN data disclosure before using remote start."
-                }
-                val profileId = args.get("profileId")?.asString
-                val profileName = args.get("profileName")?.asString
-
-                val targetId = if (!profileId.isNullOrBlank()) {
-                    profileId
-                } else if (!profileName.isNullOrBlank()) {
-                    val all = ProfileManager.getProfiles(context)
-                    all.firstOrNull { it.name.equals(profileName, ignoreCase = true) }?.id
+                    "VPN start blocked: open Stun and accept the VPN data disclosure before using remote start."
                 } else {
-                    null
-                }
+                    val profileId = args.get("profileId")?.asString
+                    val profileName = args.get("profileName")?.asString
 
-                if (targetId != null) {
-                    SettingsManager.setSelectedProfileId(context, targetId)
-                }
+                    val targetId = if (!profileId.isNullOrBlank()) {
+                        profileId
+                    } else if (!profileName.isNullOrBlank()) {
+                        val all = ProfileManager.getProfiles(context)
+                        all.firstOrNull { it.name.equals(profileName, ignoreCase = true) }?.id
+                    } else {
+                        null
+                    }
 
-                if (!startVpn(context, targetId)) {
-                    return "VPN start blocked: accept the VPN data disclosure in Stun first."
+                    if (!startVpn(context, targetId)) {
+                        "VPN start blocked: accept the VPN data disclosure in Stun first."
+                    } else {
+                        delay(500L)
+                        val status = buildStatusJson(context)
+                        "VPN start command issued. Status: ${status.get("vpnState")?.asString}, active profile: ${status.get("currentProfileName")?.asString}"
+                    }
                 }
-                delay(500L)
-                val status = buildStatusJson(context)
-                "VPN start command issued. Status: ${status.get("vpnState")?.asString}, active profile: ${status.get("currentProfileName")?.asString}"
             }
 
             "stop_vpn" -> {
@@ -1299,16 +1297,18 @@ url = "$scheme://$targetHost/mcp"$headersBlock
 
             "restart_vpn" -> {
                 if (VpnDisclosureManager.requiresAcceptance(context)) {
-                    return "VPN restart blocked: open Stun and accept the VPN data disclosure before using remote restart."
+                    "VPN restart blocked: open Stun and accept the VPN data disclosure before using remote restart."
+                } else {
+                    stopVpn(context)
+                    delay(800L)
+                    if (!startVpn(context)) {
+                        "VPN restart blocked: accept the VPN data disclosure in Stun first."
+                    } else {
+                        delay(500L)
+                        val status = buildStatusJson(context)
+                        "VPN restarted. Status: ${status.get("vpnState")?.asString}"
+                    }
                 }
-                stopVpn(context)
-                delay(800L)
-                if (!startVpn(context)) {
-                    return "VPN restart blocked: accept the VPN data disclosure in Stun first."
-                }
-                delay(500L)
-                val status = buildStatusJson(context)
-                "VPN restarted. Status: ${status.get("vpnState")?.asString}"
             }
 
             "list_profiles" -> {
@@ -1419,15 +1419,16 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     val restartActiveTunnel = currentState == VpnState.CONNECTED || currentState == VpnState.CONNECTING
                     if (restartActiveTunnel && VpnDisclosureManager.requiresAcceptance(context)) {
                         "Profile selection blocked: accept the VPN data disclosure in Stun before restarting the active tunnel."
+                    } else if (restartActiveTunnel) {
+                        stopVpn(context)
+                        delay(600L)
+                        if (!startVpn(context, matched.id)) {
+                            "Profile selection blocked: accept the VPN data disclosure in Stun first."
+                        } else {
+                            "Selected node switched to: 「${matched.name}」 (${matched.id})"
+                        }
                     } else {
                         SettingsManager.setSelectedProfileId(context, matched.id)
-                        if (restartActiveTunnel) {
-                            stopVpn(context)
-                            delay(600L)
-                            if (!startVpn(context, matched.id)) {
-                                return "Profile selection blocked: accept the VPN data disclosure in Stun first."
-                            }
-                        }
                         "Selected node switched to: 「${matched.name}」 (${matched.id})"
                     }
                 } else {
