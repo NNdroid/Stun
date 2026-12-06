@@ -812,4 +812,8 @@
     <string name="profile_background_angle">漸層方向：%1$d°</string>
     <string name="profile_background_invalid_color">請輸入有效的 #RRGGBB 顏色。</string>
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
+    <string name="xr_horizon_vpn_status">VPN 狀態：%1$s</string>
+    <string name="xr_horizon_current_profile">目前節點：%1$s</string>
+    <string name="xr_horizon_upload">上傳</string>
+    <string name="xr_horizon_download">下載</string>
 </resources>
