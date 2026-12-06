@@ -31,8 +31,7 @@ class AppInventoryDisclosureManagerTest {
     @Test
     fun affirmativeAcceptanceIsPersisted() {
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
-        val prefs = context.getSharedPreferences("stun_app_inventory_disclosure", Context.MODE_PRIVATE)
-        prefs.edit().putInt("accepted_version", 1).commit()
+        AppInventoryDisclosureManager.accept(context)
         assertTrue(AppInventoryDisclosureManager.hasAccepted(context))
     }
 
