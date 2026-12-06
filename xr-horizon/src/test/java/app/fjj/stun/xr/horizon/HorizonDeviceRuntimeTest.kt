@@ -11,7 +11,8 @@ class HorizonDeviceRuntimeTest {
     fun horizonExposesMetaSpatialAndLocalVpnCapabilities() {
         assertTrue(HorizonDeviceRuntime.supports(DeviceOperation.SHOW_SPATIAL_CONTROLS))
         assertTrue(HorizonDeviceRuntime.supports(DeviceOperation.START_VPN))
-        assertTrue(HorizonDeviceRuntime.supports(DeviceOperation.START_TPROXY))
+        assertFalse(HorizonDeviceRuntime.supports(DeviceOperation.START_TPROXY))
+        assertTrue(HorizonDeviceRuntime.supports(DeviceOperation.START_TPROXY, isRooted = true))
         assertTrue(HorizonDeviceRuntime.supports(DeviceOperation.SELECT_PROFILE))
     }
 
