@@ -27,23 +27,20 @@ internal object CarDeviceRuntime {
         else -> DeviceRuntime(DevicePlatform.PHONE, emptySet())
     }
 
-    fun localHost(isAutomotive: Boolean): DeviceRuntime = DeviceRuntime(
-        platform = if (isAutomotive) DevicePlatform.ANDROID_AUTOMOTIVE else DevicePlatform.PHONE,
-        capabilities = setOf(
-            DeviceCapability.VPN_SERVICE,
-            DeviceCapability.TPROXY_SERVICE,
-            DeviceCapability.PROFILE_SELECTION
+    fun localHost(isAutomotive: Boolean, isRooted: Boolean = false): DeviceRuntime {
+        val capabilities = buildSet {
+            add(DeviceCapability.VPN_SERVICE)
+            add(DeviceCapability.PROFILE_SELECTION)
+            if (isRooted) add(DeviceCapability.TPROXY_SERVICE)
+        }
+        return DeviceRuntime(
+            platform = if (isAutomotive) DevicePlatform.ANDROID_AUTOMOTIVE else DevicePlatform.PHONE,
+            capabilities = capabilities
         )
-    )
+    }
 
-    fun automotive(): DeviceRuntime = DeviceRuntime(
-        platform = DevicePlatform.ANDROID_AUTOMOTIVE,
-        capabilities = setOf(
-            DeviceCapability.VPN_SERVICE,
-            DeviceCapability.TPROXY_SERVICE,
-            DeviceCapability.PROFILE_SELECTION
-        )
-    )
+    fun automotive(isRooted: Boolean = false): DeviceRuntime =
+        localHost(isAutomotive = true, isRooted = isRooted)
 
     fun supports(runtime: DeviceRuntime, operation: DeviceOperation): Boolean =
         DeviceCapabilityPolicy.supports(runtime, operation)
