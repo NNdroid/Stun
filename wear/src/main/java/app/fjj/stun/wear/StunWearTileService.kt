@@ -98,7 +98,6 @@ internal fun buildStunTile(
     val statusRow = LayoutElementBuilders.Row.Builder()
         .setModifiers(openModifier)
         .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         .addContent(iconElement)
         .addContent(
             LayoutElementBuilders.Spacer.Builder()
