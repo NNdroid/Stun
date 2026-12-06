@@ -206,7 +206,7 @@ class WebUiI18nCoverageTest {
             "conntrack_title", "domain_ranking_title", "btn_refresh",
         )
         val localizedLines = appJs.lineSequence().filter { line ->
-            keys.any { key -> Regex("""^\\s*$key:\\s*'""").containsMatchIn(line) }
+            keys.any { key -> Regex("""^\s*$key:\s*'""").containsMatchIn(line) }
         }.toList()
         assertEquals("All six locales must provide all six connection labels", 36, localizedLines.size)
         for (line in localizedLines) {
