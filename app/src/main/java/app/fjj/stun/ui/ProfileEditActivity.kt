@@ -1453,22 +1453,31 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         modeSection.addView(modeGrid)
         content.addView(modeSection)
 
-        fun colorInput(initial: String, hint: String) = TextInputEditText(this).apply {
+        fun colorInput(initial: String) = TextInputEditText(this).apply {
             setText(initial)
-            this.hint = hint
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             setSingleLine(true)
         }
-        val startColor = colorInput(backgroundDraft?.backgroundColor ?: "#263449", getString(CoreR.string.profile_background_color_start))
-        val endColor = colorInput(backgroundDraft?.backgroundColorEnd ?: "#111827", getString(CoreR.string.profile_background_color_end))
+        val startColor = colorInput(backgroundDraft?.backgroundColor ?: "#263449")
+        val endColor = colorInput(backgroundDraft?.backgroundColorEnd ?: "#111827")
+        val startColorField = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = getString(CoreR.string.profile_background_color_start)
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            addView(startColor)
+        }
+        val endColorField = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = getString(CoreR.string.profile_background_color_end)
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            addView(endColor)
+        }
         val colorRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
         }
-        colorRow.addView(startColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
-        colorRow.addView(endColor, android.widget.LinearLayout.LayoutParams(0, dp(52), 1f))
+        colorRow.addView(startColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+        colorRow.addView(endColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         content.addView(colorRow)
         var paletteTarget = 0
         val paletteTargetRow = android.widget.LinearLayout(this).apply {
@@ -1657,7 +1666,6 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         dialog.setOnDismissListener { backgroundPreviewUpdater = null; backgroundDraft = null }
         dialog.show()
         dialog.window?.let { window ->
-            window.setBackgroundDrawableResource(android.R.color.transparent)
             window.setLayout(
                 (resources.displayMetrics.widthPixels * 0.94f).toInt(),
                 (resources.displayMetrics.heightPixels * 0.82f).toInt()
