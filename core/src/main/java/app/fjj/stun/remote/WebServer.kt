@@ -832,6 +832,13 @@ object WebServer {
             // 这样重复打开页面时这些请求基本不再落到服务端。
             get("/api/app-icon") {
                 if (!call.checkToken(appContext)) return@get
+                if (!AppInventoryConsent.hasAccepted(appContext)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf("error" to "app_inventory_consent_required")
+                    )
+                    return@get
+                }
                 val pkg = call.parameters["pkg"] ?: return@get call.respond(HttpStatusCode.BadRequest)
                 try {
                     val pm = appContext.packageManager
