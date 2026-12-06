@@ -34,7 +34,7 @@ class HorizonForegroundServiceManifestTest {
     }
 
     @Test
-    fun bothHorizonEntryPointsRequireVpnDisclosureBeforeStartingVpn() {
+    fun bothHorizonEntryPointsGateDisclosureOnlyWhenVpnModeRequiresIt() {
         val activities = listOf(
             "xr-horizon/src/main/java/app/fjj/stun/xr/horizon/HorizonPancakeActivity.kt",
             "xr-horizon/src/main/java/app/fjj/stun/xr/horizon/HorizonImmersiveActivity.kt"
@@ -43,7 +43,7 @@ class HorizonForegroundServiceManifestTest {
             val activitySource = source(path)
             val startVpn = activitySource.substringAfter("override fun startVpn()")
                 .substringBefore("override fun stopVpn()")
-            assertTrue("$path must check the disclosure", startVpn.contains("VpnDisclosureManager.hasAccepted"))
+            assertTrue("$path must check whether VPN disclosure is required for the selected service mode", startVpn.contains("VpnDisclosureManager.requiresAcceptance"))
             assertTrue("$path must show the disclosure", startVpn.contains("VpnDisclosureManager.showIfRequired"))
             assertTrue("$path must only start VPN after acceptance", startVpn.indexOf("showIfRequired") < startVpn.indexOf("VpnControls.start"))
         }
