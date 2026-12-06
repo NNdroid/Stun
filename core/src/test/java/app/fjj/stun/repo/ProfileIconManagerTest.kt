@@ -82,6 +82,19 @@ class ProfileIconManagerTest {
     }
 
     @Test
+    fun rejectsWebpContainerWithoutAnImagePayload() {
+        // A structurally plausible VP8X header alone is not an image.
+        val bytes = ByteArray(30)
+        "RIFF".toByteArray(Charsets.US_ASCII).copyInto(bytes, 0)
+        bytes[4] = 22
+        "WEBP".toByteArray(Charsets.US_ASCII).copyInto(bytes, 8)
+        "VP8X".toByteArray(Charsets.US_ASCII).copyInto(bytes, 12)
+        bytes[16] = 10
+
+        assertFalse(ProfileIconManager.isValidWebp(bytes))
+    }
+
+    @Test
     fun orphanCollectionKeepsRecentUploadsThenRemovesOldUnreferencedFiles() {
         val digest = ProfileIconManager.saveWebp(context, createWebp())
         val icon = File(File(context.filesDir, "profile_icons"), "$digest.webp")
