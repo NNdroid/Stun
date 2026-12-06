@@ -59,7 +59,7 @@ class ActiveConnectionsFragment : Fragment() {
 
         binding.toolbar.setNavigationIcon(R.drawable.ic_back)
         binding.toolbar.logo = requireContext().getDrawable(R.drawable.ic_menu_connections)?.mutate()?.apply {
-            setTint(MaterialColors.getColor(binding.toolbar, com.google.android.material.R.attr.colorPrimary))
+            setTint(MaterialColors.getColor(binding.toolbar, com.google.android.material.R.attr.colorOnSurfaceVariant))
         }
         binding.toolbar.setNavigationOnClickListener {
             (requireActivity() as MainActivity).navigateToHome()
