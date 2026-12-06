@@ -3687,10 +3687,10 @@ function applyI18n() {
   setConnectionLabel('t-domain-ranking-title', 'domain_ranking_title', 'globe');
   document.getElementById('conns-search').placeholder = t('search_conns_placeholder');
   setConnectionLabel('t-btn-refresh-conns', 'btn_refresh', 'refresh');
-  setConnectionLabel('t-btn-page-first', 'page_first', 'first');
-  setConnectionLabel('t-btn-page-prev', 'page_prev', 'previous');
-  setConnectionLabel('t-btn-page-next', 'page_next', 'next');
-  setConnectionLabel('t-btn-page-last', 'page_last', 'last');
+  setConnectionLabel('t-btn-page-first', 'btn_page_first', 'first');
+  setConnectionLabel('t-btn-page-prev', 'btn_page_prev', 'previous');
+  setConnectionLabel('t-btn-page-next', 'btn_page_next', 'next');
+  setConnectionLabel('t-btn-page-last', 'btn_page_last', 'last');
   document.getElementById('th-target').textContent = t('th_target');
   const conntrackDomainNote = document.getElementById('t-conntrack-domain-note');
   if (conntrackDomainNote) conntrackDomainNote.textContent = t('conntrack_domain_note');
