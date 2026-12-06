@@ -1298,11 +1298,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                background = android.util.TypedValue().let {
-                    val out = GradientDrawable()
-                    out.cornerRadius = dp(10).toFloat()
-                    out.setColor(Color.argb(18, 127, 127, 127))
-                    out
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(Color.argb(18, 127, 127, 127))
                 }
                 setOnClickListener {
                     input.setText(emoji)
