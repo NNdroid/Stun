@@ -144,8 +144,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          # 从 go.mod 读版本，不硬编码：`go 1.26.1` 的 go.mod 用 Go 1.23 工具链会直接
-          # 报 "go.mod requires go >= 1.26.1" 而编译失败。升 go.mod 时这里自动跟随。
+          # 从 go.mod 读版本，不硬编码：`go 1.27.4` 的 go.mod 用 Go 1.23 工具链会直接
+          # 报 "go.mod requires go >= 1.27.4" 而编译失败。升 go.mod 时这里自动跟随。
           go-version-file: 'core/jni/myssh/go.mod'
           cache-dependency-path: 'core/jni/myssh/go.sum'
 
@@ -275,7 +275,7 @@ jobs:
           path: |
             core/build/intermediates/cxx
             core/.cxx
-          key: ndk-${{ runner.os }}-${{ hashFiles('core/jni/**') }}
+          key: ndk-30.0.16248370-${{ runner.os }}-${{ hashFiles('core/jni/**') }}
           restore-keys: |
             ndk-${{ runner.os }}-
 
