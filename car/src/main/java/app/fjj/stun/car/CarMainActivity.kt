@@ -83,7 +83,6 @@ class CarMainActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         loadProfiles()
-        setupBluetoothRemoteCallbacks()
         startBluetoothSyncServer()
         updateBtBadge()
     }
@@ -95,83 +94,6 @@ class CarMainActivity : AppCompatActivity() {
             if (on) CoreR.string.car_bt_sync_on else CoreR.string.car_bt_sync_off
         )
         binding.tvBtStatusBadge.alpha = if (on) 1f else 0.5f
-    }
-
-    /**
-     * 手机端「远程控制」蓝牙面板的控制入口。
-     *
-     * 与 TV 的 `RemoteSyncManager` 回调同构：手机端解析的是同一份 [app.fjj.stun.remote.TvStatusResponse]，
-     * 控制动作（start/stop/restart/select_profile）走同一套启停语义 —— start 会经由
-     * [startSelectedService] 弹 VPN 授权/通知权限，而不是像旧 BT `toggle_vpn` 那样绕过一切直接拉服务。
-     *
-     * 只有控制回调注册在这里：它必须引用 Activity（loadProfiles / launcher）。
-     * 状态源 [app.fjj.stun.remote.TvStatusSource] 是纯数据读取，已在 `CarApp.onCreate` 进程级注册，
-     * 不挂在 Activity 上 —— 原先挂在这里时界面一销毁就被置 null，手机只看到空状态。
-     */
-    private fun setupBluetoothRemoteCallbacks() {
-        BluetoothSyncManager.onRemoteControlRequested = { action, profileId ->
-            withContext(Dispatchers.Main) {
-                when (action) {
-                    "start_vpn" -> {
-                        if (profileId != null) {
-                            SettingsManager.setSelectedProfileId(this@CarMainActivity, profileId)
-                            loadProfiles()
-                        }
-                        // 正在连接/重连时防抖（与本地按钮同一套状态判定）
-                        if (!isVpnRunning && !isVpnTransitioning) {
-                            startSelectedService()
-                        }
-                        true
-                    }
-                    "stop_vpn" -> {
-                        VpnControls.stop(this@CarMainActivity)
-                        true
-                    }
-                    "restart_vpn" -> {
-                        VpnControls.stop(this@CarMainActivity)
-                        lifecycleScope.launch(Dispatchers.Main) {
-                            kotlinx.coroutines.delay(600L)
-                            // P3 收尾异步化后 DISCONNECTING 可能拖过 600ms：等过渡态退出（上限 3s）
-                            // 再启动，否则 start 会撞上还在收尾的服务（本地按钮路径有防抖，这里绕过了它）。
-                            var waitedMs = 0L
-                            while (isVpnTransitioning && waitedMs < 3_000L) {
-                                kotlinx.coroutines.delay(100L)
-                                waitedMs += 100L
-                            }
-                            if (profileId != null) {
-                                SettingsManager.setSelectedProfileId(this@CarMainActivity, profileId)
-                                loadProfiles()
-                            }
-                            startSelectedService()
-                        }
-                        true
-                    }
-                    // 与本地点击同一约束：连接中不允许只切节点（切换节点请用「选择并启动」）
-                    "select_profile" -> {
-                        if (profileId == null || isVpnRunning || isVpnTransitioning) {
-                            false
-                        } else {
-                            SettingsManager.setSelectedProfileId(this@CarMainActivity, profileId)
-                            loadProfiles()
-                            true
-                        }
-                    }
-                    else -> false
-                }
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        // 控制回调引用了 Activity（loadProfiles / launcher），销毁时必须摘除，防泄漏。
-        // 状态源（tvStatusProvider）不摘：它已在 CarApp 进程级注册、不持有任何 Activity 引用。
-        BluetoothSyncManager.onRemoteControlRequested = null
-        // 控制回调摘除后，远端 start_vpn 会落到 core 的 startOrStopService 兜底 —— 那条路
-        // 不经过 VpnService.prepare，会让服务空转重连。停掉服务器把这条路彻底关死；
-        // 用户再打开本页时会重新拉起。
-        BluetoothSyncManager.stopServer()
-        updateBtBadge()
     }
 
     /**
