@@ -106,7 +106,10 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_select_device_hint)).build()
             )
             pairedDevices.isEmpty() -> listBuilder.addItem(
-                Row.Builder().setTitle(carContext.getString(CoreR.string.car_auto_no_paired_devices)).build()
+                Row.Builder()
+                    .setTitle(carContext.getString(CoreR.string.car_auto_no_paired_devices))
+                    .addText(carContext.getString(CoreR.string.car_auto_pair_hint))
+                    .build()
             )
             else -> pairedDevices.take(6).forEach { device ->
                 listBuilder.addItem(
