@@ -126,6 +126,16 @@ class ActiveConnectionsFragment : Fragment() {
                     }
                     binding.tvConnectionStatus.text = getString(statusRes)
                     binding.tvConnectionStatus.setTextColor(requireContext().getColor(statusColor))
+                    binding.tvConnectionStatus.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        R.drawable.ic_status_indicator,
+                        0,
+                        0,
+                        0,
+                    )
+                    binding.tvConnectionStatus.compoundDrawablePadding =
+                        resources.getDimensionPixelSize(R.dimen.space_2)
+                    binding.tvConnectionStatus.compoundDrawableTintList =
+                        ColorStateList.valueOf(requireContext().getColor(statusColor))
                     binding.layoutConnectionEmpty.visibility =
                         if (snapshot.isEmpty()) View.VISIBLE else View.GONE
                     binding.rvConnections.visibility =
@@ -355,17 +365,19 @@ private class ActiveConnectionAdapter :
             val country = countryCode.takeIf { it.isNotBlank() }?.let { code ->
                 Locale("", code).getDisplayCountry(Locale.getDefault()).takeIf { it.isNotBlank() }
             }.orEmpty()
-            val flag = countryCode.toCountryFlagEmoji()
             val place = listOfNotNull(point?.city?.takeIf { it.isNotBlank() }, country.takeIf { it.isNotBlank() })
                 .joinToString(", ")
             val ip = connection.resolvedIp.ifBlank {
                 connection.host.takeIf { app.fjj.stun.geo.MmdbReader.packIp(it) != null }.orEmpty()
             }
-            val locationText = listOf(ip, place).filter { it.isNotBlank() }.joinToString(" · ")
+            val countryLabel = countryCode.takeIf { it.matches(Regex("[A-Za-z]{2}")) }
+                ?.uppercase(Locale.ROOT)
+            val locationText = listOfNotNull(countryLabel, ip.takeIf { it.isNotBlank() }, place.takeIf { it.isNotBlank() })
+                .joinToString(" · ")
             binding.tvConnectionLocation.text = if (locationText.isBlank()) {
                 context.getString(R.string.active_connections_location_unknown)
             } else {
-                listOf(flag, locationText).filter { it.isNotBlank() }.joinToString(" ")
+                locationText
             }
             val asnParts = buildList {
                 connection.geoAsnNumber?.let { add("AS$it") }
@@ -389,7 +401,25 @@ private class ActiveConnectionAdapter :
                 else -> R.string.active_connections_location_unknown
             }
             binding.tvConnectionLocationNote.visibility = if (locationNote == null) View.GONE else View.VISIBLE
-            if (locationNote != null) binding.tvConnectionLocationNote.setText(locationNote)
+            if (locationNote != null) {
+                binding.tvConnectionLocationNote.setText(locationNote)
+                val noteIcon = when (locationNote) {
+                    R.string.active_connections_location_db_missing -> R.drawable.ic_database
+                    R.string.active_connections_location_approximate -> R.drawable.ic_location_pin
+                    else -> R.drawable.ic_info_outline
+                }
+                binding.tvConnectionLocationNote.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    noteIcon,
+                    0,
+                    0,
+                    0,
+                )
+                binding.tvConnectionLocationNote.compoundDrawablePadding =
+                    context.resources.getDimensionPixelSize(R.dimen.space_1)
+                binding.tvConnectionLocationNote.compoundDrawableTintList = ColorStateList.valueOf(
+                    MaterialColors.getColor(binding.tvConnectionLocationNote, com.google.android.material.R.attr.colorOnSurfaceVariant)
+                )
+            }
         }
 
         private fun bindTagChips(
@@ -471,10 +501,3 @@ private fun formatBytes(bytes: Long): String {
     return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
 }
 
-
-private fun String.toCountryFlagEmoji(): String {
-    if (length != 2 || any { it !in 'A'..'Z' }) return ""
-    val first = 0x1F1E6 + (this[0] - 'A')
-    val second = 0x1F1E6 + (this[1] - 'A')
-    return String(Character.toChars(first)) + String(Character.toChars(second))
-}
