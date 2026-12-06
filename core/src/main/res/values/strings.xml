@@ -813,4 +813,6 @@
     <string name="xr_horizon_current_profile">Current node: %1$s</string>
     <string name="xr_horizon_upload">Upload</string>
     <string name="xr_horizon_download">Download</string>
+    <string name="xr_horizon_status_error">VPN error</string>
+    <string name="xr_horizon_status_unknown">VPN state unavailable</string>
 </resources>
