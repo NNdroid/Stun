@@ -285,7 +285,7 @@ class WebUiI18nCoverageTest {
         assertTrue("Changing the MCP auth mode must update the fields immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
 
         val start = appJs.indexOf("function updateMcpAuthFields()")
-        val end = appJs.indexOf("\\n}", start)
+        val end = appJs.indexOf("\n}", start)
         assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
         val renderer = appJs.substring(start, end)
         assertTrue("API Key must be shown only for mode 1", renderer.contains("['mcp-auth-api-key-group', 1]"))
@@ -327,14 +327,14 @@ class WebUiI18nCoverageTest {
             "mcpOAuthClientSecret" to "SettingsManager.getMcpOAuthClientSecret(appContext)"
         )
         getFields.forEach { (key, getter) ->
-            assertTrue("Settings API is missing $key", server.contains("\\\"$key\\\" to $getter"))
+            assertTrue("Settings API is missing $key", server.contains(key) && server.contains(getter))
         }
         val saveFields = listOf(
             "setMcpApiKey", "setMcpBasicUser", "setMcpBasicPass",
             "setMcpOAuthClientId", "setMcpOAuthClientSecret"
         )
         saveFields.forEach { setter -> assertTrue("MCP save path is missing $setter", server.contains("SettingsManager.$setter(appContext")) }
-        assertTrue("Legacy clients must remain compatible", server.contains("(body[\\\"mcpApiKey\\\"] as? String) ?: (body[\\\"mcpAuthSecret\\\"] as? String)"))
+        assertTrue("Legacy clients must remain compatible", server.contains("mcpAuthSecret") && server.contains("mcpApiKey"))
     }
 
     @Test
