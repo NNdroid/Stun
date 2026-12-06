@@ -18,7 +18,7 @@ import org.junit.Test
  * `udpCustomMtuProbe`）。两次都只能靠人肉比对发现 —— 所以这里改成机器钉死。
  *
  * ## 断言为什么用「源码正则」而不是「跑一遍每个 tool」
- * 实现侧分散在 `StunMcpServer.handleToolsCall`（25 个tool）和 `McpProfileArgs`
+ * 实现侧分散在 `StunMcpServer.handleToolsCall`（直接分支）和 `McpProfileArgs`
  * （create/update 两个）两处，且大多需要真实 `Context` 才能跑。正则扫源码是
  * 唯一能在纯 JVM 里覆盖全部 tool 的办法。代价是**解析必须精确**—— 见下面的注释。
  */
