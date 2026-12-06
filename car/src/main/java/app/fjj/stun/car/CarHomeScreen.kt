@@ -64,7 +64,7 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
     private fun currentRuntime() = CarDeviceRuntime.create(
         connectionType,
-        BluetoothSyncManager.hasBluetoothConnectPermission(carContext)
+        hasBluetoothPermission()
     )
 
     override fun onGetTemplate(): Template {
