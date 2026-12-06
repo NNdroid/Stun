@@ -1,5 +1,7 @@
 package app.fjj.stun.car
 
+import java.util.Locale
+
 /**
  * Normalized status reported by a paired Stun endpoint.
  *
@@ -15,7 +17,7 @@ internal enum class CarRemoteVpnStatus {
 }
 
 internal fun parseCarRemoteVpnStatus(value: String?): CarRemoteVpnStatus =
-    when (value?.trim()?.uppercase()) {
+    when (value?.trim()?.uppercase(Locale.ROOT)) {
         "CONNECTED" -> CarRemoteVpnStatus.CONNECTED
         "CONNECTING", "RECONNECTING" -> CarRemoteVpnStatus.CONNECTING
         "DISCONNECTED", "STOPPED", "IDLE" -> CarRemoteVpnStatus.DISCONNECTED
