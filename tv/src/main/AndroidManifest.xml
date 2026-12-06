@@ -61,7 +61,7 @@
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity"
             tools:node="remove" />
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />

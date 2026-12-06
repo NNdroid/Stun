@@ -1,0 +1,38 @@
+# Android TV / Google Play release compliance
+
+This checklist separates repository-enforced requirements from Play Console and device-review work. A passing build does **not** guarantee Google Play approval.
+
+## Enforced in this repository
+
+- [x] TV entry point declares `android.software.leanback` as required.
+- [x] Touchscreen is optional; the TV build does not require touch input.
+- [x] TV launcher activity is landscape and uses `LEANBACK_LAUNCHER`.
+- [x] TV launcher icon is an adaptive vector icon with separate foreground/background layers. The fox artwork is derived from the phone vector artwork and constrained to the 72dp safe zone of a 108dp canvas.
+- [x] TV banner is a vector resource with a 16:9 viewport, full-bleed opaque background, and the exact `Stun TV` brand wordmark. Its 160dp × 90dp intrinsic size rasterizes to 320 × 180 px at xhdpi.
+- [x] A matching banner resource exists for every currently declared TV locale: default, German, French, Japanese, Simplified Chinese, and Traditional Chinese. The product name remains the untranslated brand name `Stun TV` in all locales, matching the launcher label.
+- [x] Unit tests compare TV icon vector paths and gradient stops against the phone artwork, check the safe-zone transform, verify banner dimensions/locales, and assert the manifest references.
+- [x] Release workflow defaults to generating an Android App Bundle. Release-event builds always request AAB output.
+- [x] PR CI builds the TV release AAB and verifies that it contains both `armeabi-v7a` and `arm64-v8a`; it checks every packaged 32/64-bit native shared library's ELF `PT_LOAD` alignment is at least 16 KB.
+
+## Required before submitting the TV release
+
+- [ ] Upload the signed TV `.aab` from the release build. Do not submit a TV APK as the Play publishing artifact.
+- [ ] Upload the Play Store listing icon as a 512 × 512 px PNG/JPEG export. This is a Play Console marketing asset; the Android app's launcher resource remains vector/adaptive XML.
+- [ ] Upload at least one **unaltered, high-resolution 16:9 screenshot** captured from the current TV app running on a TV device/emulator. Do not use a phone screenshot, device frame, mock-up, or generated marketing image.
+- [ ] Confirm the Play Console TV banner preview resolves to the 320 × 180 px xhdpi rendition and shows the full opaque banner and `Stun TV` title.
+- [ ] Test on a real Android TV / Google TV device and a TV emulator: cold launch, D-pad navigation through every screen and dialog, Back behavior, focus visibility, landscape layout/overscan, connect/disconnect, background/foreground transitions, and no crashes or blank screens.
+- [ ] Ensure the Play listing accurately describes the features available in the TV artifact; do not advertise mobile-only or unavailable TV functionality.
+- [ ] Complete the Google Play **VpnService declaration**. Stun's TV artifact declares and uses `VpnService`; the declaration and review video must accurately show the VPN as a core function and demonstrate its use. Document VPN use in the store listing.
+- [ ] Verify and document that device-to-tunnel-endpoint traffic is encrypted. Review every supported service mode and transport; do not infer this solely from the manifest.
+- [ ] Complete Data safety and privacy-policy declarations against actual runtime behavior. If the VPN implementation accesses or collects personal/sensitive data beyond what users reasonably expect, show a separate prominent in-app disclosure before consent and obtain affirmative consent. Do not rely only on the store listing or privacy-policy URL.
+- [ ] If the app requires account sign-in or gated credentials for review, provide working reviewer access in Play Console. If no sign-in is required, this item does not apply.
+- [ ] Complete content rating, target-audience, ads, app-access, and other Play Console declarations truthfully for the shipped TV artifact.
+
+## Official references
+
+- [Android TV app quality](https://developer.android.com/develop/adaptive-apps/quality-guidelines/tv-app-quality)
+- [Android TV app icon and banner guidelines](https://developer.android.com/design/ui/tv/guides/system/tv-app-icon-guidelines)
+- [Google Play Android TV listing and quality checks](https://support.google.com/googleplay/android-developer/answer/18058043)
+- [Google Play VpnService policy](https://support.google.com/googleplay/android-developer/answer/18265346)
+- [VpnService declaration and review-video guidance](https://support.google.com/googleplay/android-developer/answer/12564964)
+- [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)

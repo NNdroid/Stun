@@ -103,6 +103,11 @@ class TvLauncherAssetsTest {
         val manifest = source("tv/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:icon=\"@mipmap/ic_launcher_tv\""))
         assertTrue(manifest.contains("android:banner=\"@drawable/tv_banner\""))
+        assertTrue(manifest.contains("android:screenOrientation=\"landscape\""))
+        assertTrue(manifest.contains("android.software.leanback"))
+        assertTrue(manifest.contains("android.hardware.touchscreen"))
+        assertTrue(manifest.contains("android:required=\"false\""))
+        assertTrue(manifest.contains("android.intent.category.LEANBACK_LAUNCHER"))
     }
 
     @Test
