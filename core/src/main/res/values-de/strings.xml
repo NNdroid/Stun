@@ -810,4 +810,6 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="xr_spatial_quick_control">Schnellsteuerung</string>
+    <string name="xr_spatial_current_node">Aktueller Knoten</string>
 </resources>
