@@ -47,6 +47,12 @@ class KeepAliveSettingsParityTest {
         "label_ka_boot_autostart", "desc_ka_boot_autostart",
         "label_ka_proxy_boot_autostart", "desc_ka_proxy_boot_autostart",
         "ka_proxy_boot_autostart_on", "ka_proxy_boot_autostart_off",
+        "ka_proxy_boot_result_never", "ka_proxy_boot_result_waiting_for_boot",
+        "ka_proxy_boot_result_waiting_for_unlock", "ka_proxy_boot_result_no_node_selected",
+        "ka_proxy_boot_result_vpn_consent_required", "ka_proxy_boot_result_unsupported_mode",
+        "ka_proxy_boot_result_requested", "ka_proxy_boot_result_start_rejected",
+        "ka_proxy_boot_result_foreground_failed", "ka_proxy_boot_result_foreground_started",
+        "ka_proxy_boot_result_root_unavailable",
         "ka_boot_autostart_active", "ka_boot_autostart_pending", "ka_boot_autostart_off",
         "ka_enabled", "ka_disabled",
         "ka_fail_generic", "ka_fail_no_root", "ka_fail_script_write_failed",
@@ -176,6 +182,8 @@ class KeepAliveSettingsParityTest {
         assertTrue("boot auto-start state must distinguish an uninitialized console", appJs.contains("st.webConsoleEverStarted"))
         assertTrue("proxy auto-start row must be hidden when its TV receiver is not packaged", appJs.contains("st.proxyBootAutoStartAvailable ? 'flex' : 'none'"))
         assertTrue("proxy auto-start checkbox must reflect persisted intent", appJs.contains("st.proxyBootAutoStartEnabled"))
+        assertTrue("proxy auto-start status must expose the last startup stage", appJs.contains("st.proxyBootAutoStartResult"))
+        assertTrue("boot receiver must persist startup failures", appJs.contains("ka_proxy_boot_result_start_rejected"))
         assertTrue("proxy auto-start must use its dedicated endpoint", appJs.contains("/api/keepalive/proxy-boot-autostart"))
     }
 
