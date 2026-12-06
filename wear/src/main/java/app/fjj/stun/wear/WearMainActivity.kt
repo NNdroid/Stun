@@ -28,6 +28,7 @@ import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
 import app.fjj.stun.util.ProfileTransferCodec
@@ -549,13 +550,15 @@ class WearMainActivity : AppCompatActivity() {
             val intent = Intent(this, MyTransparentProxyService::class.java).apply { action = MyTransparentProxyService.ACTION_START }
             ContextCompat.startForegroundService(this, intent)
         } else {
-            val intent = VpnService.prepare(this)
-            if (intent != null) {
-                vpnLauncher.launch(intent)
-            } else {
-                val vpnIntent = Intent(this, MyVpnService::class.java).apply { action = MyVpnService.ACTION_START }
-                ContextCompat.startForegroundService(this, vpnIntent)
-            }
+            VpnDisclosureManager.showIfRequired(this, onAccepted = {
+                val intent = VpnService.prepare(this)
+                if (intent != null) {
+                    vpnLauncher.launch(intent)
+                } else {
+                    val vpnIntent = Intent(this, MyVpnService::class.java).apply { action = MyVpnService.ACTION_START }
+                    ContextCompat.startForegroundService(this, vpnIntent)
+                }
+            })
         }
     }
 
