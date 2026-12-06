@@ -792,11 +792,11 @@
             <label id="t-label-edit-note" class="form-label">备注：</label>
             <input id="edit-node-note" class="text-input" type="text" placeholder="">
           </div>
-          <div class="form-group">
+          <div class="form-group edit-icon-editor">
             <label id="t-edit-icon-label" class="form-label">节点图标</label>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span id="edit-node-icon-emoji-preview" style="width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--bg-glass);font-size:27px">🌐</span>
-              <img id="edit-node-icon-image-preview" alt="" style="display:none;width:42px;height:42px;border-radius:10px;object-fit:cover">
+            <div class="edit-icon-controls">
+              <span id="edit-node-icon-emoji-preview" class="edit-icon-preview">🌐</span>
+              <img id="edit-node-icon-image-preview" class="edit-icon-preview" alt="" style="display:none">
               <input type="hidden" id="edit-node-icon-type" value="default">
               <input type="hidden" id="edit-node-icon-value" value="">
               <input id="edit-node-icon-emoji" class="text-input" type="text" maxlength="64"
@@ -810,8 +810,12 @@
           <div class="form-group edit-background-editor">
             <label id="t-edit-background-label" class="form-label">节点卡片背景</label>
             <div id="edit-node-background-preview" class="edit-background-preview">
-              <strong id="edit-node-background-preview-name">Node preview</strong>
-              <span id="edit-node-background-preview-address">SSH · host:port</span>
+              <span id="edit-node-background-preview-icon" class="edit-background-preview-icon">🌐</span>
+              <div class="edit-background-preview-copy">
+                <strong id="edit-node-background-preview-name">Node preview</strong>
+                <span id="edit-node-background-preview-address">SSH · host:port</span>
+              </div>
+              <span class="edit-background-preview-badge">SSH</span>
             </div>
             <select id="edit-node-background-type" class="select-input" onchange="updateEditProfileBackgroundPreview()">
               <option value="default" id="opt-background-default">跟随主题</option>
