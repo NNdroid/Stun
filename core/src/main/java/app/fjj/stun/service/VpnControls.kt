@@ -1,6 +1,7 @@
 package app.fjj.stun.service
 
 import android.Manifest
+import android.app.Activity
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -66,6 +67,13 @@ object VpnControls {
                 Intent(context, MyTransparentProxyService::class.java)
                     .apply { action = MyTransparentProxyService.ACTION_START }
             )
+            return
+        }
+        if (!VpnDisclosureManager.hasAccepted(context)) {
+            val activity = context as? Activity ?: return
+            VpnDisclosureManager.showIfRequired(activity) {
+                start(context, onPrepareRequired)
+            }
             return
         }
         val prepare = VpnService.prepare(context)

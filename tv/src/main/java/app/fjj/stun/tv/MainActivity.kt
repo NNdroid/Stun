@@ -1,5 +1,6 @@
 package app.fjj.stun.tv
 
+import app.fjj.stun.service.VpnDisclosureManager
 import android.Manifest
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -853,9 +854,11 @@ class MainActivity : FragmentActivity() {
                 startVpn()
             }
         } else {
-            val permissionIntent = VpnService.prepare(this)
-            if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
-            else startVpn()
+            VpnDisclosureManager.showIfRequired(this) {
+                val permissionIntent = VpnService.prepare(this)
+                if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
+                else startVpn()
+            }
         }
     }
 
