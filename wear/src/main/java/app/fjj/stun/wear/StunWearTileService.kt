@@ -192,7 +192,8 @@ class StunWearTileService : TileService() {
 
         val toggleText = when {
             isConnected -> getString(CoreR.string.car_power_button_disconnect)
-            isConnecting -> getString(CoreR.string.main_connecting)
+            // Tapping while connecting follows the normal stop/cancel path.
+            isConnecting -> getString(CoreR.string.cancel)
             else -> getString(CoreR.string.car_power_button_connect)
         }
 
