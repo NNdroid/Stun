@@ -1,10 +1,13 @@
 package app.fjj.stun.ui
 
 import android.content.Context
+import android.content.DialogInterface
 import android.content.res.Configuration
 import java.io.File
 import java.util.Locale
+import androidx.appcompat.app.AppCompatActivity
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -13,6 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Robolectric
+import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -32,10 +37,39 @@ class AppInventoryDisclosureManagerTest {
     }
 
     @Test
-    fun affirmativeAcceptanceIsPersisted() {
+    fun affirmativeDialogActionPersistsConsentAndContinues() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        var continued = false
+
         assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
-        AppInventoryDisclosureManager.accept(context)
+        AppInventoryDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        assertNotNull(dialog)
+        assertFalse("Disclosure cannot be dismissed without an explicit choice", dialog!!.isCancelable)
+        assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
+        assertFalse(continued)
+
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+
         assertTrue(AppInventoryDisclosureManager.hasAccepted(context))
+        assertTrue(continued)
+        activity.finish()
+    }
+
+    @Test
+    fun decliningDialogDoesNotPersistConsentOrContinue() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        var continued = false
+
+        AppInventoryDisclosureManager.showIfRequired(activity, onAccepted = { continued = true })
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        assertNotNull(dialog)
+        dialog!!.getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+
+        assertFalse(AppInventoryDisclosureManager.hasAccepted(context))
+        assertFalse(continued)
+        activity.finish()
     }
 
     @Test
