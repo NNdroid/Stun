@@ -1386,8 +1386,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             radius = dp(14).toFloat()
             cardElevation = 0f
             strokeWidth = dp(1)
-            strokeColor = getColor(com.google.android.material.R.color.material_on_surface_stroke)
-            setCardBackgroundColor(getColor(com.google.android.material.R.color.material_surface))
+            strokeColor = Color.GRAY
+            setCardBackgroundColor(Color.TRANSPARENT)
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
         }
         val modeGrid = android.widget.GridLayout(this).apply {
@@ -1456,6 +1456,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(2))
         }
+        lateinit var endTarget: com.google.android.material.button.MaterialButton
         val startTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(CoreR.string.profile_background_color_start)
             isAllCaps = false
@@ -1465,7 +1466,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) }
             setOnClickListener { paletteTarget = 0; isChecked = true; endTarget.isChecked = false }
         }
-        val endTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+        endTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(CoreR.string.profile_background_color_end)
             isAllCaps = false
             textSize = 11f
