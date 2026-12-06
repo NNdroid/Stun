@@ -14,7 +14,8 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [x] Release workflow defaults to generating an Android App Bundle. Release-event builds always request AAB output.
 - [x] PR CI builds the TV release AAB and verifies that it contains both `armeabi-v7a` and `arm64-v8a`; it checks every packaged 32/64-bit native shared library's ELF `PT_LOAD` alignment is at least 16 KB.
 - [x] VPN foreground service uses Android 14+ `systemExempted` in both manifest and runtime `startForeground`; TProxy/WebUI keepalive remain `specialUse` and declare reviewable subtype explanations across all five form factors.
-- [x] Before first VPN use, a separate, versioned, localized disclosure explains on-device processing of destination IP/DNS/SNI metadata, its routing/active-connection purpose, the encrypted tunnel, and what the selected remote-node operator may observe. Declining blocks VPN startup; boot and non-UI starts cannot bypass the acceptance gate.
+- [x] Before first VPN use, a separate, versioned, localized disclosure explains on-device processing of destination IP/DNS/SNI metadata, sending selected traffic through the configured tunnel, SSH/Noise payload encryption, intermediary proxy/CDN metadata visibility, and what the selected remote-node operator may observe. Declining blocks VPN startup; boot and non-UI starts cannot bypass the acceptance gate.
+- [x] The pinned `myssh` transport path runs every selected transport through `DialNode` → `dialSSH` → `ssh.NewClientConn`, with an explicit AES-GCM / ChaCha20-Poly1305 cipher allowlist. Disabling optional outer TLS (including XHTTP over HTTP) does not disable the inner SSH payload encryption. A source-level regression test guards this invariant.
 
 ## Required before submitting the TV release
 
@@ -26,7 +27,7 @@ This checklist separates repository-enforced requirements from Play Console and 
 - [ ] Ensure the Play listing accurately describes the features available in the TV artifact; do not advertise mobile-only or unavailable TV functionality.
 - [ ] Complete the Google Play **VpnService declaration**. Stun's TV artifact declares and uses `VpnService`; the declaration and review video must accurately show the VPN as a core function and demonstrate its use. Document VPN use in the store listing.
 - [ ] In Play Console's Foreground Service declaration, declare `systemExempted` for the active VPN service and `specialUse` for the user-enabled TProxy/WebUI services; provide a clear justification and review evidence for each `specialUse` use case.
-- [ ] Verify and document that device-to-tunnel-endpoint traffic is encrypted. Review every supported service mode and transport; do not infer this solely from the manifest.
+- [ ] Run device-level packet and interoperability checks for every shipped transport and service mode to confirm the SSH/Noise encryption path is active and no fallback bypasses it. The source-level test guards the current implementation but is not a substitute for runtime verification.
 - [ ] Reconcile the in-app VPN disclosure, Data safety form, and privacy policy with the final packet-inspection/routing implementation and every supported transport. Update the disclosure version and translations whenever the data types, purpose, or sharing practices change. Do not rely only on the store listing or privacy-policy URL.
 - [ ] If the app requires account sign-in or gated credentials for review, provide working reviewer access in Play Console. If no sign-in is required, this item does not apply.
 - [ ] Upload the required Play feature graphic: **1024 × 500 px**, JPEG or 24-bit PNG without alpha; provide appropriate alt text for graphics and screenshots.
