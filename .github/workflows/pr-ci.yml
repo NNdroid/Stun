@@ -256,12 +256,12 @@ jobs:
 
       # 上面只编译 :core —— app / tv / car / wear / xr 的 Kotlin 源码在 PR CI 里从未被
       # 编译过（Gradle 会配置全部模块的 build 脚本，但不会执行它们的任务图），
-      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的五个模块都过一遍。
+      # 所以一个编译不过的 app 改动照样能绿。这里补齐，与 release.yml 同源的六个模块都过一遍。
       - name: Compile all app modules (debug)
         run: |
           ./gradlew \
             :app:assembleDebug :tv:assembleDebug :car:assembleDebug \
-            :wear:assembleDebug :xr:assembleDebug \
+            :wear:assembleDebug :xr:assembleDebug :xr-horizon:assembleDebug \
             --stacktrace --no-daemon --max-workers=2
 
       # Keep release in a separate Gradle invocation. Both copyTProxyBinaries
@@ -272,7 +272,7 @@ jobs:
           ./gradlew \
             :core:assembleRelease \
             :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
-            :wear:assembleRelease :xr:assembleRelease \
+            :wear:assembleRelease :xr:assembleRelease :xr-horizon:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
 
       - name: Verify final APK native libraries and runtime assets
