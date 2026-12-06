@@ -285,7 +285,7 @@ private class CarRemoteDeviceScreen(
                         .setTitle(if (selected) "✓ ${profile.name.take(48)}" else profile.name.take(48))
                         .addText(profile.tunnelType)
                     if (CarDeviceRuntime.supports(runtime, DeviceOperation.SELECT_PROFILE) &&
-                        !connected && !transitioning
+                        remoteState in setOf(CarRemoteVpnStatus.DISCONNECTED, CarRemoteVpnStatus.ERROR)
                     ) {
                         row.setOnClickListener(
                             ParkedOnlyOnClickListener.create {
@@ -300,9 +300,14 @@ private class CarRemoteDeviceScreen(
 
         val actionStrip = ActionStrip.Builder()
         status?.let { remote ->
-            val connected = remote.vpnState.equals("CONNECTED", ignoreCase = true)
-            val transitioning = remote.vpnState.equals("CONNECTING", ignoreCase = true) ||
-                remote.vpnState.equals("RECONNECTING", ignoreCase = true)
+            val remoteState = parseCarRemoteVpnStatus(remote.vpnState)
+            val connected = remoteState == CarRemoteVpnStatus.CONNECTED
+            val transitioning = remoteState == CarRemoteVpnStatus.CONNECTING
+            val stateAllowsControl = remoteState in setOf(
+                CarRemoteVpnStatus.CONNECTED,
+                CarRemoteVpnStatus.DISCONNECTED,
+                CarRemoteVpnStatus.ERROR
+            )
             val profileCount = remote.profiles.orEmpty().size
             val pageCount = (profileCount + PROFILES_PER_PAGE - 1) / PROFILES_PER_PAGE
             if (profilePage > 0) {
@@ -332,7 +337,7 @@ private class CarRemoteDeviceScreen(
                 )
             }
             if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE) &&
-                !transitioning && !commandInFlight &&
+                stateAllowsControl && !transitioning && !commandInFlight &&
                 (connected || !remote.currentProfileId.isNullOrBlank())
             ) {
                 val action = Action.Builder()
