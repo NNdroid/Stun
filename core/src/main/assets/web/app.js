@@ -5010,31 +5010,6 @@ function getLatencyBadgeHtml(id) {
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;
 }
 
-// Pick the text color with the strongest worst-case WCAG contrast across the supplied stops.
-// Sampling the gradient avoids choosing a color from only its arithmetic RGB midpoint.
-function getProfileBackgroundTextColor(hexColors) {
-  const luminance = (hex) => {
-    const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-    const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-  };
-  const sampleCount = 9;
-  const stops = hexColors.length > 1
-    ? Array.from({ length: sampleCount }, (_, index) => {
-        const ratio = index / (sampleCount - 1);
-        return '#' + [1, 3, 5].map(offset => {
-          const start = parseInt(hexColors[0].slice(offset, offset + 2), 16);
-          const end = parseInt(hexColors[1].slice(offset, offset + 2), 16);
-          return Math.round(start + (end - start) * ratio).toString(16).padStart(2, '0');
-        }).join('');
-      })
-    : hexColors;
-  const values = stops.map(luminance);
-  const whiteContrast = Math.min(...values.map(value => 1.05 / (value + 0.05)));
-  const blackContrast = Math.min(...values.map(value => (value + 0.05) / 0.05));
-  return whiteContrast >= blackContrast ? '#fff' : '#111';
-}
-
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
@@ -5062,26 +5037,31 @@ function renderProfiles(profiles) {
     const pid = jsArg(p.id);
     const pname = jsArg(p.name);
     const badge = escapeHtml((p.tunnelType === 'kcptun' ? 'KCP' : (p.tunnelType || 'TLS')).toUpperCase());
+    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:9px;overflow:hidden;font-size:21px;vertical-align:middle';
     const profileIcon = p.iconType === 'emoji' && p.iconValue
-      ? `<span class="profile-icon" aria-hidden="true">${escapeHtml(p.iconValue)}</span>`
+      ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
       : p.iconType === 'image' && p.iconUrl
-        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy">`
-        : `<span class="profile-icon" aria-hidden="true">🌐</span>`;
+        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
+        : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
     const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
     const bgAngle = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
     let cardBackgroundStyle = '';
     let cardTextColor = '';
     if (p.backgroundType === 'solid' && bgColor) {
-      cardTextColor = getProfileBackgroundTextColor([bgColor]);
+      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
       cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
-      cardTextColor = getProfileBackgroundTextColor([bgColor, bgEnd]);
+      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
+      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      cardTextColor = luminance < .48 ? '#fff' : '#111';
       cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
       cardTextColor = '#fff';
-      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
@@ -6208,24 +6188,8 @@ function updateEditProfileBackgroundPreview() {
   const type = document.getElementById('edit-node-background-type')?.value || 'default';
   const previewName = document.getElementById('edit-node-background-preview-name');
   const previewAddress = document.getElementById('edit-node-background-preview-address');
-  const previewIcon = document.getElementById('edit-node-background-preview-icon');
-  const previewBadge = document.querySelector('#edit-node-background-preview .edit-background-preview-badge');
   if (previewName) previewName.textContent = document.getElementById('edit-node-name')?.value || 'Node';
   if (previewAddress) previewAddress.textContent = document.getElementById('edit-node-ssh-addr')?.value || '';
-  if (previewIcon) {
-    const iconType = document.getElementById('edit-node-icon-type')?.value || 'default';
-    const iconValue = document.getElementById('edit-node-icon-value')?.value || '';
-    if (iconType === 'image' && /^[0-9a-f]{64}$/.test(iconValue)) {
-      previewIcon.textContent = '';
-      previewIcon.style.backgroundImage = 'url("/api/profile-icons/' + iconValue + '?token=' + encodeURIComponent(token) + '")';
-      previewIcon.style.backgroundSize = 'cover';
-      previewIcon.style.backgroundPosition = 'center';
-    } else {
-      previewIcon.style.backgroundImage = 'none';
-      previewIcon.textContent = iconType === 'emoji' && iconValue ? iconValue : '🌐';
-    }
-  }
-  if (previewBadge) previewBadge.textContent = (document.getElementById('edit-node-tunnel-type')?.value || 'SSH').toUpperCase();
   const start = document.getElementById('edit-node-background-color')?.value || '#263449';
   const end = document.getElementById('edit-node-background-color-end')?.value || '#111827';
   const angle = Math.max(0, Math.min(360, Number(document.getElementById('edit-node-background-angle')?.value) || 135));
@@ -6339,7 +6303,6 @@ function renderEditProfileIconPreview() {
     emoji.style.display = 'inline-flex';
     emoji.textContent = type === 'emoji' && value ? value : '🌐';
   }
-  updateEditProfileBackgroundPreview();
 }
 
 function updateEditProfileEmoji() {
@@ -6884,7 +6847,15 @@ async function fetchCached(cache, path, ttlMs, force) {
   cache.inflight = (async () => {
     try {
       const res = await fetch(path + '?token=' + token + (force ? '&refresh=1' : ''));
-      if (!res.ok) return cache.data;
+      if (!res.ok) {
+        if (res.status === 403) {
+          const error = await res.clone().json().catch(() => null);
+          if (error?.error === 'app_inventory_consent_required') {
+            showToast(t('app_inventory_consent_required'));
+          }
+        }
+        return cache.data;
+      }
       const data = await res.json();
       if (data != null) { cache.data = data; cache.at = Date.now(); }
       return cache.data;
