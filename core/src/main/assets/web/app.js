@@ -3637,6 +3637,39 @@ function copyToClipboard(text) {
   }
 }
 
+const CONNECTION_ICON_PATHS = {
+  globe: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path>',
+  route: '<path d="M4 6h5l3 6h8M4 18h5l3-6"></path><circle cx="4" cy="6" r="1.5"></circle><circle cx="20" cy="12" r="1.5"></circle><circle cx="4" cy="18" r="1.5"></circle>',
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"></path>',
+  download: '<path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path>',
+  clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"></path>',
+  warning: '<path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>',
+  traffic: '<path d="M4 20V11m5 9V5m6 15V8m5 12V3"></path>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"></path>',
+  first: '<path d="M5 5v14M19 5l-9 7 9 7z"></path>',
+  previous: '<path d="m15 5-7 7 7 7"></path>',
+  next: '<path d="m9 5 7 7-7 7"></path>',
+  last: '<path d="M19 5v14M5 5l9 7-9 7z"></path>'
+};
+function connectionIconSvg(name) {
+  const paths = CONNECTION_ICON_PATHS[name];
+  return paths ? '<svg class="connection-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>' : '';
+}
+
+function setConnectionLabel(id, key, iconName) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  const icon = document.createElement('span');
+  icon.className = 'conntrack-label-icon';
+  icon.innerHTML = connectionIconSvg(iconName);
+  const label = document.createElement('span');
+  label.textContent = t(key);
+  element.replaceChildren(icon, label);
+}
+
 function applyI18n() {
   document.title = t('page_title');
   document.getElementById('theme-btn').title = t('theme_toggle_title');
@@ -4659,39 +4692,6 @@ function patchLiveConnectionRows(tbody, incomingRows) {
     cursor = next;
   }
   existing.forEach(row => row.remove());
-}
-
-const CONNECTION_ICON_PATHS = {
-  globe: '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path>',
-  route: '<path d="M4 6h5l3 6h8M4 18h5l3-6"></path><circle cx="4" cy="6" r="1.5"></circle><circle cx="20" cy="12" r="1.5"></circle><circle cx="4" cy="18" r="1.5"></circle>',
-  upload: '<path d="M12 16V4m-5 5 5-5 5 5M5 20h14"></path>',
-  download: '<path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path>',
-  clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
-  building: '<rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3"></path>',
-  warning: '<path d="M12 3 2.8 20h18.4L12 3Z"></path><path d="M12 9v4m0 3h.01"></path>',
-  database: '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path>',
-  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle>',
-  traffic: '<path d="M4 20V11m5 9V5m6 15V8m5 12V3"></path>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"></path>',
-  first: '<path d="M5 5v14M19 5l-9 7 9 7z"></path>',
-  previous: '<path d="m15 5-7 7 7 7"></path>',
-  next: '<path d="m9 5 7 7-7 7"></path>',
-  last: '<path d="M19 5v14M5 5l9 7-9 7z"></path>'
-};
-function connectionIconSvg(name) {
-  const paths = CONNECTION_ICON_PATHS[name];
-  return paths ? '<svg class="connection-icon-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>' : '';
-}
-
-function setConnectionLabel(id, key, iconName) {
-  const element = document.getElementById(id);
-  if (!element) return;
-  const icon = document.createElement('span');
-  icon.className = 'conntrack-label-icon';
-  icon.innerHTML = connectionIconSvg(iconName);
-  const label = document.createElement('span');
-  label.textContent = t(key);
-  element.replaceChildren(icon, label);
 }
 
 function renderConnections() {
