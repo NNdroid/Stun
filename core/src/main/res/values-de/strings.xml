@@ -822,4 +822,5 @@
     <string name="xr_horizon_download">Download</string>
     <string name="xr_horizon_status_error">VPN-Fehler</string>
     <string name="xr_horizon_status_unknown">VPN-Status unbekannt</string>
+    <string name="xr_horizon_tproxy_root_required">Für Transparent Proxy auf diesem Gerät ist Root-Zugriff erforderlich.</string>
 </resources>
