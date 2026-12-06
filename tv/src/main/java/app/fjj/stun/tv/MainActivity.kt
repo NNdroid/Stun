@@ -854,11 +854,11 @@ class MainActivity : FragmentActivity() {
                 startVpn()
             }
         } else {
-            VpnDisclosureManager.showIfRequired(this) {
+            VpnDisclosureManager.showIfRequired(this, onAccepted = {
                 val permissionIntent = VpnService.prepare(this)
                 if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
                 else startVpn()
-            }
+            })
         }
     }
 
