@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.util.KeystoreUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
