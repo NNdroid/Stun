@@ -746,7 +746,7 @@ input:checked + .toggle-slider:before{
 }
 .edit-background-preview::after{
   content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(110deg,rgba(0,0,0,.30),rgba(0,0,0,.08));
+  background:rgba(0,0,0,.58);
 }
 .edit-background-preview-icon{
   width:46px;height:46px;flex:0 0 46px;border-radius:50%;
