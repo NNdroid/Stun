@@ -1,4 +1,14 @@
 pluginManagement {
+    // Resolve KSP directly to its implementation artifact. Some CI repository mirrors
+    // intermittently fail to serve the Gradle plugin marker even when the implementation
+    // artifact is available from Maven Central.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.google.devtools.ksp") {
+                useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
+            }
+        }
+    }
     repositories {
         google {
             content {
@@ -23,6 +33,9 @@ pluginManagement {
         maven("https://maven-central.storage-download.googleapis.com/maven2") {
             content {
                 includeGroup("org.gradle.toolchains")
+                // KSP's implementation artifact is published to Maven Central, not the
+                // Gradle Plugin Portal. Keep the direct-module fallback reachable on CI.
+                includeGroup("com.google.devtools.ksp")
             }
         }
         mavenCentral()

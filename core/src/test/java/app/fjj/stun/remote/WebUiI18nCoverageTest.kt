@@ -273,4 +273,104 @@ class WebUiI18nCoverageTest {
             assertTrue("applyI18n does not translate $id with $key", apply.contains("t('$key'"))
         }
     }
+
+    @Test
+    fun `MCP authentication mode selects its own credential fields`() {
+        val requiredFields = listOf(
+            "mcp-auth-api-key-group", "input-mcp-api-key",
+            "mcp-auth-basic-group", "input-mcp-basic-user", "input-mcp-basic-pass",
+            "mcp-auth-oauth-group", "input-mcp-oauth-client-id", "input-mcp-oauth-client-secret"
+        )
+        requiredFields.forEach { id -> assertTrue("MCP field $id is missing", indexHtml.contains("id=\"$id\"")) }
+        assertTrue("Changing the MCP auth mode must update the fields immediately", indexHtml.contains("onchange=\"updateMcpAuthFields()\""))
+
+        val start = appJs.indexOf("function updateMcpAuthFields()")
+        val end = appJs.indexOf("\n}", start)
+        assertTrue("updateMcpAuthFields is missing", start >= 0 && end > start)
+        val renderer = appJs.substring(start, end)
+        assertTrue("API Key must be shown only for mode 1", renderer.contains("['mcp-auth-api-key-group', 1]"))
+        assertTrue("Basic credentials must be shown only for mode 2", renderer.contains("['mcp-auth-basic-group', 2]"))
+        assertTrue("OAuth credentials must be shown only for mode 3", renderer.contains("['mcp-auth-oauth-group', 3]"))
+        assertTrue("Groups must be hidden when their mode is inactive", renderer.contains("group.hidden = !visible"))
+
+        val payloadFields = listOf("mcpApiKey", "mcpBasicUser", "mcpBasicPass", "mcpOAuthClientId", "mcpOAuthClientSecret")
+        payloadFields.forEach { key -> assertTrue("MCP payload is missing $key", appJs.contains("$key: document.getElementById")) }
+        assertTrue("The MCP save group must persist every mode's credentials",
+            appJs.contains("mcp: ['mcpServerEnabled', 'mcpServerPort', 'mcpAuthMode', 'mcpAuthSecret', 'mcpApiKey', 'mcpBasicUser', 'mcpBasicPass', 'mcpOAuthClientId', 'mcpOAuthClientSecret']"))
+        assertTrue("Selected mode must be applied after settings load", appJs.contains("updateMcpAuthFields();"))
+
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        val localizedKeys = listOf(
+            "label_mcp_api_key", "label_mcp_basic_user", "label_mcp_basic_pass",
+            "label_mcp_oauth_client_id", "label_mcp_oauth_client_secret",
+            "mcp_api_key_placeholder", "mcp_basic_user_placeholder", "mcp_basic_pass_placeholder",
+            "mcp_oauth_client_id_placeholder", "mcp_oauth_client_secret_placeholder"
+        )
+        for (locale in locales) {
+            localizedKeys.forEach { key -> assertTrue("$locale is missing $key", key in allKeys.getValue(locale)) }
+        }
+    }
+
+    @Test
+    fun `WebUI persists separate MCP credentials for API Key Basic and OAuth`() {
+        val candidates = listOf(
+            File("src/main/java/app/fjj/stun/remote/WebServer.kt"),
+            File("core/src/main/java/app/fjj/stun/remote/WebServer.kt"),
+        )
+        val server = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find WebServer.kt: $candidates")
+        val getFields = listOf(
+            "mcpApiKey" to "SettingsManager.getMcpApiKey(appContext)",
+            "mcpBasicUser" to "SettingsManager.getMcpBasicUser(appContext)",
+            "mcpBasicPass" to "SettingsManager.getMcpBasicPass(appContext)",
+            "mcpOAuthClientId" to "SettingsManager.getMcpOAuthClientId(appContext)",
+            "mcpOAuthClientSecret" to "SettingsManager.getMcpOAuthClientSecret(appContext)"
+        )
+        getFields.forEach { (key, getter) ->
+            assertTrue("Settings API is missing $key", server.contains(key) && server.contains(getter))
+        }
+        val saveFields = listOf(
+            "setMcpApiKey", "setMcpBasicUser", "setMcpBasicPass",
+            "setMcpOAuthClientId", "setMcpOAuthClientSecret"
+        )
+        saveFields.forEach { setter -> assertTrue("MCP save path is missing $setter", server.contains("SettingsManager.$setter(appContext")) }
+        assertTrue("Legacy clients must remain compatible", server.contains("mcpAuthSecret") && server.contains("mcpApiKey"))
+    }
+
+    @Test
+    fun `SOCKS5 password supports accessible localized show and hide`() {
+        assertTrue("SOCKS5 password must be masked by default", Regex("id=\"input-socks5-auth-pass\"[^>]*type=\"password\"").containsMatchIn(indexHtml))
+        assertTrue("SOCKS5 password visibility button is missing", indexHtml.contains("id=\"btn-socks5-auth-toggle\"") && indexHtml.contains("onclick=\"toggleSocks5PasswordVisibility()\""))
+        assertTrue("Password toggle must only switch input type", appJs.contains("input.type = input.type === 'password' ? 'text' : 'password'"))
+        assertTrue("Password toggle must update its accessible label", appJs.contains("button.setAttribute('aria-label', label)"))
+        val apply = applyI18nRegion()
+        assertTrue("Password toggle label must refresh when locale changes", apply.contains("updateSocks5PasswordVisibility()"))
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            assertTrue("$locale is missing show_password", "show_password" in allKeys.getValue(locale))
+            assertTrue("$locale is missing hide_password", "hide_password" in allKeys.getValue(locale))
+        }
+    }
+
+    @Test
+    fun `saved SOCKS5 password is revealed only through authenticated no-store request`() {
+        val candidates = listOf(
+            File("src/main/java/app/fjj/stun/remote/WebServer.kt"),
+            File("core/src/main/java/app/fjj/stun/remote/WebServer.kt"),
+        )
+        val server = candidates.firstOrNull { it.isFile }?.readText()
+            ?: throw AssertionError("Cannot find WebServer.kt: $candidates")
+        val start = server.indexOf("get(\"/api/settings/socks5-auth/reveal\")")
+        val end = server.indexOf("\n            post(\"/api/settings/save\")", start)
+        assertTrue("Authenticated SOCKS5 reveal endpoint is missing", start >= 0 && end > start)
+        val route = server.substring(start, end)
+        assertTrue("SOCKS5 reveal endpoint must require the WebUI token", route.contains("call.checkToken(appContext)"))
+        assertTrue("SOCKS5 plaintext response must not be cached", route.contains("HttpHeaders.CacheControl, \"no-store\""))
+        assertTrue("SOCKS5 reveal endpoint must return the stored password", route.contains("SettingsManager.getSocks5AuthPass(appContext)"))
+        assertTrue("WebUI must request the reveal endpoint only on explicit toggle", appJs.contains("/api/settings/socks5-auth/reveal?token="))
+        val allKeys = localeBlocks().mapValues { (_, block) -> keys(block).toSet() }
+        for (locale in locales) {
+            assertTrue("$locale is missing socks5_auth_reveal_failed", "socks5_auth_reveal_failed" in allKeys.getValue(locale))
+        }
+    }
 }

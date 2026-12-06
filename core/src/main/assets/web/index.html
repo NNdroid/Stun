@@ -518,16 +518,36 @@
         </div>
         <div class="form-group">
           <label id="t-label-mcp-auth-mode" class="form-label">MCP 访问安全认证模式：</label>
-          <select id="select-mcp-auth-mode" class="select-input">
+          <select id="select-mcp-auth-mode" class="select-input" onchange="updateMcpAuthFields()">
             <option value="0" id="opt-mcp-auth-none">🟢 免认证 (局域网免密直连)</option>
             <option value="1" id="opt-mcp-auth-apikey">🔑 API Key (Bearer Token 密钥)</option>
             <option value="2" id="opt-mcp-auth-basic">👤 HTTP Basic (账号密码验证)</option>
             <option value="3" id="opt-mcp-auth-oauth">🛡️ OAuth 2.0 (Token / Code 授权)</option>
           </select>
         </div>
-        <div class="form-group" style="grid-column: 1 / -1">
-          <label id="t-label-mcp-secret" class="form-label">MCP 访问密钥 / 密码 (Secret / Key)：</label>
-          <input id="input-mcp-secret" class="text-input" type="text" placeholder="留空则免密或使用默认密钥">
+        <div id="mcp-auth-api-key-group" class="form-group" style="grid-column: 1 / -1" hidden>
+          <label id="t-label-mcp-api-key" class="form-label">API Key / Bearer Token：</label>
+          <input id="input-mcp-api-key" class="text-input" type="text" autocomplete="off" placeholder="输入 API Key">
+        </div>
+        <div id="mcp-auth-basic-group" class="form-grid" style="grid-column: 1 / -1" hidden>
+          <div class="form-group">
+            <label id="t-label-mcp-basic-user" class="form-label">HTTP Basic 用户名：</label>
+            <input id="input-mcp-basic-user" class="text-input" type="text" autocomplete="username" placeholder="admin">
+          </div>
+          <div class="form-group">
+            <label id="t-label-mcp-basic-pass" class="form-label">HTTP Basic 密码：</label>
+            <input id="input-mcp-basic-pass" class="text-input" type="password" autocomplete="current-password" placeholder="输入 HTTP Basic 密码">
+          </div>
+        </div>
+        <div id="mcp-auth-oauth-group" class="form-grid" style="grid-column: 1 / -1" hidden>
+          <div class="form-group">
+            <label id="t-label-mcp-oauth-client-id" class="form-label">OAuth Client ID：</label>
+            <input id="input-mcp-oauth-client-id" class="text-input" type="text" autocomplete="off" placeholder="stun-client">
+          </div>
+          <div class="form-group">
+            <label id="t-label-mcp-oauth-client-secret" class="form-label">OAuth Client Secret：</label>
+            <input id="input-mcp-oauth-client-secret" class="text-input" type="password" autocomplete="new-password" placeholder="输入 OAuth Client Secret">
+          </div>
         </div>
       </div>
     </div>
@@ -548,7 +568,10 @@
         </div>
         <div class="form-group">
           <label id="t-label-socks5-pass" class="form-label">密码：</label>
-          <input id="input-socks5-auth-pass" class="text-input" type="text" placeholder="***** = 保持原值">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="input-socks5-auth-pass" class="text-input" style="flex:1;min-width:0" type="password" autocomplete="new-password" placeholder="***** = 保持原值">
+            <button id="btn-socks5-auth-toggle" class="btn btn-sm" type="button" onclick="toggleSocks5PasswordVisibility()" aria-label="显示密码" title="显示密码">👁</button>
+          </div>
         </div>
         <div class="form-group" style="grid-column: 1 / -1">
           <button id="btn-socks5-auth-regen" class="btn btn-sm" onclick="regenerateSocks5Credentials()">🎲 重新生成凭据</button>
