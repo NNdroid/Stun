@@ -549,9 +549,9 @@ android {
     compileSdk = 37
     // 37.1 是 minor 版本平台（android-37.1）；targetSdk DSL 无 minor 概念，整数 37 已是最新
     compileSdkMinor = 1
-    // NDK 钉死 30.0.14904198：不钉则用 AGP 默认值，且与 CI 里 gomobile 用的
+    // NDK 钉死 30.0.16248370：不钉则用 AGP 默认值，且与 CI 里 gomobile 用的
     // ANDROID_NDK_HOME（同样钉 30，见 .github/workflows）错位时产物不可复现。
-    ndkVersion = "30.0.14904198"
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         minSdk = 28
