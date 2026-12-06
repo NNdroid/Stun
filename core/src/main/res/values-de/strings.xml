@@ -837,4 +837,5 @@
 <string name="car_auto_next_profiles">Weitere Knoten</string>
 <string name="car_auto_previous_profiles">Vorherige Knoten</string>
 <string name="car_auto_pair_hint">Kopple das AAOS-Stun-Gerät in den Bluetooth-Einstellungen deines Smartphones und aktualisiere anschließend.</string>
+<string name="car_auto_public_ip">Öffentliche IP: %1$s</string>
 </resources>
