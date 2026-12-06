@@ -837,4 +837,13 @@
 <string name="car_auto_next_profiles">Weitere Knoten</string>
 <string name="car_auto_previous_profiles">Vorherige Knoten</string>
 <string name="car_auto_pair_hint">Kopple das AAOS-Stun-Gerät in den Bluetooth-Einstellungen deines Smartphones und aktualisiere anschließend.</string>
+<string name="xr_horizon_switch_to_2d">Zum 2D-Panel wechseln</string>
+<string name="xr_horizon_switch_to_immersive">Immersiven Modus öffnen</string>
+<string name="xr_horizon_vpn_status">VPN-Status: %1$s</string>
+<string name="xr_horizon_current_profile">Aktueller Knoten: %1$s</string>
+<string name="xr_horizon_upload">Upload</string>
+<string name="xr_horizon_download">Download</string>
+<string name="xr_horizon_status_error">VPN-Fehler</string>
+<string name="xr_horizon_status_unknown">VPN-Status unbekannt</string>
+<string name="xr_horizon_tproxy_root_required">Für Transparent Proxy auf diesem Gerät ist Root-Zugriff erforderlich.</string>
 </resources>
