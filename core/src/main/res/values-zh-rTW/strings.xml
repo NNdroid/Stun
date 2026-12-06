@@ -818,4 +818,8 @@
     <string name="profile_background_import_failed">背景圖片匯入失敗：%1$s</string>
     <string name="xr_spatial_quick_control">快速控制</string>
     <string name="xr_spatial_current_node">目前節點</string>
+    <string name="app_inventory_disclosure_title">Stun 如何使用你的應用程式清單</string>
+    <string name="app_inventory_disclosure_message">Stun 會讀取本裝置上已安裝應用程式的名稱和套件 ID，讓你選擇哪些應用程式透過 VPN/代理轉送，或從中排除。如果你已授予「使用情況存取權」，Stun 也會讀取最近 7 天的應用程式使用紀錄，用來標示常用應用程式。這些資訊只會在本裝置上用於應用程式篩選畫面；讀取到的應用程式清單和使用紀錄不會上傳至 Stun 伺服器或遠端節點。如果你不同意，請選擇「暫不」。應用程式篩選畫面將會關閉，你仍可在不啟用個別應用程式篩選的情況下繼續使用 Stun。</string>
+    <string name="app_inventory_disclosure_accept">同意並繼續</string>
+    <string name="app_inventory_disclosure_decline">暫不</string>
 </resources>
