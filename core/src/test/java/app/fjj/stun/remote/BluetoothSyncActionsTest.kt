@@ -177,7 +177,8 @@ class BluetoothSyncActionsTest {
             })
         }
         try {
-            val persistedIds = ProfileManager.getProfiles(context).map { it.id }
+            var persistedIds: List<String> = emptyList()
+            onIo { persistedIds = ProfileManager.getProfiles(context).map { it.id } }
             assertTrue("test profile must be persisted before dispatch: $persistedIds", "id-tv" in persistedIds)
             val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-tv"))
             assertEquals("Bluetooth action response: $res", "success", res.optString("status"))
