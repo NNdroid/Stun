@@ -821,4 +821,5 @@
     <string name="xr_horizon_download">下载</string>
     <string name="xr_horizon_status_error">VPN 异常</string>
     <string name="xr_horizon_status_unknown">VPN 状态未知</string>
+    <string name="xr_horizon_tproxy_root_required">此设备需要 Root 权限才能使用透明代理。</string>
 </resources>
