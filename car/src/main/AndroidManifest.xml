@@ -42,7 +42,7 @@
 
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
-            android:value="1" />
+            android:value="6" />
 
         <!-- 依赖图里的 zxing-android-embedded（经 :core 传递）在其 AAR manifest 中声明了这个
              全屏扫码 Activity。manifest 里的组件声明是 R8 的 keep 根 —— 只要它还在合并后的
