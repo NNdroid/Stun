@@ -426,6 +426,7 @@
                 android:textSize="13sp"
                 android:foreground="@drawable/tv_focus_ring"
                 android:nextFocusUp="@id/btnToggleSync"
+                android:nextFocusDown="@id/btnVpnBootAutoConnect"
                 android:nextFocusRight="@id/rvProfiles" />
 
             <TextView
@@ -435,6 +436,39 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="8dp"
                 android:text="@string/tv_boot_autostart_hint"
+                android:textColor="@color/tv_text_secondary"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/vpnBootAutoConnectLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical"
+            app:layout_constraintTop_toBottomOf="@id/bootAutoStartLayout"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVpnBootAutoConnect"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:gravity="start|center_vertical"
+                android:text="@string/tv_vpn_boot_autoconnect_off"
+                android:textColor="@color/tv_text_primary"
+                android:textSize="13sp"
+                android:foreground="@drawable/tv_focus_ring"
+                android:nextFocusUp="@id/btnBootAutoStart"
+                android:nextFocusRight="@id/rvProfiles" />
+
+            <TextView
+                android:id="@+id/tvVpnBootAutoConnectHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="@string/tv_vpn_boot_autoconnect_hint"
                 android:textColor="@color/tv_text_secondary"
                 android:textSize="10sp" />
         </LinearLayout>
