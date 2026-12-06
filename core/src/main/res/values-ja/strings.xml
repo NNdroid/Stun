@@ -815,4 +815,6 @@
     <string name="xr_horizon_current_profile">現在のノード：%1$s</string>
     <string name="xr_horizon_upload">アップロード</string>
     <string name="xr_horizon_download">ダウンロード</string>
+    <string name="xr_horizon_status_error">VPN エラー</string>
+    <string name="xr_horizon_status_unknown">VPN 状態不明</string>
 </resources>
