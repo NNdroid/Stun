@@ -6,7 +6,6 @@ import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.util.WebDavClient
-import app.fjj.stun.util.ProfileTransferCodec
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -596,7 +595,7 @@ object WebDavBackupManager {
         // 都会解不开，不如立刻带着明确原因失败（UI 才能提示"PIN 不正确"而不是"备份失败"）。
         val required = fetchDecrypted(base, dirPath(dir, PROFILES_FILE_NAME), config)
         val profiles = when (required) {
-            is Fetched.Ok -> parseProfiles(context, required.json)
+            is Fetched.Ok -> parseProfiles(required.json)
             Fetched.Undecryptable -> throw BackupException(
                 "cannot decrypt $PROFILES_FILE_NAME (wrong pin?)", ErrorCode.PIN_MISMATCH
             )
