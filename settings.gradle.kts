@@ -1,4 +1,14 @@
 pluginManagement {
+    // Resolve KSP directly to its implementation artifact. Some CI repository mirrors
+    // intermittently fail to serve the Gradle plugin marker even when the implementation
+    // artifact is available from Maven Central.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.google.devtools.ksp") {
+                useModule("com.google.devtools.ksp:symbol-processing-gradle-plugin:${requested.version}")
+            }
+        }
+    }
     repositories {
         google {
             content {
