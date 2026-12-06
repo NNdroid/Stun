@@ -203,6 +203,37 @@ class BluetoothSyncActionsTest {
     }
 
     @Test
+    fun `legacy Bluetooth VPN start requires Android VPN permission before changing selected profile`() = runBlocking {
+        onIo {
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-old-permission"
+                name = "Existing selected profile"
+            })
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-new-permission"
+                name = "Requested remote profile"
+            })
+        }
+        try {
+            SettingsManager.setSelectedProfileId(context, "id-old-permission")
+            BluetoothSyncManager.vpnDisclosureAcceptedProvider = { true }
+            BluetoothSyncManager.vpnPermissionGrantedProvider = { false }
+
+            val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-new-permission"))
+
+            assertEquals("error", res.optString("status"))
+            assertEquals("vpn_consent_required_or_profile_missing", res.optString("message"))
+            assertEquals("A remote start without Android VPN permission must not change the selected profile",
+                "id-old-permission", SettingsManager.getSelectedProfileId(context))
+        } finally {
+            onIo {
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-old-permission" })
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-new-permission" })
+            }
+        }
+    }
+
+    @Test
     fun `旧 toggle_vpn 语义保持不变`() = runBlocking {
         // 旧协议要求先验证 profileId 确实存在，再保存选中节点并启动服务。
         onIo {
