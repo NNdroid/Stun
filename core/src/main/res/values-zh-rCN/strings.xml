@@ -811,6 +811,8 @@
     <string name="profile_background_angle">渐变方向：%1$d°</string>
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
+    <string name="wear_current_node_format">当前节点：%1$s</string>
+    <string name="wear_tile_error">VPN 异常</string>
     <string name="wear_complication_service_label">Stun VPN 状态</string>
     <string name="wear_complication_on">开</string>
     <string name="wear_complication_off">关</string>
