@@ -521,6 +521,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     label_mcp_secret: 'MCP 访问密钥 / 密码 (Secret / Key)：',
     mcp_secret_placeholder: '留空则免密或使用默认密钥',
 
+    show_password: "显示密码",
+    hide_password: "隐藏密码",
     // 保活与后台（Keep-alive & background）
     // Web 控制台是跑在 app 进程里的 object，进程被回收就没了；这两个开关就是把它拉回来的手段。
     settings_keepalive_title: '🔋 保活与后台',
@@ -1073,6 +1075,8 @@ label_tunnel_tls: '🔒 TLS 加密',
     label_mcp_secret: 'MCP 存取金鑰 / 密碼 (Secret / Key)：',
     mcp_secret_placeholder: '留空則免密或使用預設金鑰',
 
+    show_password: "顯示密碼",
+    hide_password: "隱藏密碼",
     // 保活與背景（Keep-alive & background）
     settings_keepalive_title: '🔋 保活與背景',
     label_ka_foreground: '遠端控制常駐',
@@ -1624,6 +1628,8 @@ label_tunnel_tls: '🔒 TLS encryption',
     label_mcp_secret: 'MCP Access Secret / Key:',
     mcp_secret_placeholder: 'Leave empty for no auth or default key',
 
+    show_password: "Show password",
+    hide_password: "Hide password",
     // Keep-alive & background
     // The web console is a plain object living in the app process: when the process is
     // reclaimed it is simply gone. These two switches are the ways to bring it back.
@@ -2177,6 +2183,8 @@ label_tunnel_tls: '🔒 TLS 暗号化',
     label_mcp_secret: 'MCP アクセスキー / シークレット：',
     mcp_secret_placeholder: '空欄でパスワードなし・デフォルトキー使用',
 
+    show_password: "パスワードを表示",
+    hide_password: "パスワードを非表示",
     // 自動復旧とバックグラウンド（Keep-alive & background）
     settings_keepalive_title: '🔋 自動復旧とバックグラウンド',
     label_ka_foreground: 'リモートコントロール常駐',
@@ -2728,6 +2736,8 @@ label_tunnel_tls: '🔒 TLS-Verschlüsselung',
     label_mcp_secret: 'MCP Zugriffsschlüssel / Geheimnis:',
     mcp_secret_placeholder: 'Leer lassen für keinen Auth oder Standardschlüssel',
 
+    show_password: "Passwort anzeigen",
+    hide_password: "Passwort ausblenden",
     // Keep-alive & Hintergrund
     // Die Web-Konsole ist ein einfaches Objekt im App-Prozess: Wird der Prozess beendet,
     // ist sie einfach weg. Diese beiden Schalter holen sie zurück.
@@ -3281,6 +3291,8 @@ label_tunnel_tls: '🔒 Chiffrement TLS',
     label_mcp_secret: 'Clé secrète / accès MCP :',
     mcp_secret_placeholder: "Laisser vide pour sans auth ou clé par défaut",
 
+    show_password: "Afficher le mot de passe",
+    hide_password: "Masquer le mot de passe",
     // Maintien actif & arrière-plan
     // La console web est un simple objet dans le processus applicatif : si le processus est
     // tué, elle disparaît. Ces deux interrupteurs sont les moyens de la ramener.
@@ -3856,6 +3868,7 @@ function applyI18n() {
   if (socks5UserInput) socks5UserInput.placeholder = t('socks5_auth_user_placeholder');
   const socks5PassInput = document.getElementById('input-socks5-auth-pass');
   if (socks5PassInput) socks5PassInput.placeholder = t('socks5_auth_pass_placeholder');
+  updateSocks5PasswordVisibility();
   const socks5RegenButton = document.getElementById('btn-socks5-auth-regen');
   if (socks5RegenButton) socks5RegenButton.textContent = t('btn_socks5_auth_regen');
 
@@ -6851,6 +6864,7 @@ function applySettingsFields(data) {
     }
     if (document.getElementById('select-mcp-auth-mode')) {
       document.getElementById('select-mcp-auth-mode').value = String(data.mcpAuthMode ?? 0);
+      updateMcpAuthFields();
     }
     if (document.getElementById('input-mcp-secret')) {
       document.getElementById('input-mcp-secret').value = data.mcpAuthSecret || '';
@@ -6906,6 +6920,32 @@ function mcpConsoleUrl() {
 
 function openMcpDashboard() {
   window.open(mcpConsoleUrl(), '_blank', 'noopener,noreferrer');
+}
+
+// MCP authentication fields are only relevant when an authentication mode is selected.
+function updateMcpAuthFields() {
+  const mode = Number(document.getElementById('select-mcp-auth-mode')?.value ?? 0);
+  const secretGroup = document.getElementById('mcp-auth-secret-group');
+  if (secretGroup) secretGroup.hidden = mode === 0;
+}
+
+// Keep the password value in-place; only change the input presentation.
+function updateSocks5PasswordVisibility() {
+  const input = document.getElementById('input-socks5-auth-pass');
+  const button = document.getElementById('btn-socks5-auth-toggle');
+  if (!input || !button) return;
+  const visible = input.type === 'text';
+  const label = t(visible ? 'show_password' : 'hide_password');
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.textContent = visible ? '🙈' : '👁';
+}
+
+function toggleSocks5PasswordVisibility() {
+  const input = document.getElementById('input-socks5-auth-pass');
+  if (!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+  updateSocks5PasswordVisibility();
 }
 
 // 页签在 index.html 里默认 display:none，首次拿到设置数据再按开关决定。
