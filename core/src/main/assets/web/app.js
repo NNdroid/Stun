@@ -4865,8 +4865,20 @@ function renderProfiles(profiles) {
       : p.iconType === 'image' && p.iconUrl
         ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
         : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
+    const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
+    const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
+    const bgAngle = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
+    let cardBackgroundStyle = '';
+    if (p.backgroundType === 'solid' && bgColor) {
+      cardBackgroundStyle = `background:${bgColor};`;
+    } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
+      cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});`;
+    } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
+      const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url("${escapeHtml(imageUrl)}");background-size:cover;background-position:center;`;
+    }
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''}" style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>

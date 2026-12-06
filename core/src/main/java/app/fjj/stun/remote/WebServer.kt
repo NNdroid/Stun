@@ -20,6 +20,7 @@ import app.fjj.stun.repo.ProfileArgReader
 import app.fjj.stun.repo.ProfileFields
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileSecrets
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.repo.SettingsManager
@@ -375,6 +376,10 @@ object WebServer {
                         p.iconType == Profile.ICON_TYPE_IMAGE &&
                         ProfileValidation.isValidIconHash(p.iconValue)
                     ) "/api/profile-icons/${p.iconValue}" else null
+                    jsonMap["backgroundImageUrl"] = if (
+                        p.backgroundType == Profile.BACKGROUND_TYPE_IMAGE &&
+                        ProfileValidation.isValidIconHash(p.backgroundImageHash)
+                    ) "/api/profile-backgrounds/${p.backgroundImageHash}" else null
                     jsonMap
                 }
                 call.respond(HttpStatusCode.OK, profiles)
@@ -391,7 +396,17 @@ object WebServer {
                 call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 
-            post("/api/profile-icons/upload") {
+            get("/api/profile-backgrounds/{digest}") {
+                if (!call.checkToken(appContext)) return@get
+                val digest = call.parameters["digest"].orEmpty()
+                val bytes = ProfileBackgroundManager.loadWebp(appContext, digest)
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
+                call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
+            }
+
+            post("/api/profile-icons/upload")
                 if (!call.checkToken(appContext)) return@post
                 try {
                     val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()

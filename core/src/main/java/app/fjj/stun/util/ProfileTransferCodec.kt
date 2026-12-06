@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Base64
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileValidation
 import com.google.gson.Gson
 import com.google.gson.JsonArray

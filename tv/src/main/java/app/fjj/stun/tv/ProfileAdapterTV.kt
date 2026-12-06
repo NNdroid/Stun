@@ -1,6 +1,9 @@
 package app.fjj.stun.tv
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.SoundEffectConstants
@@ -15,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -59,6 +63,7 @@ class ProfileAdapterTV(
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: MaterialCardView = view.findViewById(R.id.cardView)
+        val cardBackground: ImageView = view.findViewById(R.id.ivCardBackground)
         val tvName: TextView = view.findViewById(R.id.tvName)
         val tvAddr: TextView = view.findViewById(R.id.tvAddr)
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
@@ -147,6 +152,7 @@ class ProfileAdapterTV(
         // 节点测速延迟（内存态）与颜色
         renderDelay(holder, profile)
 
+        renderCardBackground(holder, profile)
         updateSelectionVisuals(holder, profile)
 
         holder.itemView.setOnClickListener {
@@ -188,14 +194,55 @@ class ProfileAdapterTV(
             focused -> 4
             else -> 1
         }
-        holder.card.setCardBackgroundColor(when {
-            selected && focused -> context.getColor(R.color.tv_card_selected_focused_bg)
-            selected -> context.getColor(R.color.tv_card_bg)
-            focused -> context.getColor(R.color.tv_card_focused_bg)
-            else -> context.getColor(R.color.tv_card_bg)
-        })
+        if (profile.backgroundType == Profile.BACKGROUND_TYPE_DEFAULT) {
+            holder.card.setCardBackgroundColor(when {
+                selected && focused -> context.getColor(R.color.tv_card_selected_focused_bg)
+                selected -> context.getColor(R.color.tv_card_bg)
+                focused -> context.getColor(R.color.tv_card_focused_bg)
+                else -> context.getColor(R.color.tv_card_bg)
+            })
+        }
         // 未聚焦压暗在这里统一驱动
         holder.itemView.alpha = if (focused) 1f else 0.88f
+    }
+
+    private fun renderCardBackground(holder: ViewHolder, profile: Profile) {
+        val view = holder.cardBackground
+        val context = holder.itemView.context
+        view.setImageDrawable(null)
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_SOLID -> {
+                holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
+                view.visibility = View.VISIBLE
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
+                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                val orientation = when (((profile.backgroundGradientAngle % 360) + 360) % 360) {
+                    in 0..22, in 338..359 -> GradientDrawable.Orientation.LEFT_RIGHT
+                    in 23..67 -> GradientDrawable.Orientation.BL_TR
+                    in 68..112 -> GradientDrawable.Orientation.BOTTOM_TOP
+                    in 113..157 -> GradientDrawable.Orientation.BR_TL
+                    in 158..202 -> GradientDrawable.Orientation.RIGHT_LEFT
+                    in 203..247 -> GradientDrawable.Orientation.TR_BL
+                    in 248..292 -> GradientDrawable.Orientation.TOP_BOTTOM
+                    else -> GradientDrawable.Orientation.TL_BR
+                }
+                holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                view.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
+                view.visibility = View.VISIBLE
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> {
+                val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
+                if (bitmap != null) {
+                    holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    view.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                    view.visibility = View.VISIBLE
+                } else view.visibility = View.GONE
+            }
+            else -> view.visibility = View.GONE
+        }
     }
 
     /** 焦点三件套：焦点音 + 提示条 + 放大/抬升（描边由 updateSelectionVisuals 驱动）。 */

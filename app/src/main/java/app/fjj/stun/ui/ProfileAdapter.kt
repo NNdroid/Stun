@@ -1,6 +1,8 @@
 package app.fjj.stun.ui
 
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +15,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.util.ThemeColors
@@ -272,11 +275,7 @@ class ProfileAdapter(
             cardView.strokeWidth = if (isSelected) 3 else 0
             cardView.strokeColor = primaryColor
             
-            if (isSelected) {
-                cardView.setCardBackgroundColor(surfaceHigh)
-            } else {
-                cardView.setCardBackgroundColor(surfaceLow)
-            }
+            renderCardBackground(this, profile, if (isSelected) surfaceHigh else surfaceLow)
             
             val delay = delays[profile.id] ?: ""
             tvDelay.text = delay
@@ -309,6 +308,44 @@ class ProfileAdapter(
                     }
                 }.show()
             }
+        }
+    }
+
+    private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
+        val image = binding.ivCardBackground
+        image.setImageDrawable(null)
+        when (profile.backgroundType) {
+            Profile.BACKGROUND_TYPE_SOLID -> {
+                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                image.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)) })
+                image.visibility = View.VISIBLE
+            }
+            Profile.BACKGROUND_TYPE_GRADIENT -> {
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
+                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(fallbackColor)
+                val orientation = when (((profile.backgroundGradientAngle % 360) + 360) % 360) {
+                    in 0..22, in 338..359 -> GradientDrawable.Orientation.LEFT_RIGHT
+                    in 23..67 -> GradientDrawable.Orientation.BL_TR
+                    in 68..112 -> GradientDrawable.Orientation.BOTTOM_TOP
+                    in 113..157 -> GradientDrawable.Orientation.BR_TL
+                    in 158..202 -> GradientDrawable.Orientation.RIGHT_LEFT
+                    in 203..247 -> GradientDrawable.Orientation.TR_BL
+                    in 248..292 -> GradientDrawable.Orientation.TOP_BOTTOM
+                    else -> GradientDrawable.Orientation.TL_BR
+                }
+                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                image.setImageDrawable(GradientDrawable(orientation, intArrayOf(start, end)))
+                image.visibility = View.VISIBLE
+            }
+            Profile.BACKGROUND_TYPE_IMAGE -> {
+                val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
+                if (bitmap != null) {
+                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
+                    image.visibility = View.VISIBLE
+                } else { image.visibility = View.GONE; binding.cardView.setCardBackgroundColor(fallbackColor) }
+            }
+            else -> { image.visibility = View.GONE; binding.cardView.setCardBackgroundColor(fallbackColor) }
         }
     }
 

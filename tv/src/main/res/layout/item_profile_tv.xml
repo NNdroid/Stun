@@ -16,6 +16,16 @@
     app:strokeColor="@color/tv_card_stroke"
     app:strokeWidth="1dp">
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <ImageView
+            android:id="@+id/ivCardBackground"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -189,5 +199,6 @@
             android:textSize="12.5sp"
             android:visibility="gone" />
     </LinearLayout>
+    </FrameLayout>
 
 </com.google.android.material.card.MaterialCardView>
