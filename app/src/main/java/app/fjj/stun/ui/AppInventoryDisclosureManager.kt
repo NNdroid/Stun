@@ -20,7 +20,7 @@ internal object AppInventoryDisclosureManager {
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(ACCEPTED_VERSION, 0) >= DISCLOSURE_VERSION
 
-    private fun accept(context: Context) {
+    internal fun accept(context: Context) {
         context.applicationContext
             .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .edit()
