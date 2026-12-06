@@ -105,9 +105,12 @@ class VpnDisclosureManagerTest {
         val route = webServer.substringAfter("post(\"/api/vpn/toggle\")")
             .substringBefore("get(\"/api/app-icon\")")
         val webGate = route.indexOf("VpnDisclosureManager.requiresAcceptance")
-        assertTrue("WebUI must check consent before invoking remote VPN control", webGate >= 0)
+        assertTrue("WebUI must check disclosure before invoking remote VPN control", webGate >= 0)
         assertTrue(route.indexOf("onVpnControlRequested") > webGate)
-        assertTrue(route.indexOf("ContextCompat.startForegroundService") > webGate)
+        val systemConsentGate = route.indexOf("VpnService.prepare(appContext)")
+        assertTrue("WebUI must not report remote VPN start before Android VPN permission", systemConsentGate > webGate)
+        assertTrue(route.contains("MyTransparentProxyService::class.java"))
+        assertTrue(route.indexOf("ContextCompat.startForegroundService") > systemConsentGate)
 
         val mcpServer = source("core/src/main/java/app/fjj/stun/remote/StunMcpServer.kt")
         val start = mcpServer.substringAfter("\"start_vpn\" ->")
@@ -117,12 +120,17 @@ class VpnDisclosureManagerTest {
         val select = mcpServer.substringAfter("\"select_profile\" ->")
             .substringBefore("\"test_node_latency\" ->")
         assertTrue("MCP start must gate disclosure", start.contains("VpnDisclosureManager.requiresAcceptance"))
+        assertTrue("MCP start must check Android VPN permission", start.contains("vpnSystemConsentRequired(context)"))
         val restartGate = restart.indexOf("VpnDisclosureManager.requiresAcceptance")
+        val restartPermissionGate = restart.indexOf("vpnSystemConsentRequired(context)")
         val restartStop = restart.indexOf("stopVpn(context)")
-        assertTrue("MCP restart must gate before stopping the tunnel", restartGate >= 0 && restartStop > restartGate)
+        assertTrue("MCP restart must gate disclosure and system permission before stopping the tunnel",
+            restartGate >= 0 && restartPermissionGate > restartGate && restartStop > restartPermissionGate)
         val selectGate = select.indexOf("VpnDisclosureManager.requiresAcceptance")
+        val selectPermissionGate = select.indexOf("vpnSystemConsentRequired(context)")
         val selectStop = select.indexOf("stopVpn(context)")
-        assertTrue("MCP profile switching must gate before stopping the tunnel", selectGate >= 0 && selectStop > selectGate)
+        assertTrue("MCP profile switching must gate disclosure and system permission before stopping the tunnel",
+            selectGate >= 0 && selectPermissionGate > selectGate && selectStop > selectPermissionGate)
     }
 
     @Test
