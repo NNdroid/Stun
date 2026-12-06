@@ -41,10 +41,6 @@ import org.json.JSONObject
  */
 class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
 
-    private companion object {
-        const val PROFILES_PER_PAGE = 3
-    }
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var connectionType = CarConnection.CONNECTION_TYPE_NOT_CONNECTED
     private var pairedDevices: List<BluetoothDevice> = emptyList()
@@ -200,6 +196,8 @@ class CarHomeScreen(carContext: CarContext) : Screen(carContext) {
     }
 
 }
+
+private const val PROFILES_PER_PAGE = 3
 
 private class CarRemoteDeviceScreen(
     carContext: CarContext,
