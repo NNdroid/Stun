@@ -21,7 +21,7 @@ The Spatial SDK usage-data collection setting is disabled. The module does not r
 ## Entry points
 
 - `HorizonImmersiveActivity`: Meta Spatial immersive activity, registered with `VRFeature` and `ComposeFeature`. It creates a spatial control panel in front of the user.
-- `HorizonPancakeActivity`: standard 2D window / panel entry point for users who do not want to enter immersive mode.
+- `HorizonPancakeActivity`: standard 2D window / panel entry point for users who do not want to enter immersive mode. The shared dashboard exposes a localized switch between the 2D and immersive entry points.
 
 The shared dashboard displays VPN state, selected profile, traffic rates, and the profile list. Profile selection is disabled while the tunnel is connected or transitioning. Start / stop uses the existing `VpnControls` path and Android's normal VPN consent screen; the Horizon UI does not bypass system consent.
 
