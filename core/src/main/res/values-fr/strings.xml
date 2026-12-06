@@ -807,4 +807,13 @@
     <string name="wear_complication_off">OFF</string>
     <string name="wear_complication_wait">…</string>
     <string name="wear_complication_error">ERR</string>
+<string name="xr_horizon_switch_to_2d">Passer au panneau 2D</string>
+<string name="xr_horizon_switch_to_immersive">Entrer en mode immersif</string>
+<string name="xr_horizon_vpn_status">État du VPN : %1$s</string>
+<string name="xr_horizon_current_profile">Nœud actuel : %1$s</string>
+<string name="xr_horizon_upload">Envoi</string>
+<string name="xr_horizon_download">Réception</string>
+<string name="xr_horizon_status_error">Erreur VPN</string>
+<string name="xr_horizon_status_unknown">État VPN indisponible</string>
+<string name="xr_horizon_tproxy_root_required">L’accès root est requis pour utiliser le proxy transparent sur cet appareil.</string>
 </resources>
