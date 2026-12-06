@@ -310,7 +310,7 @@ class WebUiI18nCoverageTest {
         val server = candidates.firstOrNull { it.isFile }?.readText()
             ?: throw AssertionError("Cannot find WebServer.kt: $candidates")
         val start = server.indexOf("get(\"/api/settings/socks5-auth/reveal\")")
-        val end = server.indexOf("\\n            post(\"/api/settings/save\")", start)
+        val end = server.indexOf("\n            post(\"/api/settings/save\")", start)
         assertTrue("Authenticated SOCKS5 reveal endpoint is missing", start >= 0 && end > start)
         val route = server.substring(start, end)
         assertTrue("SOCKS5 reveal endpoint must require the WebUI token", route.contains("call.checkToken(appContext)"))
