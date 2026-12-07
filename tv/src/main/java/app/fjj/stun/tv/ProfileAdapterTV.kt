@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.AppUtils
@@ -97,6 +98,8 @@ class ProfileAdapterTV(
     /** Cancel stale animations and reset transform when a ViewHolder is recycled. */
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
+        ProfileImageLoader.cancel(holder.ivAvatarImage)
+        ProfileImageLoader.cancel(holder.cardBackground)
         holder.card.animate().cancel()
         holder.card.scaleX = 1.0f
         holder.card.scaleY = 1.0f
@@ -131,21 +134,33 @@ class ProfileAdapterTV(
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
-        val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-            ProfileIconManager.loadBitmap(context, profile.iconValue)
-        } else null
-        if (iconBitmap != null) {
-            holder.tvAvatar.visibility = View.GONE
-            holder.ivAvatarImage.setImageBitmap(iconBitmap)
-            holder.ivAvatarImage.visibility = View.VISIBLE
+        // Keep a deterministic placeholder while the image is decoded off the UI thread.
+        ProfileImageLoader.cancel(holder.ivAvatarImage)
+        holder.ivAvatarImage.setImageDrawable(null)
+        holder.ivAvatarImage.visibility = View.GONE
+        holder.tvAvatar.visibility = View.VISIBLE
+        holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
+            profile.iconValue
         } else {
-            holder.ivAvatarImage.setImageDrawable(null)
-            holder.ivAvatarImage.visibility = View.GONE
-            holder.tvAvatar.visibility = View.VISIBLE
-            holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
-                profile.iconValue
-            } else {
-                getFlagOrMonogram(profile.name)
+            getFlagOrMonogram(profile.name)
+        }
+        if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+            val iconHash = profile.iconValue
+            ProfileImageLoader.load(
+                holder.ivAvatarImage,
+                "avatar:${profile.id}:$iconHash",
+                { ProfileIconManager.loadBitmap(context, iconHash) }
+            ) { bitmap ->
+                if (bitmap != null) {
+                    holder.tvAvatar.visibility = View.GONE
+                    holder.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                        ImageView.ScaleType.FIT_CENTER
+                    } else {
+                        ImageView.ScaleType.CENTER_CROP
+                    }
+                    holder.ivAvatarImage.setImageBitmap(bitmap)
+                    holder.ivAvatarImage.visibility = View.VISIBLE
+                }
             }
         }
         holder.tvType.text = profileTypeLabel(profile)
