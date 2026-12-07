@@ -258,6 +258,8 @@ object ProfileFields {
         if (r.has("backgroundColorEnd")) existing.backgroundColorEnd = str(r, "backgroundColorEnd") ?: existing.backgroundColorEnd
         if (r.has("backgroundGradientAngle")) existing.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: existing.backgroundGradientAngle
         if (r.has("backgroundImageHash")) existing.backgroundImageHash = str(r, "backgroundImageHash") ?: existing.backgroundImageHash
+        if (r.has("backgroundFocusX")) existing.backgroundFocusX = r.float("backgroundFocusX")?.coerceIn(0f, 1f) ?: existing.backgroundFocusX
+        if (r.has("backgroundFocusY")) existing.backgroundFocusY = r.float("backgroundFocusY")?.coerceIn(0f, 1f) ?: existing.backgroundFocusY
         if (r.has("proxyAuthRequired")) existing.proxyAuthRequired = bool(r, "proxyAuthRequired") ?: existing.proxyAuthRequired
         if (r.has("tunnelTlsEnabled")) existing.tunnelTlsEnabled = bool(r, "tunnelTlsEnabled") ?: existing.tunnelTlsEnabled
         if (r.has("disableStatusCheck")) existing.disableStatusCheck = bool(r, "disableStatusCheck") ?: existing.disableStatusCheck
