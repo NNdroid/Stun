@@ -27,6 +27,7 @@ import java.util.WeakHashMap
 object ProfileIconManager {
     const val PREFERRED_IMAGE_BYTES = 16 * 1024
     const val TARGET_IMAGE_DIMENSION = 96
+    // Legacy input/storage ceiling; all new imports and uploads target PREFERRED_IMAGE_BYTES.
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
