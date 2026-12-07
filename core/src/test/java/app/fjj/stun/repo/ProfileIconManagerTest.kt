@@ -72,6 +72,7 @@ class ProfileIconManagerTest {
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
         val bytes = createWebp()
         assertTrue(ProfileIconManager.isValidWebp(bytes))
+        assertTrue(ProfileBackgroundManager.isValidWebp(bytes))
         val first = ProfileIconManager.saveWebp(context, bytes)
         val second = ProfileIconManager.saveWebp(context, bytes)
 
@@ -139,7 +140,7 @@ class ProfileIconManagerTest {
                 (data.size ushr 24).toByte(),
             ))
             out.write(data)
-            if (data.size and 1 == 1) out.write(0)
+            if ((data.size and 1) == 1) out.write(0)
         }
 
         val vp8x = ByteArray(10)
