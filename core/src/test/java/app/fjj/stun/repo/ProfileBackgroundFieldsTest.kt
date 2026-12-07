@@ -77,4 +77,16 @@ class ProfileBackgroundFieldsTest {
         assertEquals(1f, clean.backgroundFocusY)
     }
 
+
+    @Test
+    fun `map payload reader clamps normalized focal coordinates`() {
+        val profile = Profile(id = "node")
+        ProfileFields.applyTo(
+            ProfileArgReader.of(mapOf("backgroundFocusX" to 1.4, "backgroundFocusY" to -0.2)),
+            profile
+        )
+        assertEquals(1f, profile.backgroundFocusX)
+        assertEquals(0f, profile.backgroundFocusY)
+    }
+
 }
