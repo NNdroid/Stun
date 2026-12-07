@@ -31,4 +31,15 @@ object AppInventoryConsent {
             .commit()
         check(persisted) { "Unable to persist app-inventory disclosure acceptance" }
     }
+
+    /** Revoke access on every surface, including the native app and remote clients. */
+    fun revoke(context: Context) {
+        val persisted = context.applicationContext
+            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .edit()
+            .remove(ACCEPTED_VERSION)
+            .remove("accepted_at")
+            .commit()
+        check(persisted) { "Unable to persist app-inventory disclosure revocation" }
+    }
 }

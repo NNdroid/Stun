@@ -7021,7 +7021,13 @@ async function fetchCached(cache, path, ttlMs, force) {
         if (res.status === 403) {
           const error = await res.clone().json().catch(() => null);
           if (error?.error === 'app_inventory_consent_required') {
-            showToast(t('app_inventory_consent_required'));
+            cache.data = null;
+            cache.at = 0;
+            if (cache === appsCache) {
+              allApps = [];
+              appsRenderedSig = null;
+            }
+            return null;
           }
         }
         return cache.data;
@@ -7058,43 +7064,67 @@ function applyApps(apps) {
 }
 
 async function loadApps(force) {
+  const consent = await loadAppInventoryConsent();
+  if (!consent || !consent.accepted) {
+    appsCache.data = null;
+    appsCache.at = 0;
+    allApps = [];
+    appsRenderedSig = null;
+    renderAppInventoryConsent(false, !consent);
+    return;
+  }
+  renderAppInventoryConsent(true);
   const cached = appsCache.data;
-  if (cached) applyApps(mergeLocalSelections(cached));        // 先出内容，不等网络
+  if (cached) applyApps(mergeLocalSelections(cached));
   if (!force && cached && (Date.now() - appsCache.at) < APPS_TTL_MS) return;
   const fetched = await fetchCached(appsCache, '/api/apps', APPS_TTL_MS, force);
-  if (!fetched) return;
+  if (!fetched) {
+    renderAppInventoryConsent(false);
+    return;
+  }
   const data = mergeLocalSelections(fetched);
-  if (!force && cached && appsSignature(data) === appsRenderedSig) return;   // 无变化不重绘
+  if (!force && cached && appsSignature(data) === appsRenderedSig) return;
   applyApps(data);
+  updateAppFilterStatus();
 }
 
 function renderApps(apps) {
   const container = document.getElementById('app-list-container');
+  if (!container) return;
   if (!apps.length) {
-    container.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:12px">' + t('no_apps') + '</div>';
+    container.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:12px">' + escapeHtml(t('no_apps')) + '</div>';
+    updateAppFilterStatus();
     return;
   }
   container.innerHTML = apps.map(a => {
-    const versionStr = a.versionName ? `v${a.versionName}` : '';
-    const subText = [a.packageName, versionStr].filter(Boolean).join(' • ');
+    const pkg = escapeHtml(a.packageName);
+    const versionStr = a.versionName ? 'v' + escapeHtml(a.versionName) : '';
+    const subText = [pkg, versionStr].filter(Boolean).join(' • ');
     return `
-    <div class="app-item ${a.isSelected ? 'selected' : ''}" onclick="toggleAppSelection('${a.packageName}')">
-      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${token}" loading="lazy" alt="icon" onerror="this.style.opacity='0.2'" />
+    <div class="app-item ${a.isSelected ? 'selected' : ''}" data-package="${pkg}" onclick="toggleAppSelection(this.dataset.package)">
+      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${encodeURIComponent(token)}" loading="lazy" alt="" onerror="this.style.opacity='0.2'" />
       <div class="app-info">
         <div class="app-header">
-          <span class="app-name">${a.appName}</span>
+          <span class="app-name">${escapeHtml(a.appName)}</span>
           ${a.isSystem ? '<span class="app-badge-sys">SYSTEM</span>' : ''}
         </div>
         <span class="app-sub">${subText}</span>
       </div>
-      <input type="checkbox" ${a.isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAppSelection('${a.packageName}')">
+      <input type="checkbox" aria-label="${escapeHtml(a.appName)}" ${a.isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAppSelection(this.closest('.app-item').dataset.package)">
     </div>
   `}).join('');
+  updateAppFilterStatus();
 }
 
 // 应用清单强制重取（跳过 TTL，并让后端一起失效自己的清单缓存）
 async function refreshApps() {
-  await loadApps(true);
+  const button = document.getElementById('t-btn-apps-refresh');
+  if (button) button.disabled = true;
+  try {
+    await loadApps(true);
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 function toggleAppSelection(pkg) {
@@ -7119,23 +7149,145 @@ function toggleSelectAllApps() {
   filterAppList();
 }
 
+let appInventoryConsent = null;
+let appFilterSaving = false;
+
+async function loadAppInventoryConsent() {
+  try {
+    const res = await fetch('/api/apps/consent?token=' + encodeURIComponent(token), { cache: 'no-store' });
+    if (!res.ok) return null;
+    appInventoryConsent = await res.json();
+    return appInventoryConsent;
+  } catch (_) {
+    return null;
+  }
+}
+
+function renderAppInventoryConsent(accepted, unavailable) {
+  const panel = document.getElementById('app-inventory-consent');
+  const acceptedBar = document.getElementById('app-inventory-accepted');
+  const list = document.getElementById('app-list-container');
+  if (panel) panel.hidden = !!accepted;
+  if (acceptedBar) acceptedBar.hidden = !accepted;
+  if (list && !accepted) {
+    list.innerHTML = '<div class="app-access-empty">' +
+      (unavailable ? '无法读取授权状态，请检查 WebUI 连接和访问令牌后重试。' : '应用清单尚未启用。请先阅读上方说明并明确选择是否同意。') +
+      '</div>';
+  }
+  const save = document.getElementById('t-btn-save-filter');
+  const refresh = document.getElementById('t-btn-apps-refresh');
+  const selectAll = document.getElementById('t-btn-select-all');
+  const modes = [document.getElementById('mode-disallow'), document.getElementById('mode-allow')];
+  [save, refresh, selectAll, ...modes].forEach(el => { if (el) el.disabled = !accepted; });
+  updateAppFilterStatus();
+}
+
+async function acceptAppInventoryConsent() {
+  const button = document.getElementById('app-inventory-accept');
+  if (button) button.disabled = true;
+  try {
+    const res = await fetch('/api/apps/consent?token=' + encodeURIComponent(token), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ action: 'accept' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    appInventoryConsent = await res.json();
+    appsCache.data = null;
+    appsCache.at = 0;
+    await loadApps(true);
+  } catch (_) {
+    showToast('授权保存失败，请检查 WebUI 连接后重试。');
+    if (button) button.disabled = false;
+  }
+}
+
+function declineAppInventoryConsent() {
+  renderAppInventoryConsent(false, false);
+  const list = document.getElementById('app-list-container');
+  if (list) list.innerHTML = '<div class="app-access-empty">你选择暂不同意。应用清单保持隐藏；稍后仍可重新同意。</div>';
+}
+
+async function revokeAppInventoryConsent() {
+  if (!confirm('撤回后，原生 App、WebUI 和 MCP 都将无法读取应用清单，直到重新同意。确定撤回吗？')) return;
+  try {
+    const res = await fetch('/api/apps/consent?token=' + encodeURIComponent(token), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ action: 'revoke' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    appInventoryConsent = await res.json();
+    appsCache.data = null;
+    appsCache.at = 0;
+    appsDirty = false;
+    allApps = [];
+    appsRenderedSig = null;
+    renderAppInventoryConsent(false, false);
+    showToast('应用清单访问授权已撤回。');
+  } catch (_) {
+    showToast('撤回授权失败，请重试。');
+  }
+}
+
+function markAppFilterDirty() {
+  appsDirty = true;
+  updateAppFilterStatus();
+}
+
+function updateAppFilterStatus() {
+  const status = document.getElementById('app-filter-status');
+  const save = document.getElementById('t-btn-save-filter');
+  const selected = allApps.filter(a => a.isSelected).length;
+  const mode = document.getElementById('mode-allow')?.checked ? 1 : 0;
+  if (status) {
+    status.textContent = (appsDirty ? '● 有未保存修改 · ' : '✓ 已同步 · ') +
+      '已选择 ' + selected + ' / ' + allApps.length + ' 个应用' +
+      (mode === 1 ? ' · 白名单' : ' · 黑名单');
+    status.classList.toggle('is-dirty', appsDirty);
+  }
+  if (save) save.disabled = !appInventoryConsent?.accepted || appFilterSaving || !appsDirty;
+}
+
 async function saveAppFilter() {
+  if (!appInventoryConsent?.accepted || appFilterSaving) return;
   const mode = document.getElementById('mode-allow').checked ? 1 : 0;
   const selectedPkgs = allApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
-  const res = await fetch('/api/apps/save?token=' + token, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({filterMode: mode, filterApps: selectedPkgs})
-  });
-  if (res.ok) {
+  const button = document.getElementById('t-btn-save-filter');
+  const originalButtonText = button?.textContent;
+  appFilterSaving = true;
+  updateAppFilterStatus();
+  if (button) button.textContent = '保存中…';
+  try {
+    const res = await fetch('/api/apps/save?token=' + encodeURIComponent(token), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({filterMode: mode, filterApps: selectedPkgs})
+    });
+    if (res.status === 403) {
+      const error = await res.json().catch(() => null);
+      if (error?.error === 'app_inventory_consent_required') {
+        appsCache.data = null;
+        appsCache.at = 0;
+        allApps = [];
+        renderAppInventoryConsent(false, false);
+        return;
+      }
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     showToast(t('filter_save_success'));
-    appsDirty = false;      // 已落库，之后的后台刷新可以放心覆盖本地列表
+    appsDirty = false;
     appsRenderedSig = appsSignature(allApps);
-    // 顺手把已保存的状态写回缓存，否则下次切回页签会被保存前的旧缓存回退
     if (appsCache.data) appsCache.data = allApps.map(a => Object.assign({}, a));
     fetchStatus();
-  } else {
+  } catch (_) {
     showToast(t('filter_save_failed'));
+  } finally {
+    appFilterSaving = false;
+    if (button) button.textContent = originalButtonText;
+    updateAppFilterStatus();
   }
 }
 
@@ -8175,7 +8327,7 @@ function scheduleSettingsPrefetch() {
   fetchCached(settingsCache, '/api/settings', SETTINGS_TTL_MS, false)
     .then(updateMcpTabVisibility)
     .catch(() => {});
-  fetchCached(appsCache, '/api/apps', APPS_TTL_MS, false).catch(() => {});
+  // Installed-app inventory is sensitive: do not enumerate it before explicit consent.
 }
 if (typeof requestIdleCallback === 'function') {
   requestIdleCallback(scheduleSettingsPrefetch, { timeout: 3000 });

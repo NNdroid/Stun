@@ -862,6 +862,7 @@ object WebServer {
             // 这样重复打开页面时这些请求基本不再落到服务端。
             get("/api/app-icon") {
                 if (!call.checkToken(appContext)) return@get
+                call.response.header("Cache-Control", "no-store")
                 if (!AppInventoryConsent.hasAccepted(appContext)) {
                     call.respond(HttpStatusCode.Forbidden, mapOf("error" to "app_inventory_consent_required"))
                     return@get
@@ -875,7 +876,6 @@ object WebServer {
                         0L
                     }
                     val etag = "\"appicon-$stamp-$pkg\""
-                    call.response.header("Cache-Control", "private, max-age=86400")
                     call.response.header("ETag", etag)
                     if (call.request.headers["If-None-Match"] == etag) {
                         call.respond(HttpStatusCode.NotModified)
@@ -891,8 +891,51 @@ object WebServer {
                 }
             }
 
+            get("/api/apps/consent") {
+                if (!call.checkToken(appContext)) return@get
+                call.response.header("Cache-Control", "no-store")
+                call.respond(
+                    HttpStatusCode.OK,
+                    mapOf(
+                        "accepted" to AppInventoryConsent.hasAccepted(appContext),
+                        "disclosureVersion" to AppInventoryConsent.CURRENT_VERSION
+                    )
+                )
+            }
+
+            post("/api/apps/consent") {
+                if (!call.checkToken(appContext)) return@post
+                call.response.header("Cache-Control", "no-store")
+                val action = try {
+                    call.receive<Map<String, String>>()["action"]
+                } catch (_: Exception) {
+                    null
+                }
+                try {
+                    when (action) {
+                        "accept" -> AppInventoryConsent.accept(appContext)
+                        "revoke" -> {
+                            AppInventoryConsent.revoke(appContext)
+                            invalidateAppsMetaCache()
+                        }
+                        else -> {
+                            call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_action"))
+                            return@post
+                        }
+                    }
+                    call.respond(
+                        HttpStatusCode.OK,
+                        mapOf("accepted" to AppInventoryConsent.hasAccepted(appContext))
+                    )
+                } catch (e: Exception) {
+                    StunLogger.e(TAG, "App inventory consent update failed: ${e.message}", e)
+                    call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "consent_persist_failed"))
+                }
+            }
+
             get("/api/apps") {
                 if (!call.checkToken(appContext)) return@get
+                call.response.header("Cache-Control", "no-store")
                 if (!AppInventoryConsent.hasAccepted(appContext)) {
                     call.respond(
                         HttpStatusCode.Forbidden,
@@ -922,6 +965,10 @@ object WebServer {
 
             post("/api/apps/save") {
                 if (!call.checkToken(appContext)) return@post
+                if (!AppInventoryConsent.hasAccepted(appContext)) {
+                    call.respond(HttpStatusCode.Forbidden, mapOf("error" to "app_inventory_consent_required"))
+                    return@post
+                }
                 val body = call.receive<Map<String, Any>>()
                 val mode = (body["filterMode"] as? Number)?.toInt() ?: 0
                 val apps = (body["filterApps"] as? String) ?: ""
