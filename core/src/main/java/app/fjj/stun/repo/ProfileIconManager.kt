@@ -294,18 +294,17 @@ object ProfileIconManager {
         var outputBitmap: Bitmap? = null
         try {
             val preserveTransparentCanvas = hasMeaningfulTransparency(decoded)
-            val source = if (preserveTransparentCanvas) {
+            val source: Bitmap = if (preserveTransparentCanvas) {
                 decoded
             } else {
                 val side = minOf(decoded.width, decoded.height)
-                square = Bitmap.createBitmap(
+                Bitmap.createBitmap(
                     decoded,
                     (decoded.width - side) / 2,
                     (decoded.height - side) / 2,
                     side,
                     side
-                )
-                square
+                ).also { square = it }
             }
 
             var preferred: ByteArray? = null
