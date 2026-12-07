@@ -20,7 +20,7 @@ import com.google.gson.JsonObject
  *
  * 现在规则只有一份：[ProfileFields]。入口只负责把自己的载荷包成这个读取器。
  *
- * ## 为什么是接口而不是「一个类 + 五个 lambda 字段」
+ * ## 为什么是接口而不是「一个类 + 六个 lambda 字段」
  * 第一版是 `class ProfileArgReader(has: (String)->Boolean, str: ..., bool: ...)`，
  * 结果 `fun bool(key: String) = bool(key)` **解析到了函数自身**（成员函数优先于
  * 同名函数类型的属性），一调用就 `StackOverflowError`；`has`/`int`/`long` 同样中招，
