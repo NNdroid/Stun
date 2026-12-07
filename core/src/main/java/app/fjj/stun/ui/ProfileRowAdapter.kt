@@ -33,9 +33,10 @@ import androidx.appcompat.R as AppCompatR
  * 真正逐字复制的只有 Kotlin 侧 —— 那才是这里收口的对象。
  *
  * ## 扩展方式
- * 端差异只剩两处，都通过构造函数参数表达，不需要子类：
+ * 端差异通过构造函数参数与各自布局的 RowViews 映射表达，不需要复制绑定逻辑：
  *  - [showAddress] / [showDelay]：手表传 false（布局里没有对应控件，传 true 会 NPE）；
- *  - [selectedStrokeWidthPx]：手表描边 4px，车机与头显 6px。
+ *  - [selectedStrokeWidthPx]：手表描边 4px，车机与头显 6px；
+ *  - [RowViews.background]：三端统一由基类渲染纯色、渐变和 SHA-256 WebP 背景，图片使用统一遮罩并恢复默认文字颜色。
  * view 引用通过 [RowViews] 契约注入 —— 各端 ViewBinding 生成的类名不同
  * （`ItemProfileCarBinding` / `ItemProfileXrBinding` / …），基类不能持有具体类型。
  */
