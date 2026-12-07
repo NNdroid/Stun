@@ -31,6 +31,7 @@ class ProfileAdapterCar(
             override val root: View = binding.root
             override val card: MaterialCardView = binding.cardCarItem
             override val activeDot: View = binding.carItemActiveDot
+            override val background: View = binding.profileRowBackground
             override val name = binding.tvCarItemName
             override val type = binding.tvCarItemType
             override val address = binding.tvCarItemAddr
