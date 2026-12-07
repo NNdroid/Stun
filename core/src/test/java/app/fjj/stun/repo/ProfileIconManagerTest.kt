@@ -71,6 +71,25 @@ class ProfileIconManagerTest {
     )
 
     @Test
+    fun transparentLogoBoundsUseFitCenterWhileCircularPhotoUsesCrop() {
+        val logo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.TRANSPARENT)
+            Canvas(this).drawRect(20f, 20f, 80f, 80f, Paint().apply { color = Color.WHITE })
+        }
+        val photo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.TRANSPARENT)
+            Canvas(this).drawCircle(50f, 50f, 50f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+        }
+        try {
+            assertTrue(ProfileIconManager.shouldFitCenter(logo))
+            assertFalse(ProfileIconManager.shouldFitCenter(photo))
+        } finally {
+            logo.recycle()
+            photo.recycle()
+        }
+    }
+
+    @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
         val bytes = createWebp()
         assertTrue(ProfileIconManager.isValidWebp(bytes))
