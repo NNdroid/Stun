@@ -6405,22 +6405,32 @@ async function uploadEditProfileBackground(event) {
     try {
       if (!image.width || !image.height || image.width * image.height > 80000000) throw new Error('image dimensions exceed limit');
       let dataUrl = '';
-      for (const maxSide of [640, 512, 384, 256, 192]) {
-        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+      // Crop once to the shared 16:9 card viewport, then reduce resolution before
+      // spending more quality. The server repeats this normalization as the authority.
+      const targetRatio = 16 / 9;
+      const sourceRatio = image.width / image.height;
+      const cropWidth = sourceRatio > targetRatio ? image.height * targetRatio : image.width;
+      const cropHeight = sourceRatio > targetRatio ? image.height : image.width / targetRatio;
+      const cropX = (image.width - cropWidth) / 2;
+      const cropY = (image.height - cropHeight) / 2;
+      const maxDataUrlLength = 'data:image/webp;base64,'.length + Math.ceil(16 * 1024 / 3) * 4;
+      for (const maxWidth of [320, 288, 256, 224, 192, 160]) {
+        const width = Math.max(1, Math.min(maxWidth, Math.round(cropWidth)));
+        const height = Math.max(1, Math.round(width * 9 / 16));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
+        canvas.width = width;
+        canvas.height = height;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('canvas unavailable');
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        for (const quality of [.86, .78, .70, .62, .54, .46, .38]) {
+        ctx.drawImage(image, cropX, cropY, cropWidth, cropHeight, 0, 0, width, height);
+        for (const quality of [.86, .78, .70, .62, .54, .46, .38, .32, .26]) {
           const candidate = canvas.toDataURL('image/webp', quality);
           if (!candidate.startsWith('data:image/webp;base64,')) throw new Error('WebP encoding unavailable');
-          if (candidate.length <= 131136) { dataUrl = candidate; break; }
+          if (candidate.length <= maxDataUrlLength) { dataUrl = candidate; break; }
         }
         if (dataUrl) break;
       }
-      if (!dataUrl) throw new Error('compressed background exceeds 96 KiB');
+      if (!dataUrl) throw new Error('compressed background exceeds 16 KiB');
       showToast(t('edit_profile_background_uploading'));
       const response = await fetch('/api/profile-backgrounds/upload?token=' + encodeURIComponent(token), {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({data: dataUrl})
@@ -6521,42 +6531,36 @@ async function uploadEditProfileIcon(event) {
         if (probePixels[alpha] < 255) { hasTransparency = true; break; }
       }
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('canvas unavailable');
-      if (hasTransparency) {
-        // Keep the complete transparent logo canvas; leave enough inset for the circular avatar mask.
-        const scale = 128 * 0.70 / Math.max(image.width, image.height);
-        const width = image.width * scale;
-        const height = image.height * scale;
-        ctx.drawImage(image, (128 - width) / 2, (128 - height) / 2, width, height);
-      } else {
-        // Opaque photos retain the familiar centered square crop.
-        const side = Math.min(image.width, image.height);
-        const left = Math.floor((image.width - side) / 2);
-        const top = Math.floor((image.height - side) / 2);
-        ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
-      }
-
       let dataUrl = '';
-      let fallbackDataUrl = '';
-      for (const quality of [0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46]) {
-        const candidate = canvas.toDataURL('image/webp', quality);
-        if (!candidate.startsWith('data:image/webp;base64,')) {
-          throw new Error('WebP encoding is not supported by this browser');
+      const maxDataUrlLength = 'data:image/webp;base64,'.length + Math.ceil(16 * 1024 / 3) * 4;
+      for (const dimension of [96, 88, 80, 72, 64, 56, 48, 40, 32]) {
+        const canvas = document.createElement('canvas');
+        canvas.width = dimension;
+        canvas.height = dimension;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        if (hasTransparency) {
+          // Preserve the transparent artwork canvas and its circular-avatar inset.
+          const scale = dimension * 0.70 / Math.max(image.width, image.height);
+          const width = image.width * scale;
+          const height = image.height * scale;
+          ctx.drawImage(image, (dimension - width) / 2, (dimension - height) / 2, width, height);
+        } else {
+          const side = Math.min(image.width, image.height);
+          const left = Math.floor((image.width - side) / 2);
+          const top = Math.floor((image.height - side) / 2);
+          ctx.drawImage(image, left, top, side, side, 0, 0, dimension, dimension);
         }
-        if (candidate.length <= 43720) {
-          dataUrl = candidate;
-          break;
+        for (const quality of [0.90, 0.84, 0.78, 0.72, 0.66, 0.60, 0.54, 0.48, 0.42, 0.36, 0.30, 0.24]) {
+          const candidate = canvas.toDataURL('image/webp', quality);
+          if (!candidate.startsWith('data:image/webp;base64,')) {
+            throw new Error('WebP encoding is not supported by this browser');
+          }
+          if (candidate.length <= maxDataUrlLength) { dataUrl = candidate; break; }
         }
-        if (candidate.length <= 87410) fallbackDataUrl = candidate;
+        if (dataUrl) break;
       }
-      if (!dataUrl) dataUrl = fallbackDataUrl;
-      if (!dataUrl || dataUrl.length > 87410) {
-        throw new Error('compressed image exceeds 64 KiB');
-      }
+      if (!dataUrl) throw new Error('compressed image exceeds 16 KiB');
 
       showToast(t('edit_profile_icon_uploading'));
       const response = await fetch('/api/profile-icons/upload?token=' + encodeURIComponent(token), {
