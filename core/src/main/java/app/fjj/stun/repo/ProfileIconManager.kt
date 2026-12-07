@@ -291,78 +291,99 @@ object ProfileIconManager {
 
         var square: Bitmap? = null
         var scaled: Bitmap? = null
-        var circular: Bitmap? = null
+        var outputBitmap: Bitmap? = null
         try {
-            val side = minOf(decoded.width, decoded.height)
-            square = Bitmap.createBitmap(
-                decoded,
-                (decoded.width - side) / 2,
-                (decoded.height - side) / 2,
-                side,
-                side
-            )
+            val preserveTransparentCanvas = hasMeaningfulTransparency(decoded)
+            val source = if (preserveTransparentCanvas) {
+                decoded
+            } else {
+                val side = minOf(decoded.width, decoded.height)
+                square = Bitmap.createBitmap(
+                    decoded,
+                    (decoded.width - side) / 2,
+                    (decoded.height - side) / 2,
+                    side,
+                    side
+                )
+                square
+            }
 
-            // A real circular alpha mask, not a rounded-rectangle drawable. This keeps
-            // the corners transparent in the stored WebP and in exported/shared icons.
             var preferred: ByteArray? = null
             var fallback: ByteArray? = null
             for (dimension in listOf(128, 112, 96, 80, 64)) {
-                scaled = Bitmap.createScaledBitmap(square, dimension, dimension, true)
-                circular = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(circular)
-                val path = Path().apply {
-                    addCircle(
-                        dimension / 2f,
-                        dimension / 2f,
-                        dimension / 2f,
-                        Path.Direction.CW
-                    )
-                }
-                canvas.save()
-                canvas.clipPath(path)
+                val canvasBitmap = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
+                outputBitmap = canvasBitmap
+                val canvas = Canvas(canvasBitmap)
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                canvas.drawBitmap(
-                    scaled,
-                    null,
-                    Rect(0, 0, dimension, dimension),
-                    paint
+                val scale = if (preserveTransparentCanvas) {
+                    minOf(
+                        dimension * 0.86f / source.width,
+                        dimension * 0.86f / source.height
+                    )
+                } else {
+                    dimension.toFloat() / source.width
+                }
+                val drawWidth = source.width * scale
+                val drawHeight = source.height * scale
+                val destination = Rect(
+                    ((dimension - drawWidth) / 2f).toInt(),
+                    ((dimension - drawHeight) / 2f).toInt(),
+                    ((dimension + drawWidth) / 2f).toInt(),
+                    ((dimension + drawHeight) / 2f).toInt()
                 )
-                canvas.restore()
+                if (preserveTransparentCanvas) {
+                    // Preserve the complete transparent logo canvas and its visual padding.
+                    canvas.drawBitmap(source, null, destination, paint)
+                } else {
+                    // Opaque photographs retain the existing circular avatar treatment.
+                    val circle = Path().apply {
+                        addCircle(dimension / 2f, dimension / 2f, dimension / 2f, Path.Direction.CW)
+                    }
+                    canvas.save()
+                    canvas.clipPath(circle)
+                    canvas.drawBitmap(source, null, Rect(0, 0, dimension, dimension), paint)
+                    canvas.restore()
+                }
 
                 for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42)) {
-                    val output = ByteArrayOutputStream()
+                    val stream = ByteArrayOutputStream()
                     val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         Bitmap.CompressFormat.WEBP_LOSSY
                     } else {
                         @Suppress("DEPRECATION")
                         Bitmap.CompressFormat.WEBP
                     }
-                    if (!circular.compress(format, quality, output)) {
+                    if (!canvasBitmap.compress(format, quality, stream)) {
                         throw IllegalStateException("WebP encoding failed")
                     }
-                    val candidate = output.toByteArray()
+                    val candidate = stream.toByteArray()
                     if (candidate.size <= PREFERRED_IMAGE_BYTES) {
                         preferred = candidate
                         break
                     }
                     if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
                 }
+                canvasBitmap.recycle()
+                outputBitmap = null
                 if (preferred != null) break
-                scaled.recycle()
-                scaled = null
-                circular.recycle()
-                circular = null
             }
 
             val bytes = preferred ?: fallback
                 ?: throw IllegalArgumentException("Unable to compress icon below 64 KiB")
             return saveWebp(context, bytes)
         } finally {
-            scaled?.recycle()
-            circular?.recycle()
-            if (square !== decoded) square?.recycle()
+            outputBitmap?.takeIf { !it.isRecycled }?.recycle()
+            if (square != null && square !== decoded && !square.isRecycled) square.recycle()
             decoded.recycle()
         }
+    }
+
+    /** Detect actual alpha transparency, not just an ARGB decoder configuration. */
+    private fun hasMeaningfulTransparency(bitmap: Bitmap): Boolean {
+        if (!bitmap.hasAlpha()) return false
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return pixels.any { (it ushr 24) < 255 }
     }
 
     private fun iconDirectory(context: Context): File =
