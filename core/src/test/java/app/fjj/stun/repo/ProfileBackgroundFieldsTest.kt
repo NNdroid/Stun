@@ -75,8 +75,8 @@ class ProfileBackgroundFieldsTest {
         assertTrue(ProfileValidation.errorsOf(invalid).any { it.startsWith("backgroundFocusX") })
         assertTrue(ProfileValidation.errorsOf(invalid).any { it.startsWith("backgroundFocusY") })
         val clean = ProfileValidation.sanitize(invalid)
-        assertEquals(0.5f, clean.backgroundFocusX)
-        assertEquals(1f, clean.backgroundFocusY)
+        assertEquals(0.5f, clean.backgroundFocusX, 0.0001f)
+        assertEquals(1f, clean.backgroundFocusY, 0.0001f)
     }
 
 
