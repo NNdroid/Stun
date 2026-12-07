@@ -414,7 +414,7 @@ class ProfileAdapter(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE
-        )
+        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || binding.ivCardBackground.visibility == View.VISIBLE)
         val context = binding.root.context
         if (!custom) {
             restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)
