@@ -2092,10 +2092,17 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         backgroundImportInProgress = true
         binding.btnProfileBackground.isEnabled = false
         backgroundImageStateUpdater?.invoke()
+        // Bake the selected focal point into the canonical 16:9 asset before discarding
+        // source pixels outside the card viewport.
+        val cropFocus = backgroundDraft ?: currentProfile
+        val cropFocusX = cropFocus.backgroundFocusX
+        val cropFocusY = cropFocus.backgroundFocusY
         lifecycleScope.launch {
             try {
                 val digest = withContext(Dispatchers.IO) {
-                    ProfileBackgroundManager.importImage(this@ProfileEditActivity, uri)
+                    ProfileBackgroundManager.importImage(
+                        this@ProfileEditActivity, uri, cropFocusX, cropFocusY
+                    )
                 }
                 if (backgroundEditorActive && sessionId == backgroundEditorGeneration) {
                     backgroundDraft = (backgroundDraft ?: currentProfile).copy(
