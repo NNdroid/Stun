@@ -48,12 +48,13 @@ class ProfileEditViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val context = getApplication<Application>()
-                if (isEdit) {
-                    ProfileManager.updateProfile(context, profile)
+                val saved = if (isEdit) {
+                    ProfileManager.updateProfile(context, profile) > 0
                 } else {
                     ProfileManager.addProfile(context, profile)
+                    true
                 }
-                _saveResult.postValue(true)
+                _saveResult.postValue(saved)
             } catch (_: Exception) {
                 _saveResult.postValue(false)
             }

@@ -147,9 +147,11 @@ object ProfileManager {
         collectUnreferencedIcons(context)
     }
 
-    fun updateProfile(context: Context, profile: Profile) {
-        AppDatabase.getDatabase(context).profileDao().update(encryptProfile(normalizeForWrite(context, profile)))
+    fun updateProfile(context: Context, profile: Profile): Int {
+        val updatedRows = AppDatabase.getDatabase(context).profileDao()
+            .update(encryptProfile(normalizeForWrite(context, profile)))
         collectUnreferencedIcons(context)
+        return updatedRows
     }
 
     fun deleteProfile(context: Context, profile: Profile) {

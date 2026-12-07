@@ -22,7 +22,7 @@ interface ProfileDao {
     fun insertAll(profiles: List<Profile>)
 
     @Update
-    fun update(profile: Profile)
+    fun update(profile: Profile): Int
 
     @Delete
     fun delete(profile: Profile)
