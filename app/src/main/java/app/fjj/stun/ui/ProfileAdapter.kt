@@ -93,27 +93,32 @@ class ProfileAdapter(
             val context = root.context
             tvName.text = profile.name
             
-            // A custom icon overrides the default monogram; reset both views on every full bind.
-            val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-                ProfileIconManager.loadBitmap(context, profile.iconValue)
-            } else null
-            if (iconBitmap != null) {
-                tvAvatarLetter.visibility = View.GONE
-                // Opaque photos fill the circular avatar; transparent logo artwork keeps its full canvas.
-                ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(iconBitmap)) {
-                    android.widget.ImageView.ScaleType.FIT_CENTER
-                } else {
-                    android.widget.ImageView.ScaleType.CENTER_CROP
-                }
-                ivAvatarImage.setImageBitmap(iconBitmap)
-                ivAvatarImage.visibility = View.VISIBLE
-            } else {
-                ivAvatarImage.setImageDrawable(null)
-                ivAvatarImage.visibility = View.GONE
-                tvAvatarLetter.visibility = View.VISIBLE
-                tvAvatarLetter.text = when (profile.iconType) {
-                    Profile.ICON_TYPE_EMOJI -> profile.iconValue
-                    else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            // Reset synchronously, then decode custom artwork off the UI thread.
+            ProfileImageLoader.cancel(ivAvatarImage)
+            ivAvatarImage.setImageDrawable(null)
+            ivAvatarImage.visibility = View.GONE
+            tvAvatarLetter.visibility = View.VISIBLE
+            tvAvatarLetter.text = when (profile.iconType) {
+                Profile.ICON_TYPE_EMOJI -> profile.iconValue
+                else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            }
+            if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+                val iconHash = profile.iconValue
+                ProfileImageLoader.load(
+                    ivAvatarImage,
+                    "avatar:${profile.id}:$iconHash",
+                    { ProfileIconManager.loadBitmap(context, iconHash) }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        tvAvatarLetter.visibility = View.GONE
+                        ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            android.widget.ImageView.ScaleType.FIT_CENTER
+                        } else {
+                            android.widget.ImageView.ScaleType.CENTER_CROP
+                        }
+                        ivAvatarImage.setImageBitmap(bitmap)
+                        ivAvatarImage.visibility = View.VISIBLE
+                    }
                 }
             }
             
