@@ -10,6 +10,7 @@ let currentTab = 'overview';
 let autoScroll = true;
 let allApps = [];
 let allNodeApps = [];
+let appIconCacheBuster = Date.now();
 let allProfiles = [];
 // 列表筛选 tab：'all' | 'fav' | 'recent'（与手机端 chip_group_node_tabs 同一套语义）。
 let profileFilter = 'all';
@@ -7066,10 +7067,12 @@ function applyApps(apps) {
 }
 
 async function loadApps(force) {
-  const generation = ++appInventoryRequestGeneration;
+  const generation = appInventoryRequestGeneration;
   const consent = await loadAppInventoryConsent();
   if (generation !== appInventoryRequestGeneration) return;
   if (!consent || !consent.accepted) {
+    appInventoryRequestGeneration++;
+    appsCache.inflight = null;
     appInventoryLoaded = false;
     appsDirty = false;
     appsCache.data = null;
@@ -7133,7 +7136,7 @@ function renderApps(apps) {
     const subText = [pkg, versionStr].filter(Boolean).join(' • ');
     return `
     <div class="app-item ${a.isSelected ? 'selected' : ''}" data-package="${pkg}" onclick="toggleAppSelection(this.dataset.package)">
-      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${encodeURIComponent(token)}" loading="lazy" alt="" onerror="this.style.opacity='0.2'" />
+      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${encodeURIComponent(token)}&v=${appIconCacheBuster}" loading="lazy" alt="" onerror="this.style.opacity='0.2'" />
       <div class="app-info">
         <div class="app-header">
           <span class="app-name">${escapeHtml(a.appName)}</span>
@@ -7230,6 +7233,7 @@ async function acceptAppInventoryConsent() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     appInventoryConsent = await res.json();
+    appIconCacheBuster++;
     appsCache.data = null;
     appsCache.at = 0;
     await loadApps(true);
@@ -7264,6 +7268,7 @@ async function revokeAppInventoryConsent() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     appInventoryConsent = await res.json();
     appInventoryRequestGeneration++;
+    appIconCacheBuster++;
     appsCache.inflight = null;
     appsCache.data = null;
     appsCache.at = 0;
@@ -7316,6 +7321,9 @@ async function saveAppFilter() {
     if (res.status === 403) {
       const error = await res.json().catch(() => null);
       if (error?.error === 'app_inventory_consent_required') {
+        appInventoryRequestGeneration++;
+        appsCache.inflight = null;
+        appIconCacheBuster++;
         appsCache.data = null;
         appsCache.at = 0;
         appInventoryConsent = Object.assign({}, appInventoryConsent, { accepted: false });
