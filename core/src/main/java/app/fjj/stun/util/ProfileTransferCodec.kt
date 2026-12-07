@@ -196,9 +196,7 @@ object ProfileTransferCodec {
                 }
                 // Re-encode legacy images at the share boundary as well. Older stored
                 // assets may be valid (up to 64 KiB) but still inflate animated QR frames.
-                val bytes = compressImageForShare(
-                    storedBytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
-                )
+                val bytes = normalizeIconForStorage(storedBytes)
                 require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileIconManager.isValidWebp(bytes)) {
                     "Unable to reduce profile avatar to the 16 KiB share budget"
                 }
@@ -233,10 +231,7 @@ object ProfileTransferCodec {
                     "Profile background image has an invalid WebP structure"
                 }
                 // Keep the stored original untouched; only the portable share copy is reduced.
-                val bytes = compressImageForShare(
-                    storedBytes, SHARE_IMAGE_MAX_BYTES, 320, 180,
-                    profile.backgroundFocusX, profile.backgroundFocusY
-                )
+                val bytes = normalizeBackgroundForStorage(storedBytes, profile.backgroundFocusX, profile.backgroundFocusY)
                 require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileBackgroundManager.isValidWebp(bytes)) {
                     "Unable to reduce profile background to the 16 KiB share budget"
                 }
@@ -300,9 +295,7 @@ object ProfileTransferCodec {
                         require(ProfileIconManager.isDecodableWebp(bytes)) { "Invalid or undecodable WebP profile icon" }
                         totalIconBytes += bytes.size
                         require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
-                        val normalized = compressImageForShare(
-                            bytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
-                        )
+                        val normalized = normalizeIconForStorage(bytes)
                         require(normalized.size <= SHARE_IMAGE_MAX_BYTES && ProfileIconManager.isDecodableWebp(normalized)) {
                             "Unable to normalize imported profile icon to 16 KiB"
                         }
@@ -374,9 +367,7 @@ object ProfileTransferCodec {
                         require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile images exceed the transfer budget" }
                         val focusX = background.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
                         val focusY = background.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-                        val normalized = compressImageForShare(
-                            bytes, SHARE_IMAGE_MAX_BYTES, 320, 180, focusX, focusY
-                        )
+                        val normalized = normalizeBackgroundForStorage(bytes, focusX, focusY)
                         require(normalized.size <= SHARE_IMAGE_MAX_BYTES && ProfileBackgroundManager.isDecodableWebp(normalized)) {
                             "Unable to normalize imported profile background to 16 KiB"
                         }
