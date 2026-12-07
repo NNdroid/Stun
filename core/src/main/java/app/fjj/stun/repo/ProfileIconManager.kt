@@ -244,8 +244,9 @@ object ProfileIconManager {
     }
 
     /**
-     * Decode an untrusted content URI with a sampled bitmap, center-crop to a square,
-     * resize to 128×128, encode WebP, then persist through the same bounded validator.
+     * Decode an untrusted content URI with a sampled bitmap. Opaque photos are center-cropped
+     * into a circular avatar; transparent artwork keeps its full canvas with a safe inset.
+     * Encode a bounded WebP and persist through the same content-addressed validator.
      */
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
