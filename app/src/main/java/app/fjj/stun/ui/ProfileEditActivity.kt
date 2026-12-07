@@ -2007,7 +2007,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 focusY.progress = 50
             }
         })
-        backgroundFocusResetter = {\n            focusX.progress = 50\n            focusY.progress = 50\n        }\n        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+        backgroundFocusResetter = {
+            focusX.progress = 50
+            focusY.progress = 50
+        }
+        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                 backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
                 updatePreview()
