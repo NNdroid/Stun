@@ -856,4 +856,6 @@
 <string name="xr_horizon_status_error">VPN-Fehler</string>
 <string name="xr_horizon_status_unknown">VPN-Status unbekannt</string>
 <string name="xr_horizon_tproxy_root_required">Für Transparent Proxy auf diesem Gerät ist Root-Zugriff erforderlich.</string>
+    <string name="profile_background_focus_horizontal">Horizontaler Fokus: %1$d%%</string>
+    <string name="profile_background_focus_vertical">Vertikaler Fokus: %1$d%%</string>
 </resources>
