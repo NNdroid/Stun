@@ -108,6 +108,8 @@ object ProfileTransferCodec {
             }
             else -> throw IllegalArgumentException("Unsupported profile background type")
         }
+        background.addProperty("focusX", profile.backgroundFocusX.coerceIn(0f, 1f))
+        background.addProperty("focusY", profile.backgroundFocusY.coerceIn(0f, 1f))
         element.add("background", background)
         return element to imageBytes
     }
@@ -184,6 +186,14 @@ object ProfileTransferCodec {
             if (backgroundElement != null && !backgroundElement.isJsonNull) {
                 require(backgroundElement.isJsonObject) { "Invalid profile background object" }
                 val background = backgroundElement.asJsonObject
+                objectCopy.addProperty(
+                    "backgroundFocusX",
+                    background.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                )
+                objectCopy.addProperty(
+                    "backgroundFocusY",
+                    background.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                )
                 when (background.get("type")?.asString) {
                     Profile.BACKGROUND_TYPE_DEFAULT -> {
                         objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
