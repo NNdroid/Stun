@@ -37,6 +37,18 @@ class McpToolPolicyTest {
     }
 
     @Test
+    fun sensitiveLocalInventoryIsClassifiedAsElevatedOrHighRisk() {
+        assertEquals(McpToolPolicy.Risk.ELEVATED, McpToolPolicy.policyFor("list_profiles").risk)
+        assertEquals(McpToolPolicy.Risk.ELEVATED, McpToolPolicy.policyFor("get_app_filter_list").risk)
+        assertEquals(McpToolPolicy.Risk.HIGH, McpToolPolicy.policyFor("get_active_connections").risk)
+    }
+
+    @Test
+    fun localConnectionInspectionDoesNotClaimExternalWorldInteraction() {
+        assertFalse(McpToolPolicy.policyFor("get_active_connections").openWorld)
+    }
+
+    @Test
     fun mutatingToolsAreNeverMarkedReadOnly() {
         for (tool in tools()) {
             val name = tool.get("name").asString
