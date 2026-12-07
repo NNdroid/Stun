@@ -856,4 +856,6 @@
 <string name="xr_horizon_status_error">VPN 異常</string>
 <string name="xr_horizon_status_unknown">VPN 狀態未知</string>
 <string name="xr_horizon_tproxy_root_required">此裝置需要 Root 權限才能使用透明代理。</string>
+    <string name="profile_background_focus_horizontal">水平焦點：%1$d%%</string>
+    <string name="profile_background_focus_vertical">垂直焦點：%1$d%%</string>
 </resources>
