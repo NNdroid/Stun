@@ -103,7 +103,7 @@ object ProfileTransferCodec {
                 try {
                     val canvas = Canvas(output)
                     val destination = if (transparentLogo) {
-                        val scale = minOf(width * 0.70f / input.width, height * 0.70f / input.height)
+                        val scale = minOf(width.toFloat() / input.width, height.toFloat() / input.height)
                         val drawWidth = input.width * scale
                         val drawHeight = input.height * scale
                         Rect(
