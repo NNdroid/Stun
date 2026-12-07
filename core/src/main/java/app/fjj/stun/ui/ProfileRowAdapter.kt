@@ -110,6 +110,9 @@ abstract class ProfileRowAdapter(
     inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
         private val defaultNameColor = views.name.currentTextColor
         private val defaultAddressColor = views.address?.currentTextColor
+        private val defaultTypeColor = views.type.currentTextColor
+        private val defaultTypeTint = views.type.backgroundTintList
+        private val defaultTypeBackground = views.type.background?.constantState?.newDrawable()?.mutate()
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -195,6 +198,20 @@ abstract class ProfileRowAdapter(
             image.visibility = if (custom != null) View.VISIBLE else View.GONE
             views.name.setTextColor(custom ?: defaultNameColor)
             views.address?.let { it.setTextColor(custom ?: defaultAddressColor ?: it.currentTextColor) }
+            if (custom != null) {
+                val chipSurface = if (custom == Color.WHITE) Color.argb(150, 0, 0, 0)
+                    else Color.argb(190, 255, 255, 255)
+                views.type.setTextColor(custom)
+                views.type.backgroundTintList = null
+                views.type.background = GradientDrawable().apply {
+                    cornerRadius = 6f * context.resources.displayMetrics.density
+                    setColor(chipSurface)
+                }
+            } else {
+                views.type.setTextColor(defaultTypeColor)
+                views.type.backgroundTintList = defaultTypeTint
+                views.type.background = defaultTypeBackground?.constantState?.newDrawable()?.mutate()
+            }
         }
     }
 }
