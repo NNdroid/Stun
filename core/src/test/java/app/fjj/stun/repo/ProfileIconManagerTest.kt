@@ -12,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
 
@@ -118,4 +119,65 @@ class ProfileIconManagerTest {
         assertTrue(icon.exists())
         ProfileIconManager.delete(context, digest)
     }
+
+    private fun oversizedStaticWebp(width: Int, height: Int): ByteArray {
+        fun writeU16(out: ByteArrayOutputStream, value: Int) {
+            out.write(value and 0xff)
+            out.write((value ushr 8) and 0xff)
+        }
+        fun writeU24(target: ByteArray, offset: Int, value: Int) {
+            target[offset] = (value and 0xff).toByte()
+            target[offset + 1] = ((value ushr 8) and 0xff).toByte()
+            target[offset + 2] = ((value ushr 16) and 0xff).toByte()
+        }
+        fun writeChunk(out: ByteArrayOutputStream, name: String, data: ByteArray) {
+            out.write(name.toByteArray(Charsets.US_ASCII))
+            out.write(byteArrayOf(
+                data.size.toByte(),
+                (data.size ushr 8).toByte(),
+                (data.size ushr 16).toByte(),
+                (data.size ushr 24).toByte(),
+            ))
+            out.write(data)
+            if (data.size and 1 == 1) out.write(0)
+        }
+
+        val vp8x = ByteArray(10)
+        writeU24(vp8x, 4, width - 1)
+        writeU24(vp8x, 7, height - 1)
+
+        val vp8 = ByteArray(10)
+        vp8[3] = 0x9d.toByte()
+        vp8[4] = 0x01
+        vp8[5] = 0x2a
+        writeU16(vp8, 6, width and 0x3fff)
+        writeU16(vp8, 8, height and 0x3fff)
+
+        val body = ByteArrayOutputStream().apply {
+            write("WEBP".toByteArray(Charsets.US_ASCII))
+            writeChunk(this, "VP8X", vp8x)
+            writeChunk(this, "VP8 ", vp8)
+        }.toByteArray()
+        return ByteArrayOutputStream().apply {
+            write("RIFF".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(
+                body.size.toByte(),
+                (body.size ushr 8).toByte(),
+                (body.size ushr 16).toByte(),
+                (body.size ushr 24).toByte(),
+            ))
+            write(body)
+        }.toByteArray()
+    }
+
+    @Test
+    fun oversizedBackgroundWebpIsRejectedBeforeBitmapDecode() {
+        val oversized = oversizedStaticWebp(width = 1024, height = 1024)
+
+        // The RIFF payload is tiny, but its declared decoded canvas exceeds the
+        // 640 px background limit. Reject it structurally before BitmapFactory runs.
+        assertFalse(ProfileBackgroundManager.isValidWebp(oversized))
+        assertFalse(ProfileBackgroundManager.isDecodableWebp(oversized))
+    }
+
 }
