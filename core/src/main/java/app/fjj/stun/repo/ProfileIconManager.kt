@@ -26,6 +26,7 @@ import java.util.WeakHashMap
  */
 object ProfileIconManager {
     const val PREFERRED_IMAGE_BYTES = 16 * 1024
+    const val TARGET_IMAGE_DIMENSION = 96
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
@@ -326,7 +327,7 @@ object ProfileIconManager {
             }
 
             var preferred: ByteArray? = null
-            for (dimension in listOf(128, 112, 96, 80, 72, 64, 56, 48, 40, 32)) {
+            for (dimension in listOf(96, 88, 80, 72, 64, 56, 48, 40, 32)) {
                 val canvasBitmap = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
                 outputBitmap = canvasBitmap
                 val canvas = Canvas(canvasBitmap)
