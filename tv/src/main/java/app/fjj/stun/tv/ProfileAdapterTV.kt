@@ -19,6 +19,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -71,11 +72,17 @@ class ProfileAdapterTV(
         val tvAvatar: TextView = view.findViewById(R.id.tvAvatar)
         val ivAvatarImage: ImageView = view.findViewById(R.id.ivAvatarImage)
         val tvType: TextView = view.findViewById(R.id.tvType)
+        val defaultTypeColor: Int = tvType.currentTextColor
+        val defaultTypeTint = tvType.backgroundTintList
         val tvSubBadge: TextView = view.findViewById(R.id.tvSubBadge)
+        val defaultSubBadgeColor: Int = tvSubBadge.currentTextColor
+        val defaultSubBadgeTint = tvSubBadge.backgroundTintList
         val tvTraffic: TextView = view.findViewById(R.id.tvTraffic)
         val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvDelay: TextView = view.findViewById(R.id.tvDelay)
         val tvSelectedBadge: TextView = view.findViewById(R.id.tvSelectedBadge)
+        val defaultSelectedBadgeColor: Int = tvSelectedBadge.currentTextColor
+        val defaultSelectedBadgeTint = tvSelectedBadge.backgroundTintList
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
     }
 
@@ -156,6 +163,7 @@ class ProfileAdapterTV(
         renderDelay(holder, profile)
 
         renderCardBackground(holder, profile)
+        applyBadgeContrast(holder, profile)
         updateSelectionVisuals(holder, profile)
 
         holder.itemView.setOnClickListener {
@@ -250,12 +258,11 @@ class ProfileAdapterTV(
         if (renderedCustom) {
             val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE else {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
-                val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)
-                    runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
-                val luminance = (0.2126 * (Color.red(start) + Color.red(end)) / 2 +
-                    0.7152 * (Color.green(start) + Color.green(end)) / 2 +
-                    0.0722 * (Color.blue(start) + Color.blue(end)) / 2) / 255.0
-                if (luminance < 0.48) Color.WHITE else Color.BLACK
+                val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+                val end = if (gradient) runCatching {
+                    Color.parseColor(profile.backgroundColorEnd)
+                }.getOrDefault(start) else start
+                ProfileBackgroundContrast.textColor(start, end, gradient)
             }
             holder.tvName.setTextColor(contrast)
             holder.tvAddr.setTextColor(contrast)
@@ -264,6 +271,46 @@ class ProfileAdapterTV(
             holder.tvName.setTextColor(holder.defaultNameColor)
             holder.tvAddr.setTextColor(holder.defaultAddrColor)
             holder.tvTraffic.setTextColor(holder.defaultTrafficColor)
+        }
+    }
+
+    /** Keep protocol, sub-feature and selected-state chips legible over custom card artwork. */
+    private fun applyBadgeContrast(holder: ViewHolder, profile: Profile) {
+        val custom = profile.backgroundType in setOf(
+            Profile.BACKGROUND_TYPE_SOLID,
+            Profile.BACKGROUND_TYPE_GRADIENT,
+            Profile.BACKGROUND_TYPE_IMAGE
+        )
+        if (!custom) {
+            holder.tvType.setTextColor(holder.defaultTypeColor)
+            holder.tvType.backgroundTintList = holder.defaultTypeTint
+            holder.tvSubBadge.setTextColor(holder.defaultSubBadgeColor)
+            holder.tvSubBadge.backgroundTintList = holder.defaultSubBadgeTint
+            holder.tvSelectedBadge.setTextColor(holder.defaultSelectedBadgeColor)
+            holder.tvSelectedBadge.backgroundTintList = holder.defaultSelectedBadgeTint
+            return
+        }
+        val context = holder.itemView.context
+        val foreground = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) {
+            Color.WHITE
+        } else {
+            val fallback = context.getColor(R.color.tv_card_bg)
+            val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+            val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            val end = if (gradient) runCatching {
+                Color.parseColor(profile.backgroundColorEnd)
+            }.getOrDefault(start) else start
+            ProfileBackgroundContrast.textColor(start, end, gradient)
+        }
+        val chipSurface = if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0)
+            else Color.argb(190, 255, 255, 255)
+        listOf(holder.tvType, holder.tvSubBadge, holder.tvSelectedBadge).forEach { badge ->
+            badge.setTextColor(foreground)
+            badge.backgroundTintList = null
+            badge.background = GradientDrawable().apply {
+                cornerRadius = 6f * context.resources.displayMetrics.density
+                setColor(chipSurface)
+            }
         }
     }
 
