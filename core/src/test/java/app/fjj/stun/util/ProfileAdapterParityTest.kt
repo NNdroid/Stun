@@ -91,6 +91,21 @@ class ProfileAdapterParityTest {
     }
 
     @Test
+    fun customBackgroundContrastAlsoCoversBadgesAndCornerActions() {
+        val appAdapter = code("app/src/main/java/app/fjj/stun/ui/ProfileAdapter.kt")
+        assertTrue("手机端应统一处理卡片徽标对比度", appAdapter.contains("applyCardChromeContrast"))
+        assertTrue("手机端更多操作按钮应使用对比色", appAdapter.contains("btnMore.imageTintList"))
+        assertTrue("收藏操作按钮应保持可辨识", appAdapter.contains("actionSurface(binding.btnFavorite)"))
+
+        val tvAdapter = code("tv/src/main/java/app/fjj/stun/tv/ProfileAdapterTV.kt")
+        assertTrue("TV 协议徽标应应用对比度", tvAdapter.contains("applyBadgeContrast"))
+        assertTrue("TV 选中徽标应应用对比度", tvAdapter.contains("holder.tvSelectedBadge"))
+
+        val shared = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
+        assertTrue("Car/XR/Wear 协议徽标应应用对比度", shared.contains("views.type.setTextColor(custom)"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)
