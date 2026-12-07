@@ -112,7 +112,7 @@ abstract class ProfileRowAdapter(
         private val defaultAddressColor = views.address?.currentTextColor
         private val defaultTypeColor = views.type.currentTextColor
         private val defaultTypeTint = views.type.backgroundTintList
-        private val defaultTypeBackground = views.type.background?.constantState?.newDrawable()?.mutate()
+        private val defaultTypeBackground = views.type.background?.constantState
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -210,7 +210,7 @@ abstract class ProfileRowAdapter(
             } else {
                 views.type.setTextColor(defaultTypeColor)
                 views.type.backgroundTintList = defaultTypeTint
-                views.type.background = defaultTypeBackground?.constantState?.newDrawable()?.mutate()
+                views.type.background = defaultTypeBackground?.newDrawable()?.mutate()
             }
         }
     }
