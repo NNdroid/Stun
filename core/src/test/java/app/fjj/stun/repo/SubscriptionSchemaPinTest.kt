@@ -218,4 +218,22 @@ class SubscriptionSchemaPinTest {
         assertTrue("Profile 缺 subId", "subId" in fields)
         assertFalse("Profile 仍有 sourceSubscriptionUrl", "sourceSubscriptionUrl" in fields)
     }
+
+    @Test
+    fun `v29 profiles schema and focal-point migration stay aligned`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V29_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(29, "profiles"), built)
+        assertEquals(schemaColumns(29, "profiles"), parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES))
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V28_COLUMN_NAMES) +
+                listOf("backgroundFocusX", "backgroundFocusY"),
+            parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES)
+        )
+        val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Profile 缺 backgroundFocusX", "backgroundFocusX" in fields)
+        assertTrue("Profile 缺 backgroundFocusY", "backgroundFocusY" in fields)
+    }
+
+
 }
