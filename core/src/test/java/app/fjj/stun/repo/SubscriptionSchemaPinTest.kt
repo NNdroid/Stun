@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v28：节点卡片背景元数据；v27：节点图标元数据；v26：myssh 24195a2 的三个 xhttp 调优项；
+ * Room schema ↔ 迁移 DDL 的**逐字对齐**回归（最新 v29：节点背景焦点坐标；v28：节点卡片背景元数据；v27：节点图标元数据；v26：myssh 24195a2 的三个 xhttp 调优项；
  * v25：订阅升格为独立表 + 关联键由 URL 换成 subId）。
  *
  * ## 为什么需要它
@@ -218,4 +218,22 @@ class SubscriptionSchemaPinTest {
         assertTrue("Profile 缺 subId", "subId" in fields)
         assertFalse("Profile 仍有 sourceSubscriptionUrl", "sourceSubscriptionUrl" in fields)
     }
+
+    @Test
+    fun `v29 profiles schema and focal-point migration stay aligned`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V29_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(29, "profiles"), built)
+        assertEquals(schemaColumns(29, "profiles"), parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES))
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V28_COLUMN_NAMES) +
+                listOf("backgroundFocusX", "backgroundFocusY"),
+            parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES)
+        )
+        val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Profile 缺 backgroundFocusX", "backgroundFocusX" in fields)
+        assertTrue("Profile 缺 backgroundFocusY", "backgroundFocusY" in fields)
+    }
+
+
 }

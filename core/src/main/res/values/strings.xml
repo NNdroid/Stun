@@ -853,4 +853,6 @@
 <string name="xr_horizon_status_error">VPN error</string>
 <string name="xr_horizon_status_unknown">VPN state unavailable</string>
 <string name="xr_horizon_tproxy_root_required">Root access is required to use Transparent Proxy on this device.</string>
+    <string name="profile_background_focus_horizontal">Horizontal focus: %1$d%%</string>
+    <string name="profile_background_focus_vertical">Vertical focus: %1$d%%</string>
 </resources>

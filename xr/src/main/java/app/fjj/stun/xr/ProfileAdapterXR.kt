@@ -31,6 +31,7 @@ class ProfileAdapterXR(
             override val root: View = binding.root
             override val card: MaterialCardView = binding.cardXrItem
             override val activeDot: View = binding.xrItemActiveDot
+            override val background: android.widget.ImageView = binding.profileRowBackground
             override val name = binding.tvXrItemName
             override val type = binding.tvXrItemType
             override val address = binding.tvXrItemAddr

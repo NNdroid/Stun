@@ -271,7 +271,12 @@ data class Profile(
     @SerializedName("backgroundGradientAngle")
     var backgroundGradientAngle: Int = 135,
     @SerializedName("backgroundImageHash")
-    var backgroundImageHash: String = ""
+    var backgroundImageHash: String = "",
+    // Normalized image focal point; 0.5/0.5 keeps the historical centerCrop behavior.
+    @SerializedName("backgroundFocusX")
+    var backgroundFocusX: Float = 0.5f,
+    @SerializedName("backgroundFocusY")
+    var backgroundFocusY: Float = 0.5f
 ) : java.io.Serializable {
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。

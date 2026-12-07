@@ -51,6 +51,8 @@ active_route_direct: "直连", active_route_proxy: "代理", active_route_direct
     edit_profile_background_start: "起始颜色",
     edit_profile_background_end: "结束颜色",
     edit_profile_background_angle: "渐变方向",
+    edit_profile_background_focus_x: "水平焦点",
+    edit_profile_background_focus_y: "垂直焦点",
     edit_profile_background_uploading: "正在压缩并上传背景图片…",
     edit_profile_background_upload_failed: "背景图片上传失败",
     edit_sec_2_title: "🚀 传输协议与专属配置",
@@ -645,6 +647,8 @@ active_route_direct: "直連", active_route_proxy: "代理", active_route_direct
     edit_profile_background_start: "起始顏色",
     edit_profile_background_end: "結束顏色",
     edit_profile_background_angle: "漸層方向",
+    edit_profile_background_focus_x: "水平焦點",
+    edit_profile_background_focus_y: "垂直焦點",
     edit_profile_background_uploading: "正在壓縮並上傳背景圖片…",
     edit_profile_background_upload_failed: "背景圖片上傳失敗",
     edit_sec_2_title: "🚀 傳輸協議與專屬配置",
@@ -1238,6 +1242,8 @@ active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_
     edit_profile_background_start: "Start color",
     edit_profile_background_end: "End color",
     edit_profile_background_angle: "Gradient direction",
+    edit_profile_background_focus_x: "Horizontal focus",
+    edit_profile_background_focus_y: "Vertical focus",
     edit_profile_background_uploading: "Compressing and uploading background…",
     edit_profile_background_upload_failed: "Background upload failed",
     edit_sec_2_title: "🚀 Transport Protocol & Parameters",
@@ -1833,6 +1839,8 @@ active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_
     edit_profile_background_start: "開始色",
     edit_profile_background_end: "終了色",
     edit_profile_background_angle: "グラデーション方向",
+    edit_profile_background_focus_x: "水平フォーカス",
+    edit_profile_background_focus_y: "垂直フォーカス",
     edit_profile_background_uploading: "背景画像を圧縮してアップロード中…",
     edit_profile_background_upload_failed: "背景画像のアップロードに失敗しました",
     edit_sec_2_title: "🚀 トランスポート & プロトコル設定",
@@ -2426,6 +2434,8 @@ active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_
     edit_profile_background_start: "Startfarbe",
     edit_profile_background_end: "Endfarbe",
     edit_profile_background_angle: "Verlaufsrichtung",
+    edit_profile_background_focus_x: "Horizontaler Fokus",
+    edit_profile_background_focus_y: "Vertikaler Fokus",
     edit_profile_background_uploading: "Hintergrund wird komprimiert und hochgeladen…",
     edit_profile_background_upload_failed: "Hintergrund-Upload fehlgeschlagen",
     edit_sec_2_title: "🚀 Transportprotokoll & Parameter",
@@ -3021,6 +3031,8 @@ active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_
     edit_profile_background_start: "Couleur de début",
     edit_profile_background_end: "Couleur de fin",
     edit_profile_background_angle: "Direction du dégradé",
+    edit_profile_background_focus_x: "Focus horizontal",
+    edit_profile_background_focus_y: "Focus vertical",
     edit_profile_background_uploading: "Compression et envoi du fond…",
     edit_profile_background_upload_failed: "Échec de l’envoi du fond",
     edit_sec_2_title: "🚀 Protocole de transport & Paramètres",
@@ -5085,6 +5097,50 @@ function getLatencyBadgeHtml(id) {
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;
 }
 
+function applyFocalCoverPosition(element, imageUrl, focusX, focusY) {
+  if (!element || !imageUrl) return;
+  const x = Math.max(0, Math.min(1, Number(focusX ?? 0.5)));
+  const y = Math.max(0, Math.min(1, Number(focusY ?? 0.5)));
+  const image = new Image();
+  element._focalCoverImage = image;
+  const update = () => {
+    if (element._focalCoverImage !== image || !image.naturalWidth || !image.naturalHeight) return;
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    if (!width || !height) return;
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const scaledWidth = image.naturalWidth * scale;
+    const scaledHeight = image.naturalHeight * scale;
+    const overflowX = Math.max(0, scaledWidth - width);
+    const overflowY = Math.max(0, scaledHeight - height);
+    // CSS background-position is an alignment percentage, not a focal coordinate.
+    // Convert the normalized focal point so it lands at the center whenever possible.
+    const positionX = overflowX ? Math.max(0, Math.min(1, (x * scaledWidth - width / 2) / overflowX)) * 100 : 50;
+    const positionY = overflowY ? Math.max(0, Math.min(1, (y * scaledHeight - height / 2) / overflowY)) * 100 : 50;
+    element.style.backgroundPosition = positionX + '% ' + positionY + '%';
+  };
+  image.onload = update;
+  image.src = imageUrl;
+  if (image.complete) update();
+}
+
+function refreshProfileFocalCoverPositions() {
+  document.querySelectorAll('.profile-card[data-background-image-url]').forEach(card => {
+    const imageUrl = card.dataset.backgroundImageUrl;
+    if (imageUrl) {
+      if (!card._focalCoverImage || card._focalCoverImage.src !== new URL(imageUrl, window.location.href).href) {
+        applyFocalCoverPosition(card, imageUrl, card.dataset.backgroundFocusX, card.dataset.backgroundFocusY);
+      } else if (card._focalCoverImage.complete) {
+        card._focalCoverImage.onload?.();
+      }
+    }
+  });
+  const preview = document.getElementById('edit-node-background-preview');
+  if (preview?._focalCoverImage?.complete) preview._focalCoverImage.onload?.();
+}
+
+window.addEventListener('resize', refreshProfileFocalCoverPositions, {passive: true});
+
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
@@ -5116,7 +5172,7 @@ function renderProfiles(profiles) {
     const profileIcon = p.iconType === 'emoji' && p.iconValue
       ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
       : p.iconType === 'image' && p.iconUrl
-        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:cover">`
+        ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:contain">`
         : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
     const bgEnd = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '';
@@ -5136,7 +5192,7 @@ function renderProfiles(profiles) {
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" style="${cardBackgroundStyle}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" ${p.backgroundType === 'image' && p.backgroundImageUrl ? `data-background-image-url="${escapeHtml(p.backgroundImageUrl + '?token=' + encodeURIComponent(token))}" data-background-focus-x="${Math.max(0, Math.min(1, Number(p.backgroundFocusX ?? 0.5)))}" data-background-focus-y="${Math.max(0, Math.min(1, Number(p.backgroundFocusY ?? 0.5)))}"` : ''} style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
@@ -5162,6 +5218,7 @@ function renderProfiles(profiles) {
 
   container.innerHTML = html;
   quickContainer.innerHTML = html;
+  refreshProfileFocalCoverPositions();
 }
 
 function setProfileFilter(f) {
@@ -6054,6 +6111,8 @@ async function openEditModal(id) {
   document.getElementById('edit-node-background-color-end').value = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColorEnd || '') ? p.backgroundColorEnd : '#111827';
   document.getElementById('edit-node-background-angle').value = Math.max(0, Math.min(360, Number(p.backgroundGradientAngle) || 135));
   document.getElementById('edit-node-background-image-hash').value = p.backgroundImageHash || '';
+  document.getElementById('edit-node-background-focus-x').value = String(Math.round(Math.max(0, Math.min(1, Number(p.backgroundFocusX ?? 0.5))) * 100));
+  document.getElementById('edit-node-background-focus-y').value = String(Math.round(Math.max(0, Math.min(1, Number(p.backgroundFocusY ?? 0.5))) * 100));
   document.getElementById('edit-node-background-preview-name').textContent = p.name || 'Node';
   document.getElementById('edit-node-background-preview-address').textContent = p.sshAddr || '';
   document.getElementById('edit-node-name').oninput = updateEditProfileBackgroundPreview;
@@ -6267,8 +6326,12 @@ function updateEditProfileBackgroundPreview() {
   const hash = document.getElementById('edit-node-background-image-hash')?.value || '';
   const endWrap = document.getElementById('edit-node-background-end-wrap');
   const angleWrap = document.getElementById('edit-node-background-angle-wrap');
+  const focusWrap = document.getElementById('edit-node-background-focus-wrap');
+  const focusX = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-x')?.value ?? 50)));
+  const focusY = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-y')?.value ?? 50)));
   if (endWrap) endWrap.style.display = type === 'gradient' ? '' : 'none';
   if (angleWrap) angleWrap.style.display = type === 'gradient' ? '' : 'none';
+  if (focusWrap) focusWrap.style.display = type === 'image' ? '' : 'none';
   preview.style.background = '';
   preview.style.backgroundImage = '';
   preview.style.backgroundSize = '';
@@ -6280,6 +6343,12 @@ function updateEditProfileBackgroundPreview() {
     preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
     preview.style.backgroundSize = 'cover';
     preview.style.backgroundPosition = 'center';
+    applyFocalCoverPosition(
+      preview,
+      `/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}`,
+      focusX / 100,
+      focusY / 100
+    );
   }
   preview.style.color = type === 'default' ? 'var(--text)'
     : type === 'image' ? '#fff'
@@ -6290,6 +6359,8 @@ function resetEditProfileBackground() {
   document.getElementById('edit-node-background-type').value = 'default';
   document.getElementById('edit-node-background-image-hash').value = '';
   document.getElementById('edit-node-background-file').value = '';
+  document.getElementById('edit-node-background-focus-x').value = '50';
+  document.getElementById('edit-node-background-focus-y').value = '50';
   updateEditProfileBackgroundPreview();
 }
 
@@ -6333,6 +6404,8 @@ async function uploadEditProfileBackground(event) {
       if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
       document.getElementById('edit-node-background-type').value = 'image';
       document.getElementById('edit-node-background-image-hash').value = result.digest;
+      document.getElementById('edit-node-background-focus-x').value = '50';
+      document.getElementById('edit-node-background-focus-y').value = '50';
       updateEditProfileBackgroundPreview();
     } catch (error) {
       showToast(t('edit_profile_background_upload_failed') + ': ' + (error.message || ''));
@@ -6365,6 +6438,7 @@ function renderEditProfileIconPreview() {
     emoji.textContent = '🌐';
   };
   if (type === 'image' && /^[0-9a-f]{64}$/.test(value)) {
+    image.style.objectFit = 'contain';
     image.src = '/api/profile-icons/' + value + '?token=' + encodeURIComponent(token);
     image.style.display = 'inline-block';
     emoji.style.display = 'none';
@@ -6410,15 +6484,36 @@ async function uploadEditProfileIcon(event) {
       if (!image.width || !image.height || image.width * image.height > 100000000) {
         throw new Error('image dimensions exceed limit');
       }
-      const side = Math.min(image.width, image.height);
-      const left = Math.floor((image.width - side) / 2);
-      const top = Math.floor((image.height - side) / 2);
+      const probe = document.createElement('canvas');
+      probe.width = 32;
+      probe.height = 32;
+      const probeContext = probe.getContext('2d', { willReadFrequently: true });
+      if (!probeContext) throw new Error('canvas unavailable');
+      probeContext.drawImage(image, 0, 0, 32, 32);
+      const probePixels = probeContext.getImageData(0, 0, 32, 32).data;
+      let hasTransparency = false;
+      for (let alpha = 3; alpha < probePixels.length; alpha += 4) {
+        if (probePixels[alpha] < 255) { hasTransparency = true; break; }
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = 128;
       canvas.height = 128;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('canvas unavailable');
-      ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+      if (hasTransparency) {
+        // Keep the complete transparent logo canvas; leave enough inset for the circular avatar mask.
+        const scale = 128 * 0.70 / Math.max(image.width, image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        ctx.drawImage(image, (128 - width) / 2, (128 - height) / 2, width, height);
+      } else {
+        // Opaque photos retain the familiar centered square crop.
+        const side = Math.min(image.width, image.height);
+        const left = Math.floor((image.width - side) / 2);
+        const top = Math.floor((image.height - side) / 2);
+        ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+      }
 
       let dataUrl = '';
       let fallbackDataUrl = '';
@@ -6640,10 +6735,14 @@ async function submitEditProfileImpl() {
   const appFilterOverride = document.getElementById('edit-node-app-override').checked;
   const filterMode = document.getElementById('mode-node-allow').checked ? 1 : 0;
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
+  const backgroundFocusX = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-x').value))) / 100;
+  const backgroundFocusY = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-y').value))) / 100;
 
   const payload = {
     id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle,
-    backgroundImageHash: backgroundType === 'image' ? backgroundImageHash : '', authType, user, pass, keyPass, privateKey,
+    backgroundImageHash: backgroundType === 'image' ? backgroundImageHash : '',
+    backgroundFocusX, backgroundFocusY,
+    authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
     verifyCertFingerprint, serverCertFingerprint,

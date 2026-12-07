@@ -2,6 +2,10 @@ package app.fjj.stun.repo
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,6 +71,31 @@ class ProfileIconManagerTest {
         CgIY2173RkGF1RTbAxsJtBCc4+AdX+vUeV2gAAAA
         """.trimIndent()
     )
+
+    @Test
+    fun transparentLogoBoundsUseFitCenterWhileCircularPhotoUsesCrop() {
+        val logo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.TRANSPARENT)
+            Canvas(this).drawRect(20f, 20f, 80f, 80f, Paint().apply { color = Color.WHITE })
+        }
+        val photo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.TRANSPARENT)
+            // Build the edge-to-edge circular alpha mask pixel-by-pixel so Robolectric's
+            // Canvas rasterization cannot shrink the detected bounds by antialiasing.
+            for (y in 0 until height) for (x in 0 until width) {
+                val dx = x - 49.5f
+                val dy = y - 49.5f
+                if (dx * dx + dy * dy <= 50f * 50f) setPixel(x, y, Color.WHITE)
+            }
+        }
+        try {
+            assertTrue(ProfileIconManager.shouldFitCenter(logo))
+            assertFalse(ProfileIconManager.shouldFitCenter(photo))
+        } finally {
+            logo.recycle()
+            photo.recycle()
+        }
+    }
 
     @Test
     fun contentAddressedStorageDeduplicatesAndVerifiesBytes() {
@@ -184,5 +213,29 @@ class ProfileIconManagerTest {
         assertFalse(ProfileBackgroundManager.isValidWebp(oversized))
         assertFalse(ProfileBackgroundManager.isDecodableWebp(oversized))
     }
+
+
+    @Test
+    fun transparentArtworkIsDetectedAndExifRotationIsApplied() {
+        val transparent = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+        transparent.eraseColor(Color.TRANSPARENT)
+        transparent.setPixel(40, 20, Color.WHITE)
+        assertTrue(ProfileIconManager.hasMeaningfulTransparency(transparent))
+
+        val opaque = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+        opaque.eraseColor(Color.WHITE)
+        assertFalse(ProfileIconManager.hasMeaningfulTransparency(opaque))
+
+        val rotated = ProfileIconManager.orientBitmap(
+            opaque,
+            android.media.ExifInterface.ORIENTATION_ROTATE_90
+        )
+        assertEquals(40, rotated.width)
+        assertEquals(80, rotated.height)
+        if (rotated !== opaque) rotated.recycle()
+        transparent.recycle()
+        opaque.recycle()
+    }
+
 
 }

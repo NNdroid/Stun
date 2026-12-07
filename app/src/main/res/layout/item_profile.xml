@@ -84,7 +84,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/profile_icon"
                     android:importantForAccessibility="no"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
                     android:visibility="gone" />
 
             </com.google.android.material.card.MaterialCardView>

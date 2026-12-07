@@ -76,6 +76,38 @@ class ProfileAdapterParityTest {
      * 这类极难查的问题。所以直接禁掉字段名。
      */
     @Test
+    fun allThreeLayoutsBindTheSharedProfileBackgroundLayer() {
+        for ((name, path) in adapters) {
+            val adapter = code(path)
+            assertTrue("$name 应把背景 ImageView 注入共享适配器", adapter.contains("binding.profileRowBackground"))
+            val layoutPath = "$name/src/main/res/layout/item_profile_$name.xml"
+            val layout = File(repoRoot, layoutPath).readText()
+            assertTrue("$name 布局应有独立背景覆盖层", layout.contains("@+id/profile_row_background"))
+            assertTrue("$name 背景覆盖层不应参与行内容测量", layout.contains("android:scaleType=\"centerCrop\""))
+        }
+        val base = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
+        assertTrue("共享适配器应渲染三种背景模式", base.contains("Profile.BACKGROUND_TYPE_SOLID") &&
+            base.contains("Profile.BACKGROUND_TYPE_GRADIENT") && base.contains("Profile.BACKGROUND_TYPE_IMAGE"))
+    }
+
+    @Test
+    fun customBackgroundContrastAlsoCoversBadgesAndCornerActions() {
+        val appAdapter = code("app/src/main/java/app/fjj/stun/ui/ProfileAdapter.kt")
+        assertTrue("手机端应统一处理卡片徽标对比度", appAdapter.contains("applyCardChromeContrast"))
+        assertTrue("手机端更多操作按钮应使用对比色", appAdapter.contains("btnMore.imageTintList"))
+        assertTrue("收藏操作按钮应保持可辨识", appAdapter.contains("actionSurface(binding.btnFavorite)"))
+
+        val tvAdapter = code("tv/src/main/java/app/fjj/stun/tv/ProfileAdapterTV.kt")
+        assertTrue("TV 协议徽标应应用对比度", tvAdapter.contains("applyBadgeContrast"))
+        assertTrue("TV 选中徽标应应用对比度", tvAdapter.contains("holder.tvSelectedBadge"))
+        assertTrue("TV 图片背景应复用统一的可读性遮罩", tvAdapter.contains("ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA"))
+        assertFalse("TV 不应使用较弱的硬编码图片遮罩", tvAdapter.contains("Color.argb(92, 0, 0, 0)"))
+
+        val shared = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
+        assertTrue("Car/XR/Wear 协议徽标应应用对比度", shared.contains("views.type.setTextColor(custom)"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)

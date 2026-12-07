@@ -3,6 +3,10 @@ package app.fjj.stun.repo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.view.View
+import app.fjj.stun.core.R
+import android.widget.ImageView
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.LinearGradient
@@ -14,6 +18,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.media.ExifInterface
 import android.util.LruCache
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -30,8 +35,50 @@ object ProfileBackgroundManager {
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
-    private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
+    /**
+     * Apply a cover crop around a normalized focal point. The source bitmap is never
+     * mutated; focus coordinates are clamped so the image always covers the view.
+     */
+    @Synchronized
+    fun setFocusCrop(view: ImageView, bitmap: Bitmap?, focusX: Float = 0.5f, focusY: Float = 0.5f) {
+        (view.getTag(R.id.profile_background_focus_crop_listener) as? View.OnLayoutChangeListener)
+            ?.let(view::removeOnLayoutChangeListener)
+        view.setTag(R.id.profile_background_focus_crop_listener, null)
+        if (bitmap == null) {
+            view.setImageDrawable(null)
+            view.scaleType = ImageView.ScaleType.CENTER_CROP
+            return
+        }
+        val x = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val y = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val matrix = Matrix()
+        fun updateMatrix(target: ImageView) {
+            val width = target.width.toFloat()
+            val height = target.height.toFloat()
+            if (width <= 0f || height <= 0f) return
+            val scale = maxOf(width / bitmap.width, height / bitmap.height)
+            val scaledWidth = bitmap.width * scale
+            val scaledHeight = bitmap.height * scale
+            val left = (width * 0.5f - x * scaledWidth).coerceIn(width - scaledWidth, 0f)
+            val top = (height * 0.5f - y * scaledHeight).coerceIn(height - scaledHeight, 0f)
+            matrix.setValues(floatArrayOf(
+                scale, 0f, left,
+                0f, scale, top,
+                0f, 0f, 1f
+            ))
+            target.imageMatrix = matrix
+        }
+        val listener = View.OnLayoutChangeListener { changed, _, _, _, _, _, _, _, _ ->
+            updateMatrix(changed as ImageView)
+        }
+        view.setTag(R.id.profile_background_focus_crop_listener, listener)
+        view.addOnLayoutChangeListener(listener)
+        view.scaleType = ImageView.ScaleType.MATRIX
+        view.setImageBitmap(bitmap)
+        updateMatrix(view)
     }
 
     @Synchronized
@@ -122,7 +169,17 @@ object ProfileBackgroundManager {
 
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
-        val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        val exifOrientation = if (Build.VERSION.SDK_INT < 28) {
+            runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    ExifInterface(input).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        } else ExifInterface.ORIENTATION_NORMAL
+        val decodedBitmap = if (Build.VERSION.SDK_INT >= 28) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                 val width = info.size.width
                 val height = info.size.height
@@ -145,6 +202,9 @@ object ProfileBackgroundManager {
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: error("Unable to decode selected image")
         }
+        val bitmap = if (Build.VERSION.SDK_INT < 28) {
+            ProfileIconManager.orientBitmap(decodedBitmap, exifOrientation)
+        } else decodedBitmap
         try {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
@@ -167,7 +227,10 @@ object ProfileBackgroundManager {
                 if (best != null) break
             }
             return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
-        } finally { bitmap.recycle() }
+        } finally {
+            if (bitmap !== decodedBitmap) bitmap.recycle()
+            decodedBitmap.recycle()
+        }
     }
 
     private fun directory(context: Context) = File(context.filesDir, DIRECTORY)

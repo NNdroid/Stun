@@ -1,12 +1,16 @@
 package app.fjj.stun.ui
 
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -29,9 +33,10 @@ import androidx.appcompat.R as AppCompatR
  * 真正逐字复制的只有 Kotlin 侧 —— 那才是这里收口的对象。
  *
  * ## 扩展方式
- * 端差异只剩两处，都通过构造函数参数表达，不需要子类：
+ * 端差异通过构造函数参数与各自布局的 RowViews 映射表达，不需要复制绑定逻辑：
  *  - [showAddress] / [showDelay]：手表传 false（布局里没有对应控件，传 true 会 NPE）；
- *  - [selectedStrokeWidthPx]：手表描边 4px，车机与头显 6px。
+ *  - [selectedStrokeWidthPx]：手表描边 4px，车机与头显 6px；
+ *  - [RowViews.background]：三端统一由基类渲染纯色、渐变和 SHA-256 WebP 背景，图片使用统一遮罩并恢复默认文字颜色。
  * view 引用通过 [RowViews] 契约注入 —— 各端 ViewBinding 生成的类名不同
  * （`ItemProfileCarBinding` / `ItemProfileXrBinding` / …），基类不能持有具体类型。
  */
@@ -55,6 +60,7 @@ abstract class ProfileRowAdapter(
         val root: View
         val card: MaterialCardView
         val activeDot: View
+        val background: android.widget.ImageView
         val name: android.widget.TextView
         val type: android.widget.TextView
         /** 布局无地址控件时传 null —— 不要传一个隐藏的 TextView，隐藏 ≠ 不存在。 */
@@ -102,6 +108,12 @@ abstract class ProfileRowAdapter(
     override fun getItemCount(): Int = profiles.size
 
     inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
+        private val defaultNameColor = views.name.currentTextColor
+        private val defaultAddressColor = views.address?.currentTextColor
+        private val defaultTypeColor = views.type.currentTextColor
+        private val defaultTypeTint = views.type.backgroundTintList
+        private val defaultTypeBackground = views.type.background?.constantState
+        private val defaultCardBackgroundColor = views.card.cardBackgroundColor?.defaultColor ?: Color.LTGRAY
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -130,12 +142,74 @@ abstract class ProfileRowAdapter(
             }
 
             views.activeDot.visibility = if (isSelected) View.VISIBLE else View.GONE
+            bindBackground(profile)
 
             val primaryColor = MaterialColors.getColor(views.root, AppCompatR.attr.colorPrimary)
             views.card.strokeColor = if (isSelected) primaryColor else Color.TRANSPARENT
             views.card.strokeWidth = if (isSelected) selectedStrokeWidthPx else 0
 
             views.root.setOnClickListener { onProfileClick(profile) }
+        }
+
+        private fun bindBackground(profile: Profile) {
+            val context = views.root.context
+            val image = views.background
+            ProfileBackgroundManager.setFocusCrop(image, null)
+            image.clearColorFilter()
+            val fallback = defaultCardBackgroundColor
+            val custom = when (profile.backgroundType) {
+                Profile.BACKGROUND_TYPE_SOLID -> {
+                    val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                    views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(GradientDrawable().apply { setColor(color) })
+                    ProfileBackgroundContrast.textColor(color)
+                }
+                Profile.BACKGROUND_TYPE_GRADIENT -> {
+                    val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                    val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                    views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(
+                        ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle)
+                    )
+                    ProfileBackgroundContrast.textColor(start, end, gradient = true)
+                }
+                Profile.BACKGROUND_TYPE_IMAGE -> {
+                    val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
+                    if (bitmap == null) {
+                        views.card.setCardBackgroundColor(fallback)
+                        null
+                    } else {
+                        views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        image.setColorFilter(
+                            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+                            android.graphics.PorterDuff.Mode.SRC_ATOP
+                        )
+                        Color.WHITE
+                    }
+                }
+                else -> {
+                    views.card.setCardBackgroundColor(fallback)
+                    null
+                }
+            }
+            image.visibility = if (custom != null) View.VISIBLE else View.GONE
+            views.name.setTextColor(custom ?: defaultNameColor)
+            views.address?.let { it.setTextColor(custom ?: defaultAddressColor ?: it.currentTextColor) }
+            if (custom != null) {
+                val chipSurface = if (custom == Color.WHITE) Color.argb(150, 0, 0, 0)
+                    else Color.argb(190, 255, 255, 255)
+                views.type.setTextColor(custom)
+                views.type.backgroundTintList = null
+                views.type.background = GradientDrawable().apply {
+                    cornerRadius = 6f * context.resources.displayMetrics.density
+                    setColor(chipSurface)
+                }
+            } else {
+                views.type.setTextColor(defaultTypeColor)
+                views.type.backgroundTintList = defaultTypeTint
+                views.type.background = defaultTypeBackground?.newDrawable()?.mutate()
+            }
         }
     }
 }

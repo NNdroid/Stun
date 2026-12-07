@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.graphics.Rect
 import android.os.Build
 import android.graphics.ImageDecoder
@@ -242,11 +244,22 @@ object ProfileIconManager {
     }
 
     /**
-     * Decode an untrusted content URI with a sampled bitmap, center-crop to a square,
-     * resize to 128×128, encode WebP, then persist through the same bounded validator.
+     * Decode an untrusted content URI with a sampled bitmap. Opaque photos are center-cropped
+     * into a circular avatar; transparent artwork keeps its full canvas with a safe inset.
+     * Encode a bounded WebP and persist through the same content-addressed validator.
      */
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
+        val exifOrientation = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    ExifInterface(input).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        } else ExifInterface.ORIENTATION_NORMAL
         val decoded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val source = ImageDecoder.createSource(resolver, uri)
             ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -289,80 +302,162 @@ object ProfileIconManager {
             } ?: throw IllegalArgumentException("Unable to decode selected image")
         }
 
+        var oriented: Bitmap? = null
+        var sourceBitmap: Bitmap = decoded
         var square: Bitmap? = null
-        var scaled: Bitmap? = null
-        var circular: Bitmap? = null
+        var outputBitmap: Bitmap? = null
         try {
-            val side = minOf(decoded.width, decoded.height)
-            square = Bitmap.createBitmap(
-                decoded,
-                (decoded.width - side) / 2,
-                (decoded.height - side) / 2,
-                side,
-                side
-            )
+            sourceBitmap = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                orientBitmap(decoded, exifOrientation).also { if (it !== decoded) oriented = it }
+            } else decoded
+            val preserveTransparentCanvas = hasMeaningfulTransparency(sourceBitmap)
+            val source: Bitmap = if (preserveTransparentCanvas) {
+                sourceBitmap
+            } else {
+                val side = minOf(sourceBitmap.width, sourceBitmap.height)
+                Bitmap.createBitmap(
+                    sourceBitmap,
+                    (sourceBitmap.width - side) / 2,
+                    (sourceBitmap.height - side) / 2,
+                    side,
+                    side
+                ).also { square = it }
+            }
 
-            // A real circular alpha mask, not a rounded-rectangle drawable. This keeps
-            // the corners transparent in the stored WebP and in exported/shared icons.
             var preferred: ByteArray? = null
             var fallback: ByteArray? = null
             for (dimension in listOf(128, 112, 96, 80, 64)) {
-                scaled = Bitmap.createScaledBitmap(square, dimension, dimension, true)
-                circular = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(circular)
-                val path = Path().apply {
-                    addCircle(
-                        dimension / 2f,
-                        dimension / 2f,
-                        dimension / 2f,
-                        Path.Direction.CW
-                    )
-                }
-                canvas.save()
-                canvas.clipPath(path)
+                val canvasBitmap = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
+                outputBitmap = canvasBitmap
+                val canvas = Canvas(canvasBitmap)
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                canvas.drawBitmap(
-                    scaled,
-                    null,
-                    Rect(0, 0, dimension, dimension),
-                    paint
+                val scale = if (preserveTransparentCanvas) {
+                    minOf(
+                        dimension * 0.70f / source.width,
+                        dimension * 0.70f / source.height
+                    )
+                } else {
+                    dimension.toFloat() / source.width
+                }
+                val drawWidth = source.width * scale
+                val drawHeight = source.height * scale
+                val destination = Rect(
+                    ((dimension - drawWidth) / 2f).toInt(),
+                    ((dimension - drawHeight) / 2f).toInt(),
+                    ((dimension + drawWidth) / 2f).toInt(),
+                    ((dimension + drawHeight) / 2f).toInt()
                 )
-                canvas.restore()
+                if (preserveTransparentCanvas) {
+                    // Preserve the complete transparent logo canvas and its visual padding.
+                    canvas.drawBitmap(source, null, destination, paint)
+                } else {
+                    // Opaque photographs retain the existing circular avatar treatment.
+                    val circle = Path().apply {
+                        addCircle(dimension / 2f, dimension / 2f, dimension / 2f, Path.Direction.CW)
+                    }
+                    canvas.save()
+                    canvas.clipPath(circle)
+                    canvas.drawBitmap(source, null, Rect(0, 0, dimension, dimension), paint)
+                    canvas.restore()
+                }
 
                 for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42)) {
-                    val output = ByteArrayOutputStream()
-                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val stream = ByteArrayOutputStream()
+                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && preserveTransparentCanvas) {
+                        Bitmap.CompressFormat.WEBP_LOSSLESS
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         Bitmap.CompressFormat.WEBP_LOSSY
                     } else {
                         @Suppress("DEPRECATION")
                         Bitmap.CompressFormat.WEBP
                     }
-                    if (!circular.compress(format, quality, output)) {
+                    if (!canvasBitmap.compress(format, quality, stream)) {
                         throw IllegalStateException("WebP encoding failed")
                     }
-                    val candidate = output.toByteArray()
+                    val candidate = stream.toByteArray()
                     if (candidate.size <= PREFERRED_IMAGE_BYTES) {
                         preferred = candidate
                         break
                     }
                     if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
                 }
+                canvasBitmap.recycle()
+                outputBitmap = null
                 if (preferred != null) break
-                scaled.recycle()
-                scaled = null
-                circular.recycle()
-                circular = null
             }
 
             val bytes = preferred ?: fallback
                 ?: throw IllegalArgumentException("Unable to compress icon below 64 KiB")
             return saveWebp(context, bytes)
         } finally {
-            scaled?.recycle()
-            circular?.recycle()
-            if (square !== decoded) square?.recycle()
+            outputBitmap?.takeIf { !it.isRecycled }?.recycle()
+            if (square != null && square !== sourceBitmap && !square.isRecycled) square.recycle()
+            oriented?.takeIf { !it.isRecycled }?.recycle()
             decoded.recycle()
         }
+    }
+
+    /** Apply EXIF orientation for the legacy BitmapFactory decoder path. */
+    internal fun orientBitmap(source: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return source
+        }
+        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+    }
+
+    /** Detect actual alpha transparency, not just an ARGB decoder configuration. */
+    internal fun hasMeaningfulTransparency(bitmap: Bitmap): Boolean {
+        if (!bitmap.hasAlpha()) return false
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return pixels.any { (it ushr 24) < 255 }
+    }
+
+    /**
+     * Imported transparent logos are fitted into a padded square canvas, while photos
+     * are stored as edge-to-edge circular crops. Inspect the actual alpha bounds rather
+     * than Bitmap.hasAlpha(), which only reports the bitmap's pixel format capability.
+     */
+    fun shouldFitCenter(bitmap: Bitmap): Boolean {
+        if (!bitmap.hasAlpha()) return false
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0) return false
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        var minX = width
+        var minY = height
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until height) {
+            val row = y * width
+            for (x in 0 until width) {
+                if ((pixels[row + x] ushr 24) > 8) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return true
+        val contentWidth = maxX - minX + 1
+        val contentHeight = maxY - minY + 1
+        return contentWidth < width * 0.90f || contentHeight < height * 0.90f
     }
 
     private fun iconDirectory(context: Context): File =

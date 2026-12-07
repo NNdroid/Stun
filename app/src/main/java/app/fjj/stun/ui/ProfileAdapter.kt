@@ -99,6 +99,12 @@ class ProfileAdapter(
             } else null
             if (iconBitmap != null) {
                 tvAvatarLetter.visibility = View.GONE
+                // Opaque photos fill the circular avatar; transparent logo artwork keeps its full canvas.
+                ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(iconBitmap)) {
+                    android.widget.ImageView.ScaleType.FIT_CENTER
+                } else {
+                    android.widget.ImageView.ScaleType.CENTER_CROP
+                }
                 ivAvatarImage.setImageBitmap(iconBitmap)
                 ivAvatarImage.visibility = View.VISIBLE
             } else {
@@ -277,6 +283,7 @@ class ProfileAdapter(
             cardView.strokeColor = primaryColor
             
             renderCardBackground(this, profile, if (isSelected) surfaceHigh else surfaceLow)
+            applyCardChromeContrast(this, profile, if (isSelected) surfaceHigh else surfaceLow)
             
             val delay = delays[profile.id] ?: ""
             tvDelay.text = delay
@@ -315,7 +322,7 @@ class ProfileAdapter(
     private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
         val image = binding.ivCardBackground
         var renderedCustom = false
-        image.setImageDrawable(null)
+        ProfileBackgroundManager.setFocusCrop(image, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
@@ -337,7 +344,7 @@ class ProfileAdapter(
                 val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
                 if (bitmap != null) {
                     binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                    image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
+                    ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
                     image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     image.visibility = View.VISIBLE
                     renderedCustom = true
@@ -365,6 +372,101 @@ class ProfileAdapter(
             Color.parseColor(profile.backgroundColorEnd)
         }.getOrDefault(start) else start
         return ProfileBackgroundContrast.textColor(start, end, gradient)
+    }
+
+    /**
+     * Custom card backgrounds must also preserve contrast for chips and corner actions.
+     * Badges use a translucent counter-surface; action buttons get a bounded ripple surface.
+     */
+    private fun applyCardChromeContrast(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        fallback: Int
+    ) {
+        val custom = profile.backgroundType in setOf(
+            Profile.BACKGROUND_TYPE_SOLID,
+            Profile.BACKGROUND_TYPE_GRADIENT,
+            Profile.BACKGROUND_TYPE_IMAGE
+        )
+        val context = binding.root.context
+        if (!custom) {
+            restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)
+            restoreBadge(binding.tvSni, "colorOnSecondaryContainer", "colorSecondaryContainer")
+            restoreBadge(binding.tvHost, "colorOnTertiaryContainer", "colorTertiaryContainer")
+            restoreBadge(binding.tvSubBadge, "colorOnSecondaryContainer", "colorSecondaryContainer")
+            binding.tvSubBadge.compoundDrawableTintList = colorStateList(context, "colorOnSecondaryContainer")
+            binding.ivDnsBadge.imageTintList = colorStateList(context, "colorTertiary")
+            listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
+                binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                it.background = null
+            }
+            listOf(binding.ivKeyAuth, binding.ivTlsFingerprintAuth, binding.ivSshFingerprintAuth,
+                binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                it.imageTintList = colorStateList(context, "colorSecondary")
+            }
+            binding.btnMore.imageTintList = colorStateList(context, "colorOnSurfaceVariant")
+            binding.btnMore.background = themedSelectableBackground(binding.btnMore)
+            binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
+            return
+        }
+
+        val foreground = cardContrastColor(profile, fallback)
+        val chipSurface = if (foreground == Color.WHITE) {
+            Color.argb(150, 0, 0, 0)
+        } else {
+            Color.argb(190, 255, 255, 255)
+        }
+        listOf(binding.tvType, binding.tvSni, binding.tvHost, binding.tvSubBadge).forEach { badge ->
+            badge.setTextColor(foreground)
+            badge.backgroundTintList = null
+            badge.background = GradientDrawable().apply {
+                cornerRadius = 6f * context.resources.displayMetrics.density
+                setColor(chipSurface)
+            }
+        }
+        binding.tvSubBadge.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(foreground)
+        listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
+            binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+            it.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+            it.background = GradientDrawable().apply {
+                cornerRadius = 5f * context.resources.displayMetrics.density
+                setColor(chipSurface)
+            }
+        }
+
+        val ripple = android.content.res.ColorStateList.valueOf(
+            if (foreground == Color.WHITE) 0x66FFFFFF else 0x55000000
+        )
+        fun actionSurface(view: View) {
+            val content = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(chipSurface)
+            }
+            view.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
+        }
+        binding.btnMore.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+        actionSurface(binding.btnMore)
+        actionSurface(binding.btnFavorite)
+    }
+
+    private fun restoreBadge(view: android.widget.TextView, textAttr: String, backgroundAttr: String?) {
+        val context = view.context
+        view.setBackgroundResource(R.drawable.bg_badge_type)
+        view.setTextColor(getThemeColor(context, textAttr, Color.WHITE))
+        view.backgroundTintList = backgroundAttr?.let { colorStateList(context, it) }
+    }
+
+    private fun colorStateList(context: android.content.Context, attrName: String): android.content.res.ColorStateList =
+        android.content.res.ColorStateList.valueOf(getThemeColor(context, attrName, Color.WHITE))
+
+    private fun themedSelectableBackground(view: View): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        return if (view.context.theme.resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, value, true
+            )) {
+            androidx.appcompat.content.res.AppCompatResources.getDrawable(view.context, value.resourceId)
+        } else null
     }
 
     /** 星标：实心暖色=已收藏，空心中性色=未收藏；点击原地切换（落库由接线方负责）。 */

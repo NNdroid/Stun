@@ -601,7 +601,7 @@ class McpProfileArgsTest {
 
     private companion object {
         /** `r.has("x")` / `r.string("x")` / `r.int("x")` / `r.bool("x")` 形态。 */
-        val KEY_METHOD = Regex("""\br\s*\.\s*(?:has|string|int|long|bool)\s*\(\s*"(\w+)"""")
+        val KEY_METHOD = Regex("""\br\s*\.\s*(?:has|string|int|long|bool|float)\s*\(\s*"(\w+)"""")
 
         /**
          * 两个分支，键名分别在捕获组 1 与组 2（调用处用 `ifEmpty` 归一）：

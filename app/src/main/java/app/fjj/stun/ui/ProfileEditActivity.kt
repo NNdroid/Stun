@@ -1204,7 +1204,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         collect(binding.root)
         values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}"
-        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}"
+        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundFocusX}:${currentProfile.backgroundFocusY}"
         return values.sorted().joinToString("\\u0000")
     }
 
@@ -1436,13 +1436,15 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             setPadding(dp(2), 0, 0, dp(8))
         }
         content.addView(previewHeading)
+        val previewWidthDp = resources.displayMetrics.widthPixels / density * 0.94f - 40f
+        val previewHeightDp = (previewWidthDp * 9f / 16f).toInt().coerceAtLeast(120)
         val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
             radius = dp(18).toFloat()
             cardElevation = dp(2).toFloat()
             strokeWidth = dp(1)
             strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
             clipToOutline = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(124)).apply { bottomMargin = dp(18) }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(previewHeightDp)).apply { bottomMargin = dp(18) }
         }
         val frame = android.widget.FrameLayout(this)
         val previewImage = android.widget.ImageView(this).apply {
@@ -1470,7 +1472,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER
         }
         val previewAvatarImage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             visibility = View.GONE
         }
         previewAvatarFrame.addView(previewAvatar, android.widget.FrameLayout.LayoutParams(-1, -1))
@@ -1730,6 +1732,34 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         imagePanel.addView(imageRow)
         content.addView(imagePanel)
 
+        val focusControls = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
+            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(10)
+                bottomMargin = dp(10)
+            }
+        }
+        val focusXLabel = android.widget.TextView(this).apply { textSize = 12f }
+        val focusX = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = ((backgroundDraft?.backgroundFocusX ?: 0.5f) * 100).toInt().coerceIn(0, 100)
+        }
+        val focusYLabel = android.widget.TextView(this).apply { textSize = 12f }
+        val focusY = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = ((backgroundDraft?.backgroundFocusY ?: 0.5f) * 100).toInt().coerceIn(0, 100)
+        }
+        focusControls.addView(focusXLabel)
+        focusControls.addView(focusX)
+        focusControls.addView(focusYLabel)
+        focusControls.addView(focusY)
+        content.addView(focusControls)
+
         fun parseColor(value: String, fallback: Int): Int =
             if (Regex("^#[0-9a-fA-F]{6}$").matches(value.trim())) runCatching { Color.parseColor(value.trim()) }.getOrDefault(fallback) else fallback
 
@@ -1817,7 +1847,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }.getOrDefault(Color.DKGRAY)
             val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
             val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
-            previewImage.setImageDrawable(null)
+            focusControls.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
+            focusXLabel.text = getString(CoreR.string.profile_background_focus_horizontal, focusX.progress)
+            focusYLabel.text = getString(CoreR.string.profile_background_focus_vertical, focusY.progress)
+            ProfileBackgroundManager.setFocusCrop(previewImage, null)
             when (draft.backgroundType) {
                 Profile.BACKGROUND_TYPE_SOLID -> {
                     previewCard.setCardBackgroundColor(start)
@@ -1834,7 +1867,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     val bitmap = ProfileBackgroundManager.loadBitmap(this, draft.backgroundImageHash)
                     if (bitmap != null) {
                         previewCard.setCardBackgroundColor(Color.TRANSPARENT)
-                        previewImage.setImageDrawable(BitmapDrawable(resources, bitmap))
+                        ProfileBackgroundManager.setFocusCrop(
+                            previewImage, bitmap, draft.backgroundFocusX, draft.backgroundFocusY
+                        )
                         previewImage.visibility = View.VISIBLE
                         scrim.visibility = View.VISIBLE
                     } else {
@@ -1866,6 +1901,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
                     currentProfile.iconValue == iconDigest && bitmap != null
                 ) {
+                    previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                        android.widget.ImageView.ScaleType.FIT_CENTER
+                    } else {
+                        android.widget.ImageView.ScaleType.CENTER_CROP
+                    }
                     previewAvatarImage.setImageBitmap(bitmap)
                     previewAvatarImage.visibility = View.VISIBLE
                     previewAvatar.visibility = View.GONE
@@ -1884,6 +1924,22 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundColorEnd = it?.toString()?.trim().orEmpty())
             updatePreview()
         }
+        focusX.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusX = progress / 100f)
+                updatePreview()
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+        })
+        focusY.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusY = progress / 100f)
+                updatePreview()
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+        })
         angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                 backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
@@ -1945,7 +2001,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundColor = start.ifBlank { draft.backgroundColor },
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
                     backgroundGradientAngle = angle.progress,
-                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else ""
+                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else "",
+                    backgroundFocusX = draft.backgroundFocusX.coerceIn(0f, 1f),
+                    backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f)
                 )
                 dialog.dismiss()
             }
@@ -1988,7 +2046,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (backgroundEditorActive && sessionId == backgroundEditorGeneration) {
                     backgroundDraft = (backgroundDraft ?: currentProfile).copy(
                         backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
-                        backgroundImageHash = digest
+                        backgroundImageHash = digest,
+                        backgroundFocusX = 0.5f,
+                        backgroundFocusY = 0.5f
                     )
                     backgroundPreviewUpdater?.invoke()
                 }

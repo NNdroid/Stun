@@ -842,4 +842,6 @@
 <string name="xr_horizon_status_error">Erreur VPN</string>
 <string name="xr_horizon_status_unknown">État VPN indisponible</string>
 <string name="xr_horizon_tproxy_root_required">L’accès root est requis pour utiliser le proxy transparent sur cet appareil.</string>
+    <string name="profile_background_focus_horizontal">Focus horizontal : %1$d%%</string>
+    <string name="profile_background_focus_vertical">Focus vertical : %1$d%%</string>
 </resources>

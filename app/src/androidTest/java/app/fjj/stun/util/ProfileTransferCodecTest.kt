@@ -41,7 +41,9 @@ class ProfileTransferCodecTest {
             iconType = Profile.ICON_TYPE_IMAGE,
             iconValue = hash,
             backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
-            backgroundImageHash = backgroundHash
+            backgroundImageHash = backgroundHash,
+            backgroundFocusX = 0.18f,
+            backgroundFocusY = 0.74f
         )
         val emojiProfile = Profile(
             name = "Emoji node",
@@ -51,7 +53,9 @@ class ProfileTransferCodecTest {
             backgroundType = Profile.BACKGROUND_TYPE_GRADIENT,
             backgroundColor = "#123456",
             backgroundColorEnd = "#ABCDEF",
-            backgroundGradientAngle = 225
+            backgroundGradientAngle = 225,
+            backgroundFocusX = 0.7f,
+            backgroundFocusY = 0.3f
         )
 
         val json = ProfileTransferCodec.encodeProfiles(context, listOf(imageProfile, emojiProfile))
@@ -72,10 +76,14 @@ class ProfileTransferCodecTest {
         assertEquals("🇭🇰", restored[1].iconValue)
         assertEquals(Profile.BACKGROUND_TYPE_IMAGE, restored[0].backgroundType)
         assertEquals(backgroundHash, restored[0].backgroundImageHash)
+        assertEquals(0.18f, restored[0].backgroundFocusX)
+        assertEquals(0.74f, restored[0].backgroundFocusY)
         assertEquals(Profile.BACKGROUND_TYPE_GRADIENT, restored[1].backgroundType)
         assertEquals("#123456", restored[1].backgroundColor)
         assertEquals("#ABCDEF", restored[1].backgroundColorEnd)
         assertEquals(225, restored[1].backgroundGradientAngle)
+        assertEquals(0.7f, restored[1].backgroundFocusX)
+        assertEquals(0.3f, restored[1].backgroundFocusY)
         assertTrue(ProfileIconManager.loadWebp(context, restored[0].iconValue)!!.contentEquals(imageBytes))
         assertTrue(ProfileBackgroundManager.loadWebp(context, restored[0].backgroundImageHash)!!.contentEquals(imageBytes))
     }

@@ -31,6 +31,7 @@ class ProfileAdapterWear(
             override val root: View = binding.root
             override val card: MaterialCardView = binding.cardWearItem
             override val activeDot: View = binding.wearItemActiveDot
+            override val background: android.widget.ImageView = binding.profileRowBackground
             override val name = binding.tvWearItemName
             override val type = binding.tvWearItemType
             // 布局里没有这两项 —— 传 null 而不是隐藏的 View，隐藏 ≠ 不存在
