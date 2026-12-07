@@ -111,9 +111,7 @@ object ProfileBackgroundManager {
         }
 
     fun isValidWebp(bytes: ByteArray): Boolean =
-        bytes.size in 16..MAX_IMAGE_BYTES &&
-            bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) &&
-            bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())
+        ProfileIconManager.hasSafeWebpDimensions(bytes, MAX_IMAGE_BYTES, MAX_DIMENSION)
 
     fun isDecodableWebp(bytes: ByteArray): Boolean {
         if (!isValidWebp(bytes)) return false
