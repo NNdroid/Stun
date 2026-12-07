@@ -96,8 +96,9 @@ class ProfileTransferCodecTest {
         assertEquals("🇭🇰", restored[1].iconValue)
         assertEquals(Profile.BACKGROUND_TYPE_IMAGE, restored[0].backgroundType)
         assertTrue(backgroundHash != restored[0].backgroundImageHash)
-        assertEquals(0.18f, restored[0].backgroundFocusX)
-        assertEquals(0.74f, restored[0].backgroundFocusY)
+        // The selected focal point is baked into the canonical 16:9 pixels.
+        assertEquals(0.5f, restored[0].backgroundFocusX)
+        assertEquals(0.5f, restored[0].backgroundFocusY)
         assertEquals(Profile.BACKGROUND_TYPE_GRADIENT, restored[1].backgroundType)
         assertEquals("#123456", restored[1].backgroundColor)
         assertEquals("#ABCDEF", restored[1].backgroundColorEnd)
