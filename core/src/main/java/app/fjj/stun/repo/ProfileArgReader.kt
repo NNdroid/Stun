@@ -49,6 +49,7 @@ interface ProfileArgReader {
 
     fun int(key: String): Int?
     fun long(key: String): Long?
+    fun float(key: String): Float?
     fun bool(key: String): Boolean?
 
     companion object {
@@ -71,6 +72,8 @@ private class GsonReader(private val obj: JsonObject) : ProfileArgReader {
     override fun int(key: String): Int? = obj.get(key)?.takeUnless { it.isJsonNull }?.asInt
 
     override fun long(key: String): Long? = obj.get(key)?.takeUnless { it.isJsonNull }?.asLong
+
+    override fun float(key: String): Float? = obj.get(key)?.takeUnless { it.isJsonNull }?.asFloat
 
     override fun bool(key: String): Boolean? = obj.get(key)?.takeUnless { it.isJsonNull }?.asBoolean
 }
@@ -96,6 +99,8 @@ private class MapReader(private val m: Map<String, Any?>) : ProfileArgReader {
     override fun int(key: String): Int? = num(key)?.toInt()
 
     override fun long(key: String): Long? = num(key)?.toLong()
+
+    override fun float(key: String): Float? = num(key)?.toFloat()
 
     override fun bool(key: String): Boolean? = m[key] as? Boolean
 }
