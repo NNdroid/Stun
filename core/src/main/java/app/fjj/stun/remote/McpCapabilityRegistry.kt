@@ -38,6 +38,8 @@ internal object McpCapabilityRegistry {
                         add("required", reqArr)
                     }
                 })
+                // A tool is not exposed until its side-effect/risk policy is explicitly reviewed.
+                add("annotations", McpToolPolicy.annotationsFor(name))
             })
         }
 
