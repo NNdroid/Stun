@@ -3,6 +3,10 @@ package app.fjj.stun.repo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.view.View
+import android.widget.ImageView
+import java.util.WeakHashMap
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.LinearGradient
@@ -30,6 +34,47 @@ object ProfileBackgroundManager {
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val focusCropListeners = WeakHashMap<ImageView, View.OnLayoutChangeListener>()
+
+    /**
+     * Apply a cover crop around a normalized focal point. The source bitmap is never
+     * mutated; focus coordinates are clamped so the image always covers the view.
+     */
+    @Synchronized
+    fun setFocusCrop(view: ImageView, bitmap: Bitmap?, focusX: Float = 0.5f, focusY: Float = 0.5f) {
+        focusCropListeners.remove(view)?.let(view::removeOnLayoutChangeListener)
+        if (bitmap == null) {
+            view.setImageDrawable(null)
+            view.scaleType = ImageView.ScaleType.CENTER_CROP
+            return
+        }
+        val x = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val y = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val matrix = Matrix()
+        fun updateMatrix() {
+            val width = view.width.toFloat()
+            val height = view.height.toFloat()
+            if (width <= 0f || height <= 0f) return
+            val scale = maxOf(width / bitmap.width, height / bitmap.height)
+            val scaledWidth = bitmap.width * scale
+            val scaledHeight = bitmap.height * scale
+            val left = (width * 0.5f - x * scaledWidth).coerceIn(width - scaledWidth, 0f)
+            val top = (height * 0.5f - y * scaledHeight).coerceIn(height - scaledHeight, 0f)
+            matrix.setValues(floatArrayOf(
+                scale, 0f, left,
+                0f, scale, top,
+                0f, 0f, 1f
+            ))
+            view.imageMatrix = matrix
+        }
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateMatrix() }
+        focusCropListeners[view] = listener
+        view.addOnLayoutChangeListener(listener)
+        view.scaleType = ImageView.ScaleType.MATRIX
+        view.setImageBitmap(bitmap)
+        updateMatrix()
+    }
+
     private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
