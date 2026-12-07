@@ -44,12 +44,13 @@ The repository PR workflow runs unit tests for core, phone, TV, Android Auto/Car
 ## Build
 
 ```bash
+./gradlew :xr-horizon:testDebugUnitTest
 ./gradlew :xr-horizon:assembleDebug
 ./gradlew :xr-horizon:assembleRelease
 ./gradlew :xr-horizon:bundleRelease
 ```
 
-The module is included in PR CI, release builds, APK ABI verification, and release artifact collection.
+The module is included in PR CI, release builds, APK ABI verification, and release artifact collection. The full PR workflow also validates the TV Play AAB and 16 KB ELF `PT_LOAD` alignment for the Go/JNI libraries.
 
 ## Required device validation
 
