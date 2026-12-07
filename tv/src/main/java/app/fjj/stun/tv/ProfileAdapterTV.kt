@@ -149,7 +149,7 @@ class ProfileAdapterTV(
             ProfileImageLoader.load(
                 holder.ivAvatarImage,
                 "avatar:${profile.id}:$iconHash",
-                { ProfileIconManager.loadBitmap(context, iconHash) }
+                { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
             ) { bitmap ->
                 if (bitmap != null) {
                     holder.tvAvatar.visibility = View.GONE
