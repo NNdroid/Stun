@@ -25,7 +25,8 @@ import java.nio.charset.StandardCharsets
  *
  * The normal Profile JSON fields remain intact for older clients. The additional
  * "icon" object is ignored by older Gson models, while new clients use it to restore
- * the actual image bytes rather than a sender-local file/hash reference. The same applies to the\n * optional background image resource.
+ * the actual image bytes rather than a sender-local file/hash reference. The same applies to the
+ * optional background image resource.
  */
 object ProfileTransferCodec {
     const val MAX_TRANSFER_JSON_BYTES = 4 * 1024 * 1024
