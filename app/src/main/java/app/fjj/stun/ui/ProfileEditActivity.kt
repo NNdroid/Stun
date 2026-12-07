@@ -1662,6 +1662,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
             iconPadding = dp(10)
             minHeight = dp(48)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(44))
             setOnClickListener { launchProfileBackgroundPicker() }
         }
 
@@ -1705,12 +1706,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             visibility = View.GONE
             layoutParams = android.widget.LinearLayout.LayoutParams(dp(28), dp(28)).apply { topMargin = dp(6) }
         }
-        backgroundImageProgress = imageProgress
         imageDetails.addView(imageStatus)
         imageDetails.addView(imageProgress)
         imageDetails.addView(chooseImage)
         val clearImage = com.google.android.material.button.MaterialButton(
-            this, null, com.google.android.material.R.attr.materialButtonTextButtonStyle
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
         ).apply {
             text = "×"
             textSize = 20f
