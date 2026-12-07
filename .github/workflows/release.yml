@@ -212,11 +212,11 @@ jobs:
           VERSION="v1.0.$(date -u +%Y%m%d)-$(git rev-parse --short=7 HEAD)"
 
           echo "📦 Compiling myssh.release.aar..."
-          LDFLAGS="-s -w -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
+          LDFLAGS="-s -w -extldflags=-Wl,-z,max-page-size=16384 -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
           gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -trimpath -o "../../libs/myssh.release.aar" .
           
           echo "📦 Compiling myssh.debug.aar..."
-          LDFLAGS="-X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=true'"
+          LDFLAGS="-extldflags=-Wl,-z,max-page-size=16384 -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=true'"
           gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -o "../../libs/myssh.debug.aar" .
 
       # 各模块的构建脚本只认 core/libs/ 里的两个产物（该目录被 gitignore，本机用
