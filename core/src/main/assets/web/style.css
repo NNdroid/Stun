@@ -747,10 +747,6 @@ input:checked + .toggle-slider:before{
   box-shadow:var(--shadow-card);background-position:center;background-size:cover;
   position:relative;isolation:isolate;overflow:hidden;
 }
-.edit-background-preview::after{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:rgba(0,0,0,.58);
-}
 .edit-background-preview-icon{
   width:46px;height:46px;flex:0 0 46px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;

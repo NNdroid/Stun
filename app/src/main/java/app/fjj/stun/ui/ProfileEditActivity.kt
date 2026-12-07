@@ -32,6 +32,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.ui.viewmodel.ProfileEditViewModel
 import app.fjj.stun.ui.UserFeedback
@@ -1419,7 +1420,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             visibility = View.GONE
         }
-        val scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0.28f; visibility = View.GONE }
+        val scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA / 255f; visibility = View.GONE }
         val previewText = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1692,9 +1693,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     scrim.visibility = View.GONE
                 }
             }
-            val average = Color.rgb((Color.red(start) + Color.red(end)) / 2, (Color.green(start) + Color.green(end)) / 2, (Color.blue(start) + Color.blue(end)) / 2)
-            val luminance = (0.2126 * Color.red(average) + 0.7152 * Color.green(average) + 0.0722 * Color.blue(average)) / 255.0
-            val textColor = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || luminance < 0.48) Color.WHITE else Color.BLACK
+            val gradientMode = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            val textColor = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE
+                else ProfileBackgroundContrast.textColor(start, end, gradientMode)
             previewTitle.setTextColor(textColor)
             previewAddress.setTextColor(textColor)
         }

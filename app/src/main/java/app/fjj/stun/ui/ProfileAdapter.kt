@@ -16,6 +16,7 @@ import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.util.ThemeColors
@@ -337,7 +338,7 @@ class ProfileAdapter(
                 if (bitmap != null) {
                     binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                     image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
-                    image.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     image.visibility = View.VISIBLE
                     renderedCustom = true
                 } else { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
@@ -359,13 +360,11 @@ class ProfileAdapter(
     private fun cardContrastColor(profile: Profile, fallback: Int): Int {
         if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) return Color.WHITE
         val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
-        val end = if (profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT)
-            runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
-        val r = (Color.red(start) + Color.red(end)) / 2
-        val g = (Color.green(start) + Color.green(end)) / 2
-        val b = (Color.blue(start) + Color.blue(end)) / 2
-        val luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
-        return if (luminance < 0.48) Color.WHITE else Color.BLACK
+        val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+        val end = if (gradient) runCatching {
+            Color.parseColor(profile.backgroundColorEnd)
+        }.getOrDefault(start) else start
+        return ProfileBackgroundContrast.textColor(start, end, gradient)
     }
 
     /** 星标：实心暖色=已收藏，空心中性色=未收藏；点击原地切换（落库由接线方负责）。 */
