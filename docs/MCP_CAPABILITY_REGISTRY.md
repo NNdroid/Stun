@@ -35,3 +35,15 @@ Register its descriptor in `resourcesList()` or `promptsList()` and implement it
 ## Design boundary
 
 The registry centralizes **AI exposure metadata**, not arbitrary Android UI internals. This is deliberate: exposing every UI control automatically could leak sensitive state or grant unintended remote control. The operation implementation remains explicit and reviewable; all client-facing representations are generated from the registered descriptor.
+
+## Tool policy and MCP annotations
+
+Every registered tool must also have an explicit entry in `McpToolPolicy`. The policy records:
+
+- access mode (`READ_ONLY` or `MUTATING`);
+- review risk (`LOW`, `ELEVATED`, or `HIGH`);
+- whether the operation is destructive, idempotent, or interacts with the external world.
+
+The registry publishes the corresponding MCP-standard `annotations` hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`). The catalog test requires exact parity between exposed tools and policy entries and checks every published hint against its policy.
+
+These annotations are advisory metadata for clients. They do **not** enforce authorization, replace server-side validation, or imply that a client confirmation dialog exists. The existing VPN disclosure/system-consent checks and server authentication remain the enforcement boundaries. A new tool must receive an explicit policy review before it can be exposed.
