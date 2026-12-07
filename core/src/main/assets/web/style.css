@@ -736,13 +736,13 @@ input:checked + .toggle-slider:before{
 .edit-icon-preview{
   width:52px;height:52px;flex:0 0 52px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
-  object-fit:cover;background:var(--bg-card);
+  object-fit:contain;background:var(--bg-card);
   border:1px solid var(--border);box-shadow:var(--shadow-card);
   font-size:29px;overflow:hidden;
 }
 .edit-background-editor{display:grid;gap:12px}
 .edit-background-preview{
-  min-height:126px;padding:16px;display:flex;align-items:center;gap:12px;
+  min-height:126px;aspect-ratio:16 / 9;padding:16px;display:flex;align-items:center;gap:12px;
   border:1px solid rgba(255,255,255,.18);border-radius:16px;
   box-shadow:var(--shadow-card);background-position:center;background-size:cover;
   position:relative;isolation:isolate;overflow:hidden;
