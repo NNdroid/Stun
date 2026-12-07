@@ -158,6 +158,8 @@ internal object McpCapabilityRegistry {
             add("backgroundColorEnd", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Gradient end color in #RRGGBB format") })
             add("backgroundGradientAngle", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 360); addProperty("description", "Gradient angle in degrees") })
             add("backgroundImageHash", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Existing validated background WebP content hash on this device") })
+            add("backgroundFocusX", JsonObject().apply { addProperty("type", "number"); addProperty("minimum", 0); addProperty("maximum", 1); addProperty("description", "Normalized horizontal image focal point; 0.5 is centered") })
+            add("backgroundFocusY", JsonObject().apply { addProperty("type", "number"); addProperty("minimum", 0); addProperty("maximum", 1); addProperty("description", "Normalized vertical image focal point; 0.5 is centered") })
         }, listOf("name", "sshAddr"))
 
         // 8. update_profile
@@ -251,6 +253,8 @@ internal object McpCapabilityRegistry {
             add("backgroundColorEnd", JsonObject().apply { addProperty("type", "string") })
             add("backgroundGradientAngle", JsonObject().apply { addProperty("type", "integer"); addProperty("minimum", 0); addProperty("maximum", 360) })
             add("backgroundImageHash", JsonObject().apply { addProperty("type", "string") })
+            add("backgroundFocusX", JsonObject().apply { addProperty("type", "number"); addProperty("minimum", 0); addProperty("maximum", 1); addProperty("description", "Normalized horizontal image focal point; 0.5 is centered") })
+            add("backgroundFocusY", JsonObject().apply { addProperty("type", "number"); addProperty("minimum", 0); addProperty("maximum", 1); addProperty("description", "Normalized vertical image focal point; 0.5 is centered") })
         }, listOf("profileId"))
 
         // 9. delete_profile
