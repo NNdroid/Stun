@@ -22,10 +22,10 @@ class ProfileTransferCodecTest {
 
     @Test
     fun imageAndEmojiIconsRoundTripThroughTransferJson() {
-        val bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888)
         val random = Random(42)
-        for (y in 0 until 128) {
-            for (x in 0 until 128) {
+        for (y in 0 until 224) {
+            for (x in 0 until 224) {
                 bitmap.setPixel(x, y, 0xff000000.toInt() or random.nextInt(0x1000000))
             }
         }
@@ -34,6 +34,7 @@ class ProfileTransferCodecTest {
             output.toByteArray()
         }
         bitmap.recycle()
+        assertTrue(imageBytes.size > 16 * 1024)
         val hash = ProfileIconManager.saveWebp(context, imageBytes)
         val backgroundHash = ProfileBackgroundManager.saveWebp(context, imageBytes)
         val imageProfile = Profile(
@@ -76,8 +77,8 @@ class ProfileTransferCodecTest {
         val backgroundBitmap = BitmapFactory.decodeByteArray(encodedBackground, 0, encodedBackground.size)!!
         assertEquals(96, iconBitmap.width)
         assertEquals(96, iconBitmap.height)
-        assertEquals(128, backgroundBitmap.width)
-        assertEquals(72, backgroundBitmap.height)
+        assertEquals(224, backgroundBitmap.width)
+        assertEquals(126, backgroundBitmap.height)
         iconBitmap.recycle()
         backgroundBitmap.recycle()
         val encrypted = ShareCryptoUtils.encrypt(json, "123456")
@@ -115,8 +116,8 @@ class ProfileTransferCodecTest {
         )!!
         assertEquals(96, restoredIcon.width)
         assertEquals(96, restoredIcon.height)
-        assertEquals(128, restoredBackground.width)
-        assertEquals(72, restoredBackground.height)
+        assertEquals(224, restoredBackground.width)
+        assertEquals(126, restoredBackground.height)
         restoredIcon.recycle()
         restoredBackground.recycle()
     }
