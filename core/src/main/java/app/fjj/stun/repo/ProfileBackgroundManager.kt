@@ -35,6 +35,12 @@ object ProfileBackgroundManager {
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val bitmapCache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 1024L / 8L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            (value.byteCount / 1024).coerceAtLeast(1)
+    }
     private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
     }
