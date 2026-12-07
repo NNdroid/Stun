@@ -185,4 +185,28 @@ class ProfileIconManagerTest {
         assertFalse(ProfileBackgroundManager.isDecodableWebp(oversized))
     }
 
+
+    @Test
+    fun transparentArtworkIsDetectedAndExifRotationIsApplied() {
+        val transparent = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+        transparent.eraseColor(Color.TRANSPARENT)
+        transparent.setPixel(40, 20, Color.WHITE)
+        assertTrue(ProfileIconManager.hasMeaningfulTransparency(transparent))
+
+        val opaque = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+        opaque.eraseColor(Color.WHITE)
+        assertFalse(ProfileIconManager.hasMeaningfulTransparency(opaque))
+
+        val rotated = ProfileIconManager.orientBitmap(
+            opaque,
+            android.media.ExifInterface.ORIENTATION_ROTATE_90
+        )
+        assertEquals(40, rotated.width)
+        assertEquals(80, rotated.height)
+        if (rotated !== opaque) rotated.recycle()
+        transparent.recycle()
+        opaque.recycle()
+    }
+
+
 }
