@@ -75,6 +75,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private var backgroundEditorActive = false
     private var backgroundImportInProgress = false
     private var backgroundSourceUri: Uri? = null
+    private var backgroundFocusResetter: (() -> Unit)? = null
     private var backgroundApplyButton: android.widget.Button? = null
     private var backgroundImageStateUpdater: (() -> Unit)? = null
     private val profileBackgroundPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -2006,7 +2007,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 focusY.progress = 50
             }
         })
-        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+        backgroundFocusResetter = {\n            focusX.progress = 50\n            focusY.progress = 50\n        }\n        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                 backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
                 updatePreview()
@@ -2094,6 +2095,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             backgroundPreviewUpdater = null
             backgroundDraft = null
             backgroundSourceUri = null
+            backgroundFocusResetter = null
             binding.etName.removeTextChangedListener(namePreviewWatcher)
             binding.etSshAddr.removeTextChangedListener(addressPreviewWatcher)
         }
@@ -2131,6 +2133,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                         backgroundFocusX = 0.5f,
                         backgroundFocusY = 0.5f
                     )
+                    backgroundFocusResetter?.invoke()
                     backgroundPreviewUpdater?.invoke()
                 }
             } catch (error: Exception) {
