@@ -397,7 +397,7 @@ object ProfileIconManager {
     }
 
     /** Apply EXIF orientation for the legacy BitmapFactory decoder path. */
-    private fun orientBitmap(source: Bitmap, orientation: Int): Bitmap {
+    internal fun orientBitmap(source: Bitmap, orientation: Int): Bitmap {
         val matrix = Matrix()
         when (orientation) {
             ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
