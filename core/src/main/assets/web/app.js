@@ -7189,6 +7189,7 @@ function renderApps(apps) {
 
 // 应用清单强制重取（跳过 TTL，并让后端一起失效自己的清单缓存）
 async function refreshApps() {
+  if (appFilterSaving) return;
   const button = document.getElementById('t-btn-apps-refresh');
   if (button) button.disabled = true;
   try {
@@ -7199,6 +7200,7 @@ async function refreshApps() {
 }
 
 function toggleAppSelection(pkg) {
+  if (appFilterSaving || !appInventoryConsent?.accepted || !appInventoryLoaded) return;
   const item = allApps.find(a => a.packageName === pkg);
   if (item) {
     item.isSelected = !item.isSelected;
@@ -7214,7 +7216,7 @@ function filterAppList() {
 }
 
 function toggleSelectAllApps() {
-  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
+  if (appFilterSaving || !appInventoryConsent?.accepted || !appInventoryLoaded) return;
   const anyUnselected = allApps.some(a => !a.isSelected);
   allApps.forEach(a => a.isSelected = anyUnselected);
   appsDirty = true;
@@ -7251,9 +7253,9 @@ function renderAppInventoryConsent(accepted, unavailable) {
   const refresh = document.getElementById('t-btn-apps-refresh');
   const selectAll = document.getElementById('t-btn-select-all');
   const modes = [document.getElementById('mode-disallow'), document.getElementById('mode-allow')];
-  if (refresh) refresh.disabled = !accepted;
-  if (selectAll) selectAll.disabled = !accepted || !appInventoryLoaded;
-  modes.forEach(el => { if (el) el.disabled = !accepted || !appInventoryLoaded; });
+  if (refresh) refresh.disabled = !accepted || appFilterSaving;
+  if (selectAll) selectAll.disabled = !accepted || !appInventoryLoaded || appFilterSaving;
+  modes.forEach(el => { if (el) el.disabled = !accepted || !appInventoryLoaded || appFilterSaving; });
   updateAppFilterStatus();
 }
 
@@ -7320,7 +7322,7 @@ async function revokeAppInventoryConsent() {
 }
 
 function markAppFilterDirty() {
-  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
+  if (appFilterSaving || !appInventoryConsent?.accepted || !appInventoryLoaded) return;
   appsDirty = true;
   updateAppFilterStatus();
 }
@@ -7337,6 +7339,12 @@ function updateAppFilterStatus() {
     status.classList.toggle('is-dirty', appsDirty);
   }
   if (save) save.disabled = !appInventoryConsent?.accepted || !appInventoryLoaded || appFilterSaving || !appsDirty;
+  const refresh = document.getElementById('t-btn-apps-refresh');
+  const selectAll = document.getElementById('t-btn-select-all');
+  const modes = [document.getElementById('mode-disallow'), document.getElementById('mode-allow')];
+  if (refresh) refresh.disabled = !appInventoryConsent?.accepted || appFilterSaving;
+  if (selectAll) selectAll.disabled = !appInventoryConsent?.accepted || !appInventoryLoaded || appFilterSaving;
+  modes.forEach(el => { if (el) el.disabled = !appInventoryConsent?.accepted || !appInventoryLoaded || appFilterSaving; });
 }
 
 async function saveAppFilter() {
