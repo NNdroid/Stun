@@ -334,6 +334,7 @@ class ProfileAdapter(
     private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
         val image = binding.ivCardBackground
         var renderedCustom = false
+        ProfileImageLoader.cancel(image)
         ProfileBackgroundManager.setFocusCrop(image, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
@@ -353,14 +354,28 @@ class ProfileAdapter(
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
-                val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
-                if (bitmap != null) {
-                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                    ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                    image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                    image.visibility = View.VISIBLE
-                    renderedCustom = true
-                } else { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
+                val context = binding.root.context
+                val hash = profile.backgroundImageHash
+                binding.cardView.setCardBackgroundColor(fallbackColor)
+                image.setImageDrawable(null)
+                image.clearColorFilter()
+                image.visibility = View.GONE
+                ProfileImageLoader.load(
+                    image,
+                    "background:${profile.id}:$hash",
+                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                        image.visibility = View.VISIBLE
+                        val contrast = cardContrastColor(profile, fallbackColor)
+                        listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                            .forEach { it.setTextColor(contrast) }
+                        applyCardChromeContrast(binding, profile, fallbackColor)
+                    }
+                }
             }
             else -> { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
         }
