@@ -193,7 +193,7 @@ abstract class ProfileRowAdapter(
             }
             image.visibility = if (custom != null) View.VISIBLE else View.GONE
             views.name.setTextColor(custom ?: defaultNameColor)
-            views.address?.setTextColor(custom ?: defaultAddressColor ?: views.address.currentTextColor)
+            views.address?.let { it.setTextColor(custom ?: defaultAddressColor ?: it.currentTextColor) }
         }
     }
 }
