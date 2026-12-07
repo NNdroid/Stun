@@ -224,7 +224,7 @@ class ProfileAdapterTV(
         val view = holder.cardBackground
         val context = holder.itemView.context
         var renderedCustom = false
-        view.setImageDrawable(null)
+        ProfileBackgroundManager.setFocusCrop(view, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
@@ -246,7 +246,7 @@ class ProfileAdapterTV(
                 val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
                 if (bitmap != null) {
                     holder.card.setCardBackgroundColor(Color.TRANSPARENT)
-                    view.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                    ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
                     view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     view.visibility = View.VISIBLE
                     renderedCustom = true
