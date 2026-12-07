@@ -6389,6 +6389,7 @@ function renderEditProfileIconPreview() {
     emoji.textContent = '🌐';
   };
   if (type === 'image' && /^[0-9a-f]{64}$/.test(value)) {
+    image.style.objectFit = 'contain';
     image.src = '/api/profile-icons/' + value + '?token=' + encodeURIComponent(token);
     image.style.display = 'inline-block';
     emoji.style.display = 'none';
@@ -6434,15 +6435,36 @@ async function uploadEditProfileIcon(event) {
       if (!image.width || !image.height || image.width * image.height > 100000000) {
         throw new Error('image dimensions exceed limit');
       }
-      const side = Math.min(image.width, image.height);
-      const left = Math.floor((image.width - side) / 2);
-      const top = Math.floor((image.height - side) / 2);
+      const probe = document.createElement('canvas');
+      probe.width = 32;
+      probe.height = 32;
+      const probeContext = probe.getContext('2d', { willReadFrequently: true });
+      if (!probeContext) throw new Error('canvas unavailable');
+      probeContext.drawImage(image, 0, 0, 32, 32);
+      const probePixels = probeContext.getImageData(0, 0, 32, 32).data;
+      let hasTransparency = false;
+      for (let alpha = 3; alpha < probePixels.length; alpha += 4) {
+        if (probePixels[alpha] < 255) { hasTransparency = true; break; }
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = 128;
       canvas.height = 128;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('canvas unavailable');
-      ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+      if (hasTransparency) {
+        // Keep the complete transparent logo canvas; leave enough inset for the circular avatar mask.
+        const scale = 128 * 0.70 / Math.max(image.width, image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        ctx.drawImage(image, (128 - width) / 2, (128 - height) / 2, width, height);
+      } else {
+        // Opaque photos retain the familiar centered square crop.
+        const side = Math.min(image.width, image.height);
+        const left = Math.floor((image.width - side) / 2);
+        const top = Math.floor((image.height - side) / 2);
+        ctx.drawImage(image, left, top, side, side, 0, 0, 128, 128);
+      }
 
       let dataUrl = '';
       let fallbackDataUrl = '';
