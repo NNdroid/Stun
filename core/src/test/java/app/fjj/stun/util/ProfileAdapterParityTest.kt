@@ -100,6 +100,8 @@ class ProfileAdapterParityTest {
         val tvAdapter = code("tv/src/main/java/app/fjj/stun/tv/ProfileAdapterTV.kt")
         assertTrue("TV 协议徽标应应用对比度", tvAdapter.contains("applyBadgeContrast"))
         assertTrue("TV 选中徽标应应用对比度", tvAdapter.contains("holder.tvSelectedBadge"))
+        assertTrue("TV 图片背景应复用统一的可读性遮罩", tvAdapter.contains("ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA"))
+        assertFalse("TV 不应使用较弱的硬编码图片遮罩", tvAdapter.contains("Color.argb(92, 0, 0, 0)"))
 
         val shared = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
         assertTrue("Car/XR/Wear 协议徽标应应用对比度", shared.contains("views.type.setTextColor(custom)"))
