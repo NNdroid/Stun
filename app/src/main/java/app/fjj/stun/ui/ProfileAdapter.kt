@@ -114,7 +114,7 @@ class ProfileAdapter(
                 ProfileImageLoader.load(
                     ivAvatarImage,
                     "avatar:${profile.id}:$iconHash",
-                    { ProfileIconManager.loadBitmap(context, iconHash) }
+                    { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
                 ) { bitmap ->
                     if (bitmap != null) {
                         tvAvatarLetter.visibility = View.GONE
