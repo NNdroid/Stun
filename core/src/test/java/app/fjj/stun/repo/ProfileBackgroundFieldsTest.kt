@@ -62,4 +62,19 @@ class ProfileBackgroundFieldsTest {
         assertEquals(Profile.BACKGROUND_TYPE_DEFAULT, clean.backgroundType)
         assertEquals("", clean.backgroundImageHash)
     }
+
+    @Test
+    fun `invalid focal coordinates are rejected and safely normalized`() {
+        val invalid = Profile(
+            id = "node",
+            backgroundFocusX = Float.NaN,
+            backgroundFocusY = 1.7f
+        )
+        assertTrue(ProfileValidation.errorsOf(invalid).any { it.startsWith("backgroundFocusX") })
+        assertTrue(ProfileValidation.errorsOf(invalid).any { it.startsWith("backgroundFocusY") })
+        val clean = ProfileValidation.sanitize(invalid)
+        assertEquals(0.5f, clean.backgroundFocusX)
+        assertEquals(1f, clean.backgroundFocusY)
+    }
+
 }
