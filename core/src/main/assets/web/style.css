@@ -230,7 +230,7 @@ main{
 .profile-icon{
   width:36px;height:36px;flex:0 0 36px;display:inline-flex;
   align-items:center;justify-content:center;border-radius:50%;overflow:hidden;
-  object-fit:cover;background:rgba(127,127,127,.14);
+  object-fit:contain;background:rgba(127,127,127,.14);
   border:1px solid rgba(127,127,127,.28);
   box-shadow:0 2px 8px rgba(0,0,0,.12);
   font-size:20px;line-height:1;vertical-align:middle;
