@@ -116,6 +116,25 @@ class ProfileAdapterParityTest {
     }
 
     @Test
+    fun profileBackgroundEditorDecodesPreviewsOffMainThreadAndRejectsStaleResults() {
+        val editor = code("app/src/main/java/app/fjj/stun/ui/ProfileEditActivity.kt")
+        assertEquals(
+            "背景编辑器只能通过一个受控的 IO 加载入口读取和解码背景图",
+            1,
+            Regex("ProfileBackgroundManager\\.loadBitmap").findAll(editor).count(),
+        )
+        val loadStart = editor.indexOf("backgroundBitmapJob = lifecycleScope.launch")
+        val loadEnd = editor.indexOf("lateinit var updateImagePanel", loadStart)
+        assertTrue("背景图加载任务应存在", loadStart >= 0 && loadEnd > loadStart)
+        val loader = editor.substring(loadStart, loadEnd)
+        assertTrue("背景图读取必须运行在 Dispatchers.IO", loader.contains("withContext(Dispatchers.IO)"))
+        assertTrue("异步结果必须检查请求 generation", loader.contains("generation == backgroundBitmapGeneration"))
+        assertTrue("异步结果必须检查编辑器会话仍有效", loader.contains("backgroundEditorActive"))
+        assertTrue("异步结果必须检查当前草稿图片 hash", loader.contains("backgroundImageHash == hash"))
+        assertTrue("弹窗关闭时必须取消加载任务", editor.contains("backgroundBitmapJob?.cancel()"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)
