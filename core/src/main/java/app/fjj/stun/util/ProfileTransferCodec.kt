@@ -278,8 +278,8 @@ object ProfileTransferCodec {
                         require(icon.get("format")?.asString == "webp") { "Unsupported profile icon format" }
                         require(icon.get("encoding")?.asString == "base64") { "Unsupported profile icon encoding" }
                         val encoded = icon.get("data")?.asString.orEmpty()
-                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_BACKGROUND_CHARS) {
-                            "Profile icon data exceeds the size limit"
+                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_ICON_CHARS) {
+                            "Profile icon data exceeds the legacy size limit"
                         }
                         val bytes = Base64.decode(encoded, Base64.DEFAULT)
                         require(ProfileIconManager.isDecodableWebp(bytes)) { "Invalid or undecodable WebP profile icon" }
@@ -352,7 +352,7 @@ object ProfileTransferCodec {
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
                         val encoded = background.get("data")?.asString.orEmpty()
-                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_BACKGROUND_CHARS) { "Profile background exceeds the 16 KiB size limit" }
+                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_BACKGROUND_CHARS) { "Profile background exceeds the legacy size limit" }
                         val bytes = Base64.decode(encoded, Base64.DEFAULT)
                         require(ProfileBackgroundManager.isDecodableWebp(bytes)) { "Invalid profile background WebP" }
                         totalIconBytes += bytes.size
