@@ -113,7 +113,7 @@ abstract class ProfileRowAdapter(
 
     override fun getItemCount(): Int = profiles.size
 
-    inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
+    inner class RowViewHolder(val views: RowViews) : RecyclerView.ViewHolder(views.root) {
         private val defaultNameColor = views.name.currentTextColor
         private val defaultAddressColor = views.address?.currentTextColor
         private val defaultTypeColor = views.type.currentTextColor
