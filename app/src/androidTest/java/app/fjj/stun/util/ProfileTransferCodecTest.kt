@@ -100,6 +100,24 @@ class ProfileTransferCodecTest {
         val legacySession = AnimatedQrProtocol.split(legacyEncrypted.toByteArray(Charsets.UTF_8))
         assertTrue(animatedSession.sequenceLength < legacySession.sequenceLength)
 
+        // Older senders may still embed larger images; the receiver accepts and normalizes them.
+        val legacyRestored = ProfileTransferCodec.decodeProfiles(context, legacyProfiles.toString())[0]
+        val legacyIconBytes = ProfileIconManager.loadWebp(context, legacyRestored.iconValue)!!
+        val legacyBackgroundBytes = ProfileBackgroundManager.loadWebp(
+            context, legacyRestored.backgroundImageHash
+        )!!
+        assertTrue(legacyIconBytes.size <= 16 * 1024)
+        assertTrue(legacyBackgroundBytes.size <= 16 * 1024)
+        val legacyIcon = BitmapFactory.decodeByteArray(legacyIconBytes, 0, legacyIconBytes.size)!!
+        val legacyBackground = BitmapFactory.decodeByteArray(
+            legacyBackgroundBytes, 0, legacyBackgroundBytes.size
+        )!!
+        assertEquals(96, legacyIcon.width)
+        assertEquals(224, legacyBackground.width)
+        assertEquals(126, legacyBackground.height)
+        legacyIcon.recycle()
+        legacyBackground.recycle()
+
         val decrypted = ShareCryptoUtils.decrypt(encrypted, "123456")
         assertNotNull(decrypted)
         val restored = ProfileTransferCodec.decodeProfiles(context, decrypted!!)
