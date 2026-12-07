@@ -254,7 +254,7 @@ object ProfileBackgroundManager {
 
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
-            for (targetWidth in listOf(320, 288, 256, 224, 192, 160, 128, 96)) {
+            for (targetWidth in listOf(TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)) {
                 val width = minOf(targetWidth, source.width)
                 val height = minOf((width * TARGET_HEIGHT.toFloat() / TARGET_WIDTH).toInt().coerceAtLeast(1), source.height)
                 val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
