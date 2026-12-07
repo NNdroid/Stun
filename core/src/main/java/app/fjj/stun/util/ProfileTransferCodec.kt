@@ -316,9 +316,18 @@ object ProfileTransferCodec {
                     Profile.ICON_TYPE_EMOJI -> require(ProfileValidation.isValidEmoji(value)) {
                         "Invalid emoji metadata"
                     }
-                    Profile.ICON_TYPE_IMAGE -> if (ProfileIconManager.loadWebp(context, value) == null) {
-                        objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
-                        objectCopy.addProperty("iconValue", "")
+                    Profile.ICON_TYPE_IMAGE -> {
+                        val storedBytes = ProfileIconManager.loadWebp(context, value)
+                        if (storedBytes == null) {
+                            objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
+                            objectCopy.addProperty("iconValue", "")
+                        } else {
+                            // Same-device legacy JSON can still reference an old local asset.
+                            // Normalize it too, rather than preserving a >16 KiB resource.
+                            imageBytes = normalizeIconForStorage(storedBytes)
+                            objectCopy.addProperty("iconType", Profile.ICON_TYPE_IMAGE)
+                            objectCopy.addProperty("iconValue", "")
+                        }
                     }
                     Profile.ICON_TYPE_DEFAULT -> objectCopy.addProperty("iconValue", "")
                     else -> throw IllegalArgumentException("Unsupported profile icon type")
@@ -399,9 +408,20 @@ object ProfileTransferCodec {
                     )
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         val hash = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
-                        if (ProfileBackgroundManager.loadWebp(context, hash) == null) {
+                        val storedBytes = ProfileBackgroundManager.loadWebp(context, hash)
+                        if (storedBytes == null) {
                             objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
                             objectCopy.addProperty("backgroundImageHash", "")
+                        } else {
+                            val focusX = objectCopy.get("backgroundFocusX")?.asFloat
+                                ?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                            val focusY = objectCopy.get("backgroundFocusY")?.asFloat
+                                ?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                            backgroundBytes = normalizeBackgroundForStorage(storedBytes, focusX, focusY)
+                            objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_IMAGE)
+                            objectCopy.addProperty("backgroundImageHash", "")
+                            objectCopy.addProperty("backgroundFocusX", 0.5f)
+                            objectCopy.addProperty("backgroundFocusY", 0.5f)
                         }
                     }
                     else -> throw IllegalArgumentException("Unsupported profile background type")
