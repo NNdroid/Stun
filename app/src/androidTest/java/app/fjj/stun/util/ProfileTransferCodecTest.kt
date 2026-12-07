@@ -86,6 +86,20 @@ class ProfileTransferCodecTest {
         assertTrue(encrypted!!.length > AnimatedQrProtocol.SINGLE_QR_MAX_BYTES)
         val animatedSession = AnimatedQrProtocol.split(encrypted.toByteArray(Charsets.UTF_8))
         assertTrue(animatedSession.totalFrames > 1)
+
+        // Compare against the same profile payload with its original, pre-normalization
+        // image bytes. This proves the image budget reduces the actual animated QR sequence.
+        val legacyProfiles = encodedProfiles.deepCopy()
+        legacyProfiles[0].asJsonObject.getAsJsonObject("icon").addProperty(
+            "data", android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP)
+        )
+        legacyProfiles[0].asJsonObject.getAsJsonObject("background").addProperty(
+            "data", android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP)
+        )
+        val legacyEncrypted = ShareCryptoUtils.encrypt(legacyProfiles.toString(), "123456")!!
+        val legacySession = AnimatedQrProtocol.split(legacyEncrypted.toByteArray(Charsets.UTF_8))
+        assertTrue(animatedSession.sequenceLength < legacySession.sequenceLength)
+
         val decrypted = ShareCryptoUtils.decrypt(encrypted, "123456")
         assertNotNull(decrypted)
         val restored = ProfileTransferCodec.decodeProfiles(context, decrypted!!)
