@@ -5137,6 +5137,8 @@ function refreshProfileFocalCoverPositions() {
   });
 }
 
+window.addEventListener('resize', refreshProfileFocalCoverPositions, {passive: true});
+
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
