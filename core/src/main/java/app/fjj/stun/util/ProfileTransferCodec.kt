@@ -80,7 +80,7 @@ object ProfileTransferCodec {
                     .also { if (it !== source) cropped = it }
             }
             val tiers = if (targetWidth == targetHeight) {
-                listOf(96, 88, 80, 72, 64, 56, 48, 40, 32)
+                listOf(ProfileIconManager.TARGET_IMAGE_DIMENSION, 88, 80, 72, 64, 56, 48, 40, 32)
             } else {
                 listOf(320, 288, 256, 224, 192, 160, 128, 96)
             }
