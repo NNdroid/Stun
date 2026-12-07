@@ -4508,6 +4508,14 @@ async function fetchStatus() {
     document.getElementById('stat-speed').textContent = '↑ ' + formatBytes(data.txRate) + '/s   ↓ ' + formatBytes(data.rxRate) + '/s';
     document.getElementById('stat-total').textContent = '↑ ' + formatBytes(data.txTotal) + '   ↓ ' + formatBytes(data.rxTotal);
     document.getElementById('stat-filter').textContent = data.filterMode === 1 ? t('filter_status_allow', {count: data.filterAppsCount}) : t('filter_status_disallow', {count: data.filterAppsCount});
+    // Keep the editor aligned with the persisted global mode, but never overwrite an unsaved choice.
+    if (!appsDirty) {
+      const allowMode = document.getElementById('mode-allow');
+      const disallowMode = document.getElementById('mode-disallow');
+      if (allowMode) allowMode.checked = Number(data.filterMode) === 1;
+      if (disallowMode) disallowMode.checked = Number(data.filterMode) !== 1;
+      updateAppFilterStatus();
+    }
 
     const quality = data.qualityStats || {};
     const qualitySamples = Number(quality.totalSamples) || 0;
