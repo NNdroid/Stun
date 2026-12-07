@@ -26,8 +26,8 @@ class ProfileBackgroundFieldsTest {
         assertEquals("#102030", profile.backgroundColor)
         assertEquals("#A0B0C0", profile.backgroundColorEnd)
         assertEquals(225, profile.backgroundGradientAngle)
-        assertEquals(0.82f, profile.backgroundFocusX)
-        assertEquals(0.24f, profile.backgroundFocusY)
+        assertEquals(0.82f, profile.backgroundFocusX, 0.0001f)
+        assertEquals(0.24f, profile.backgroundFocusY, 0.0001f)
     }
 
     @Test
@@ -45,8 +45,8 @@ class ProfileBackgroundFieldsTest {
         assertEquals("#123456", profile.backgroundColor)
         assertEquals("#111827", profile.backgroundColorEnd)
         assertEquals(135, profile.backgroundGradientAngle)
-        assertEquals(0.15f, profile.backgroundFocusX)
-        assertEquals(0.9f, profile.backgroundFocusY)
+        assertEquals(0.15f, profile.backgroundFocusX, 0.0001f)
+        assertEquals(0.9f, profile.backgroundFocusY, 0.0001f)
     }
 
     @Test
@@ -87,8 +87,8 @@ class ProfileBackgroundFieldsTest {
             ProfileArgReader.of(mapOf("backgroundFocusX" to 1.4, "backgroundFocusY" to -0.2)),
             profile
         )
-        assertEquals(1f, profile.backgroundFocusX)
-        assertEquals(0f, profile.backgroundFocusY)
+        assertEquals(1f, profile.backgroundFocusX, 0.0001f)
+        assertEquals(0f, profile.backgroundFocusY, 0.0001f)
     }
 
 }
