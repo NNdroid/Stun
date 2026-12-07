@@ -1204,7 +1204,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         collect(binding.root)
         values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}"
-        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}"
+        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundFocusX}:${currentProfile.backgroundFocusY}"
         return values.sorted().joinToString("\\u0000")
     }
 
