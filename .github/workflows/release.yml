@@ -16,6 +16,7 @@ on:
           - 'car'
           - 'wear'
           - 'xr'
+          - 'xr-horizon'
         default: 'all'
       build_variant:
         description: '🚀 构建类型 (Variant)'
@@ -101,7 +102,7 @@ jobs:
     # 与 pr-ci 同一个镜像，别用 ubuntu-latest：它会被 GitHub 悄悄升级，
     # 让发版跑在一个与 PR 校验无关的工具链上。
     runs-on: ubuntu-24.04
-    # 五个模块 × 两个变体 + gomobile 编译，正常十几分钟。不设上限的话，
+    # 六个模块 × 两个变体 + gomobile 编译，正常十几分钟。不设上限的话，
     # 一次卡死会白占默认 6 小时额度，且看不出是卡住还是只是慢。
     timeout-minutes: 90
 
@@ -411,9 +412,9 @@ jobs:
         if: steps.options.outputs.run_checks == 'true'
         run: |
           set -euo pipefail
-          # :core 是 5 个 app 模块的公共库，也含本仓库最多的测试源文件（71 个），
+          # :core 是所有 app 模块的公共库，也含本仓库最多的测试源文件，
           # 无论选哪个模块都要过。其余按所选模块追加。
-          # 没有 src/test 的模块直接跳过：空测试的 task 能跑通，但 5 个模块全拉起来
+          # 没有 src/test 的模块直接跳过：空测试的 task 能跑通，但所有模块全拉起来
           # 只为跑 0 个断言，白等一分多钟。
           TASKS=":core:testDebugUnitTest"
           case "${{ steps.options.outputs.build_module }}" in
@@ -422,7 +423,8 @@ jobs:
             car)  MODS="car" ;;
             wear) MODS="wear" ;;
             xr)   MODS="xr" ;;
-            *)    MODS="app tv car wear xr" ;;
+            xr-horizon) MODS="xr-horizon" ;;
+            *)    MODS="app tv car wear xr xr-horizon" ;;
           esac
           for mod in $MODS; do
             if [ -d "$mod/src/test" ]; then
@@ -461,7 +463,8 @@ jobs:
             car)  MODULES="car" ;;
             wear) MODULES="wear" ;;
             xr)   MODULES="xr" ;;
-            *)    MODULES="app tv car wear xr" ;;
+            xr-horizon) MODULES="xr-horizon" ;;
+            *)    MODULES="app tv car wear xr xr-horizon" ;;
           esac
 
           TASKS=""
@@ -503,7 +506,7 @@ jobs:
           ./gradlew $TASKS $PARAMS
 
       # mapping.txt 只有 release 变体经过 R8 才会产出。原始 45~55 MB/模块，
-      # 直接传 5 个模块会白占 200+ MB；gzip -9 后约 4 MB/模块。
+      # 直接传 6 个模块会白占 200+ MB；gzip -9 后约 4 MB/模块。
       # if: always() 让构建失败时它照样跑（该步骤本身不依赖构建成功），
       # 找不到文件就 notice 一下，不因为前置失败被整体跳过。
       - name: Compress R8 mapping files
@@ -511,7 +514,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/mapping
-          for MOD in app tv car wear xr; do
+          for MOD in app tv car wear xr xr-horizon; do
             MAP="$MOD/build/outputs/mapping/release/mapping.txt"
             if [ -f "$MAP" ]; then
               gzip -c -9 "$MAP" > "build/mapping/${MOD}.mapping.txt.gz"
@@ -559,7 +562,7 @@ jobs:
 
           # versionCode / versionName 是 Play 单调性的核对依据
           # （versionCode = 万位段 + 13 + v* tag 数 + 1）。从产物的元数据里读实际值，
-          # 而不是复述输入 —— 发布前一眼就能确认单调性和 ① 五个模块互不相同。
+          # 而不是复述输入 —— 发布前一眼就能确认单调性和 ① 六个模块互不相同。
           echo "### 🔢 Version (from build outputs)" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           find . -path "*/build/outputs/apk/*/output-metadata.json" 2>/dev/null | sort \
@@ -589,6 +592,7 @@ jobs:
             car/build/outputs/bundle/**/*.aab
             wear/build/outputs/bundle/**/*.aab
             xr/build/outputs/bundle/**/*.aab
+            xr-horizon/build/outputs/bundle/**/*.aab
           if-no-files-found: error
 
       # 手动触发（workflow_dispatch）：全量产物照旧挂在本 run 上
@@ -608,6 +612,8 @@ jobs:
             wear/build/outputs/bundle/**/*.aab
             xr/build/outputs/apk/**/*.apk
             xr/build/outputs/bundle/**/*.aab
+            xr-horizon/build/outputs/apk/**/*.apk
+            xr-horizon/build/outputs/bundle/**/*.aab
             core/libs/*.aar
             build/mapping/*.gz
           if-no-files-found: warn
@@ -634,7 +640,7 @@ jobs:
           # 与 tag 触发的 Upload Release Assets 同一套资产口径：APK（有哪个收哪个）+ myssh AAR。
           # AAB 只挂 run artifact，不上 Release 页。
           FILES=()
-          for MOD in app tv car wear xr; do
+          for MOD in app tv car wear xr xr-horizon; do
             for VARIANT in release debug; do
               # 用 find 递归收集而非非递归 glob：AGP 实测把 split APK 平铺在 variant
               # 目录下（app-arm64-v8a-release-unsigned.apk、app-universal-...），今天非递归
@@ -653,7 +659,7 @@ jobs:
           # 混淆表随 Release 走，而不是只挂 run artifact：run artifact 90 天后过期，
           # 那时线上崩溃堆栈已经无法反解了。所以它必须跟 tag 一起长期保留。
           if [ "${{ steps.options.outputs.upload_mapping }}" == "true" ]; then
-            for MOD in app tv car wear xr; do
+            for MOD in app tv car wear xr xr-horizon; do
               [ -f "build/mapping/${MOD}.mapping.txt.gz" ] && FILES+=("build/mapping/${MOD}.mapping.txt.gz")
             done
           fi
@@ -709,6 +715,7 @@ jobs:
             car/build/outputs/apk/**/*.apk
             wear/build/outputs/apk/**/*.apk
             xr/build/outputs/apk/**/*.apk
+            xr-horizon/build/outputs/apk/**/*.apk
             core/libs/myssh.release.aar
             core/libs/myssh.debug.aar
             # 在 tag 推送路径上这一行永远匹配不到文件：mapping 压缩步骤被
