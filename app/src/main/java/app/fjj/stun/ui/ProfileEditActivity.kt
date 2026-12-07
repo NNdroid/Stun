@@ -74,6 +74,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private var backgroundEditorGeneration = 0L
     private var backgroundEditorActive = false
     private var backgroundImportInProgress = false
+    private var backgroundSourceUri: Uri? = null
     private var backgroundApplyButton: android.widget.Button? = null
     private var backgroundImageStateUpdater: (() -> Unit)? = null
     private val profileBackgroundPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -1978,7 +1979,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 updatePreview()
             }
             override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                val uri = backgroundSourceUri ?: return
+                if (!backgroundEditorActive || backgroundImportInProgress ||
+                    backgroundDraft?.backgroundType != Profile.BACKGROUND_TYPE_IMAGE
+                ) return
+                importProfileBackground(uri, backgroundEditorGeneration)
+                // The selected focal point is now baked into the cropped 16:9 pixels.
+                focusX.progress = 50
+                focusY.progress = 50
+            }
         })
         focusY.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
@@ -1986,7 +1996,15 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 updatePreview()
             }
             override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                val uri = backgroundSourceUri ?: return
+                if (!backgroundEditorActive || backgroundImportInProgress ||
+                    backgroundDraft?.backgroundType != Profile.BACKGROUND_TYPE_IMAGE
+                ) return
+                importProfileBackground(uri, backgroundEditorGeneration)
+                focusX.progress = 50
+                focusY.progress = 50
+            }
         })
         angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
@@ -2075,6 +2093,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             backgroundImageStateUpdater = null
             backgroundPreviewUpdater = null
             backgroundDraft = null
+            backgroundSourceUri = null
             binding.etName.removeTextChangedListener(namePreviewWatcher)
             binding.etSshAddr.removeTextChangedListener(addressPreviewWatcher)
         }
@@ -2089,6 +2108,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
 
     private fun importProfileBackground(uri: Uri, sessionId: Long) {
         if (!backgroundEditorActive || sessionId != backgroundEditorGeneration || backgroundImportInProgress) return
+        backgroundSourceUri = uri
         backgroundImportInProgress = true
         binding.btnProfileBackground.isEnabled = false
         backgroundImageStateUpdater?.invoke()
