@@ -1391,6 +1391,12 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
                         currentProfile.iconValue == digest && bitmap != null
                     ) {
+                        binding.ivProfileIconPreview.scaleType =
+                            if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                                android.widget.ImageView.ScaleType.FIT_CENTER
+                            } else {
+                                android.widget.ImageView.ScaleType.CENTER_CROP
+                            }
                         binding.tvProfileIconPreview.isVisible = false
                         binding.ivProfileIconPreview.setImageBitmap(bitmap)
                         binding.ivProfileIconPreview.isVisible = true
