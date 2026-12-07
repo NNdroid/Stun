@@ -76,6 +76,21 @@ class ProfileAdapterParityTest {
      * 这类极难查的问题。所以直接禁掉字段名。
      */
     @Test
+    fun allThreeLayoutsBindTheSharedProfileBackgroundLayer() {
+        for ((name, path) in adapters) {
+            val adapter = code(path)
+            assertTrue("$name 应把背景 ImageView 注入共享适配器", adapter.contains("binding.profileRowBackground"))
+            val layoutPath = "$name/src/main/res/layout/item_profile_$name.xml"
+            val layout = File(repoRoot, layoutPath).readText()
+            assertTrue("$name 布局应有独立背景覆盖层", layout.contains("@+id/profile_row_background"))
+            assertTrue("$name 背景覆盖层不应参与行内容测量", layout.contains("android:scaleType=\"centerCrop\""))
+        }
+        val base = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
+        assertTrue("共享适配器应渲染三种背景模式", base.contains("Profile.BACKGROUND_TYPE_SOLID") &&
+            base.contains("Profile.BACKGROUND_TYPE_GRADIENT") && base.contains("Profile.BACKGROUND_TYPE_IMAGE"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)
