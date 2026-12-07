@@ -60,7 +60,7 @@ class ProfileTransferCodecTest {
         )
 
         val json = ProfileTransferCodec.encodeProfiles(context, listOf(imageProfile, emojiProfile))
-        assertTrue(json.contains("\\"encoding\\":\\"base64\\""))
+        assertTrue(json.contains("\"encoding\":\"base64\""))
         val encodedProfiles = com.google.gson.JsonParser.parseString(json).asJsonArray
         val encodedIcon = android.util.Base64.decode(
             encodedProfiles[0].asJsonObject.getAsJsonObject("icon").get("data").asString,
