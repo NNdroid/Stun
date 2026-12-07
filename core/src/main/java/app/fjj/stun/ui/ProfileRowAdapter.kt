@@ -113,6 +113,7 @@ abstract class ProfileRowAdapter(
         private val defaultTypeColor = views.type.currentTextColor
         private val defaultTypeTint = views.type.backgroundTintList
         private val defaultTypeBackground = views.type.background?.constantState
+        private val defaultCardBackgroundColor = views.card.cardBackgroundColor?.defaultColor ?: Color.LTGRAY
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -155,10 +156,7 @@ abstract class ProfileRowAdapter(
             val image = views.background
             ProfileBackgroundManager.setFocusCrop(image, null)
             image.clearColorFilter()
-            val fallback = com.google.android.material.color.MaterialColors.getColor(
-                views.root,
-                androidx.appcompat.R.attr.colorSurfaceContainerHigh
-            )
+            val fallback = defaultCardBackgroundColor
             val custom = when (profile.backgroundType) {
                 Profile.BACKGROUND_TYPE_SOLID -> {
                     val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
