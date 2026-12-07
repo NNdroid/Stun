@@ -1406,14 +1406,30 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         fun dp(value: Int) = (value * density).toInt()
         val content = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
+            clipToPadding = false
+            setPadding(dp(20), dp(12), dp(20), dp(16))
         }
+        fun themedColor(attr: Int, fallback: Int): Int {
+            val value = android.util.TypedValue()
+            if (!theme.resolveAttribute(attr, value, true)) return fallback
+            return if (value.resourceId != 0) androidx.core.content.ContextCompat.getColor(this, value.resourceId)
+                else value.data
+        }
+        val previewHeading = android.widget.TextView(this).apply {
+            text = getString(CoreR.string.profile_background_preview)
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(themedColor(com.google.android.material.R.attr.colorPrimary, Color.WHITE))
+            setPadding(dp(2), 0, 0, dp(8))
+        }
+        content.addView(previewHeading)
         val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
             radius = dp(18).toFloat()
-            cardElevation = dp(3).toFloat()
+            cardElevation = dp(2).toFloat()
             strokeWidth = dp(1)
-            strokeColor = Color.GRAY
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(118)).apply { bottomMargin = dp(16) }
+            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            clipToOutline = true
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(124)).apply { bottomMargin = dp(18) }
         }
         val frame = android.widget.FrameLayout(this)
         val previewImage = android.widget.ImageView(this).apply {
@@ -1475,18 +1491,27 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         content.addView(previewCard)
 
         lateinit var updatePreview: () -> Unit
+        val modeHeading = android.widget.TextView(this).apply {
+            text = getString(CoreR.string.profile_background_customize)
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+            setPadding(dp(2), 0, 0, dp(8))
+        }
+        content.addView(modeHeading)
         val modeSection = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(14).toFloat()
+            radius = dp(16).toFloat()
             cardElevation = 0f
             strokeWidth = dp(1)
-            strokeColor = Color.GRAY
-            setCardBackgroundColor(Color.TRANSPARENT)
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            setCardBackgroundColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
         }
         val modeGrid = android.widget.GridLayout(this).apply {
             columnCount = 2
             rowCount = 2
             setPadding(dp(10), dp(10), dp(10), dp(10))
+            useDefaultMargins = false
         }
         val modes = listOf(
             Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
@@ -1500,6 +1525,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 text = label
                 textSize = 13f
                 isAllCaps = false
+                cornerRadius = dp(12)
                 isCheckable = true
                 minWidth = 0
                 minHeight = dp(44)
@@ -1614,6 +1640,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val chooseImage = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(CoreR.string.profile_background_choose_image)
             isAllCaps = false
+            cornerRadius = dp(14)
+            icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
+            iconPadding = dp(10)
+            minimumHeight = dp(48)
             setOnClickListener { profileBackgroundPicker.launch("image/*") }
         }
         content.addView(chooseImage)
@@ -1628,8 +1658,30 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
             paletteTargetRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT) View.VISIBLE else View.GONE
             modeButtons.forEach { (type, button) ->
-                button.isChecked = type == draft.backgroundType
-                button.alpha = if (button.isChecked) 1f else 0.78f
+                val selected = type == draft.backgroundType
+                button.isChecked = selected
+                button.alpha = 1f
+                button.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    themedColor(
+                        if (selected) com.google.android.material.R.attr.colorPrimaryContainer
+                        else com.google.android.material.R.attr.colorSurface,
+                        if (selected) Color.DKGRAY else Color.TRANSPARENT
+                    )
+                )
+                button.setTextColor(
+                    themedColor(
+                        if (selected) com.google.android.material.R.attr.colorOnPrimaryContainer
+                        else com.google.android.material.R.attr.colorOnSurface,
+                        Color.WHITE
+                    )
+                )
+                button.strokeColor = android.content.res.ColorStateList.valueOf(
+                    themedColor(
+                        if (selected) com.google.android.material.R.attr.colorPrimary
+                        else com.google.android.material.R.attr.colorOutline,
+                        Color.GRAY
+                    )
+                )
             }
             val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
             if (!gradient) {
