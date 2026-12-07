@@ -117,6 +117,8 @@ object ProfileValidation {
                     out += "backgroundColor/backgroundColorEnd: expected #RRGGBB"
                 }
                 if (profile.backgroundGradientAngle !in 0..360) out += "backgroundGradientAngle: expected 0..360"
+                if (!profile.backgroundFocusX.isFinite() || profile.backgroundFocusX !in 0f..1f) out += "backgroundFocusX: expected 0..1"
+                if (!profile.backgroundFocusY.isFinite() || profile.backgroundFocusY !in 0f..1f) out += "backgroundFocusY: expected 0..1"
             }
             Profile.BACKGROUND_TYPE_IMAGE -> if (!isValidIconHash(profile.backgroundImageHash)) {
                 out += "backgroundImageHash: expected a 64-character SHA-256 hex digest"
