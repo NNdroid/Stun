@@ -82,7 +82,7 @@ object ProfileTransferCodec {
             val tiers = if (targetWidth == targetHeight) {
                 listOf(ProfileIconManager.TARGET_IMAGE_DIMENSION, 88, 80, 72, 64, 56, 48, 40, 32)
             } else {
-                listOf(320, 288, 256, 224, 192, 160, 128, 96)
+                listOf(ProfileBackgroundManager.TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)
             }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             for (tierWidth in tiers) {
@@ -138,7 +138,7 @@ object ProfileTransferCodec {
     /** Normalize untrusted upload bytes before they enter content-addressed storage. */
     internal fun normalizeIconForStorage(bytes: ByteArray): ByteArray =
         compressImageForShare(
-            bytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
+            bytes, SHARE_IMAGE_MAX_BYTES, ProfileIconManager.TARGET_IMAGE_DIMENSION, ProfileIconManager.TARGET_IMAGE_DIMENSION, preserveTransparentCanvas = true
         )
 
     /** Normalize backgrounds to the canonical focal-point-aware 16:9 rendition. */
@@ -147,7 +147,7 @@ object ProfileTransferCodec {
         focusX: Float = 0.5f,
         focusY: Float = 0.5f
     ): ByteArray = compressImageForShare(
-        bytes, SHARE_IMAGE_MAX_BYTES, 320, 180, focusX, focusY
+        bytes, SHARE_IMAGE_MAX_BYTES, ProfileBackgroundManager.TARGET_WIDTH, ProfileBackgroundManager.TARGET_HEIGHT, focusX, focusY
     )
 
     fun encodeProfile(context: Context, profile: Profile): String {
