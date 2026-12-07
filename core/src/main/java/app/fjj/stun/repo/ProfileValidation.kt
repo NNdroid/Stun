@@ -117,14 +117,14 @@ object ProfileValidation {
                     out += "backgroundColor/backgroundColorEnd: expected #RRGGBB"
                 }
                 if (profile.backgroundGradientAngle !in 0..360) out += "backgroundGradientAngle: expected 0..360"
-                if (!profile.backgroundFocusX.isFinite() || profile.backgroundFocusX !in 0f..1f) out += "backgroundFocusX: expected 0..1"
-                if (!profile.backgroundFocusY.isFinite() || profile.backgroundFocusY !in 0f..1f) out += "backgroundFocusY: expected 0..1"
             }
             Profile.BACKGROUND_TYPE_IMAGE -> if (!isValidIconHash(profile.backgroundImageHash)) {
                 out += "backgroundImageHash: expected a 64-character SHA-256 hex digest"
             }
             else -> out += "backgroundType: unsupported background type"
         }
+        if (!profile.backgroundFocusX.isFinite() || profile.backgroundFocusX !in 0f..1f) out += "backgroundFocusX: expected 0..1"
+        if (!profile.backgroundFocusY.isFinite() || profile.backgroundFocusY !in 0f..1f) out += "backgroundFocusY: expected 0..1"
         if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return out
         if (!isXhttpPadding(profile.xhttpPadding)) {
             out += "xhttpPadding: use 400-600, BELOW:MIN-MAX bands, off, or leave blank"
@@ -167,7 +167,7 @@ object ProfileValidation {
             Profile.BACKGROUND_TYPE_IMAGE -> isValidIconHash(cleanedIcon.backgroundImageHash)
             else -> false
         }
-        val cleaned = when {
+        val cleanedBackground = when {
             !backgroundValid -> cleanedIcon.copy(
                 backgroundType = Profile.BACKGROUND_TYPE_DEFAULT,
                 backgroundImageHash = ""
@@ -176,6 +176,11 @@ object ProfileValidation {
                 cleanedIcon.copy(backgroundImageHash = "")
             else -> cleanedIcon
         }
+        val focusX = cleanedBackground.backgroundFocusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val focusY = cleanedBackground.backgroundFocusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val cleaned = if (focusX != cleanedBackground.backgroundFocusX || focusY != cleanedBackground.backgroundFocusY) {
+            cleanedBackground.copy(backgroundFocusX = focusX, backgroundFocusY = focusY)
+        } else cleanedBackground
         if (cleaned.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return cleaned
         val padding = if (isXhttpPadding(cleaned.xhttpPadding)) cleaned.xhttpPadding else ""
         val window = if (isXhttpWindowSizeMB(cleaned.xhttpWindowSizeMB.toString())) cleaned.xhttpWindowSizeMB else 0
