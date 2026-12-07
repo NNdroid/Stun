@@ -247,7 +247,7 @@ class ProfileAdapterTV(
                 if (bitmap != null) {
                     holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                     ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                    view.setColorFilter(Color.argb(92, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                    view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     view.visibility = View.VISIBLE
                     renderedCustom = true
                 } else {
