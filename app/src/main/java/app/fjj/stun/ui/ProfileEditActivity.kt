@@ -1901,6 +1901,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
                     currentProfile.iconValue == iconDigest && bitmap != null
                 ) {
+                    previewAvatarImage.scaleType = if (bitmap.hasAlpha()) {
+                        android.widget.ImageView.ScaleType.FIT_CENTER
+                    } else {
+                        android.widget.ImageView.ScaleType.CENTER_CROP
+                    }
                     previewAvatarImage.setImageBitmap(bitmap)
                     previewAvatarImage.visibility = View.VISIBLE
                     previewAvatar.visibility = View.GONE
