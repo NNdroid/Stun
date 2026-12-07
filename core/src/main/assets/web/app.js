@@ -5135,6 +5135,8 @@ function refreshProfileFocalCoverPositions() {
       }
     }
   });
+  const preview = document.getElementById('edit-node-background-preview');
+  if (preview?._focalCoverImage?.complete) preview._focalCoverImage.onload?.();
 }
 
 window.addEventListener('resize', refreshProfileFocalCoverPositions, {passive: true});
