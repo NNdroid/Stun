@@ -1,6 +1,7 @@
 package app.fjj.stun.util
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.fjj.stun.repo.Profile
@@ -59,7 +60,26 @@ class ProfileTransferCodecTest {
         )
 
         val json = ProfileTransferCodec.encodeProfiles(context, listOf(imageProfile, emojiProfile))
-        assertTrue(json.contains("\"encoding\":\"base64\""))
+        assertTrue(json.contains("\\\"encoding\\\":\\\"base64\\\""))
+        val encodedProfiles = com.google.gson.JsonParser.parseString(json).asJsonArray
+        val encodedIcon = android.util.Base64.decode(
+            encodedProfiles[0].asJsonObject.getAsJsonObject("icon").get("data").asString,
+            android.util.Base64.DEFAULT
+        )
+        val encodedBackground = android.util.Base64.decode(
+            encodedProfiles[0].asJsonObject.getAsJsonObject("background").get("data").asString,
+            android.util.Base64.DEFAULT
+        )
+        assertTrue(encodedIcon.size <= 16 * 1024)
+        assertTrue(encodedBackground.size <= 16 * 1024)
+        val iconBitmap = BitmapFactory.decodeByteArray(encodedIcon, 0, encodedIcon.size)!!
+        val backgroundBitmap = BitmapFactory.decodeByteArray(encodedBackground, 0, encodedBackground.size)!!
+        assertEquals(96, iconBitmap.width)
+        assertEquals(96, iconBitmap.height)
+        assertEquals(128, backgroundBitmap.width)
+        assertEquals(72, backgroundBitmap.height)
+        iconBitmap.recycle()
+        backgroundBitmap.recycle()
         val encrypted = ShareCryptoUtils.encrypt(json, "123456")
         assertNotNull(encrypted)
         assertTrue(encrypted!!.length > AnimatedQrProtocol.SINGLE_QR_MAX_BYTES)
@@ -71,11 +91,11 @@ class ProfileTransferCodecTest {
 
         assertEquals(2, restored.size)
         assertEquals(Profile.ICON_TYPE_IMAGE, restored[0].iconType)
-        assertEquals(hash, restored[0].iconValue)
+        assertTrue(hash != restored[0].iconValue)
         assertEquals(Profile.ICON_TYPE_EMOJI, restored[1].iconType)
         assertEquals("🇭🇰", restored[1].iconValue)
         assertEquals(Profile.BACKGROUND_TYPE_IMAGE, restored[0].backgroundType)
-        assertEquals(backgroundHash, restored[0].backgroundImageHash)
+        assertTrue(backgroundHash != restored[0].backgroundImageHash)
         assertEquals(0.18f, restored[0].backgroundFocusX)
         assertEquals(0.74f, restored[0].backgroundFocusY)
         assertEquals(Profile.BACKGROUND_TYPE_GRADIENT, restored[1].backgroundType)
@@ -84,8 +104,20 @@ class ProfileTransferCodecTest {
         assertEquals(225, restored[1].backgroundGradientAngle)
         assertEquals(0.7f, restored[1].backgroundFocusX)
         assertEquals(0.3f, restored[1].backgroundFocusY)
-        assertTrue(ProfileIconManager.loadWebp(context, restored[0].iconValue)!!.contentEquals(imageBytes))
-        assertTrue(ProfileBackgroundManager.loadWebp(context, restored[0].backgroundImageHash)!!.contentEquals(imageBytes))
+        val restoredIconBytes = ProfileIconManager.loadWebp(context, restored[0].iconValue)!!
+        val restoredBackgroundBytes = ProfileBackgroundManager.loadWebp(context, restored[0].backgroundImageHash)!!
+        assertTrue(restoredIconBytes.size <= 16 * 1024)
+        assertTrue(restoredBackgroundBytes.size <= 16 * 1024)
+        val restoredIcon = BitmapFactory.decodeByteArray(restoredIconBytes, 0, restoredIconBytes.size)!!
+        val restoredBackground = BitmapFactory.decodeByteArray(
+            restoredBackgroundBytes, 0, restoredBackgroundBytes.size
+        )!!
+        assertEquals(96, restoredIcon.width)
+        assertEquals(96, restoredIcon.height)
+        assertEquals(128, restoredBackground.width)
+        assertEquals(72, restoredBackground.height)
+        restoredIcon.recycle()
+        restoredBackground.recycle()
     }
 
  
