@@ -2041,7 +2041,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (backgroundEditorActive && sessionId == backgroundEditorGeneration) {
                     backgroundDraft = (backgroundDraft ?: currentProfile).copy(
                         backgroundType = Profile.BACKGROUND_TYPE_IMAGE,
-                        backgroundImageHash = digest
+                        backgroundImageHash = digest,
+                        backgroundFocusX = 0.5f,
+                        backgroundFocusY = 0.5f
                     )
                     backgroundPreviewUpdater?.invoke()
                 }
