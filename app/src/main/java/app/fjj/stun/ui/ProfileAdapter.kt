@@ -100,7 +100,7 @@ class ProfileAdapter(
             if (iconBitmap != null) {
                 tvAvatarLetter.visibility = View.GONE
                 // Opaque photos fill the circular avatar; transparent logo artwork keeps its full canvas.
-                ivAvatarImage.scaleType = if (iconBitmap.hasAlpha()) {
+                ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(iconBitmap)) {
                     android.widget.ImageView.ScaleType.FIT_CENTER
                 } else {
                     android.widget.ImageView.ScaleType.CENTER_CROP
