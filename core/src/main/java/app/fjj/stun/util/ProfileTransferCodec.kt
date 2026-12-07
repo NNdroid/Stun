@@ -32,8 +32,9 @@ object ProfileTransferCodec {
     const val MAX_PROFILE_COUNT = 500
     const val MAX_TOTAL_ICON_BYTES = 2 * 1024 * 1024
     private const val SHARE_IMAGE_MAX_BYTES = 16 * 1024
-    private const val MAX_ENCODED_ICON_CHARS = ((SHARE_IMAGE_MAX_BYTES + 2) / 3) * 4
-    private const val MAX_ENCODED_BACKGROUND_CHARS = MAX_ENCODED_ICON_CHARS
+    // Accept older transfer payloads, then normalize them before storing locally.
+    private const val MAX_ENCODED_ICON_CHARS = ((ProfileIconManager.MAX_IMAGE_BYTES + 2) / 3) * 4
+    private const val MAX_ENCODED_BACKGROUND_CHARS = ((ProfileBackgroundManager.MAX_IMAGE_BYTES + 2) / 3) * 4
     private val gson = Gson()
 
     /**
@@ -232,8 +233,10 @@ object ProfileTransferCodec {
             }
             else -> throw IllegalArgumentException("Unsupported profile background type")
         }
-        background.addProperty("focusX", profile.backgroundFocusX.coerceIn(0f, 1f))
-        background.addProperty("focusY", profile.backgroundFocusY.coerceIn(0f, 1f))
+        val exportedFocusX = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) 0.5f else profile.backgroundFocusX.coerceIn(0f, 1f)
+        val exportedFocusY = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) 0.5f else profile.backgroundFocusY.coerceIn(0f, 1f)
+        background.addProperty("focusX", exportedFocusX)
+        background.addProperty("focusY", exportedFocusY)
         element.add("background", background)
         return element to imageBytes
     }
@@ -282,7 +285,13 @@ object ProfileTransferCodec {
                         require(ProfileIconManager.isDecodableWebp(bytes)) { "Invalid or undecodable WebP profile icon" }
                         totalIconBytes += bytes.size
                         require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
-                        imageBytes = bytes
+                        val normalized = compressImageForShare(
+                            bytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
+                        )
+                        require(normalized.size <= SHARE_IMAGE_MAX_BYTES && ProfileIconManager.isDecodableWebp(normalized)) {
+                            "Unable to normalize imported profile icon to 16 KiB"
+                        }
+                        imageBytes = normalized
                         objectCopy.addProperty("iconType", Profile.ICON_TYPE_IMAGE)
                         // Filled with the content hash after the bytes are persisted.
                         objectCopy.addProperty("iconValue", "")
@@ -348,7 +357,18 @@ object ProfileTransferCodec {
                         require(ProfileBackgroundManager.isDecodableWebp(bytes)) { "Invalid profile background WebP" }
                         totalIconBytes += bytes.size
                         require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile images exceed the transfer budget" }
-                        backgroundBytes = bytes
+                        val focusX = background.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                        val focusY = background.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                        val normalized = compressImageForShare(
+                            bytes, SHARE_IMAGE_MAX_BYTES, 320, 180, focusX, focusY
+                        )
+                        require(normalized.size <= SHARE_IMAGE_MAX_BYTES && ProfileBackgroundManager.isDecodableWebp(normalized)) {
+                            "Unable to normalize imported profile background to 16 KiB"
+                        }
+                        backgroundBytes = normalized
+                        // The focal point has been baked into the 16:9 pixels; avoid a second crop.
+                        objectCopy.addProperty("backgroundFocusX", 0.5f)
+                        objectCopy.addProperty("backgroundFocusY", 0.5f)
                         objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_IMAGE)
                         objectCopy.addProperty("backgroundImageHash", "")
                     }
