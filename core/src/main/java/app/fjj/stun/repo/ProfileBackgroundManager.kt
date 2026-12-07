@@ -176,6 +176,32 @@ object ProfileBackgroundManager {
      * The focal point selects the 16:9 source window before downscaling, so pixels
      * outside the eventual card viewport are never persisted or shared.
      */
+    /** Calculate the canonical 16:9 source window around a normalized focal point. */
+    internal fun calculateCropRect(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f
+    ): Rect {
+        require(sourceWidth > 0 && sourceHeight > 0) { "Invalid source dimensions" }
+        val targetRatio = TARGET_WIDTH.toFloat() / TARGET_HEIGHT.toFloat()
+        val sourceRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+        val cropWidth: Int
+        val cropHeight: Int
+        if (sourceRatio > targetRatio) {
+            cropHeight = sourceHeight
+            cropWidth = (cropHeight * targetRatio).toInt().coerceIn(1, sourceWidth)
+        } else {
+            cropWidth = sourceWidth
+            cropHeight = (cropWidth / targetRatio).toInt().coerceIn(1, sourceHeight)
+        }
+        val fx = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val fy = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val left = ((sourceWidth - cropWidth) * fx).toInt().coerceIn(0, sourceWidth - cropWidth)
+        val top = ((sourceHeight - cropHeight) * fy).toInt().coerceIn(0, sourceHeight - cropHeight)
+        return Rect(left, top, left + cropWidth, top + cropHeight)
+    }
+
     fun importImage(
         context: Context,
         uri: Uri,
@@ -221,23 +247,10 @@ object ProfileBackgroundManager {
         } else decodedBitmap
         var cropped: Bitmap? = null
         try {
-            val sourceRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
-            val targetRatio = TARGET_WIDTH.toFloat() / TARGET_HEIGHT.toFloat()
-            val cropWidth: Int
-            val cropHeight: Int
-            if (sourceRatio > targetRatio) {
-                cropHeight = bitmap.height
-                cropWidth = (cropHeight * targetRatio).toInt().coerceIn(1, bitmap.width)
-            } else {
-                cropWidth = bitmap.width
-                cropHeight = (cropWidth / targetRatio).toInt().coerceIn(1, bitmap.height)
-            }
-            val fx = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-            val fy = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-            val cropLeft = ((bitmap.width - cropWidth) * fx).toInt().coerceIn(0, bitmap.width - cropWidth)
-            val cropTop = ((bitmap.height - cropHeight) * fy).toInt().coerceIn(0, bitmap.height - cropHeight)
-            val source = Bitmap.createBitmap(bitmap, cropLeft, cropTop, cropWidth, cropHeight)
-                .also { if (it !== bitmap) cropped = it }
+            val cropRect = calculateCropRect(bitmap.width, bitmap.height, focusX, focusY)
+            val source = Bitmap.createBitmap(
+                bitmap, cropRect.left, cropRect.top, cropRect.width(), cropRect.height()
+            ).also { if (it !== bitmap) cropped = it }
 
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
