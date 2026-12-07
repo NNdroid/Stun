@@ -274,7 +274,6 @@ object ProfileBackgroundManager {
             } finally {
                 out.recycle()
             }
-            if (best != null) break
             return saveWebp(context, best ?: error("Unable to compress 16:9 background below 16 KiB"))
         } finally {
             cropped?.takeIf { !it.isRecycled }?.recycle()
