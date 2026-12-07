@@ -419,7 +419,7 @@ object ProfileIconManager {
     }
 
     /** Detect actual alpha transparency, not just an ARGB decoder configuration. */
-    private fun hasMeaningfulTransparency(bitmap: Bitmap): Boolean {
+    internal fun hasMeaningfulTransparency(bitmap: Bitmap): Boolean {
         if (!bitmap.hasAlpha()) return false
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
