@@ -170,12 +170,6 @@ object ProfileBackgroundManager {
         finally { bitmap.recycle() }
     }
 
-    /**
-     * Import a node background as a canonical 16:9 WebP rendition.
-     *
-     * The focal point selects the 16:9 source window before downscaling, so pixels
-     * outside the eventual card viewport are never persisted or shared.
-     */
     /** Calculate the canonical 16:9 source window around a normalized focal point. */
     internal fun calculateCropRect(
         sourceWidth: Int,
@@ -202,6 +196,12 @@ object ProfileBackgroundManager {
         return Rect(left, top, left + cropWidth, top + cropHeight)
     }
 
+    /**
+     * Import a node background as a canonical 16:9 WebP rendition.
+     *
+     * The focal point selects the 16:9 source window before downscaling, so pixels
+     * outside the eventual card viewport are never persisted or shared.
+     */
     fun importImage(
         context: Context,
         uri: Uri,
