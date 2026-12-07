@@ -73,6 +73,15 @@ class ProfileIconManagerTest {
     )
 
     @Test
+    fun newlyImportedAvatarAndBackgroundCompressionTargetsAre16KiB() {
+        assertEquals(16 * 1024, ProfileIconManager.PREFERRED_IMAGE_BYTES)
+        assertEquals(16 * 1024, ProfileBackgroundManager.TARGET_IMAGE_BYTES)
+        // Keep the larger read limits so images created by older app versions remain importable.
+        assertEquals(64 * 1024, ProfileIconManager.MAX_IMAGE_BYTES)
+        assertEquals(96 * 1024, ProfileBackgroundManager.MAX_IMAGE_BYTES)
+    }
+
+    @Test
     fun transparentLogoBoundsUseFitCenterWhileCircularPhotoUsesCrop() {
         val logo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.TRANSPARENT)

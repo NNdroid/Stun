@@ -25,7 +25,7 @@ import java.util.WeakHashMap
  * The Room row stores only a SHA-256 reference. Image bytes never enter SQLite.
  */
 object ProfileIconManager {
-    const val PREFERRED_IMAGE_BYTES = 32 * 1024
+    const val PREFERRED_IMAGE_BYTES = 16 * 1024
     const val MAX_IMAGE_BYTES = 64 * 1024
     const val MAX_IMAGE_DIMENSION = 512
     private const val DIRECTORY = "profile_icons"
@@ -326,8 +326,7 @@ object ProfileIconManager {
             }
 
             var preferred: ByteArray? = null
-            var fallback: ByteArray? = null
-            for (dimension in listOf(128, 112, 96, 80, 64)) {
+            for (dimension in listOf(128, 112, 96, 80, 72, 64, 56, 48, 40, 32)) {
                 val canvasBitmap = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
                 outputBitmap = canvasBitmap
                 val canvas = Canvas(canvasBitmap)
@@ -362,11 +361,11 @@ object ProfileIconManager {
                     canvas.restore()
                 }
 
-                for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42)) {
+                for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42, 36, 30, 24)) {
                     val stream = ByteArrayOutputStream()
-                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && preserveTransparentCanvas) {
-                        Bitmap.CompressFormat.WEBP_LOSSLESS
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        // Lossy WebP still preserves the alpha channel, while allowing
+                        // transparent artwork to meet the strict 16 KiB transfer budget.
                         Bitmap.CompressFormat.WEBP_LOSSY
                     } else {
                         @Suppress("DEPRECATION")
@@ -380,15 +379,14 @@ object ProfileIconManager {
                         preferred = candidate
                         break
                     }
-                    if (candidate.size <= MAX_IMAGE_BYTES) fallback = candidate
                 }
                 canvasBitmap.recycle()
                 outputBitmap = null
                 if (preferred != null) break
             }
 
-            val bytes = preferred ?: fallback
-                ?: throw IllegalArgumentException("Unable to compress icon below 64 KiB")
+            val bytes = preferred
+                ?: throw IllegalArgumentException("Unable to compress icon below 16 KiB")
             return saveWebp(context, bytes)
         } finally {
             outputBitmap?.takeIf { !it.isRecycled }?.recycle()
