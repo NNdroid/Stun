@@ -1,12 +1,16 @@
 package app.fjj.stun.ui
 
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -55,6 +59,7 @@ abstract class ProfileRowAdapter(
         val root: View
         val card: MaterialCardView
         val activeDot: View
+        val background: android.widget.ImageView
         val name: android.widget.TextView
         val type: android.widget.TextView
         /** 布局无地址控件时传 null —— 不要传一个隐藏的 TextView，隐藏 ≠ 不存在。 */
@@ -102,6 +107,8 @@ abstract class ProfileRowAdapter(
     override fun getItemCount(): Int = profiles.size
 
     inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
+        private val defaultNameColor = views.name.currentTextColor
+        private val defaultAddressColor = views.address?.currentTextColor
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -130,12 +137,63 @@ abstract class ProfileRowAdapter(
             }
 
             views.activeDot.visibility = if (isSelected) View.VISIBLE else View.GONE
+            bindBackground(profile)
 
             val primaryColor = MaterialColors.getColor(views.root, AppCompatR.attr.colorPrimary)
             views.card.strokeColor = if (isSelected) primaryColor else Color.TRANSPARENT
             views.card.strokeWidth = if (isSelected) selectedStrokeWidthPx else 0
 
             views.root.setOnClickListener { onProfileClick(profile) }
+        }
+
+        private fun bindBackground(profile: Profile) {
+            val context = views.root.context
+            val image = views.background
+            image.setImageDrawable(null)
+            image.clearColorFilter()
+            val fallback = com.google.android.material.color.MaterialColors.getColor(
+                views.root,
+                androidx.appcompat.R.attr.colorSurfaceContainerHigh
+            )
+            val custom = when (profile.backgroundType) {
+                Profile.BACKGROUND_TYPE_SOLID -> {
+                    val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                    views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(GradientDrawable().apply { setColor(color) })
+                    ProfileBackgroundContrast.textColor(color)
+                }
+                Profile.BACKGROUND_TYPE_GRADIENT -> {
+                    val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                    val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                    views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.setImageDrawable(
+                        ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle)
+                    )
+                    ProfileBackgroundContrast.textColor(start, end, gradient = true)
+                }
+                Profile.BACKGROUND_TYPE_IMAGE -> {
+                    val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
+                    if (bitmap == null) {
+                        views.card.setCardBackgroundColor(fallback)
+                        null
+                    } else {
+                        views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                        image.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                        image.setColorFilter(
+                            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+                            android.graphics.PorterDuff.Mode.SRC_ATOP
+                        )
+                        Color.WHITE
+                    }
+                }
+                else -> {
+                    views.card.setCardBackgroundColor(fallback)
+                    null
+                }
+            }
+            image.visibility = if (custom != null) View.VISIBLE else View.GONE
+            views.name.setTextColor(custom ?: defaultNameColor)
+            views.address?.setTextColor(custom ?: defaultAddressColor ?: views.address.currentTextColor)
         }
     }
 }
