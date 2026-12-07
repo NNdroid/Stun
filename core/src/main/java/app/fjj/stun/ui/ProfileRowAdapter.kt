@@ -153,7 +153,7 @@ abstract class ProfileRowAdapter(
         private fun bindBackground(profile: Profile) {
             val context = views.root.context
             val image = views.background
-            image.setImageDrawable(null)
+            ProfileBackgroundManager.setFocusCrop(image, null)
             image.clearColorFilter()
             val fallback = com.google.android.material.color.MaterialColors.getColor(
                 views.root,
@@ -182,7 +182,7 @@ abstract class ProfileRowAdapter(
                         null
                     } else {
                         views.card.setCardBackgroundColor(Color.TRANSPARENT)
-                        image.setImageDrawable(BitmapDrawable(context.resources, bitmap))
+                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
                         image.setColorFilter(
                             Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
                             android.graphics.PorterDuff.Mode.SRC_ATOP
