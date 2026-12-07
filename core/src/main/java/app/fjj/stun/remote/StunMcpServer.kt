@@ -1519,11 +1519,18 @@ url = "$scheme://$targetHost/mcp"$headersBlock
             }
 
             "set_app_filter" -> {
+                if (!AppInventoryConsent.hasAccepted(context)) {
+                    gson.toJson(JsonObject().apply {
+                        addProperty("error", "app_inventory_consent_required")
+                        addProperty("message", "Review and accept the app-inventory disclosure before changing app-filter settings.")
+                    })
+                } else {
                 val mode = args.get("mode")?.asInt ?: 0
                 val packages = args.get("packages")?.asString ?: ""
                 SettingsManager.saveFilterMode(context, mode)
                 SettingsManager.saveFilterApps(context, packages)
                 "App filter updated: Mode=${if (mode == 1) "ALLOW_ONLY" else "DISALLOW"}, Packages Count=${packages.split(",").filter { it.isNotBlank() }.size}"
+                }
             }
 
             "update_geodata" -> {

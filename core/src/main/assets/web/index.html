@@ -404,24 +404,41 @@
     <div class="card">
       <div class="card-header">
         <span id="t-filter-title" class="card-title">🔀 全局已安装应用分流</span>
-        <button id="t-btn-save-filter" class="btn btn-sm btn-primary" onclick="saveAppFilter()">💾 仅保存应用分流</button>
+        <button id="t-btn-save-filter" class="btn btn-sm btn-primary" onclick="saveAppFilter()" disabled>💾 仅保存应用分流</button>
       </div>
 
+      <div id="app-inventory-consent" class="app-consent-panel">
+        <div class="app-consent-icon">🛡️</div>
+        <div class="app-consent-copy">
+          <strong>应用清单访问说明</strong>
+          <p>启用后，Stun 会读取设备上已安装应用的名称、包名、版本信息和系统应用标记，并向当前 WebUI 会话提供这些信息及应用图标，用于配置按应用分流。数据在本设备本地处理，不会因此上传到 Stun 服务器。任何能够访问 WebUI 的人都可能看到应用清单，请只在可信网络和受控设备上授权。</p>
+          <p>此授权与原生 App、WebUI、MCP 共用；撤回后这些入口都不能再读取应用清单。你可以随时在此撤回。</p>
+        </div>
+        <div class="app-consent-actions">
+          <button id="app-inventory-accept" class="btn btn-primary" onclick="acceptAppInventoryConsent()">我已阅读并同意</button>
+          <button class="btn btn-secondary" onclick="declineAppInventoryConsent()">暂不同意</button>
+        </div>
+      </div>
+      <div id="app-inventory-accepted" class="app-consent-accepted" hidden>
+        <span>✓ 已授权读取应用清单</span>
+        <button class="btn btn-sm btn-secondary" onclick="revokeAppInventoryConsent()">撤回授权</button>
+      </div>
+      <div id="app-filter-status" class="app-filter-status" aria-live="polite">等待授权</div>
       <div class="filter-mode-box">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="radio" name="filterMode" value="0" id="mode-disallow" checked>
+          <input type="radio" name="filterMode" value="0" id="mode-disallow" checked onchange="markAppFilterDirty()" disabled>
           <span id="t-mode-disallow">🚫 <b>黑名单模式</b> (仅绕过勾选的应用)</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="radio" name="filterMode" value="1" id="mode-allow">
+          <input type="radio" name="filterMode" value="1" id="mode-allow" onchange="markAppFilterDirty()" disabled>
           <span id="t-mode-allow">🚀 <b>白名单模式</b> (仅代理勾选的应用)</span>
         </label>
       </div>
 
-      <div style="display:flex;gap:12px">
+      <div class="app-toolbar">
         <input id="app-search" class="app-search" type="text" placeholder="Search apps..." oninput="filterAppList()">
-        <button id="t-btn-apps-refresh" class="btn btn-sm" onclick="refreshApps()">🔄 刷新</button>
-        <button id="t-btn-select-all" class="btn btn-sm" onclick="toggleSelectAllApps()">全选 / 全不选</button>
+        <button id="t-btn-apps-refresh" class="btn btn-sm" onclick="refreshApps()" disabled>🔄 刷新</button>
+        <button id="t-btn-select-all" class="btn btn-sm" onclick="toggleSelectAllApps()" disabled>全选 / 全不选</button>
       </div>
 
       <div id="app-list-container" class="app-list">
