@@ -4,9 +4,12 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import app.fjj.stun.core.R
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -23,9 +26,17 @@ object ProfileImageLoader {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val threadIds = AtomicInteger()
-    private val executor = Executors.newFixedThreadPool(3, ThreadFactory { task ->
-        Thread(task, "profile-image-${threadIds.incrementAndGet()}").apply { isDaemon = true }
-    })
+    private val executor = ThreadPoolExecutor(
+        3,
+        3,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(64),
+        ThreadFactory { task ->
+            Thread(task, "profile-image-${threadIds.incrementAndGet()}").apply { isDaemon = true }
+        },
+        ThreadPoolExecutor.AbortPolicy(),
+    )
 
     /** [onLoaded] always runs on the main thread; decode or I/O failures return null. */
     fun <T : Any> load(
@@ -37,13 +48,21 @@ object ProfileImageLoader {
         cancel(view)
         val request = Request(key)
         view.setTag(R.id.profile_image_request, request)
-        request.future = executor.submit {
-            val result = runCatching(loader).getOrNull()
-            mainHandler.post {
-                if (view.getTag(R.id.profile_image_request) === request) {
-                    view.setTag(R.id.profile_image_request, null)
-                    onLoaded(result)
+        try {
+            request.future = executor.submit {
+                val result = runCatching(loader).getOrNull()
+                mainHandler.post {
+                    if (view.getTag(R.id.profile_image_request) === request) {
+                        view.setTag(R.id.profile_image_request, null)
+                        onLoaded(result)
+                    }
                 }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Never fall back to decoding on the UI thread when the bounded queue is full.
+            if (view.getTag(R.id.profile_image_request) === request) {
+                view.setTag(R.id.profile_image_request, null)
+                onLoaded(null)
             }
         }
     }
@@ -52,7 +71,10 @@ object ProfileImageLoader {
     fun cancel(view: View) {
         (view.getTag(R.id.profile_image_request) as? Request)?.let { request ->
             view.setTag(R.id.profile_image_request, null)
-            request.future?.cancel(true)
+            request.future?.let { future ->
+                future.cancel(true)
+                (future as? Runnable)?.let(executor::remove)
+            }
         }
     }
 }
