@@ -56,7 +56,7 @@ object ProfileTransferCodec {
             ?: throw IllegalArgumentException("Unable to decode profile image for sharing")
         var cropped: Bitmap? = null
         try {
-            val transparentLogo = preserveTransparentCanvas && ProfileIconManager.hasMeaningfulTransparency(source)
+            val transparentLogo = preserveTransparentCanvas && ProfileIconManager.shouldFitCenter(source)
             val ratio = targetWidth.toFloat() / targetHeight.toFloat()
             val input = if (transparentLogo) {
                 source
