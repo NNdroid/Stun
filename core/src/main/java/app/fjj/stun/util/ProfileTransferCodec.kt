@@ -31,10 +31,10 @@ object ProfileTransferCodec {
     const val MAX_TRANSFER_JSON_BYTES = 4 * 1024 * 1024
     const val MAX_PROFILE_COUNT = 500
     const val MAX_TOTAL_ICON_BYTES = 2 * 1024 * 1024
+    private const val SHARE_IMAGE_MAX_BYTES = 16 * 1024
     private const val MAX_ENCODED_ICON_CHARS = ((SHARE_IMAGE_MAX_BYTES + 2) / 3) * 4
     private const val MAX_ENCODED_BACKGROUND_CHARS = MAX_ENCODED_ICON_CHARS
     private val gson = Gson()
-    private const val SHARE_IMAGE_MAX_BYTES = 16 * 1024
 
     /**
      * Normalize legacy and current image assets to the same portable rendition used by
