@@ -16,6 +16,8 @@ class ProfileBackgroundFieldsTest {
             addProperty("backgroundColorEnd", "#A0B0C0")
             addProperty("backgroundGradientAngle", 225)
             addProperty("backgroundImageHash", "")
+            addProperty("backgroundFocusX", 0.82)
+            addProperty("backgroundFocusY", 0.24)
         }
 
         ProfileFields.applyTo(ProfileArgReader.of(args), profile)
@@ -24,6 +26,8 @@ class ProfileBackgroundFieldsTest {
         assertEquals("#102030", profile.backgroundColor)
         assertEquals("#A0B0C0", profile.backgroundColorEnd)
         assertEquals(225, profile.backgroundGradientAngle)
+        assertEquals(0.82f, profile.backgroundFocusX)
+        assertEquals(0.24f, profile.backgroundFocusY)
     }
 
     @Test
@@ -39,6 +43,8 @@ class ProfileBackgroundFieldsTest {
         assertEquals("#123456", profile.backgroundColor)
         assertEquals("#111827", profile.backgroundColorEnd)
         assertEquals(135, profile.backgroundGradientAngle)
+        assertEquals(0.5f, profile.backgroundFocusX)
+        assertEquals(0.5f, profile.backgroundFocusY)
     }
 
     @Test
