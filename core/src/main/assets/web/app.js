@@ -6735,12 +6735,13 @@ async function submitEditProfileImpl() {
   const appFilterOverride = document.getElementById('edit-node-app-override').checked;
   const filterMode = document.getElementById('mode-node-allow').checked ? 1 : 0;
   const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
+  const backgroundFocusX = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-x').value))) / 100;
+  const backgroundFocusY = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-y').value))) / 100;
 
   const payload = {
     id, name, sshAddr, note, favorite, iconType, iconValue, backgroundType, backgroundColor, backgroundColorEnd, backgroundGradientAngle,
     backgroundImageHash: backgroundType === 'image' ? backgroundImageHash : '',
-    backgroundFocusX: Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-x').value))) / 100,
-    backgroundFocusY: Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-y').value))) / 100,
+    backgroundFocusX, backgroundFocusY,
     authType, user, pass, keyPass, privateKey,
     tunnelType, tunnelTlsEnabled, proxyAddr, customHost, serverName, customPath, enableCustomPath, alpn, httpPayload, disableStatusCheck,
     verifyFingerprint, serverFingerprint,
