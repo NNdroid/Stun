@@ -1,6 +1,7 @@
 package app.fjj.stun.ui
 
 import android.os.Bundle
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
@@ -49,6 +50,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -1769,13 +1771,48 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         fun parseColor(value: String, fallback: Int): Int =
             if (Regex("^#[0-9a-fA-F]{6}$").matches(value.trim())) runCatching { Color.parseColor(value.trim()) }.getOrDefault(fallback) else fallback
 
+        var backgroundBitmapJob: Job? = null
+        var backgroundBitmapGeneration = 0L
+        var requestedBackgroundHash: String? = null
+        var loadedBackgroundHash: String? = null
+        var loadedBackgroundBitmap: Bitmap? = null
+
+        fun requestBackgroundBitmap(hash: String) {
+            if (hash.isBlank()) {
+                backgroundBitmapGeneration++
+                backgroundBitmapJob?.cancel()
+                backgroundBitmapJob = null
+                requestedBackgroundHash = null
+                loadedBackgroundHash = null
+                loadedBackgroundBitmap = null
+                return
+            }
+            if (loadedBackgroundHash == hash || requestedBackgroundHash == hash) return
+            backgroundBitmapGeneration++
+            val generation = backgroundBitmapGeneration
+            backgroundBitmapJob?.cancel()
+            requestedBackgroundHash = hash
+            backgroundBitmapJob = lifecycleScope.launch {
+                val bitmap = withContext(Dispatchers.IO) {
+                    ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, hash)
+                }
+                if (generation == backgroundBitmapGeneration &&
+                    backgroundEditorActive &&
+                    (backgroundDraft ?: currentProfile).backgroundImageHash == hash
+                ) {
+                    loadedBackgroundHash = hash
+                    loadedBackgroundBitmap = bitmap
+                    requestedBackgroundHash = null
+                    updatePreview()
+                }
+            }
+        }
+
         lateinit var updateImagePanel: () -> Unit
         updateImagePanel = {
             val draft = backgroundDraft ?: currentProfile
             val hash = draft.backgroundImageHash
-            val bitmap = hash.takeIf { it.isNotBlank() }?.let {
-                ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, it)
-            }
+            val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == hash }
             imagePanel.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
             imageThumb.setImageBitmap(bitmap)
             imageThumb.visibility = if (bitmap != null) View.VISIBLE else View.INVISIBLE
@@ -1792,6 +1829,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         updatePreview = {
             val draft = backgroundDraft ?: currentProfile
+            requestBackgroundBitmap(
+                draft.backgroundImageHash.takeIf { draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
+            )
             updateImagePanel()
             previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
             previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
@@ -1870,7 +1910,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     scrim.visibility = View.GONE
                 }
                 Profile.BACKGROUND_TYPE_IMAGE -> {
-                    val bitmap = ProfileBackgroundManager.loadBitmap(this, draft.backgroundImageHash)
+                    val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == draft.backgroundImageHash }
                     if (bitmap != null) {
                         previewCard.setCardBackgroundColor(Color.TRANSPARENT)
                         ProfileBackgroundManager.setFocusCrop(
@@ -1891,7 +1931,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 }
             }
             val gradientMode = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            val textColor = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE
+            val imageReady = draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE &&
+                loadedBackgroundHash == draft.backgroundImageHash && loadedBackgroundBitmap != null
+            val textColor = if (imageReady) Color.WHITE
                 else ProfileBackgroundContrast.textColor(start, end, gradientMode)
             previewTitle.setTextColor(textColor)
             previewAddress.setTextColor(textColor)
@@ -2023,6 +2065,12 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         dialog.setOnDismissListener {
             backgroundEditorActive = false
             backgroundEditorGeneration++
+            backgroundBitmapGeneration++
+            backgroundBitmapJob?.cancel()
+            backgroundBitmapJob = null
+            requestedBackgroundHash = null
+            loadedBackgroundHash = null
+            loadedBackgroundBitmap = null
             backgroundApplyButton = null
             backgroundImageStateUpdater = null
             backgroundPreviewUpdater = null
