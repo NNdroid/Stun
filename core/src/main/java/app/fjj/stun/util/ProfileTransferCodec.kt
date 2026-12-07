@@ -57,6 +57,16 @@ object ProfileTransferCodec {
             ?: throw IllegalArgumentException("Unable to decode profile image for sharing")
         var cropped: Bitmap? = null
         try {
+            val canonicalDimensions = if (targetWidth == targetHeight) {
+                source.width == source.height && source.width <= targetWidth
+            } else {
+                source.width <= targetWidth && source.height <= targetHeight &&
+                    source.width.toLong() * targetHeight == source.height.toLong() * targetWidth
+            }
+            // Do not repeatedly lossy-encode assets that already satisfy the canonical
+            // dimensions and byte budget. Decoding above still verifies the bitstream.
+            if (sourceBytes.size <= maxBytes && canonicalDimensions) return sourceBytes
+
             val transparentLogo = preserveTransparentCanvas && ProfileIconManager.shouldFitCenter(source)
             val ratio = targetWidth.toFloat() / targetHeight.toFloat()
             val input = if (transparentLogo) {
