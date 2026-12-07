@@ -35,7 +35,7 @@ class ProfileBackgroundFocusCropTest {
         ProfileBackgroundManager.setFocusCrop(view, bitmap, 1f, 0f)
         view.imageMatrix.getValues(values)
         assertEquals(0f, values[Matrix.MTRANS_X], 0.0001f)
-        assertEquals(0f, values[Matrix.MTRANS_Y])
+        assertEquals(0f, values[Matrix.MTRANS_Y], 0.0001f)
         assertEquals(ImageView.ScaleType.MATRIX, view.scaleType)
 
         ProfileBackgroundManager.setFocusCrop(view, null)
