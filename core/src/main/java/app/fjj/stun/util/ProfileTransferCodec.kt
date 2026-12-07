@@ -134,6 +134,21 @@ object ProfileTransferCodec {
         throw IllegalArgumentException("Profile image cannot be compressed below 16 KiB")
     }
 
+    /** Normalize untrusted upload bytes before they enter content-addressed storage. */
+    internal fun normalizeIconForStorage(bytes: ByteArray): ByteArray =
+        compressImageForShare(
+            bytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
+        )
+
+    /** Normalize backgrounds to the canonical focal-point-aware 16:9 rendition. */
+    internal fun normalizeBackgroundForStorage(
+        bytes: ByteArray,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f
+    ): ByteArray = compressImageForShare(
+        bytes, SHARE_IMAGE_MAX_BYTES, 320, 180, focusX, focusY
+    )
+
     fun encodeProfile(context: Context, profile: Profile): String {
         val (element, iconBytes) = encodeElement(context, profile)
         require(iconBytes <= MAX_TOTAL_ICON_BYTES) { "Profile icons exceed the transfer budget" }
