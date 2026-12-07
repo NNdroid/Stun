@@ -18,6 +18,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.media.ExifInterface
 import android.util.LruCache
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -167,7 +168,17 @@ object ProfileBackgroundManager {
 
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
-        val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        val exifOrientation = if (Build.VERSION.SDK_INT < 28) {
+            runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    ExifInterface(input).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        } else ExifInterface.ORIENTATION_NORMAL
+        val decodedBitmap = if (Build.VERSION.SDK_INT >= 28) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                 val width = info.size.width
                 val height = info.size.height
@@ -190,6 +201,9 @@ object ProfileBackgroundManager {
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: error("Unable to decode selected image")
         }
+        val bitmap = if (Build.VERSION.SDK_INT < 28) {
+            ProfileIconManager.orientBitmap(decodedBitmap, exifOrientation)
+        } else decodedBitmap
         try {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
@@ -212,7 +226,10 @@ object ProfileBackgroundManager {
                 if (best != null) break
             }
             return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
-        } finally { bitmap.recycle() }
+        } finally {
+            if (bitmap !== decodedBitmap) bitmap.recycle()
+            decodedBitmap.recycle()
+        }
     }
 
     private fun directory(context: Context) = File(context.filesDir, DIRECTORY)
