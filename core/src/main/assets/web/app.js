@@ -5097,6 +5097,46 @@ function getLatencyBadgeHtml(id) {
   return `<span class="latency-badge ${cls}" id="delay-badge-${safeId}">⚡ ${escapeHtml(d.display || '—')}</span>`;
 }
 
+function applyFocalCoverPosition(element, imageUrl, focusX, focusY) {
+  if (!element || !imageUrl) return;
+  const x = Math.max(0, Math.min(1, Number(focusX ?? 0.5)));
+  const y = Math.max(0, Math.min(1, Number(focusY ?? 0.5)));
+  const image = new Image();
+  element._focalCoverImage = image;
+  const update = () => {
+    if (element._focalCoverImage !== image || !image.naturalWidth || !image.naturalHeight) return;
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    if (!width || !height) return;
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const scaledWidth = image.naturalWidth * scale;
+    const scaledHeight = image.naturalHeight * scale;
+    const overflowX = Math.max(0, scaledWidth - width);
+    const overflowY = Math.max(0, scaledHeight - height);
+    // CSS background-position is an alignment percentage, not a focal coordinate.
+    // Convert the normalized focal point so it lands at the center whenever possible.
+    const positionX = overflowX ? Math.max(0, Math.min(1, (x * scaledWidth - width / 2) / overflowX)) * 100 : 50;
+    const positionY = overflowY ? Math.max(0, Math.min(1, (y * scaledHeight - height / 2) / overflowY)) * 100 : 50;
+    element.style.backgroundPosition = positionX + '% ' + positionY + '%';
+  };
+  image.onload = update;
+  image.src = imageUrl;
+  if (image.complete) update();
+}
+
+function refreshProfileFocalCoverPositions() {
+  document.querySelectorAll('.profile-card[data-background-image-url]').forEach(card => {
+    const imageUrl = card.dataset.backgroundImageUrl;
+    if (imageUrl) {
+      if (!card._focalCoverImage || card._focalCoverImage.src !== new URL(imageUrl, window.location.href).href) {
+        applyFocalCoverPosition(card, imageUrl, card.dataset.backgroundFocusX, card.dataset.backgroundFocusY);
+      } else if (card._focalCoverImage.complete) {
+        card._focalCoverImage.onload?.();
+      }
+    }
+  });
+}
+
 function renderProfiles(profiles) {
   updateProfileFilterLabels();
   const container = document.getElementById('profiles-list');
@@ -5144,13 +5184,11 @@ function renderProfiles(profiles) {
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
       cardTextColor = '#fff';
-      const focusX = Math.max(0, Math.min(100, Number(p.backgroundFocusX ?? 0.5) * 100));
-      const focusY = Math.max(0, Math.min(100, Number(p.backgroundFocusY ?? 0.5) * 100));
-      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:${focusX}% ${focusY}%;color:#fff;`;
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" style="${cardBackgroundStyle}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" ${p.backgroundType === 'image' && p.backgroundImageUrl ? `data-background-image-url="${escapeHtml(p.backgroundImageUrl + '?token=' + encodeURIComponent(token))}" data-background-focus-x="${Math.max(0, Math.min(1, Number(p.backgroundFocusX ?? 0.5)))}" data-background-focus-y="${Math.max(0, Math.min(1, Number(p.backgroundFocusY ?? 0.5)))}"` : ''} style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
@@ -5176,6 +5214,7 @@ function renderProfiles(profiles) {
 
   container.innerHTML = html;
   quickContainer.innerHTML = html;
+  refreshProfileFocalCoverPositions();
 }
 
 function setProfileFilter(f) {
@@ -6299,7 +6338,13 @@ function updateEditProfileBackgroundPreview() {
   else if (type === 'image' && /^[0-9a-f]{64}$/.test(hash)) {
     preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
     preview.style.backgroundSize = 'cover';
-    preview.style.backgroundPosition = `${focusX}% ${focusY}%`;
+    preview.style.backgroundPosition = 'center';
+    applyFocalCoverPosition(
+      preview,
+      `/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}`,
+      focusX / 100,
+      focusY / 100
+    );
   }
   preview.style.color = type === 'default' ? 'var(--text)'
     : type === 'image' ? '#fff'
