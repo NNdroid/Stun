@@ -75,7 +75,10 @@ class ProfileIconManagerTest {
     @Test
     fun newlyImportedAvatarAndBackgroundCompressionTargetsAre16KiB() {
         assertEquals(16 * 1024, ProfileIconManager.PREFERRED_IMAGE_BYTES)
+        assertEquals(96, ProfileIconManager.TARGET_IMAGE_DIMENSION)
         assertEquals(16 * 1024, ProfileBackgroundManager.TARGET_IMAGE_BYTES)
+        assertEquals(320, ProfileBackgroundManager.TARGET_WIDTH)
+        assertEquals(180, ProfileBackgroundManager.TARGET_HEIGHT)
         // Keep the larger read limits so images created by older app versions remain importable.
         assertEquals(64 * 1024, ProfileIconManager.MAX_IMAGE_BYTES)
         assertEquals(96 * 1024, ProfileBackgroundManager.MAX_IMAGE_BYTES)
