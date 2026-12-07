@@ -308,7 +308,7 @@ class ProfileAdapterTV(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE
-        )
+        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || holder.cardBackground.visibility == View.VISIBLE)
         if (!custom) {
             holder.tvType.setTextColor(holder.defaultTypeColor)
             holder.tvType.backgroundTintList = holder.defaultTypeTint
