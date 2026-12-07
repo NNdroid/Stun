@@ -206,7 +206,7 @@ object ProfileIconManager {
                     val height = 1 + ((b2 ushr 6) or (b3 shl 2) or ((b4 and 0x0f) shl 10))
                     imageDimensions = width to height
                 }
-                "ANIM", "ANMF" -> return null // Profile icons are deliberately static images.
+                "ANIM", "ANMF" -> return null // Profile presentation images are deliberately static.
             }
 
             val nextOffset = dataEnd.toInt() + (size and 1)
