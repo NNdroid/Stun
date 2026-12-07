@@ -6094,9 +6094,9 @@ async function openEditModal(id) {
   const p = allProfiles.find(item => item.id === id);
   if (!p) return;
 
-  if (!allApps.length) {
-    await loadApps();
-  }
+  // Re-check the shared consent on every editor open; native-app revocation must not leave
+  // a stale app list in the node-level override editor.
+  await loadApps(false);
 
   // 1. Basic SSH
   document.getElementById('edit-profile-id').value = p.id;
@@ -6239,6 +6239,14 @@ async function openEditModal(id) {
     isSelected: selectedPkgs.has(a.packageName)
   }));
   renderNodeApps(allNodeApps);
+  const canEditNodeApps = !!appInventoryConsent?.accepted && appInventoryLoaded;
+  [
+    document.getElementById('edit-node-app-override'),
+    document.getElementById('mode-node-disallow'),
+    document.getElementById('mode-node-allow'),
+    document.getElementById('node-app-search'),
+    document.getElementById('t-btn-node-select-all')
+  ].forEach(el => { if (el) el.disabled = !canEditNodeApps; });
   toggleNodeAppOverrideGroup();
 
   document.getElementById('edit-modal').classList.add('active');
@@ -6268,29 +6276,36 @@ function toggleNodeAppOverrideGroup() {
 
 function renderNodeApps(apps) {
   const container = document.getElementById('node-app-list-container');
+  if (!container) return;
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded) {
+    container.innerHTML = '<div class="app-access-empty">节点级应用分流需要先授权应用清单。<button class="btn btn-sm btn-secondary" type="button" onclick="closeEditModal(); switchTab(\'settings\')">前往系统设置授权</button></div>';
+    return;
+  }
   if (!apps.length) {
-    container.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:12px">' + t('no_apps') + '</div>';
+    container.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:12px">' + escapeHtml(t('no_apps')) + '</div>';
     return;
   }
   container.innerHTML = apps.map(a => {
-    const versionStr = a.versionName ? `v${a.versionName}` : '';
-    const subText = [a.packageName, versionStr].filter(Boolean).join(' • ');
+    const pkg = escapeHtml(a.packageName);
+    const versionStr = a.versionName ? 'v' + escapeHtml(a.versionName) : '';
+    const subText = [pkg, versionStr].filter(Boolean).join(' • ');
     return `
-    <div class="app-item ${a.isSelected ? 'selected' : ''}" onclick="toggleNodeAppSelection('${a.packageName}')">
-      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${token}" loading="lazy" alt="icon" onerror="this.style.opacity='0.2'" />
+    <div class="app-item ${a.isSelected ? 'selected' : ''}" data-package="${pkg}" onclick="toggleNodeAppSelection(this.dataset.package)">
+      <img class="app-icon" src="/api/app-icon?pkg=${encodeURIComponent(a.packageName)}&token=${encodeURIComponent(token)}&v=${appIconCacheBuster}" loading="lazy" alt="" onerror="this.style.opacity='0.2'" />
       <div class="app-info">
         <div class="app-header">
-          <span class="app-name">${a.appName}</span>
+          <span class="app-name">${escapeHtml(a.appName)}</span>
           ${a.isSystem ? '<span class="app-badge-sys">SYSTEM</span>' : ''}
         </div>
         <span class="app-sub">${subText}</span>
       </div>
-      <input type="checkbox" ${a.isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleNodeAppSelection('${a.packageName}')">
+      <input type="checkbox" aria-label="${escapeHtml(a.appName)}" ${a.isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleNodeAppSelection(this.closest('.app-item').dataset.package)">
     </div>
   `}).join('');
 }
 
 function toggleNodeAppSelection(pkg) {
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
   const item = allNodeApps.find(a => a.packageName === pkg);
   if (item) {
     item.isSelected = !item.isSelected;
@@ -6305,6 +6320,7 @@ function filterNodeAppList() {
 }
 
 function toggleSelectAllNodeApps() {
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
   const anyUnselected = allNodeApps.some(a => !a.isSelected);
   allNodeApps.forEach(a => a.isSelected = anyUnselected);
   filterNodeAppList();
@@ -6733,9 +6749,17 @@ async function submitEditProfileImpl() {
   const geositeDirect = document.getElementById('edit-node-geosite-direct').value.trim();
   const geoipDirect = document.getElementById('edit-node-geoip-direct').value.trim();
 
-  const appFilterOverride = document.getElementById('edit-node-app-override').checked;
-  const filterMode = document.getElementById('mode-node-allow').checked ? 1 : 0;
-  const filterApps = allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
+  const canEditAppFilter = !!appInventoryConsent?.accepted && appInventoryLoaded;
+  const originalProfile = allProfiles.find(profile => profile.id === id);
+  const appFilterOverride = canEditAppFilter
+    ? document.getElementById('edit-node-app-override').checked
+    : !!originalProfile?.appFilterOverride;
+  const filterMode = canEditAppFilter
+    ? (document.getElementById('mode-node-allow').checked ? 1 : 0)
+    : (originalProfile?.filterMode ?? 0);
+  const filterApps = canEditAppFilter
+    ? allNodeApps.filter(a => a.isSelected).map(a => a.packageName).join(',')
+    : (originalProfile?.filterApps || '');
   const backgroundFocusX = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-x').value))) / 100;
   const backgroundFocusY = Math.max(0, Math.min(100, Number(document.getElementById('edit-node-background-focus-y').value))) / 100;
 
