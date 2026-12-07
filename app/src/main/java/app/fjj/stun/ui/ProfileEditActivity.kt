@@ -1432,7 +1432,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             text = getString(CoreR.string.profile_background_preview)
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(themedColor(com.google.android.material.R.attr.colorPrimary, Color.WHITE))
+            setTextColor(themedColor(com.google.android.material.R.attr.colorSecondary, Color.WHITE))
             setPadding(dp(2), 0, 0, dp(8))
         }
         content.addView(previewHeading)
@@ -1781,7 +1781,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 )
                 button.strokeColor = android.content.res.ColorStateList.valueOf(
                     themedColor(
-                        if (selected) com.google.android.material.R.attr.colorPrimary
+                        if (selected) com.google.android.material.R.attr.colorSecondary
                         else com.google.android.material.R.attr.colorOutline,
                         Color.GRAY
                     )
@@ -1916,7 +1916,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 button.setPadding(dp(18), dp(8), dp(18), dp(8))
             }
             backgroundApplyButton?.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                themedColor(com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+                themedColor(com.google.android.material.R.attr.colorSecondary, Color.DKGRAY)
             )
             backgroundApplyButton?.setTextColor(
                 themedColor(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
