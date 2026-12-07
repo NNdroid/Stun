@@ -106,6 +106,11 @@ abstract class ProfileRowAdapter(
         holder.bind(profiles[position])
     }
 
+    override fun onViewRecycled(holder: RowViewHolder) {
+        ProfileImageLoader.cancel(holder.views.background)
+        super.onViewRecycled(holder)
+    }
+
     override fun getItemCount(): Int = profiles.size
 
     inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
