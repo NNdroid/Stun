@@ -254,28 +254,27 @@ object ProfileBackgroundManager {
 
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
-            for (targetWidth in listOf(TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)) {
-                val width = minOf(targetWidth, source.width)
-                val height = minOf((width * TARGET_HEIGHT.toFloat() / TARGET_WIDTH).toInt().coerceAtLeast(1), source.height)
-                val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                try {
-                    Canvas(out).drawBitmap(source, null, Rect(0, 0, width, height), paint)
-                    for (quality in listOf(86, 78, 70, 62, 54, 46, 38, 32, 26, 20)) {
-                        val stream = ByteArrayOutputStream()
-                        @Suppress("DEPRECATION")
-                        val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-                        check(out.compress(format, quality, stream)) { "WebP encoding failed" }
-                        val bytes = stream.toByteArray()
-                        if (bytes.size <= TARGET_IMAGE_BYTES) {
-                            best = bytes
-                            break
-                        }
+            val targetWidth = listOf(TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)
+                .firstOrNull { it <= source.width } ?: 96
+            val targetHeight = targetWidth * TARGET_HEIGHT / TARGET_WIDTH
+            val out = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+            try {
+                Canvas(out).drawBitmap(source, null, Rect(0, 0, targetWidth, targetHeight), paint)
+                for (quality in listOf(86, 78, 70, 62, 54, 46, 38, 32, 26, 20)) {
+                    val stream = ByteArrayOutputStream()
+                    @Suppress("DEPRECATION")
+                    val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                    check(out.compress(format, quality, stream)) { "WebP encoding failed" }
+                    val bytes = stream.toByteArray()
+                    if (bytes.size <= TARGET_IMAGE_BYTES) {
+                        best = bytes
+                        break
                     }
-                } finally {
-                    out.recycle()
                 }
-                if (best != null) break
+            } finally {
+                out.recycle()
             }
+            if (best != null) break
             return saveWebp(context, best ?: error("Unable to compress 16:9 background below 16 KiB"))
         } finally {
             cropped?.takeIf { !it.isRecycled }?.recycle()
