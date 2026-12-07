@@ -343,7 +343,7 @@ object ProfileTransferCodec {
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
                         val encoded = background.get("data")?.asString.orEmpty()
-                        require(encoded.isNotEmpty() && encoded.length <= ProfileBackgroundManager.MAX_ENCODED_BYTES) { "Profile background exceeds size limit" }
+                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_BACKGROUND_CHARS) { "Profile background exceeds the 16 KiB size limit" }
                         val bytes = Base64.decode(encoded, Base64.DEFAULT)
                         require(ProfileBackgroundManager.isDecodableWebp(bytes)) { "Invalid profile background WebP" }
                         totalIconBytes += bytes.size
