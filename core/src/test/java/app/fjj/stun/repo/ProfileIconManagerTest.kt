@@ -80,7 +80,13 @@ class ProfileIconManagerTest {
         }
         val photo = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.TRANSPARENT)
-            Canvas(this).drawCircle(50f, 50f, 50f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+            // Build the edge-to-edge circular alpha mask pixel-by-pixel so Robolectric's
+            // Canvas rasterization cannot shrink the detected bounds by antialiasing.
+            for (y in 0 until height) for (x in 0 until width) {
+                val dx = x - 49.5f
+                val dy = y - 49.5f
+                if (dx * dx + dy * dy <= 50f * 50f) setPixel(x, y, Color.WHITE)
+            }
         }
         try {
             assertTrue(ProfileIconManager.shouldFitCenter(logo))
