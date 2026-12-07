@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="profile_background_focus_crop_listener" type="id" />
+    <item name="profile_image_request" type="id" />
 </resources>

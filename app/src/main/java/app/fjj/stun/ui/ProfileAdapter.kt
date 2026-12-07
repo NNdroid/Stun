@@ -15,6 +15,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.SettingsManager
@@ -51,6 +52,12 @@ class ProfileAdapter(
     private var filterMode: Int = FILTER_ALL
 
     class ProfileViewHolder(val binding: ItemProfileBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onViewRecycled(holder: ProfileViewHolder) {
+        ProfileImageLoader.cancel(holder.binding.ivAvatarImage)
+        ProfileImageLoader.cancel(holder.binding.ivCardBackground)
+        super.onViewRecycled(holder)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ProfileViewHolder {
         val binding = ItemProfileBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -93,27 +100,32 @@ class ProfileAdapter(
             val context = root.context
             tvName.text = profile.name
             
-            // A custom icon overrides the default monogram; reset both views on every full bind.
-            val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-                ProfileIconManager.loadBitmap(context, profile.iconValue)
-            } else null
-            if (iconBitmap != null) {
-                tvAvatarLetter.visibility = View.GONE
-                // Opaque photos fill the circular avatar; transparent logo artwork keeps its full canvas.
-                ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(iconBitmap)) {
-                    android.widget.ImageView.ScaleType.FIT_CENTER
-                } else {
-                    android.widget.ImageView.ScaleType.CENTER_CROP
-                }
-                ivAvatarImage.setImageBitmap(iconBitmap)
-                ivAvatarImage.visibility = View.VISIBLE
-            } else {
-                ivAvatarImage.setImageDrawable(null)
-                ivAvatarImage.visibility = View.GONE
-                tvAvatarLetter.visibility = View.VISIBLE
-                tvAvatarLetter.text = when (profile.iconType) {
-                    Profile.ICON_TYPE_EMOJI -> profile.iconValue
-                    else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            // Reset synchronously, then decode custom artwork off the UI thread.
+            ProfileImageLoader.cancel(ivAvatarImage)
+            ivAvatarImage.setImageDrawable(null)
+            ivAvatarImage.visibility = View.GONE
+            tvAvatarLetter.visibility = View.VISIBLE
+            tvAvatarLetter.text = when (profile.iconType) {
+                Profile.ICON_TYPE_EMOJI -> profile.iconValue
+                else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            }
+            if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+                val iconHash = profile.iconValue
+                ProfileImageLoader.load(
+                    ivAvatarImage,
+                    "avatar:${profile.id}:$iconHash",
+                    { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        tvAvatarLetter.visibility = View.GONE
+                        ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            android.widget.ImageView.ScaleType.FIT_CENTER
+                        } else {
+                            android.widget.ImageView.ScaleType.CENTER_CROP
+                        }
+                        ivAvatarImage.setImageBitmap(bitmap)
+                        ivAvatarImage.visibility = View.VISIBLE
+                    }
                 }
             }
             
@@ -322,6 +334,7 @@ class ProfileAdapter(
     private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
         val image = binding.ivCardBackground
         var renderedCustom = false
+        ProfileImageLoader.cancel(image)
         ProfileBackgroundManager.setFocusCrop(image, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
@@ -341,14 +354,28 @@ class ProfileAdapter(
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
-                val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
-                if (bitmap != null) {
-                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                    ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                    image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                    image.visibility = View.VISIBLE
-                    renderedCustom = true
-                } else { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
+                val context = binding.root.context
+                val hash = profile.backgroundImageHash
+                binding.cardView.setCardBackgroundColor(fallbackColor)
+                image.setImageDrawable(null)
+                image.clearColorFilter()
+                image.visibility = View.GONE
+                ProfileImageLoader.load(
+                    image,
+                    "background:${profile.id}:$hash",
+                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                        image.visibility = View.VISIBLE
+                        val contrast = cardContrastColor(profile, fallbackColor)
+                        listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                            .forEach { it.setTextColor(contrast) }
+                        applyCardChromeContrast(binding, profile, fallbackColor)
+                    }
+                }
             }
             else -> { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
         }
@@ -387,7 +414,7 @@ class ProfileAdapter(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE
-        )
+        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || binding.ivCardBackground.visibility == View.VISIBLE)
         val context = binding.root.context
         if (!custom) {
             restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)

@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -105,9 +106,14 @@ abstract class ProfileRowAdapter(
         holder.bind(profiles[position])
     }
 
+    override fun onViewRecycled(holder: RowViewHolder) {
+        ProfileImageLoader.cancel(holder.views.background)
+        super.onViewRecycled(holder)
+    }
+
     override fun getItemCount(): Int = profiles.size
 
-    inner class RowViewHolder(private val views: RowViews) : RecyclerView.ViewHolder(views.root) {
+    inner class RowViewHolder(val views: RowViews) : RecyclerView.ViewHolder(views.root) {
         private val defaultNameColor = views.name.currentTextColor
         private val defaultAddressColor = views.address?.currentTextColor
         private val defaultTypeColor = views.type.currentTextColor
@@ -154,6 +160,7 @@ abstract class ProfileRowAdapter(
         private fun bindBackground(profile: Profile) {
             val context = views.root.context
             val image = views.background
+            ProfileImageLoader.cancel(image)
             ProfileBackgroundManager.setFocusCrop(image, null)
             image.clearColorFilter()
             val fallback = defaultCardBackgroundColor
@@ -174,19 +181,35 @@ abstract class ProfileRowAdapter(
                     ProfileBackgroundContrast.textColor(start, end, gradient = true)
                 }
                 Profile.BACKGROUND_TYPE_IMAGE -> {
-                    val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
-                    if (bitmap == null) {
-                        views.card.setCardBackgroundColor(fallback)
-                        null
-                    } else {
-                        views.card.setCardBackgroundColor(Color.TRANSPARENT)
-                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                        image.setColorFilter(
-                            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
-                            android.graphics.PorterDuff.Mode.SRC_ATOP
-                        )
-                        Color.WHITE
+                    val hash = profile.backgroundImageHash
+                    views.card.setCardBackgroundColor(fallback)
+                    image.setImageDrawable(null)
+                    image.clearColorFilter()
+                    ProfileImageLoader.load(
+                        image,
+                        "background:${profile.id}:$hash",
+                        { ProfileBackgroundManager.loadBitmap(context, hash) }
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            views.card.setCardBackgroundColor(Color.TRANSPARENT)
+                            ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                            image.setColorFilter(
+                                Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+                                android.graphics.PorterDuff.Mode.SRC_ATOP
+                            )
+                            image.visibility = View.VISIBLE
+                            views.name.setTextColor(Color.WHITE)
+                            views.address?.setTextColor(Color.WHITE)
+                            val chipSurface = Color.argb(150, 0, 0, 0)
+                            views.type.setTextColor(Color.WHITE)
+                            views.type.backgroundTintList = null
+                            views.type.background = GradientDrawable().apply {
+                                cornerRadius = 6f * context.resources.displayMetrics.density
+                                setColor(chipSurface)
+                            }
+                        }
                     }
+                    null
                 }
                 else -> {
                     views.card.setCardBackgroundColor(fallback)

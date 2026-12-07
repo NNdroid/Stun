@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.AppUtils
@@ -97,6 +98,8 @@ class ProfileAdapterTV(
     /** Cancel stale animations and reset transform when a ViewHolder is recycled. */
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
+        ProfileImageLoader.cancel(holder.ivAvatarImage)
+        ProfileImageLoader.cancel(holder.cardBackground)
         holder.card.animate().cancel()
         holder.card.scaleX = 1.0f
         holder.card.scaleY = 1.0f
@@ -131,21 +134,33 @@ class ProfileAdapterTV(
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
-        val iconBitmap = if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-            ProfileIconManager.loadBitmap(context, profile.iconValue)
-        } else null
-        if (iconBitmap != null) {
-            holder.tvAvatar.visibility = View.GONE
-            holder.ivAvatarImage.setImageBitmap(iconBitmap)
-            holder.ivAvatarImage.visibility = View.VISIBLE
+        // Keep a deterministic placeholder while the image is decoded off the UI thread.
+        ProfileImageLoader.cancel(holder.ivAvatarImage)
+        holder.ivAvatarImage.setImageDrawable(null)
+        holder.ivAvatarImage.visibility = View.GONE
+        holder.tvAvatar.visibility = View.VISIBLE
+        holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
+            profile.iconValue
         } else {
-            holder.ivAvatarImage.setImageDrawable(null)
-            holder.ivAvatarImage.visibility = View.GONE
-            holder.tvAvatar.visibility = View.VISIBLE
-            holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
-                profile.iconValue
-            } else {
-                getFlagOrMonogram(profile.name)
+            getFlagOrMonogram(profile.name)
+        }
+        if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
+            val iconHash = profile.iconValue
+            ProfileImageLoader.load(
+                holder.ivAvatarImage,
+                "avatar:${profile.id}:$iconHash",
+                { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
+            ) { bitmap ->
+                if (bitmap != null) {
+                    holder.tvAvatar.visibility = View.GONE
+                    holder.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                        ImageView.ScaleType.FIT_CENTER
+                    } else {
+                        ImageView.ScaleType.CENTER_CROP
+                    }
+                    holder.ivAvatarImage.setImageBitmap(bitmap)
+                    holder.ivAvatarImage.visibility = View.VISIBLE
+                }
             }
         }
         holder.tvType.text = profileTypeLabel(profile)
@@ -224,6 +239,7 @@ class ProfileAdapterTV(
         val view = holder.cardBackground
         val context = holder.itemView.context
         var renderedCustom = false
+        ProfileImageLoader.cancel(view)
         ProfileBackgroundManager.setFocusCrop(view, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
@@ -243,17 +259,26 @@ class ProfileAdapterTV(
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
-                val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
-                if (bitmap != null) {
-                    holder.card.setCardBackgroundColor(Color.TRANSPARENT)
-                    ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                    view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                    view.visibility = View.VISIBLE
-                    renderedCustom = true
-                } else {
-                    view.visibility = View.GONE
-                    view.clearColorFilter()
-                    holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                val hash = profile.backgroundImageHash
+                holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                view.setImageDrawable(null)
+                view.clearColorFilter()
+                view.visibility = View.GONE
+                ProfileImageLoader.load(
+                    view,
+                    "background:${profile.id}:$hash",
+                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                        ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                        view.visibility = View.VISIBLE
+                        holder.tvName.setTextColor(Color.WHITE)
+                        holder.tvAddr.setTextColor(Color.WHITE)
+                        holder.tvTraffic.setTextColor(Color.WHITE)
+                        applyBadgeContrast(holder, profile)
+                    }
                 }
             }
             else -> { view.visibility = View.GONE; view.clearColorFilter() }
@@ -283,7 +308,7 @@ class ProfileAdapterTV(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE
-        )
+        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || holder.cardBackground.visibility == View.VISIBLE)
         if (!custom) {
             holder.tvType.setTextColor(holder.defaultTypeColor)
             holder.tvType.backgroundTintList = holder.defaultTypeTint
