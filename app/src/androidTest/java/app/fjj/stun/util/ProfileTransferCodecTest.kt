@@ -118,6 +118,18 @@ class ProfileTransferCodecTest {
         legacyIcon.recycle()
         legacyBackground.recycle()
 
+        // Legacy same-device JSON has local hashes but no portable image objects.
+        // It must also be migrated to the canonical 16 KiB assets on import.
+        val localLegacy = ProfileTransferCodec.decodeProfiles(
+            context, com.google.gson.Gson().toJson(imageProfile)
+        ).single()
+        assertTrue(localLegacy.iconValue != hash)
+        assertTrue(localLegacy.backgroundImageHash != backgroundHash)
+        assertTrue(ProfileIconManager.loadWebp(context, localLegacy.iconValue)!!.size <= 16 * 1024)
+        assertTrue(ProfileBackgroundManager.loadWebp(context, localLegacy.backgroundImageHash)!!.size <= 16 * 1024)
+        assertEquals(0.5f, localLegacy.backgroundFocusX)
+        assertEquals(0.5f, localLegacy.backgroundFocusY)
+
         val decrypted = ShareCryptoUtils.decrypt(encrypted, "123456")
         assertNotNull(decrypted)
         val restored = ProfileTransferCodec.decodeProfiles(context, decrypted!!)
