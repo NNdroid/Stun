@@ -1643,7 +1643,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             cornerRadius = dp(14)
             icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
             iconPadding = dp(10)
-            minimumHeight = dp(48)
+            minHeight = dp(48)
             setOnClickListener { profileBackgroundPicker.launch("image/*") }
         }
         content.addView(chooseImage)
@@ -1791,6 +1791,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
 
         val scrollContent = android.widget.ScrollView(this).apply {
             isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
             addView(content)
         }
         val dialog = MaterialAlertDialogBuilder(this)
