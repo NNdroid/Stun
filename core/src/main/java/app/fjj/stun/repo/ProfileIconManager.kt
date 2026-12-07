@@ -427,6 +427,39 @@ object ProfileIconManager {
         return pixels.any { (it ushr 24) < 255 }
     }
 
+    /**
+     * Imported transparent logos are fitted into a padded square canvas, while photos
+     * are stored as edge-to-edge circular crops. Inspect the actual alpha bounds rather
+     * than Bitmap.hasAlpha(), which only reports the bitmap's pixel format capability.
+     */
+    fun shouldFitCenter(bitmap: Bitmap): Boolean {
+        if (!bitmap.hasAlpha()) return false
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0) return false
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        var minX = width
+        var minY = height
+        var maxX = -1
+        var maxY = -1
+        for (y in 0 until height) {
+            val row = y * width
+            for (x in 0 until width) {
+                if ((pixels[row + x] ushr 24) > 8) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return true
+        val contentWidth = maxX - minX + 1
+        val contentHeight = maxY - minY + 1
+        return contentWidth < width * 0.90f || contentHeight < height * 0.90f
+    }
+
     private fun iconDirectory(context: Context): File =
         File(context.filesDir, DIRECTORY)
 
