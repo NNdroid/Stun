@@ -847,4 +847,13 @@
 <string name="app_inventory_disclosure_accept">Zustimmen und fortfahren</string>
 <string name="app_inventory_disclosure_decline">Jetzt nicht</string>
 <string name="app_inventory_consent_required">Öffne Stun auf dem Gerät, auf dem diese WebUI läuft, akzeptiere die Offenlegung zur App-Liste im Bereich für App-Routing und aktualisiere anschließend die Liste.</string>
+<string name="xr_horizon_switch_to_2d">Zum 2D-Panel wechseln</string>
+<string name="xr_horizon_switch_to_immersive">Immersiven Modus öffnen</string>
+<string name="xr_horizon_vpn_status">VPN-Status: %1$s</string>
+<string name="xr_horizon_current_profile">Aktueller Knoten: %1$s</string>
+<string name="xr_horizon_upload">Upload</string>
+<string name="xr_horizon_download">Download</string>
+<string name="xr_horizon_status_error">VPN-Fehler</string>
+<string name="xr_horizon_status_unknown">VPN-Status unbekannt</string>
+<string name="xr_horizon_tproxy_root_required">Für Transparent Proxy auf diesem Gerät ist Root-Zugriff erforderlich.</string>
 </resources>
