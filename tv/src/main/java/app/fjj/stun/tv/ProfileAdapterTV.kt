@@ -239,6 +239,7 @@ class ProfileAdapterTV(
         val view = holder.cardBackground
         val context = holder.itemView.context
         var renderedCustom = false
+        ProfileImageLoader.cancel(view)
         ProfileBackgroundManager.setFocusCrop(view, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
@@ -258,17 +259,26 @@ class ProfileAdapterTV(
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
-                val bitmap = ProfileBackgroundManager.loadBitmap(context, profile.backgroundImageHash)
-                if (bitmap != null) {
-                    holder.card.setCardBackgroundColor(Color.TRANSPARENT)
-                    ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                    view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                    view.visibility = View.VISIBLE
-                    renderedCustom = true
-                } else {
-                    view.visibility = View.GONE
-                    view.clearColorFilter()
-                    holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                val hash = profile.backgroundImageHash
+                holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
+                view.setImageDrawable(null)
+                view.clearColorFilter()
+                view.visibility = View.GONE
+                ProfileImageLoader.load(
+                    view,
+                    "background:${profile.id}:$hash",
+                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+                        ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                        view.visibility = View.VISIBLE
+                        holder.tvName.setTextColor(Color.WHITE)
+                        holder.tvAddr.setTextColor(Color.WHITE)
+                        holder.tvTraffic.setTextColor(Color.WHITE)
+                        applyBadgeContrast(holder, profile)
+                    }
                 }
             }
             else -> { view.visibility = View.GONE; view.clearColorFilter() }
