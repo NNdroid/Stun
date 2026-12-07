@@ -17,6 +17,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 
 /**
@@ -30,36 +31,86 @@ object ProfileTransferCodec {
     const val MAX_TRANSFER_JSON_BYTES = 4 * 1024 * 1024
     const val MAX_PROFILE_COUNT = 500
     const val MAX_TOTAL_ICON_BYTES = 2 * 1024 * 1024
-    private const val MAX_ENCODED_ICON_CHARS = ((ProfileIconManager.MAX_IMAGE_BYTES + 2) / 3) * 4
+    private const val MAX_ENCODED_ICON_CHARS = ((SHARE_IMAGE_MAX_BYTES + 2) / 3) * 4
+    private const val MAX_ENCODED_BACKGROUND_CHARS = MAX_ENCODED_ICON_CHARS
     private val gson = Gson()
     private const val SHARE_IMAGE_MAX_BYTES = 16 * 1024
 
     /**
-     * Produce a bounded WebP copy for transfer without mutating the content-addressed
-     * local asset. This also normalizes older images imported before the 16 KiB target.
-     * Aspect ratio and alpha are retained; opaque and transparent images share the same
-     * lossy WebP path (which preserves alpha).
+     * Normalize legacy and current image assets to the same portable rendition used by
+     * new imports. Backgrounds are focal-point cropped to 16:9; opaque avatars are
+     * center-cropped to 1:1; transparent logos keep their full canvas with safe padding.
+     * The local content-addressed source is never mutated.
      */
-    private fun compressImageForShare(sourceBytes: ByteArray, maxBytes: Int): ByteArray {
-        if (sourceBytes.size <= maxBytes) return sourceBytes
+    private fun compressImageForShare(
+        sourceBytes: ByteArray,
+        maxBytes: Int,
+        targetWidth: Int,
+        targetHeight: Int,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f,
+        preserveTransparentCanvas: Boolean = false
+    ): ByteArray {
         val source = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size)
             ?: throw IllegalArgumentException("Unable to decode profile image for sharing")
+        var cropped: Bitmap? = null
         try {
-            val maxDimension = maxOf(source.width, source.height)
-            for (targetSide in listOf(320, 256, 224, 192, 160, 144, 128, 112, 96, 80, 64, 48, 32)) {
-                val scale = minOf(1.0, targetSide.toDouble() / maxDimension.toDouble())
-                val width = (source.width * scale).toInt().coerceAtLeast(1)
-                val height = (source.height * scale).toInt().coerceAtLeast(1)
+            val transparentLogo = preserveTransparentCanvas && ProfileIconManager.hasMeaningfulTransparency(source)
+            val ratio = targetWidth.toFloat() / targetHeight.toFloat()
+            val input = if (transparentLogo) {
+                source
+            } else {
+                val sourceRatio = source.width.toFloat() / source.height.toFloat()
+                val cropWidth: Int
+                val cropHeight: Int
+                if (sourceRatio > ratio) {
+                    cropHeight = source.height
+                    cropWidth = (cropHeight * ratio).toInt().coerceIn(1, source.width)
+                } else {
+                    cropWidth = source.width
+                    cropHeight = (cropWidth / ratio).toInt().coerceIn(1, source.height)
+                }
+                val fx = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                val fy = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+                val left = ((source.width - cropWidth) * fx).toInt().coerceIn(0, source.width - cropWidth)
+                val top = ((source.height - cropHeight) * fy).toInt().coerceIn(0, source.height - cropHeight)
+                Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+                    .also { if (it !== source) cropped = it }
+            }
+            val tiers = if (targetWidth == targetHeight) {
+                listOf(96, 88, 80, 72, 64, 56, 48, 40, 32)
+            } else {
+                listOf(320, 288, 256, 224, 192, 160, 128, 96)
+            }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            for (tierWidth in tiers) {
+                val width: Int
+                val height: Int
+                if (transparentLogo) {
+                    width = tierWidth
+                    height = tierWidth
+                } else {
+                    width = minOf(tierWidth, input.width)
+                    height = (width / ratio).toInt().coerceAtLeast(1).coerceAtMost(input.height)
+                }
                 val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
                     val canvas = Canvas(output)
-                    canvas.drawBitmap(
-                        source,
-                        null,
-                        Rect(0, 0, width, height),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                    )
-                    for (quality in listOf(82, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22)) {
+                    val destination = if (transparentLogo) {
+                        val scale = minOf(width * 0.70f / input.width, height * 0.70f / input.height)
+                        val drawWidth = input.width * scale
+                        val drawHeight = input.height * scale
+                        Rect(
+                            ((width - drawWidth) / 2f).toInt(),
+                            ((height - drawHeight) / 2f).toInt(),
+                            ((width + drawWidth) / 2f).toInt(),
+                            ((height + drawHeight) / 2f).toInt()
+                        )
+                    } else {
+                        Rect(0, 0, width, height)
+                    }
+                    canvas.drawBitmap(input, null, destination, paint)
+                    for (quality in listOf(86, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20)) {
                         val stream = ByteArrayOutputStream()
                         @Suppress("DEPRECATION")
                         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -76,6 +127,7 @@ object ProfileTransferCodec {
                 }
             }
         } finally {
+            cropped?.takeIf { !it.isRecycled }?.recycle()
             source.recycle()
         }
         throw IllegalArgumentException("Profile image cannot be compressed below 16 KiB")
@@ -128,7 +180,9 @@ object ProfileTransferCodec {
                 }
                 // Re-encode legacy images at the share boundary as well. Older stored
                 // assets may be valid (up to 64 KiB) but still inflate animated QR frames.
-                val bytes = compressImageForShare(storedBytes, SHARE_IMAGE_MAX_BYTES)
+                val bytes = compressImageForShare(
+                    storedBytes, SHARE_IMAGE_MAX_BYTES, 96, 96, preserveTransparentCanvas = true
+                )
                 require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileIconManager.isValidWebp(bytes)) {
                     "Unable to reduce profile avatar to the 16 KiB share budget"
                 }
@@ -163,7 +217,10 @@ object ProfileTransferCodec {
                     "Profile background image has an invalid WebP structure"
                 }
                 // Keep the stored original untouched; only the portable share copy is reduced.
-                val bytes = compressImageForShare(storedBytes, SHARE_IMAGE_MAX_BYTES)
+                val bytes = compressImageForShare(
+                    storedBytes, SHARE_IMAGE_MAX_BYTES, 320, 180,
+                    profile.backgroundFocusX, profile.backgroundFocusY
+                )
                 require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileBackgroundManager.isValidWebp(bytes)) {
                     "Unable to reduce profile background to the 16 KiB share budget"
                 }
@@ -218,7 +275,7 @@ object ProfileTransferCodec {
                         require(icon.get("format")?.asString == "webp") { "Unsupported profile icon format" }
                         require(icon.get("encoding")?.asString == "base64") { "Unsupported profile icon encoding" }
                         val encoded = icon.get("data")?.asString.orEmpty()
-                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_ICON_CHARS) {
+                        require(encoded.isNotEmpty() && encoded.length <= MAX_ENCODED_BACKGROUND_CHARS) {
                             "Profile icon data exceeds the size limit"
                         }
                         val bytes = Base64.decode(encoded, Base64.DEFAULT)
