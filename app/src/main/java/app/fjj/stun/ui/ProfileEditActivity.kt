@@ -1928,7 +1928,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 }
                 val draft = backgroundDraft ?: currentProfile
                 if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash.isBlank()) {
-                    Toast.makeText(this, CoreR.string.profile_background_import_failed, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val start = startColor.text?.toString()?.trim().orEmpty()
