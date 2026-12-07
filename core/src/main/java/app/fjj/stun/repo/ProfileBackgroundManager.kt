@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.view.View
+import app.fjj.stun.core.R
 import android.widget.ImageView
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
