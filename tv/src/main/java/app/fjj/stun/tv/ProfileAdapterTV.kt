@@ -74,15 +74,18 @@ class ProfileAdapterTV(
         val tvType: TextView = view.findViewById(R.id.tvType)
         val defaultTypeColor: Int = tvType.currentTextColor
         val defaultTypeTint = tvType.backgroundTintList
+        val defaultTypeBackground = tvType.background?.constantState
         val tvSubBadge: TextView = view.findViewById(R.id.tvSubBadge)
         val defaultSubBadgeColor: Int = tvSubBadge.currentTextColor
         val defaultSubBadgeTint = tvSubBadge.backgroundTintList
+        val defaultSubBadgeBackground = tvSubBadge.background?.constantState
         val tvTraffic: TextView = view.findViewById(R.id.tvTraffic)
         val defaultTrafficColor: Int = tvTraffic.currentTextColor
         val tvDelay: TextView = view.findViewById(R.id.tvDelay)
         val tvSelectedBadge: TextView = view.findViewById(R.id.tvSelectedBadge)
         val defaultSelectedBadgeColor: Int = tvSelectedBadge.currentTextColor
         val defaultSelectedBadgeTint = tvSelectedBadge.backgroundTintList
+        val defaultSelectedBadgeBackground = tvSelectedBadge.background?.constantState
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
     }
 
@@ -284,10 +287,13 @@ class ProfileAdapterTV(
         if (!custom) {
             holder.tvType.setTextColor(holder.defaultTypeColor)
             holder.tvType.backgroundTintList = holder.defaultTypeTint
+            holder.tvType.background = holder.defaultTypeBackground?.newDrawable()?.mutate()
             holder.tvSubBadge.setTextColor(holder.defaultSubBadgeColor)
             holder.tvSubBadge.backgroundTintList = holder.defaultSubBadgeTint
+            holder.tvSubBadge.background = holder.defaultSubBadgeBackground?.newDrawable()?.mutate()
             holder.tvSelectedBadge.setTextColor(holder.defaultSelectedBadgeColor)
             holder.tvSelectedBadge.backgroundTintList = holder.defaultSelectedBadgeTint
+            holder.tvSelectedBadge.background = holder.defaultSelectedBadgeBackground?.newDrawable()?.mutate()
             return
         }
         val context = holder.itemView.context
