@@ -302,10 +302,11 @@ object ProfileIconManager {
         }
 
         var oriented: Bitmap? = null
+        var sourceBitmap: Bitmap = decoded
         var square: Bitmap? = null
         var outputBitmap: Bitmap? = null
         try {
-            val sourceBitmap = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            sourceBitmap = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 orientBitmap(decoded, exifOrientation).also { if (it !== decoded) oriented = it }
             } else decoded
             val preserveTransparentCanvas = hasMeaningfulTransparency(sourceBitmap)
