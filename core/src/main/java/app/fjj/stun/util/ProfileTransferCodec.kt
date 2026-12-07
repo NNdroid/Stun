@@ -95,10 +95,11 @@ object ProfileTransferCodec {
                 listOf(ProfileBackgroundManager.TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)
             }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            val tierWidth = tiers.firstOrNull { it <= input.width } ?: tiers.last()
-            val width = tierWidth
-            val height = if (transparentLogo) width else width * targetHeight / targetWidth
-            val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val availableTiers = tiers.filter { it <= input.width }.ifEmpty { listOf(tiers.last()) }
+            for (tierWidth in availableTiers) {
+                val width = tierWidth
+                val height = if (transparentLogo) width else width * targetHeight / targetWidth
+                val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 try {
                     val canvas = Canvas(output)
                     val destination = if (transparentLogo) {
@@ -130,6 +131,7 @@ object ProfileTransferCodec {
                 } finally {
                     output.recycle()
                 }
+            }
         } finally {
             cropped?.takeIf { !it.isRecycled }?.recycle()
             source.recycle()
