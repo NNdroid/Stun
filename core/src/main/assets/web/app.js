@@ -6355,6 +6355,8 @@ async function uploadEditProfileBackground(event) {
       if (!response.ok || !result.digest) throw new Error(result.error || 'upload failed');
       document.getElementById('edit-node-background-type').value = 'image';
       document.getElementById('edit-node-background-image-hash').value = result.digest;
+      document.getElementById('edit-node-background-focus-x').value = '50';
+      document.getElementById('edit-node-background-focus-y').value = '50';
       updateEditProfileBackgroundPreview();
     } catch (error) {
       showToast(t('edit_profile_background_upload_failed') + ': ' + (error.message || ''));
