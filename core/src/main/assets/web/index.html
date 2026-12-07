@@ -843,6 +843,16 @@
               <input id="edit-node-background-file" type="file" accept="image/*" style="display:none" onchange="uploadEditProfileBackground(event)">
               <input type="hidden" id="edit-node-background-image-hash" value="">
             </div>
+            <div class="form-grid" id="edit-node-background-focus-wrap">
+              <label class="form-group">
+                <span data-i18n="edit_profile_background_focus_x">水平焦点</span>
+                <input id="edit-node-background-focus-x" type="range" min="0" max="100" value="50" oninput="updateEditProfileBackgroundPreview()">
+              </label>
+              <label class="form-group">
+                <span data-i18n="edit_profile_background_focus_y">垂直焦点</span>
+                <input id="edit-node-background-focus-y" type="range" min="0" max="100" value="50" oninput="updateEditProfileBackgroundPreview()">
+              </label>
+            </div>
           </div>
           <div class="switch-row">
             <label class="switch-label" for="edit-node-favorite">
