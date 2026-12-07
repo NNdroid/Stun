@@ -27,6 +27,7 @@ class WebUiI18nCoverageTest {
 
     private val appJs by lazy { asset("app.js") }
     private val indexHtml by lazy { asset("index.html") }
+    private val styleCss by lazy { asset("style.css") }
 
     private val locales = listOf("zh-CN", "zh-TW", "en", "ja", "de", "fr")
 
@@ -427,5 +428,14 @@ class WebUiI18nCoverageTest {
         for (locale in locales) {
             assertTrue("$locale is missing socks5_auth_reveal_failed", "socks5_auth_reveal_failed" in allKeys.getValue(locale))
         }
+    }
+
+    @Test
+    fun `profile appearance previews match card rendering and use circular icons`() {
+        assertTrue("WebUI node icons must remain circular despite inline sizing", appJs.contains("border-radius:50%;overflow:hidden;font-size:21px"))
+        assertTrue("WebUI card and preview must share the accessible image scrim", appJs.contains("rgba(0,0,0,.58)"))
+        assertFalse("Preview pseudo-element must not darken solid/gradient cards", styleCss.contains(".edit-background-preview::after"))
+        assertTrue("Card contrast must sample the rendered gradient instead of its midpoint", appJs.contains("getProfileBackgroundTextColor(bgColor, bgEnd, true)"))
+        assertTrue("Editor preview must use the same contrast calculation", appJs.contains("getProfileBackgroundTextColor(start, end, type === 'gradient')"))
     }
 }

@@ -5045,6 +5045,27 @@ async function syncSubscriptionNow() {
   }
 }
 
+function getProfileBackgroundTextColor(startHex, endHex = startHex, gradient = false) {
+  const toLinear = value => {
+    const channel = parseInt(value, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+  };
+  const luminance = hex => 0.2126 * toLinear(hex.slice(1, 3)) +
+    0.7152 * toLinear(hex.slice(3, 5)) + 0.0722 * toLinear(hex.slice(5, 7));
+  const samples = gradient ? Array.from({length: 9}, (_, index) => {
+    const ratio = index / 8;
+    return '#' + [1, 3, 5].map(offset => {
+      const start = parseInt(startHex.slice(offset, offset + 2), 16);
+      const end = parseInt(endHex.slice(offset, offset + 2), 16);
+      return Math.round(start + (end - start) * ratio).toString(16).padStart(2, '0');
+    }).join('');
+  }) : [startHex];
+  const values = samples.map(luminance);
+  const worstWhite = Math.min(...values.map(value => 1.05 / (value + 0.05)));
+  const worstBlack = Math.min(...values.map(value => (value + 0.05) / 0.05));
+  return worstWhite >= worstBlack ? '#fff' : '#111';
+}
+
 function getLatencyBadgeHtml(id) {
   const d = profileDelays[id];
   // id 会进 DOM 属性和内联事件，同样按不可信处理。
@@ -5091,7 +5112,7 @@ function renderProfiles(profiles) {
     const pid = jsArg(p.id);
     const pname = jsArg(p.name);
     const badge = escapeHtml((p.tunnelType === 'kcptun' ? 'KCP' : (p.tunnelType || 'TLS')).toUpperCase());
-    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:9px;overflow:hidden;font-size:21px;vertical-align:middle';
+    const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:50%;overflow:hidden;font-size:21px;vertical-align:middle';
     const profileIcon = p.iconType === 'emoji' && p.iconValue
       ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
       : p.iconType === 'image' && p.iconUrl
@@ -5103,19 +5124,15 @@ function renderProfiles(profiles) {
     let cardBackgroundStyle = '';
     let cardTextColor = '';
     if (p.backgroundType === 'solid' && bgColor) {
-      const rgb = [1, 3, 5].map(i => parseInt(bgColor.slice(i, i + 2), 16));
-      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardTextColor = getProfileBackgroundTextColor(bgColor);
       cardBackgroundStyle = `background:${bgColor};color:${cardTextColor};`;
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
-      const rgb = [1, 3, 5].map(i => (parseInt(bgColor.slice(i, i + 2), 16) + parseInt(bgEnd.slice(i, i + 2), 16)) / 2);
-      const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-      cardTextColor = luminance < .48 ? '#fff' : '#111';
+      cardTextColor = getProfileBackgroundTextColor(bgColor, bgEnd, true);
       cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
     } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
       cardTextColor = '#fff';
-      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
+      cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
     return `
@@ -6260,13 +6277,13 @@ function updateEditProfileBackgroundPreview() {
   if (type === 'solid') preview.style.background = start;
   else if (type === 'gradient') preview.style.background = `linear-gradient(${angle}deg,${start},${end})`;
   else if (type === 'image' && /^[0-9a-f]{64}$/.test(hash)) {
-    preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
+    preview.style.backgroundImage = `linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url("/api/profile-backgrounds/${hash}?token=${encodeURIComponent(token)}")`;
     preview.style.backgroundSize = 'cover';
     preview.style.backgroundPosition = 'center';
   }
-  const avg = [0, 2, 4].map(i => (parseInt(start.slice(i + 1, i + 3), 16) + parseInt(end.slice(i + 1, i + 3), 16)) / 2);
-  const luminance = (0.2126 * avg[0] + 0.7152 * avg[1] + 0.0722 * avg[2]) / 255;
-  preview.style.color = type === 'image' || luminance < .48 ? '#fff' : '#111';
+  preview.style.color = type === 'default' ? 'var(--text)'
+    : type === 'image' ? '#fff'
+      : getProfileBackgroundTextColor(start, end, type === 'gradient');
 }
 
 function resetEditProfileBackground() {
