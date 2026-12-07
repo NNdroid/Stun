@@ -7066,6 +7066,7 @@ function applyApps(apps) {
 async function loadApps(force) {
   const consent = await loadAppInventoryConsent();
   if (!consent || !consent.accepted) {
+    appInventoryLoaded = false;
     appsCache.data = null;
     appsCache.at = 0;
     allApps = [];
@@ -7075,15 +7076,27 @@ async function loadApps(force) {
   }
   renderAppInventoryConsent(true);
   const cached = appsCache.data;
-  if (cached) applyApps(mergeLocalSelections(cached));
-  if (!force && cached && (Date.now() - appsCache.at) < APPS_TTL_MS) return;
+  if (cached) {
+    appInventoryLoaded = true;
+    applyApps(mergeLocalSelections(cached));
+  }
+  if (!force && cached && (Date.now() - appsCache.at) < APPS_TTL_MS) {
+    updateAppFilterStatus();
+    return;
+  }
   const fetched = await fetchCached(appsCache, '/api/apps', APPS_TTL_MS, force);
   if (!fetched) {
+    appInventoryConsent = Object.assign({}, appInventoryConsent, { accepted: false });
+    appInventoryLoaded = false;
     renderAppInventoryConsent(false);
     return;
   }
   const data = mergeLocalSelections(fetched);
-  if (!force && cached && appsSignature(data) === appsRenderedSig) return;
+  appInventoryLoaded = true;
+  if (!force && cached && appsSignature(data) === appsRenderedSig) {
+    updateAppFilterStatus();
+    return;
+  }
   applyApps(data);
   updateAppFilterStatus();
 }
@@ -7150,6 +7163,7 @@ function toggleSelectAllApps() {
 }
 
 let appInventoryConsent = null;
+let appInventoryLoaded = false;
 let appFilterSaving = false;
 
 async function loadAppInventoryConsent() {
@@ -7178,7 +7192,8 @@ function renderAppInventoryConsent(accepted, unavailable) {
   const refresh = document.getElementById('t-btn-apps-refresh');
   const selectAll = document.getElementById('t-btn-select-all');
   const modes = [document.getElementById('mode-disallow'), document.getElementById('mode-allow')];
-  [save, refresh, selectAll, ...modes].forEach(el => { if (el) el.disabled = !accepted; });
+  [refresh, selectAll].forEach(el => { if (el) el.disabled = !accepted; });
+  modes.forEach(el => { if (el) el.disabled = !accepted || !appInventoryLoaded; });
   updateAppFilterStatus();
 }
 
@@ -7233,6 +7248,7 @@ async function revokeAppInventoryConsent() {
 }
 
 function markAppFilterDirty() {
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
   appsDirty = true;
   updateAppFilterStatus();
 }
@@ -7248,11 +7264,11 @@ function updateAppFilterStatus() {
       (mode === 1 ? ' · 白名单' : ' · 黑名单');
     status.classList.toggle('is-dirty', appsDirty);
   }
-  if (save) save.disabled = !appInventoryConsent?.accepted || appFilterSaving || !appsDirty;
+  if (save) save.disabled = !appInventoryConsent?.accepted || !appInventoryLoaded || appFilterSaving || !appsDirty;
 }
 
 async function saveAppFilter() {
-  if (!appInventoryConsent?.accepted || appFilterSaving) return;
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded || appFilterSaving) return;
   const mode = document.getElementById('mode-allow').checked ? 1 : 0;
   const selectedPkgs = allApps.filter(a => a.isSelected).map(a => a.packageName).join(',');
   const button = document.getElementById('t-btn-save-filter');
@@ -7271,6 +7287,8 @@ async function saveAppFilter() {
       if (error?.error === 'app_inventory_consent_required') {
         appsCache.data = null;
         appsCache.at = 0;
+        appInventoryConsent = Object.assign({}, appInventoryConsent, { accepted: false });
+        appInventoryLoaded = false;
         allApps = [];
         renderAppInventoryConsent(false, false);
         return;
