@@ -7094,6 +7094,7 @@ async function loadApps(force) {
   const generation = appInventoryRequestGeneration;
   const consent = await loadAppInventoryConsent();
   if (generation !== appInventoryRequestGeneration) return;
+  appInventoryConsent = consent;
   if (!consent || !consent.accepted) {
     appInventoryRequestGeneration++;
     appsCache.inflight = null;
@@ -7124,12 +7125,16 @@ async function loadApps(force) {
   if (generation !== appInventoryRequestGeneration) return;
   if (!fetched) {
     const latestConsent = await loadAppInventoryConsent();
+    if (generation !== appInventoryRequestGeneration) return;
+    appInventoryConsent = latestConsent;
     appInventoryLoaded = false;
     if (latestConsent?.accepted) {
       renderAppInventoryConsent(true);
       const list = document.getElementById('app-list-container');
       if (list) list.innerHTML = '<div class="app-access-empty">应用清单加载失败，请点击“刷新”重试。</div>';
     } else {
+      appInventoryRequestGeneration++;
+      appsCache.inflight = null;
       appsDirty = false;
       allApps = [];
       renderAppInventoryConsent(false);
@@ -7217,8 +7222,7 @@ async function loadAppInventoryConsent() {
   try {
     const res = await fetch('/api/apps/consent?token=' + encodeURIComponent(token), { cache: 'no-store' });
     if (!res.ok) return null;
-    appInventoryConsent = await res.json();
-    return appInventoryConsent;
+    return await res.json();
   } catch (_) {
     return null;
   }
