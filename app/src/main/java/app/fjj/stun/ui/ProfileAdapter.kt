@@ -316,7 +316,7 @@ class ProfileAdapter(
     private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
         val image = binding.ivCardBackground
         var renderedCustom = false
-        image.setImageDrawable(null)
+        ProfileBackgroundManager.setFocusCrop(image, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
@@ -338,7 +338,7 @@ class ProfileAdapter(
                 val bitmap = ProfileBackgroundManager.loadBitmap(binding.root.context, profile.backgroundImageHash)
                 if (bitmap != null) {
                     binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                    image.setImageDrawable(BitmapDrawable(binding.root.resources, bitmap))
+                    ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
                     image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                     image.visibility = View.VISIBLE
                     renderedCustom = true
