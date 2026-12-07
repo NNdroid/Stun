@@ -322,6 +322,10 @@ object ProfileTransferCodec {
                             objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
                             objectCopy.addProperty("iconValue", "")
                         } else {
+                            totalIconBytes += storedBytes.size
+                            require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) {
+                                "Profile images exceed the transfer budget"
+                            }
                             // Same-device legacy JSON can still reference an old local asset.
                             // Normalize it too, rather than preserving a >16 KiB resource.
                             imageBytes = normalizeIconForStorage(storedBytes)
@@ -413,6 +417,10 @@ object ProfileTransferCodec {
                             objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
                             objectCopy.addProperty("backgroundImageHash", "")
                         } else {
+                            totalIconBytes += storedBytes.size
+                            require(totalIconBytes <= MAX_TOTAL_ICON_BYTES) {
+                                "Profile images exceed the transfer budget"
+                            }
                             val focusX = objectCopy.get("backgroundFocusX")?.asFloat
                                 ?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
                             val focusY = objectCopy.get("backgroundFocusY")?.asFloat
