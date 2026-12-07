@@ -327,7 +327,7 @@ object ProfileIconManager {
             }
 
             var preferred: ByteArray? = null
-            for (dimension in listOf(96, 88, 80, 72, 64, 56, 48, 40, 32)) {
+            for (dimension in listOf(TARGET_IMAGE_DIMENSION, 88, 80, 72, 64, 56, 48, 40, 32)) {
                 val canvasBitmap = Bitmap.createBitmap(dimension, dimension, Bitmap.Config.ARGB_8888)
                 outputBitmap = canvasBitmap
                 val canvas = Canvas(canvasBitmap)
