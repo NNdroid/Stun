@@ -15,6 +15,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
+import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.SettingsManager
@@ -51,6 +52,12 @@ class ProfileAdapter(
     private var filterMode: Int = FILTER_ALL
 
     class ProfileViewHolder(val binding: ItemProfileBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onViewRecycled(holder: ProfileViewHolder) {
+        ProfileImageLoader.cancel(holder.binding.ivAvatarImage)
+        ProfileImageLoader.cancel(holder.binding.ivCardBackground)
+        super.onViewRecycled(holder)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ProfileViewHolder {
         val binding = ItemProfileBinding.inflate(LayoutInflater.from(parent.context), parent, false)
