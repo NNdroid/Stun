@@ -126,6 +126,10 @@ class ProfileIconManagerTest {
             out.write(value and 0xff)
             out.write((value ushr 8) and 0xff)
         }
+        fun writeU16(target: ByteArray, offset: Int, value: Int) {
+            target[offset] = (value and 0xff).toByte()
+            target[offset + 1] = ((value ushr 8) and 0xff).toByte()
+        }
         fun writeU24(target: ByteArray, offset: Int, value: Int) {
             target[offset] = (value and 0xff).toByte()
             target[offset + 1] = ((value ushr 8) and 0xff).toByte()
