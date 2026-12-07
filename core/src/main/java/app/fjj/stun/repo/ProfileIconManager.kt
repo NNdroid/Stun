@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.WeakHashMap
 
 /**
  * Content-addressed storage for custom node icons.
@@ -427,12 +428,25 @@ object ProfileIconManager {
         return pixels.any { (it ushr 24) < 255 }
     }
 
+    // Cache the alpha-bound classification for the lifetime of each decoded bitmap.
+    // RecyclerView may bind the same cached avatar many times; rescanning all pixels on
+    // every bind allocates a full-frame IntArray and performs O(width*height) work.
+    private val fitCenterCache = WeakHashMap<Bitmap, Boolean>()
+
     /**
      * Imported transparent logos are fitted into a padded square canvas, while photos
      * are stored as edge-to-edge circular crops. Inspect the actual alpha bounds rather
      * than Bitmap.hasAlpha(), which only reports the bitmap's pixel format capability.
      */
-    fun shouldFitCenter(bitmap: Bitmap): Boolean {
+    fun shouldFitCenter(bitmap: Bitmap): Boolean = synchronized(fitCenterCache) {
+        fitCenterCache[bitmap] ?: run {
+            val result = detectFitCenter(bitmap)
+            fitCenterCache[bitmap] = result
+            result
+        }
+    }
+
+    private fun detectFitCenter(bitmap: Bitmap): Boolean {
         if (!bitmap.hasAlpha()) return false
         val width = bitmap.width
         val height = bitmap.height
