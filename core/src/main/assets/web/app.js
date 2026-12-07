@@ -7067,6 +7067,7 @@ async function loadApps(force) {
   const consent = await loadAppInventoryConsent();
   if (!consent || !consent.accepted) {
     appInventoryLoaded = false;
+    appsDirty = false;
     appsCache.data = null;
     appsCache.at = 0;
     allApps = [];
@@ -7076,6 +7077,10 @@ async function loadApps(force) {
   }
   renderAppInventoryConsent(true);
   const cached = appsCache.data;
+  if (!cached) {
+    const list = document.getElementById('app-list-container');
+    if (list) list.innerHTML = '<div class="app-access-empty">正在读取应用清单…</div>';
+  }
   if (cached) {
     appInventoryLoaded = true;
     applyApps(mergeLocalSelections(cached));
@@ -7086,9 +7091,17 @@ async function loadApps(force) {
   }
   const fetched = await fetchCached(appsCache, '/api/apps', APPS_TTL_MS, force);
   if (!fetched) {
-    appInventoryConsent = Object.assign({}, appInventoryConsent, { accepted: false });
+    const latestConsent = await loadAppInventoryConsent();
     appInventoryLoaded = false;
-    renderAppInventoryConsent(false);
+    if (latestConsent?.accepted) {
+      renderAppInventoryConsent(true);
+      const list = document.getElementById('app-list-container');
+      if (list) list.innerHTML = '<div class="app-access-empty">应用清单加载失败，请点击“刷新”重试。</div>';
+    } else {
+      appsDirty = false;
+      allApps = [];
+      renderAppInventoryConsent(false);
+    }
     return;
   }
   const data = mergeLocalSelections(fetched);
@@ -7136,7 +7149,7 @@ async function refreshApps() {
   try {
     await loadApps(true);
   } finally {
-    if (button) button.disabled = false;
+    if (button) button.disabled = !appInventoryConsent?.accepted;
   }
 }
 
@@ -7156,6 +7169,7 @@ function filterAppList() {
 }
 
 function toggleSelectAllApps() {
+  if (!appInventoryConsent?.accepted || !appInventoryLoaded) return;
   const anyUnselected = allApps.some(a => !a.isSelected);
   allApps.forEach(a => a.isSelected = anyUnselected);
   appsDirty = true;
@@ -7192,7 +7206,8 @@ function renderAppInventoryConsent(accepted, unavailable) {
   const refresh = document.getElementById('t-btn-apps-refresh');
   const selectAll = document.getElementById('t-btn-select-all');
   const modes = [document.getElementById('mode-disallow'), document.getElementById('mode-allow')];
-  [refresh, selectAll].forEach(el => { if (el) el.disabled = !accepted; });
+  if (refresh) refresh.disabled = !accepted;
+  if (selectAll) selectAll.disabled = !accepted || !appInventoryLoaded;
   modes.forEach(el => { if (el) el.disabled = !accepted || !appInventoryLoaded; });
   updateAppFilterStatus();
 }
