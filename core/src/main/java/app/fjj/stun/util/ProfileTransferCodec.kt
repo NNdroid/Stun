@@ -1,6 +1,12 @@
 package app.fjj.stun.util
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.os.Build
 import android.util.Base64
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
@@ -26,6 +32,54 @@ object ProfileTransferCodec {
     const val MAX_TOTAL_ICON_BYTES = 2 * 1024 * 1024
     private const val MAX_ENCODED_ICON_CHARS = ((ProfileIconManager.MAX_IMAGE_BYTES + 2) / 3) * 4
     private val gson = Gson()
+    private const val SHARE_IMAGE_MAX_BYTES = 16 * 1024
+
+    /**
+     * Produce a bounded WebP copy for transfer without mutating the content-addressed
+     * local asset. This also normalizes older images imported before the 16 KiB target.
+     * Aspect ratio and alpha are retained; opaque and transparent images share the same
+     * lossy WebP path (which preserves alpha).
+     */
+    private fun compressImageForShare(sourceBytes: ByteArray, maxBytes: Int): ByteArray {
+        if (sourceBytes.size <= maxBytes) return sourceBytes
+        val source = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size)
+            ?: throw IllegalArgumentException("Unable to decode profile image for sharing")
+        try {
+            val maxDimension = maxOf(source.width, source.height)
+            for (targetSide in listOf(320, 256, 224, 192, 160, 144, 128, 112, 96, 80, 64, 48, 32)) {
+                val scale = minOf(1.0, targetSide.toDouble() / maxDimension.toDouble())
+                val width = (source.width * scale).toInt().coerceAtLeast(1)
+                val height = (source.height * scale).toInt().coerceAtLeast(1)
+                val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                try {
+                    val canvas = Canvas(output)
+                    canvas.drawBitmap(
+                        source,
+                        null,
+                        Rect(0, 0, width, height),
+                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    )
+                    for (quality in listOf(82, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22)) {
+                        val stream = ByteArrayOutputStream()
+                        @Suppress("DEPRECATION")
+                        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            Bitmap.CompressFormat.WEBP_LOSSY
+                        } else {
+                            Bitmap.CompressFormat.WEBP
+                        }
+                        check(output.compress(format, quality, stream)) { "WebP encoding failed" }
+                        val candidate = stream.toByteArray()
+                        if (candidate.size <= maxBytes) return candidate
+                    }
+                } finally {
+                    output.recycle()
+                }
+            }
+        } finally {
+            source.recycle()
+        }
+        throw IllegalArgumentException("Profile image cannot be compressed below 16 KiB")
+    }
 
     fun encodeProfile(context: Context, profile: Profile): String {
         val (element, iconBytes) = encodeElement(context, profile)
@@ -67,10 +121,16 @@ object ProfileTransferCodec {
             }
             Profile.ICON_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.iconValue)) { "Invalid profile icon reference" }
-                val bytes = ProfileIconManager.loadWebp(context, profile.iconValue)
+                val storedBytes = ProfileIconManager.loadWebp(context, profile.iconValue)
                     ?: throw IllegalStateException("Profile image icon is missing or invalid")
-                require(ProfileIconManager.isValidWebp(bytes)) {
+                require(ProfileIconManager.isValidWebp(storedBytes)) {
                     "Profile image icon has an invalid WebP structure"
+                }
+                // Re-encode legacy images at the share boundary as well. Older stored
+                // assets may be valid (up to 64 KiB) but still inflate animated QR frames.
+                val bytes = compressImageForShare(storedBytes, SHARE_IMAGE_MAX_BYTES)
+                require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileIconManager.isValidWebp(bytes)) {
+                    "Unable to reduce profile avatar to the 16 KiB share budget"
                 }
                 imageBytes = bytes.size
                 icon.addProperty("type", Profile.ICON_TYPE_IMAGE)
@@ -97,9 +157,16 @@ object ProfileTransferCodec {
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.backgroundImageHash)) { "Invalid profile background reference" }
-                val bytes = ProfileBackgroundManager.loadWebp(context, profile.backgroundImageHash)
+                val storedBytes = ProfileBackgroundManager.loadWebp(context, profile.backgroundImageHash)
                     ?: throw IllegalStateException("Profile background image is missing or invalid")
-                require(ProfileBackgroundManager.isValidWebp(bytes)) { "Profile background image has an invalid WebP structure" }
+                require(ProfileBackgroundManager.isValidWebp(storedBytes)) {
+                    "Profile background image has an invalid WebP structure"
+                }
+                // Keep the stored original untouched; only the portable share copy is reduced.
+                val bytes = compressImageForShare(storedBytes, SHARE_IMAGE_MAX_BYTES)
+                require(bytes.size <= SHARE_IMAGE_MAX_BYTES && ProfileBackgroundManager.isValidWebp(bytes)) {
+                    "Unable to reduce profile background to the 16 KiB share budget"
+                }
                 imageBytes += bytes.size
                 background.addProperty("format", "webp")
                 background.addProperty("encoding", "base64")
