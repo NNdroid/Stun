@@ -1901,7 +1901,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
                     currentProfile.iconValue == iconDigest && bitmap != null
                 ) {
-                    previewAvatarImage.scaleType = if (bitmap.hasAlpha()) {
+                    previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
                         android.widget.ImageView.ScaleType.FIT_CENTER
                     } else {
                         android.widget.ImageView.ScaleType.CENTER_CROP
