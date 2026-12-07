@@ -25,7 +25,17 @@ class ProfileTransferCodecUnitTest {
             Profile(
                 name = "Node $index",
                 sshAddr = "192.0.2.${index + 1}:22",
-                note = "n".repeat(600)
+                note = buildString(600) {
+                    // Use deterministic high-entropy text: repeated characters are gzip-compressed
+                    // so aggressively that the encrypted fixture stays below the single-QR limit.
+                    var state = 0x13579BDF xor (index * 0x45D9F3B)
+                    repeat(600) {
+                        state = state xor (state shl 13)
+                        state = state xor (state ushr 17)
+                        state = state xor (state shl 5)
+                        append((32 + (state ushr 1 and 0x7fffffff) % 95).toChar())
+                    }
+                }
             )
         } + Profile(
             name = "Emoji node",
