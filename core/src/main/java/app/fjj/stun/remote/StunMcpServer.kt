@@ -1703,14 +1703,19 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                             "Error: background must be a decodable WebP image no larger than 640 px."
                         } else {
                             val hash = if (imageType == "icon") {
-                                ProfileIconManager.saveWebp(context, bytes).also {
+                                val normalized = ProfileTransferCodec.normalizeIconForStorage(bytes)
+                                ProfileIconManager.saveWebp(context, normalized).also {
                                     profile.iconType = Profile.ICON_TYPE_IMAGE
                                     profile.iconValue = it
                                 }
                             } else {
-                                ProfileBackgroundManager.saveWebp(context, bytes).also {
+                                val normalized = ProfileTransferCodec.normalizeBackgroundForStorage(bytes)
+                                ProfileBackgroundManager.saveWebp(context, normalized).also {
                                     profile.backgroundType = Profile.BACKGROUND_TYPE_IMAGE
                                     profile.backgroundImageHash = it
+                                    // The 16:9 focal crop is baked into the canonical pixels.
+                                    profile.backgroundFocusX = 0.5f
+                                    profile.backgroundFocusY = 0.5f
                                 }
                             }
                             ProfileManager.updateProfile(context, profile)
