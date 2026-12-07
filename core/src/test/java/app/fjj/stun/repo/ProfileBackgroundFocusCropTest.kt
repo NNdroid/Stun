@@ -3,6 +3,7 @@ package app.fjj.stun.repo
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.widget.ImageView
 import app.fjj.stun.core.R
 import org.junit.Assert.assertEquals
@@ -44,4 +45,24 @@ class ProfileBackgroundFocusCropTest {
         assertTrue(view.getTag(R.id.profile_background_focus_crop_listener) == null)
         bitmap.recycle()
     }
+    @Test
+    fun canonicalBackgroundCropUses16By9AndHonorsFocalPoint() {
+        assertEquals(
+            Rect(0, 150, 1600, 1050),
+            ProfileBackgroundManager.calculateCropRect(1600, 1200, 0.5f, 0.5f)
+        )
+        assertEquals(
+            Rect(0, 0, 1080, 607),
+            ProfileBackgroundManager.calculateCropRect(1080, 1920, 0.5f, 0f)
+        )
+        assertEquals(
+            Rect(0, 1313, 1080, 1920),
+            ProfileBackgroundManager.calculateCropRect(1080, 1920, 0.5f, 1f)
+        )
+        assertEquals(
+            Rect(0, 0, 1920, 1080),
+            ProfileBackgroundManager.calculateCropRect(1920, 1080)
+        )
+    }
+
 }
