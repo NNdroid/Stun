@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.graphics.Rect
 import android.os.Build
 import android.graphics.ImageDecoder
@@ -247,6 +249,16 @@ object ProfileIconManager {
      */
     fun importImage(context: Context, uri: Uri): String {
         val resolver = context.contentResolver
+        val exifOrientation = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            runCatching {
+                resolver.openInputStream(uri)?.use { input ->
+                    ExifInterface(input).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        } else ExifInterface.ORIENTATION_NORMAL
         val decoded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val source = ImageDecoder.createSource(resolver, uri)
             ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
@@ -289,19 +301,22 @@ object ProfileIconManager {
             } ?: throw IllegalArgumentException("Unable to decode selected image")
         }
 
+        var oriented: Bitmap? = null
         var square: Bitmap? = null
-        var scaled: Bitmap? = null
         var outputBitmap: Bitmap? = null
         try {
-            val preserveTransparentCanvas = hasMeaningfulTransparency(decoded)
+            val sourceBitmap = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                orientBitmap(decoded, exifOrientation).also { if (it !== decoded) oriented = it }
+            } else decoded
+            val preserveTransparentCanvas = hasMeaningfulTransparency(sourceBitmap)
             val source: Bitmap = if (preserveTransparentCanvas) {
-                decoded
+                sourceBitmap
             } else {
-                val side = minOf(decoded.width, decoded.height)
+                val side = minOf(sourceBitmap.width, sourceBitmap.height)
                 Bitmap.createBitmap(
-                    decoded,
-                    (decoded.width - side) / 2,
-                    (decoded.height - side) / 2,
+                    sourceBitmap,
+                    (sourceBitmap.width - side) / 2,
+                    (sourceBitmap.height - side) / 2,
                     side,
                     side
                 ).also { square = it }
@@ -346,7 +361,9 @@ object ProfileIconManager {
 
                 for (quality in listOf(90, 84, 78, 72, 66, 60, 54, 48, 42)) {
                     val stream = ByteArrayOutputStream()
-                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && preserveTransparentCanvas) {
+                        Bitmap.CompressFormat.WEBP_LOSSLESS
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         Bitmap.CompressFormat.WEBP_LOSSY
                     } else {
                         @Suppress("DEPRECATION")
@@ -372,9 +389,32 @@ object ProfileIconManager {
             return saveWebp(context, bytes)
         } finally {
             outputBitmap?.takeIf { !it.isRecycled }?.recycle()
-            if (square != null && square !== decoded && !square.isRecycled) square.recycle()
+            if (square != null && square !== sourceBitmap && !square.isRecycled) square.recycle()
+            oriented?.takeIf { !it.isRecycled }?.recycle()
             decoded.recycle()
         }
+    }
+
+    /** Apply EXIF orientation for the legacy BitmapFactory decoder path. */
+    private fun orientBitmap(source: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return source
+        }
+        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
     }
 
     /** Detect actual alpha transparency, not just an ARGB decoder configuration. */
