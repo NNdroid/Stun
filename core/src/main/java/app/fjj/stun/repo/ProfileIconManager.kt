@@ -117,7 +117,19 @@ object ProfileIconManager {
      * Validate the bounded RIFF/chunk structure and the declared static image frame.
      * This check is deterministic on both Android and JVM/Robolectric test runtimes.
      */
-    fun isValidWebp(bytes: ByteArray): Boolean = parseWebpDimensions(bytes) != null
+    fun isValidWebp(bytes: ByteArray): Boolean =
+        hasSafeWebpDimensions(bytes, MAX_IMAGE_BYTES, MAX_IMAGE_DIMENSION)
+
+    /**
+     * Validate the complete static WebP container and its dimensions before decoding.
+     * Shared with background images, whose larger byte budget must not imply a larger
+     * decoded pixel budget.
+     */
+    internal fun hasSafeWebpDimensions(
+        bytes: ByteArray,
+        maxBytes: Int,
+        maxDimension: Int,
+    ): Boolean = parseWebpDimensions(bytes, maxBytes, maxDimension) != null
 
     /**
      * Decode the compressed payload and verify that the decoder agrees with the parsed
@@ -125,7 +137,7 @@ object ProfileIconManager {
      * through Bitmap.compress have already decoded the source image themselves.
      */
     fun isDecodableWebp(bytes: ByteArray): Boolean {
-        val dimensions = parseWebpDimensions(bytes) ?: return false
+        val dimensions = parseWebpDimensions(bytes, MAX_IMAGE_BYTES, MAX_IMAGE_DIMENSION) ?: return false
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
         return try {
             bitmap.width == dimensions.first && bitmap.height == dimensions.second
@@ -136,8 +148,8 @@ object ProfileIconManager {
 
     private fun hasValidWebpStructure(bytes: ByteArray): Boolean = isValidWebp(bytes)
 
-    private fun parseWebpDimensions(bytes: ByteArray): Pair<Int, Int>? {
-        if (bytes.size !in 16..MAX_IMAGE_BYTES) return null
+    private fun parseWebpDimensions(bytes: ByteArray, maxBytes: Int, maxDimension: Int): Pair<Int, Int>? {
+        if (bytes.size !in 16..maxBytes) return null
         if (!bytes.copyOfRange(0, 4).contentEquals("RIFF".toByteArray(Charsets.US_ASCII)) ||
             !bytes.copyOfRange(8, 12).contentEquals("WEBP".toByteArray(Charsets.US_ASCII))
         ) return null
@@ -207,8 +219,8 @@ object ProfileIconManager {
         val canvas = canvasDimensions
         if (canvas != null && canvas != image) return null
         val (width, height) = image
-        if (width !in 1..MAX_IMAGE_DIMENSION || height !in 1..MAX_IMAGE_DIMENSION) return null
-        if (width.toLong() * height.toLong() > MAX_IMAGE_DIMENSION.toLong() * MAX_IMAGE_DIMENSION) return null
+        if (width !in 1..maxDimension || height !in 1..maxDimension) return null
+        if (width.toLong() * height.toLong() > maxDimension.toLong() * maxDimension) return null
         return image
     }
 
