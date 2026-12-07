@@ -6414,9 +6414,9 @@ async function uploadEditProfileBackground(event) {
       const cropX = (image.width - cropWidth) / 2;
       const cropY = (image.height - cropHeight) / 2;
       const maxDataUrlLength = 'data:image/webp;base64,'.length + Math.ceil(16 * 1024 / 3) * 4;
-      for (const maxWidth of [320, 288, 256, 224, 192, 160]) {
-        const width = Math.max(1, Math.min(maxWidth, Math.round(cropWidth)));
-        const height = Math.max(1, Math.round(width * 9 / 16));
+      for (const width of [320, 288, 256, 224, 192, 160, 128, 96]) {
+        if (width > cropWidth && width !== 96) continue;
+        const height = width * 9 / 16;
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
