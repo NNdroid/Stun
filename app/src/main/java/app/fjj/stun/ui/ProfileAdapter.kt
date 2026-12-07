@@ -390,6 +390,10 @@ class ProfileAdapter(
             restoreBadge(binding.tvSubBadge, "colorOnSecondaryContainer", "colorSecondaryContainer")
             binding.tvSubBadge.compoundDrawableTintList = colorStateList(context, "colorOnSecondaryContainer")
             binding.ivDnsBadge.imageTintList = colorStateList(context, "colorTertiary")
+            listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
+                binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                it.background = null
+            }
             listOf(binding.ivKeyAuth, binding.ivTlsFingerprintAuth, binding.ivSshFingerprintAuth,
                 binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
                 it.imageTintList = colorStateList(context, "colorSecondary")
@@ -418,6 +422,10 @@ class ProfileAdapter(
         listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
             binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
             it.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+            it.background = GradientDrawable().apply {
+                cornerRadius = 5f * context.resources.displayMetrics.density
+                setColor(chipSurface)
+            }
         }
 
         val ripple = android.content.res.ColorStateList.valueOf(
