@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Profile::class, Subscription::class], version = 28, exportSchema = true)
+@Database(entities = [Profile::class, Subscription::class], version = 29, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun subscriptionDao(): SubscriptionDao
@@ -65,6 +65,12 @@ abstract class AppDatabase : RoomDatabase() {
                 "`backgroundColorEnd` TEXT NOT NULL, `backgroundGradientAngle` INTEGER NOT NULL, `backgroundImageHash` TEXT NOT NULL"
         internal const val PROFILES_V28_COLUMN_NAMES =
             "$PROFILES_V27_COLUMN_NAMES, `backgroundType`, `backgroundColor`, `backgroundColorEnd`, `backgroundGradientAngle`, `backgroundImageHash`"
+
+        // v29 persists per-node background crop focus in normalized [0,1] coordinates.
+        internal const val PROFILES_V29_COLUMN_DEFS =
+            "$PROFILES_V28_COLUMN_DEFS, `backgroundFocusX` REAL NOT NULL, `backgroundFocusY` REAL NOT NULL"
+        internal const val PROFILES_V29_COLUMN_NAMES =
+            "$PROFILES_V28_COLUMN_NAMES, `backgroundFocusX`, `backgroundFocusY`"
 
         /**
          * `subscriptions` 表的建表语句（v25 引入）。
@@ -156,6 +162,21 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE `profiles`")
                 db.execSQL("ALTER TABLE `profiles_new_v28` RENAME TO `profiles`")
+            }
+        }
+
+        /** v28 → v29: persist the per-node image focal point without changing existing center crops. */
+        val MIGRATION_28_29 = object : Migration(28, 29) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE `profiles_new_v29` ($PROFILES_V29_COLUMN_DEFS, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "INSERT INTO `profiles_new_v29` ($PROFILES_V29_COLUMN_NAMES) " +
+                        "SELECT $PROFILES_V28_COLUMN_NAMES, 0.5, 0.5 FROM `profiles`"
+                )
+                db.execSQL("DROP TABLE `profiles`")
+                db.execSQL("ALTER TABLE `profiles_new_v29` RENAME TO `profiles`")
             }
         }
 
@@ -406,7 +427,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
                     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
                     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
-                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28
+                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29
                 )
                 .fallbackToDestructiveMigration(true)
                 .build()
