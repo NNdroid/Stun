@@ -35,6 +35,9 @@ object ProfileBackgroundManager {
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
     private val hashPattern = Regex("^[0-9a-f]{64}$")
+    private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
     /**
      * Apply a cover crop around a normalized focal point. The source bitmap is never
      * mutated; focus coordinates are clamped so the image always covers the view.
