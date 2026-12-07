@@ -108,6 +108,14 @@ class ProfileAdapterParityTest {
     }
 
     @Test
+    fun profileEditorUsesTheSameAvatarCropPolicyAsTheNodeList() {
+        val editor = code("app/src/main/java/app/fjj/stun/ui/ProfileEditActivity.kt")
+        assertTrue("编辑页头像预览应使用透明内容边界判断", editor.contains("ProfileIconManager.shouldFitCenter(bitmap)"))
+        assertTrue("编辑页应完整显示透明 Logo", editor.contains("ImageView.ScaleType.FIT_CENTER"))
+        assertTrue("编辑页应裁剪普通照片填满头像", editor.contains("ImageView.ScaleType.CENTER_CROP"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)
