@@ -7014,6 +7014,7 @@ let settingsApplied = false;      // /api/settings 已回填过设置表单（�
 async function fetchCached(cache, path, ttlMs, force) {
   if (!force && cache.data != null && (Date.now() - cache.at) < ttlMs) return cache.data;
   if (cache.inflight) return cache.inflight;
+  const inventoryGeneration = cache === appsCache ? appInventoryRequestGeneration : null;
   cache.inflight = (async () => {
     try {
       const res = await fetch(path + '?token=' + token + (force ? '&refresh=1' : ''));
@@ -7033,6 +7034,7 @@ async function fetchCached(cache, path, ttlMs, force) {
         return cache.data;
       }
       const data = await res.json();
+      if (cache === appsCache && inventoryGeneration !== appInventoryRequestGeneration) return null;
       if (data != null) { cache.data = data; cache.at = Date.now(); }
       return cache.data;
     } catch (_) {
@@ -7064,7 +7066,9 @@ function applyApps(apps) {
 }
 
 async function loadApps(force) {
+  const generation = ++appInventoryRequestGeneration;
   const consent = await loadAppInventoryConsent();
+  if (generation !== appInventoryRequestGeneration) return;
   if (!consent || !consent.accepted) {
     appInventoryLoaded = false;
     appsDirty = false;
@@ -7090,6 +7094,7 @@ async function loadApps(force) {
     return;
   }
   const fetched = await fetchCached(appsCache, '/api/apps', APPS_TTL_MS, force);
+  if (generation !== appInventoryRequestGeneration) return;
   if (!fetched) {
     const latestConsent = await loadAppInventoryConsent();
     appInventoryLoaded = false;
@@ -7178,6 +7183,7 @@ function toggleSelectAllApps() {
 
 let appInventoryConsent = null;
 let appInventoryLoaded = false;
+let appInventoryRequestGeneration = 0;
 let appFilterSaving = false;
 
 async function loadAppInventoryConsent() {
@@ -7234,6 +7240,13 @@ async function acceptAppInventoryConsent() {
 }
 
 function declineAppInventoryConsent() {
+  appInventoryRequestGeneration++;
+  appsCache.inflight = null;
+  appInventoryLoaded = false;
+  appsDirty = false;
+  allApps = [];
+  appsCache.data = null;
+  appsCache.at = 0;
   renderAppInventoryConsent(false, false);
   const list = document.getElementById('app-list-container');
   if (list) list.innerHTML = '<div class="app-access-empty">你选择暂不同意。应用清单保持隐藏；稍后仍可重新同意。</div>';
@@ -7250,9 +7263,12 @@ async function revokeAppInventoryConsent() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     appInventoryConsent = await res.json();
+    appInventoryRequestGeneration++;
+    appsCache.inflight = null;
     appsCache.data = null;
     appsCache.at = 0;
     appsDirty = false;
+    appInventoryLoaded = false;
     allApps = [];
     appsRenderedSig = null;
     renderAppInventoryConsent(false, false);
