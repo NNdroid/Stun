@@ -332,8 +332,8 @@ object ProfileIconManager {
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                 val scale = if (preserveTransparentCanvas) {
                     minOf(
-                        dimension * 0.86f / source.width,
-                        dimension * 0.86f / source.height
+                        dimension * 0.70f / source.width,
+                        dimension * 0.70f / source.height
                     )
                 } else {
                     dimension.toFloat() / source.width
