@@ -271,7 +271,7 @@ data class Profile(
     @SerializedName("backgroundGradientAngle")
     var backgroundGradientAngle: Int = 135,
     @SerializedName("backgroundImageHash")
-    var backgroundImageHash: String = ""
+    var backgroundImageHash: String = "",
     // Normalized image focal point; 0.5/0.5 keeps the historical centerCrop behavior.
     @SerializedName("backgroundFocusX")
     var backgroundFocusX: Float = 0.5f,
