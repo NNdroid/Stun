@@ -3,6 +3,9 @@ package app.fjj.stun.wear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The preview panel invokes @Preview functions through reflection, so a compile-only check is
@@ -10,6 +13,8 @@ import org.junit.Test
  * These tests call the same top-level builders the preview functions delegate to and pin the
  * contracts that make the panel render: resource version parity, icon mapping, and 3 states.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class StunTilePreviewTest {
 
     @Test

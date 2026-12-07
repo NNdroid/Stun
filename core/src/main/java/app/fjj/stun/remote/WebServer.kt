@@ -1,6 +1,7 @@
 package app.fjj.stun.remote
 
 import android.content.Context
+import android.net.VpnService
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
@@ -28,7 +29,9 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.SubscriptionManager
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.VpnConfigBuilder
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.service.WebConsoleKeepAliveService
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.ShareCryptoUtils
@@ -812,16 +815,43 @@ object WebServer {
                 val action = body["action"] ?: "start"
                 val profileId = body["profileId"]
 
+                val isTProxy = SettingsManager.getServiceMode(appContext) == SettingsManager.SERVICE_MODE_TPROXY
+                if (action == "start" && !isTProxy && VpnDisclosureManager.requiresAcceptance(appContext)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "status" to "error",
+                            "error" to "vpn_disclosure_required",
+                            "message" to "Open Stun on the device and accept the VPN data disclosure before starting VPN remotely."
+                        )
+                    )
+                    return@post
+                }
+                if (action == "start" && !isTProxy && VpnService.prepare(appContext) != null) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "status" to "error",
+                            "error" to "vpn_system_consent_required",
+                            "message" to "Open Stun on the device and grant Android VPN permission before starting VPN remotely."
+                        )
+                    )
+                    return@post
+                }
+
                 val handled = onVpnControlRequested?.invoke(if (action == "start") "start_vpn" else "stop_vpn", profileId) ?: false
                 if (!handled) {
-                    if (action == "start") {
-                        if (profileId != null) SettingsManager.setSelectedProfileId(appContext, profileId)
-                        val intent = Intent(appContext, MyVpnService::class.java).setAction(MyVpnService.ACTION_START)
-                        ContextCompat.startForegroundService(appContext, intent)
+                    val serviceClass = if (isTProxy) MyTransparentProxyService::class.java else MyVpnService::class.java
+                    val serviceAction = if (action == "start") {
+                        if (isTProxy) MyTransparentProxyService.ACTION_START else MyVpnService.ACTION_START
                     } else {
-                        val intent = Intent(appContext, MyVpnService::class.java).setAction(MyVpnService.ACTION_STOP)
-                        ContextCompat.startForegroundService(appContext, intent)
+                        if (isTProxy) MyTransparentProxyService.ACTION_STOP else MyVpnService.ACTION_STOP
                     }
+                    if (action == "start" && profileId != null) {
+                        SettingsManager.setSelectedProfileId(appContext, profileId)
+                    }
+                    val intent = Intent(appContext, serviceClass).setAction(serviceAction)
+                    ContextCompat.startForegroundService(appContext, intent)
                 }
                 call.respond(HttpStatusCode.OK, mapOf("status" to "success", "action" to action))
             }
@@ -832,6 +862,10 @@ object WebServer {
             // 这样重复打开页面时这些请求基本不再落到服务端。
             get("/api/app-icon") {
                 if (!call.checkToken(appContext)) return@get
+                if (!AppInventoryConsent.hasAccepted(appContext)) {
+                    call.respond(HttpStatusCode.Forbidden, mapOf("error" to "app_inventory_consent_required"))
+                    return@get
+                }
                 val pkg = call.parameters["pkg"] ?: return@get call.respond(HttpStatusCode.BadRequest)
                 try {
                     val pm = appContext.packageManager
@@ -859,6 +893,16 @@ object WebServer {
 
             get("/api/apps") {
                 if (!call.checkToken(appContext)) return@get
+                if (!AppInventoryConsent.hasAccepted(appContext)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        mapOf(
+                            "error" to "app_inventory_consent_required",
+                            "message" to "Open Stun's per-app routing screen and review the app-inventory disclosure before requesting installed-app details."
+                        )
+                    )
+                    return@get
+                }
                 // refresh=1：前端点「刷新」时强制重建清单缓存（例如刚装完新应用）
                 if (call.request.queryParameters["refresh"] == "1") invalidateAppsMetaCache()
                 val filterApps = SettingsManager.getFilterApps(appContext).split(",").filter { it.isNotBlank() }.toSet()

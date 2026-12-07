@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
+import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.util.KeystoreUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
@@ -40,16 +41,19 @@ class BluetoothSyncActionsTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private lateinit var originalVpnStateNameProvider: () -> String?
     private lateinit var originalVpnPermissionGrantedProvider: (Context) -> Boolean
+    private lateinit var originalVpnDisclosureAcceptedProvider: (Context) -> Boolean
 
     @org.junit.Before
     fun setUp() {
         originalVpnStateNameProvider = BluetoothSyncManager.vpnStateNameProvider
         originalVpnPermissionGrantedProvider = BluetoothSyncManager.vpnPermissionGrantedProvider
+        originalVpnDisclosureAcceptedProvider = BluetoothSyncManager.vpnDisclosureAcceptedProvider
         // 默认读取口会碰 StunRepository（类初始化加载 myssh 的 JNI 库，单测环境起不来）；
         // 动作分发层把它做成可注入后，这里替换成常量即可覆盖协议本身。
         runCatching { KeystoreUtils.init(context) }
         BluetoothSyncManager.vpnStateNameProvider = { "DISCONNECTED" }
         BluetoothSyncManager.vpnPermissionGrantedProvider = { true }
+        BluetoothSyncManager.vpnDisclosureAcceptedProvider = { true }
     }
 
     private fun onIo(action: () -> Unit) {
@@ -70,6 +74,7 @@ class BluetoothSyncActionsTest {
     fun tearDown() {
         BluetoothSyncManager.vpnStateNameProvider = originalVpnStateNameProvider
         BluetoothSyncManager.vpnPermissionGrantedProvider = originalVpnPermissionGrantedProvider
+        BluetoothSyncManager.vpnDisclosureAcceptedProvider = originalVpnDisclosureAcceptedProvider
         BluetoothSyncManager.tvStatusProvider = null
         BluetoothSyncManager.onRemoteControlRequested = null
     }
@@ -164,6 +169,67 @@ class BluetoothSyncActionsTest {
             )
         } finally {
             BluetoothSyncManager.onRemoteControlRequested = null
+        }
+    }
+
+    @Test
+    fun `legacy Bluetooth VPN start requires disclosure before changing selected profile`() = runBlocking {
+        onIo {
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-old"
+                name = "Existing selected profile"
+            })
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-new"
+                name = "Requested remote profile"
+            })
+        }
+        try {
+            SettingsManager.setSelectedProfileId(context, "id-old")
+            BluetoothSyncManager.vpnDisclosureAcceptedProvider = { false }
+
+            val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-new"))
+
+            assertEquals("error", res.optString("status"))
+            assertEquals("vpn_consent_required_or_profile_missing", res.optString("message"))
+            assertEquals("A denied remote start must not change the selected profile",
+                "id-old", SettingsManager.getSelectedProfileId(context))
+        } finally {
+            onIo {
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-old" })
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-new" })
+            }
+        }
+    }
+
+    @Test
+    fun `legacy Bluetooth VPN start requires Android VPN permission before changing selected profile`() = runBlocking {
+        onIo {
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-old-permission"
+                name = "Existing selected profile"
+            })
+            ProfileManager.addProfile(context, Profile().apply {
+                id = "id-new-permission"
+                name = "Requested remote profile"
+            })
+        }
+        try {
+            SettingsManager.setSelectedProfileId(context, "id-old-permission")
+            BluetoothSyncManager.vpnDisclosureAcceptedProvider = { true }
+            BluetoothSyncManager.vpnPermissionGrantedProvider = { false }
+
+            val res = dispatch(request("toggle_vpn", "serviceMode" to "start", "profileId" to "id-new-permission"))
+
+            assertEquals("error", res.optString("status"))
+            assertEquals("vpn_consent_required_or_profile_missing", res.optString("message"))
+            assertEquals("A remote start without Android VPN permission must not change the selected profile",
+                "id-old-permission", SettingsManager.getSelectedProfileId(context))
+        } finally {
+            onIo {
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-old-permission" })
+                ProfileManager.deleteProfile(context, Profile().apply { id = "id-new-permission" })
+            }
         }
     }
 

@@ -77,7 +77,7 @@ jobs:
             core/libs/myssh-classes.jar
             core/libs/myssh.release-slim.aar
             core/libs/myssh.debug-slim.aar
-          key: myssh-aar-${{ runner.os }}-ndk-30.0.16248370-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v1
+          key: myssh-aar-${{ runner.os }}-ndk-30.0.16248370-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v2
 
       - name: Set up Go
         if: steps.myssh-aar-cache.outputs.cache-hit != 'true'
@@ -167,11 +167,11 @@ jobs:
           VERSION="v1.0.$COMMIT_DATE-$(git rev-parse --short=7 HEAD)"
 
           echo "Building release myssh AAR..."
-          LDFLAGS="-s -w -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
+          LDFLAGS="-s -w -extldflags=-Wl,-z,max-page-size=16384 -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=false'"
           gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -trimpath -o "../../libs/myssh.release.aar" .
 
           echo "Building debug myssh AAR..."
-          LDFLAGS="-X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=true'"
+          LDFLAGS="-extldflags=-Wl,-z,max-page-size=16384 -X 'myssh.Version=$VERSION' -X 'myssh.DebugStr=true'"
           gomobile bind -v -target=android -androidapi 28 -ldflags="$LDFLAGS" -o "../../libs/myssh.debug.aar" .
 
       - name: Extract myssh classes.jar & build slim AARs
@@ -208,7 +208,7 @@ jobs:
             core/libs/myssh-classes.jar
             core/libs/myssh.release-slim.aar
             core/libs/myssh.debug-slim.aar
-          key: myssh-aar-${{ runner.os }}-ndk-30.0.16248370-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v1
+          key: myssh-aar-${{ runner.os }}-ndk-30.0.16248370-${{ steps.myssh-cache-key.outputs.commit }}-${{ steps.myssh-cache-key.outputs.go-mod }}-${{ steps.myssh-cache-key.outputs.go-sum }}-v2
 
       - name: Verify JNI patches from a clean checkout
         run: ./gradlew :core:applyJniPatches --stacktrace --no-daemon
@@ -239,7 +239,7 @@ jobs:
           /tmp/quic-sniff-test
 
       - name: Unit tests and native debug build
-        run: ./gradlew :core:testDebugUnitTest :tv:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
+        run: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :tv:testDebugUnitTest :car:testDebugUnitTest :wear:testDebugUnitTest :xr:testDebugUnitTest :app:assembleDebugAndroidTest :core:assembleDebug --stacktrace --info --no-daemon
 
       - name: Validate WebUI JavaScript syntax
         run: node --check core/src/main/assets/web/app.js
@@ -274,6 +274,49 @@ jobs:
             :app:assembleRelease :tv:assembleRelease :car:assembleRelease \
             :wear:assembleRelease :xr:assembleRelease \
             --stacktrace --no-daemon --max-workers=2
+
+      # The TV Play publishing artifact is an AAB, not the split APK set. Build and
+      # inspect the bundle explicitly so both required TV ABIs and 16 KB ELF LOAD
+      # alignment are validated on every PR that touches the release pipeline.
+      - name: Build and verify Android TV Play AAB
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ./gradlew :tv:bundleRelease --stacktrace --no-daemon --max-workers=2
+
+          AAB="tv/build/outputs/bundle/release/tv-release.aab"
+          READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -s "$AAB"
+          test -x "$READELF"
+          unzip -tq "$AAB"
+
+          entries="$(unzip -Z1 "$AAB")"
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          for abi in armeabi-v7a arm64-v8a; do
+            mapfile -t libs < <(grep -E "^base/lib/$abi/[^/]+\\.so$" <<< "$entries" || true)
+            if (( ${#libs[@]} == 0 )); then
+              echo "::error::TV AAB is missing native libraries for required ABI $abi"
+              exit 1
+            fi
+            echo "TV AAB $abi: ${#libs[@]} native libraries"
+            for entry in "${libs[@]}"; do
+              unzip -p "$AAB" "$entry" > "$tmp"
+              mapfile -t loads < <("$READELF" -lW "$tmp" | awk '$1 == "LOAD" { print $NF }')
+              if (( ${#loads[@]} == 0 )); then
+                echo "::error::No ELF LOAD segments found in $entry"
+                exit 1
+              fi
+              for alignment in "${loads[@]}"; do
+                value=$((alignment))
+                if (( value < 16384 )); then
+                  echo "::error::16 KB page-size incompatibility: $entry has PT_LOAD alignment $alignment"
+                  exit 1
+                fi
+              done
+              echo "PASS 16 KB ELF alignment: $entry"
+            done
+          done
 
       - name: Verify final APK native libraries and runtime assets
         shell: bash

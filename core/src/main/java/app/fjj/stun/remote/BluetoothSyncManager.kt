@@ -22,6 +22,7 @@ import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
+import app.fjj.stun.service.VpnDisclosureManager
 import app.fjj.stun.util.ShareCryptoUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +98,10 @@ object BluetoothSyncManager {
      */
     @Volatile
     var vpnStateNameProvider: () -> String? = { StunRepository.vpnState.value?.name }
+
+    /** VPN data disclosure is injectable so Bluetooth fallback tests can verify fail-closed behavior. */
+    @Volatile
+    var vpnDisclosureAcceptedProvider: (Context) -> Boolean = { VpnDisclosureManager.hasAccepted(it) }
 
     /** System VPN consent is injectable so action-contract tests do not depend on Robolectric's VPN state. */
     @Volatile
@@ -465,18 +470,26 @@ object BluetoothSyncManager {
      * 保留给未注册 [onRemoteControlRequested] 的宿主（以及老手机 APK 的 `toggle_vpn`）。
      */
     private suspend fun startOrStopService(context: Context, serviceCmd: String, profileId: String): Boolean {
-        if (serviceCmd == "start" && profileId.isNotEmpty()) {
+        val profileExists = if (serviceCmd == "start" && profileId.isNotEmpty()) {
             // Room's synchronous profile lookup must never run on the Bluetooth request/main thread.
-            val profileExists = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 ProfileManager.getProfiles(context).any { it.id == profileId }
             }
-            if (!profileExists) return false
-            SettingsManager.setSelectedProfileId(context, profileId)
+        } else {
+            true
         }
+        if (!profileExists) return false
 
         val isTProxy = SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY
+        if (serviceCmd == "start" && !isTProxy && !vpnDisclosureAcceptedProvider(context)) {
+            return false
+        }
         if (serviceCmd == "start" && !isTProxy && !vpnPermissionGrantedProvider(context)) {
             return false
+        }
+        // Do not persist the requested node until all VPN consent gates have passed.
+        if (serviceCmd == "start" && profileId.isNotEmpty()) {
+            SettingsManager.setSelectedProfileId(context, profileId)
         }
         val intentClass = if (isTProxy) MyTransparentProxyService::class.java else MyVpnService::class.java
         val intentAction = if (serviceCmd == "start") {
