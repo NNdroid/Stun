@@ -35,6 +35,8 @@ class ProfileBackgroundFieldsTest {
         val args = JsonObject().apply {
             addProperty("backgroundType", Profile.BACKGROUND_TYPE_SOLID)
             addProperty("backgroundColor", "#123456")
+            addProperty("backgroundFocusX", 0.15)
+            addProperty("backgroundFocusY", 0.9)
         }
 
         val profile = ProfileFields.createFrom(ProfileArgReader.of(args), "node")
@@ -43,8 +45,8 @@ class ProfileBackgroundFieldsTest {
         assertEquals("#123456", profile.backgroundColor)
         assertEquals("#111827", profile.backgroundColorEnd)
         assertEquals(135, profile.backgroundGradientAngle)
-        assertEquals(0.5f, profile.backgroundFocusX)
-        assertEquals(0.5f, profile.backgroundFocusY)
+        assertEquals(0.15f, profile.backgroundFocusX)
+        assertEquals(0.9f, profile.backgroundFocusY)
     }
 
     @Test
