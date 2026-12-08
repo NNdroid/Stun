@@ -547,7 +547,7 @@ jobs:
           disable-linux-hw-accel: auto
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             ./gradlew :app:connectedDebugAndroidTest \
               -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest \
               --stacktrace --no-daemon --max-workers=2
