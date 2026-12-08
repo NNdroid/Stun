@@ -149,7 +149,7 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
 </code></pre>
 <p><code>backgroundColor</code>（<code>#RRGGBB</code> または <code>#AARRGGBB</code>）で単色を、<code>gradientStart</code>、<code>gradientEnd</code>、<code>gradientAngle</code>（0〜360）でグラデーションを指定できます。画像の焦点は 0〜1 の <code>focusX</code> / <code>focusY</code> で指定し、省略時は中央になります。</p>
-<p>定期的に更新する購読には URL、小さな画像を設定ファイル内に完結させたい場合は Base64 が適しています。外観の宣言がなければアプリ標準のカード表示を使います。無効または取得できない画像は安全に無視され、ノードのインポートには影響しません。端末側のカスタム外観は購読側の既定値より優先されます。</p>
+<p>定期的に更新する購読には URL、小さな画像を設定ファイル内に完結させたい場合は Base64 が適しています。同期時に外観宣言が省略された場合は、前回保存したサブスクリプションの外観を保持します。これまで一度も指定されていない場合はアプリ標準の表示になります。<code>{"reset":true}</code> を指定すると、サブスクリプション側の外観を明示的に解除できます。無効または取得できない画像は安全に無視され、ノードのインポートには影響しません。端末側のカスタム外観は購読側の既定値より優先されます。</p>
 
 <h3>ファイル内での宣言の書き方</h3>
 <ul>
