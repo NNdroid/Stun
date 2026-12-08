@@ -865,4 +865,11 @@
     <string name="about_device_id_qr">QR-Code anzeigen</string>
     <string name="about_device_id_share">ID teilen</string>
     <string name="about_device_id_qr_title">QR-Code der Geräte-ID</string>
+    <string name="about_device_name">Gerätename</string>
+    <string name="about_device_name_not_set">Nicht festgelegt</string>
+    <string name="about_device_name_dialog_title">Gerätenamen festlegen</string>
+    <string name="about_device_name_hint">Name eingeben (max. 32 Zeichen)</string>
+    <string name="about_device_name_clear">Löschen</string>
+    <string name="about_device_name_saved">Gerätename gespeichert</string>
+    <string name="about_device_name_too_long">Maximal %1$d Zeichen verwenden</string>
 </resources>
