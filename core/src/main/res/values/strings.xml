@@ -907,4 +907,5 @@
     <string name="webdav_qr_import_apply">Import configuration</string>
     <string name="webdav_qr_import_success">WebDAV configuration imported</string>
 
+    <string name="webdav_qr_done">Done</string>
 </resources>

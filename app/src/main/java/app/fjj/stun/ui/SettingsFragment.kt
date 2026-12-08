@@ -1289,7 +1289,7 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(CoreR.string.webdav_qr_export_title)
             .setView(content)
-            .setPositiveButton(CoreR.string.done, null)
+            .setPositiveButton(CoreR.string.webdav_qr_done, null)
             .show()
     }
 
@@ -1352,6 +1352,7 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         SettingsManager.saveWebDavPrefix(ctx, config.prefix)
         SettingsManager.saveWebDavBackupIntervalHours(ctx, config.intervalHours)
         SettingsManager.saveWebDavSyncMode(app.fjj.stun.backup.WebDavSyncMode.fromId(config.syncMode))
+        SettingsManager.setWebDavSyncBootstrapped(ctx, false)
         SettingsManager.saveWebDavSyncSections(ctx, config.sections)
         SettingsManager.setWebDavAutoBackup(ctx, config.autoBackup)
 
