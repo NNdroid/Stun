@@ -140,7 +140,18 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
   </dd>
 </dl>
 
-<h3>Syntaxe des déclarations dans le fichier</h3>
+
+<h3>Apparence de la carte d’abonnement (facultatif)</h3>
+<p>Un abonnement peut fournir son propre arrière-plan et son icône. Cette apparence est indépendante de l’icône et de l’arrière-plan de chaque nœud. Le JSON peut être envoyé dans l’en-tête HTTP <code>subscription-appearance</code> ou déclaré dans un commentaire du fichier d’abonnement :</p>
+<pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p><code>background</code> et <code>icon</code> acceptent des objets image. Préférez <code>url</code> ; l’intégration Base64 est également possible avec <code>format</code>, <code>encoding</code> et <code>data</code>. Les URL doivent utiliser HTTPS, les redirections sont désactivées et l’hôte doit résoudre vers une adresse IP publique. Les formats PNG, JPEG et WebP sont acceptés, avec une limite de 512 Kio par image source. Les images sont compressées et mises en cache localement en WebP ; les octets originaux ne sont pas stockés dans la base des abonnements.</p>
+<pre><code># Exemple Base64 (adapté aux petites images ; augmente la taille de l’abonnement)
+# subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
+</code></pre>
+<p>Vous pouvez aussi définir une couleur unie avec <code>backgroundColor</code> (<code>#RRGGBB</code> ou <code>#AARRGGBB</code>) ou un dégradé avec <code>gradientStart</code>, <code>gradientEnd</code> et <code>gradientAngle</code> (0–360). Le point focal de l’image utilise <code>focusX</code> et <code>focusY</code>, normalisés entre 0 et 1 ; le centre est utilisé par défaut.</p>
+<p>Les URL sont recommandées pour les abonnements régulièrement actualisés ; Base64 convient aux petites images autonomes. Sans déclaration, le style par défaut de l’application est conservé. Les images invalides ou indisponibles sont ignorées sans bloquer l’importation des nœuds. Les personnalisations locales existantes sont prioritaires sur les styles fournis par l’abonnement.</p>
+
+h3>Syntaxe des déclarations dans le fichier</h3>
 <ul>
   <li>Une ligne dont le premier caractère non blanc est <code>#</code>, suivi de <code>nom: valeur</code>. Les espaces entre <code>#</code> et le nom sont autorisés, et les noms sont insensibles à la casse.</li>
   <li>Si un nom apparaît plusieurs fois, le premier l’emporte. Une valeur vide équivaut à « non déclaré ».</li>
