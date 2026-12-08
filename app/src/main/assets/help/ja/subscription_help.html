@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>サブスクリプションカードの外観（任意）</h3>
+<p>インラインメタデータは、1 行につき 1 つの <code># key: value</code> 形式で記述します。<code>#</code> の後には空白を入れられ、キー名の大文字・小文字は区別されません。Stun は認識済みのキーを検証して適用します。それ以外の構文的に有効なキー（例：<code>#x-provider-theme: dark</code>）は、将来の機能や連携向けの拡張メタデータとして保持されますが、現時点では効果を持ちません。キーと値の区切りがない <code>#</code> 行は通常のコメントとして扱います。</p>
+
 <p>サブスクリプションは、カード専用の背景画像とアイコンを指定できます。各ノードのアイコンや背景とは独立しています。JSON は HTTP レスポンスヘッダー <code>subscription-appearance</code>、またはサブスクリプションファイル内のコメント宣言で指定します。</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>JSON エンベロープ形式の購読では、同じメタデータを <code>subscription.appearance</code> に直接記述し、ノード一覧を <code>profiles</code> に格納できます。従来のトップレベル Profile 配列も引き続き利用できます。</p>
