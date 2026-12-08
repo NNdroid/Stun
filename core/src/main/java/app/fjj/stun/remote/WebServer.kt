@@ -426,7 +426,11 @@ object WebServer {
                     if (!ProfileBackgroundManager.isDecodableWebp(bytes)) {
                         return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_background_image"))
                     }
-                    val digest = ProfileBackgroundManager.saveWebp(appContext, bytes)
+                    val normalized = ProfileTransferCodec.normalizeBackgroundForStorage(bytes)
+                    require(normalized.size <= ProfileBackgroundManager.TARGET_IMAGE_BYTES) {
+                        "Background image exceeds the 16 KiB canonical budget"
+                    }
+                    val digest = ProfileBackgroundManager.saveWebp(appContext, normalized)
                     call.respond(HttpStatusCode.OK, mapOf("status" to "success", "digest" to digest))
                 } catch (e: Exception) {
                     call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "Invalid background")))
@@ -447,7 +451,14 @@ object WebServer {
                         return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_icon_data"))
                     }
                     val bytes = Base64.decode(dataUrl.removePrefix(prefix), Base64.DEFAULT)
-                    val digest = ProfileIconManager.saveWebp(appContext, bytes)
+                    if (!ProfileIconManager.isDecodableWebp(bytes)) {
+                        return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "invalid_icon_image"))
+                    }
+                    val normalized = ProfileTransferCodec.normalizeIconForStorage(bytes)
+                    require(normalized.size <= ProfileIconManager.PREFERRED_IMAGE_BYTES) {
+                        "Profile icon exceeds the 16 KiB canonical budget"
+                    }
+                    val digest = ProfileIconManager.saveWebp(appContext, normalized)
                     call.respond(HttpStatusCode.OK, mapOf("status" to "success", "digest" to digest))
                 } catch (e: Exception) {
                     call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "Invalid icon")))

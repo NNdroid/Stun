@@ -30,7 +30,10 @@ import kotlin.math.sin
 
 /** Bounded, content-addressed WebP storage for per-node card backgrounds. */
 object ProfileBackgroundManager {
-    const val MAX_IMAGE_BYTES = 96 * 1024
+    const val MAX_IMAGE_BYTES = 96 * 1024 // Legacy storage/import compatibility.
+    const val TARGET_IMAGE_BYTES = 16 * 1024
+    const val TARGET_WIDTH = 320
+    const val TARGET_HEIGHT = 180
     const val MAX_ENCODED_BYTES = ((MAX_IMAGE_BYTES + 2) / 3) * 4
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
@@ -167,7 +170,44 @@ object ProfileBackgroundManager {
         finally { bitmap.recycle() }
     }
 
-    fun importImage(context: Context, uri: Uri): String {
+    /** Calculate the canonical 16:9 source window around a normalized focal point. */
+    internal fun calculateCropRect(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f
+    ): Rect {
+        require(sourceWidth > 0 && sourceHeight > 0) { "Invalid source dimensions" }
+        val targetRatio = TARGET_WIDTH.toFloat() / TARGET_HEIGHT.toFloat()
+        val sourceRatio = sourceWidth.toFloat() / sourceHeight.toFloat()
+        val cropWidth: Int
+        val cropHeight: Int
+        if (sourceRatio > targetRatio) {
+            cropHeight = sourceHeight
+            cropWidth = (cropHeight * targetRatio).toInt().coerceIn(1, sourceWidth)
+        } else {
+            cropWidth = sourceWidth
+            cropHeight = (cropWidth / targetRatio).toInt().coerceIn(1, sourceHeight)
+        }
+        val fx = focusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val fy = focusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val left = ((sourceWidth - cropWidth) * fx).toInt().coerceIn(0, sourceWidth - cropWidth)
+        val top = ((sourceHeight - cropHeight) * fy).toInt().coerceIn(0, sourceHeight - cropHeight)
+        return Rect(left, top, left + cropWidth, top + cropHeight)
+    }
+
+    /**
+     * Import a node background as a canonical 16:9 WebP rendition.
+     *
+     * The focal point selects the 16:9 source window before downscaling, so pixels
+     * outside the eventual card viewport are never persisted or shared.
+     */
+    fun importImage(
+        context: Context,
+        uri: Uri,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f
+    ): String {
         val resolver = context.contentResolver
         val exifOrientation = if (Build.VERSION.SDK_INT < 28) {
             runCatching {
@@ -186,7 +226,7 @@ object ProfileBackgroundManager {
                 require(width > 0 && height > 0 && width.toLong() * height <= 80_000_000L) {
                     "Unsupported or oversized image"
                 }
-                val scale = minOf(1.0, MAX_DIMENSION.toDouble() / maxOf(width, height))
+                val scale = minOf(1.0, 640.0 / maxOf(width, height))
                 decoder.setTargetSize((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
@@ -197,7 +237,7 @@ object ProfileBackgroundManager {
             require(bounds.outWidth > 0 && bounds.outHeight > 0 &&
                 bounds.outWidth.toLong() * bounds.outHeight <= 80_000_000L) { "Unsupported or oversized image" }
             var sample = 1
-            while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > MAX_DIMENSION) sample *= 2
+            while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 640) sample *= 2
             val options = BitmapFactory.Options().apply { inSampleSize = sample }
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                 ?: error("Unable to decode selected image")
@@ -205,29 +245,44 @@ object ProfileBackgroundManager {
         val bitmap = if (Build.VERSION.SDK_INT < 28) {
             ProfileIconManager.orientBitmap(decodedBitmap, exifOrientation)
         } else decodedBitmap
+        var cropped: Bitmap? = null
         try {
+            val cropRect = calculateCropRect(bitmap.width, bitmap.height, focusX, focusY)
+            val source = Bitmap.createBitmap(
+                bitmap, cropRect.left, cropRect.top, cropRect.width(), cropRect.height()
+            ).also { if (it !== bitmap) cropped = it }
+
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var best: ByteArray? = null
-            for (maxSide in listOf(640, 512, 384, 256, 192)) {
-                val scale = minOf(1.0, maxSide.toDouble() / maxOf(bitmap.width, bitmap.height))
-                val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
-                val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+            for (width in listOf(TARGET_WIDTH, 288, 256, 224, 192, 160, 128, 96)) {
+                if (width > source.width && width != 96) continue
+                val height = width * TARGET_HEIGHT / TARGET_WIDTH
                 val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(out)
-                canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
-                for (quality in listOf(86, 78, 70, 62, 54, 46, 38)) {
-                    val stream = ByteArrayOutputStream()
-                    @Suppress("DEPRECATION")
-                    val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-                    check(out.compress(format, quality, stream)) { "WebP encoding failed" }
-                    val bytes = stream.toByteArray()
-                    if (bytes.size <= MAX_IMAGE_BYTES) { best = bytes; break }
+                try {
+                    Canvas(out).drawBitmap(source, null, Rect(0, 0, width, height), paint)
+                    for (quality in listOf(86, 78, 70, 62, 54, 46, 38, 32, 26, 20)) {
+                        val stream = ByteArrayOutputStream()
+                        @Suppress("DEPRECATION")
+                        val format = if (Build.VERSION.SDK_INT >= 30) {
+                            Bitmap.CompressFormat.WEBP_LOSSY
+                        } else {
+                            Bitmap.CompressFormat.WEBP
+                        }
+                        check(out.compress(format, quality, stream)) { "WebP encoding failed" }
+                        val bytes = stream.toByteArray()
+                        if (bytes.size <= TARGET_IMAGE_BYTES) {
+                            best = bytes
+                            break
+                        }
+                    }
+                } finally {
+                    out.recycle()
                 }
-                out.recycle()
                 if (best != null) break
             }
-            return saveWebp(context, best ?: error("Compressed background exceeds 96 KiB"))
+            return saveWebp(context, best ?: error("Unable to compress 16:9 background below 16 KiB"))
         } finally {
+            cropped?.takeIf { !it.isRecycled }?.recycle()
             if (bitmap !== decodedBitmap) bitmap.recycle()
             decodedBitmap.recycle()
         }
