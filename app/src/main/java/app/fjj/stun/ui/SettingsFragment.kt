@@ -1351,7 +1351,7 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         SettingsManager.saveWebDavConfig(ctx, config.url, config.user, pass, pin)
         SettingsManager.saveWebDavPrefix(ctx, config.prefix)
         SettingsManager.saveWebDavBackupIntervalHours(ctx, config.intervalHours)
-        SettingsManager.saveWebDavSyncMode(app.fjj.stun.backup.WebDavSyncMode.fromId(config.syncMode))
+        SettingsManager.saveWebDavSyncMode(ctx, app.fjj.stun.backup.WebDavSyncMode.fromId(config.syncMode))
         SettingsManager.setWebDavSyncBootstrapped(ctx, false)
         SettingsManager.saveWebDavSyncSections(ctx, config.sections)
         SettingsManager.setWebDavAutoBackup(ctx, config.autoBackup)

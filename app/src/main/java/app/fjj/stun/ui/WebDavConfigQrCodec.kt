@@ -54,7 +54,7 @@ internal object WebDavConfigQrCodec {
             }
             json.put("pass", config.pass.orEmpty())
             json.put("pin", config.pin.orEmpty())
-            val encrypted = ShareCryptoUtils.encrypt(json.toString(), transferPassword)
+            val encrypted = ShareCryptoUtils.encrypt(json.toString(), transferPassword, ShareCryptoUtils.ITERATIONS_BACKUP)
             return PREFIX + "e/" + encrypted
         }
 
@@ -93,6 +93,7 @@ internal object WebDavConfigQrCodec {
         val uri = Uri.parse(url)
         require(uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) { "Unsupported WebDAV URL scheme" }
         require(!uri.host.isNullOrBlank()) { "WebDAV URL must include a host" }
+        require(uri.userInfo.isNullOrEmpty() && uri.query.isNullOrEmpty() && uri.fragment.isNullOrEmpty()) { "Credentials and tokens must not be embedded in the WebDAV URL" }
 
         val mode = json.optString("syncMode", "upload")
         require(mode in setOf("upload", "download", "both")) { "Invalid sync mode" }
@@ -132,6 +133,7 @@ internal object WebDavConfigQrCodec {
         val uri = Uri.parse(config.url.trim())
         require(uri.scheme.equals("https", true) || uri.scheme.equals("http", true))
         require(!uri.host.isNullOrBlank())
+        require(uri.userInfo.isNullOrEmpty() && uri.query.isNullOrEmpty() && uri.fragment.isNullOrEmpty())
         require(config.intervalHours in 1L..720L)
         require(config.syncMode in setOf("upload", "download", "both"))
         require(config.url.length <= MAX_FIELD_LENGTH && config.user.length <= MAX_FIELD_LENGTH)
