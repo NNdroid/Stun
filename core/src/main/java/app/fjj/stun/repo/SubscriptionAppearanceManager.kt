@@ -79,11 +79,11 @@ object SubscriptionAppearanceManager {
         val format = obj.get("format")?.asString?.lowercase().orEmpty()
         val encoding = obj.get("encoding")?.asString?.lowercase().orEmpty()
         if (encoding.isNotBlank() && encoding != "base64") return null
-        if (url.isNotBlank() && !isSafeImageUrl(url)) return null
+        val safeUrl = url.takeIf { it.isNotBlank() && isSafeImageUrl(it) }.orEmpty()
         if (data.isNotBlank() && data.length > ((MAX_SOURCE_BYTES + 2) / 3) * 4 + 128) return null
-        if (url.isBlank() && data.isBlank()) return null
+        if (safeUrl.isBlank() && data.isBlank()) return null
         if (format.isNotBlank() && format !in setOf("png", "jpg", "jpeg", "webp")) return null
-        return ImageSource(url, data, format)
+        return ImageSource(safeUrl, data, format)
     }
 
     private fun safeColor(obj: JsonObject, key: String): String =
@@ -204,11 +204,9 @@ object SubscriptionAppearanceManager {
 
         // Do not fetch remote images on every RecyclerView bind. Refresh URL sources at most
         // every six hours; retain the last verified local image if a refresh temporarily fails.
-        val bytes = when {
-            source.url.isNotBlank() -> downloadImage(source.url)
-            source.data.isNotBlank() -> decodeData(source.data)
-            else -> null
-        } ?: return cached
+        val bytes = (if (source.url.isNotBlank()) downloadImage(source.url) else null)
+            ?: if (source.data.isNotBlank()) decodeData(source.data) else null
+            ?: return cached
         if (bytes.size !in 1..MAX_SOURCE_BYTES) return cached
 
         val temp = File.createTempFile("subscription-image-", ".img", context.cacheDir)
