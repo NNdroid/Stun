@@ -81,11 +81,16 @@ object ProfileBackgroundContrast {
         }
 
     private fun applyBlackScrim(color: Int, alpha: Int): Int {
+        // Transparent image pixels reveal the TV card surface underneath (white).
+        val imageAlpha = Color.alpha(color) / 255f
+        val red = Color.red(color) * imageAlpha + 255f * (1f - imageAlpha)
+        val green = Color.green(color) * imageAlpha + 255f * (1f - imageAlpha)
+        val blue = Color.blue(color) * imageAlpha + 255f * (1f - imageAlpha)
         val remaining = 1f - alpha.coerceIn(0, 255) / 255f
         return Color.rgb(
-            (Color.red(color) * remaining).toInt(),
-            (Color.green(color) * remaining).toInt(),
-            (Color.blue(color) * remaining).toInt()
+            (red * remaining).toInt(),
+            (green * remaining).toInt(),
+            (blue * remaining).toInt()
         )
     }
 
