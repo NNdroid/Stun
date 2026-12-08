@@ -91,14 +91,21 @@ object SubscriptionAppearanceManager {
 
     fun isSafeImageUrl(raw: String): Boolean = runCatching {
         val uri = URI(raw.trim())
+        val host = uri.host ?: return false
+        val looksLikeIp = host.contains(':') || host.matches(Regex("[0-9.]+"))
+        val literalIsPublic = if (looksLikeIp) {
+            isGloballyRoutable(InetAddress.getByName(host.trim('[', ']')))
+        } else true
         uri.scheme.equals("https", true) &&
-            !uri.host.isNullOrBlank() &&
             uri.userInfo == null &&
             (uri.port == -1 || uri.port == 443) &&
-            !uri.host.equals("localhost", true) &&
-            !uri.host.endsWith(".localhost", true) &&
-            !uri.host.endsWith(".local", true) &&
-            !uri.host.endsWith(".internal", true)
+            !host.equals("localhost", true) &&
+            !host.endsWith(".localhost", true) &&
+            !host.endsWith(".local", true) &&
+            !host.endsWith(".lan", true) &&
+            !host.endsWith(".home.arpa", true) &&
+            !host.endsWith(".internal", true) &&
+            literalIsPublic
     }.getOrDefault(false)
 
     /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
@@ -149,7 +156,7 @@ object SubscriptionAppearanceManager {
     fun loadBackgroundBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
         val appearance = getEffectiveAppearance(context, subId, subscriptionJson) ?: return null
         val source = appearance.background ?: return null
-        return loadImage(context, source, background = true)
+        return loadImage(context, source, background = true, focusX = appearance.focusX, focusY = appearance.focusY)
     }
 
     fun loadIconBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
@@ -158,7 +165,13 @@ object SubscriptionAppearanceManager {
         return loadImage(context, source, background = false)
     }
 
-    private fun loadImage(context: Context, source: ImageSource, background: Boolean): Bitmap? {
+    private fun loadImage(
+        context: Context,
+        source: ImageSource,
+        background: Boolean,
+        focusX: Float = 0.5f,
+        focusY: Float = 0.5f
+    ): Bitmap? {
         val bytes = when {
             source.url.isNotBlank() -> downloadImage(source.url)
             source.data.isNotBlank() -> decodeData(source.data)
@@ -179,7 +192,7 @@ object SubscriptionAppearanceManager {
         return try {
             temp.writeBytes(bytes)
             val hash = if (background) {
-                ProfileBackgroundManager.importImage(context, Uri.fromFile(temp))
+                ProfileBackgroundManager.importImage(context, Uri.fromFile(temp), focusX, focusY)
             } else {
                 ProfileIconManager.importImage(context, Uri.fromFile(temp))
             }
@@ -251,6 +264,7 @@ object SubscriptionAppearanceManager {
         val ipv6UniqueLocal = bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
         val ipv4Mapped = bytes.size == 16 && bytes.take(10).all { it.toInt() == 0 } &&
             bytes[10].toInt() == -1 && bytes[11].toInt() == -1
+        if (bytes.size == 16 && bytes.take(4).map { it.toInt() and 0xff } == listOf(0x20, 0x01, 0x0d, 0xb8)) return false
         if (bytes.size == 4) {
             val a = bytes[0].toInt() and 0xff
             val b = bytes[1].toInt() and 0xff
