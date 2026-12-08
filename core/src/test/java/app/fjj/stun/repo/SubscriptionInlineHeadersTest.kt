@@ -5,6 +5,7 @@ import android.util.Base64
 import app.fjj.stun.util.ShareCryptoUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -262,6 +263,15 @@ class SubscriptionInlineHeadersTest {
         // 两者都没有 ⇒ null ⇒ 不动已存快照、UI 显示「暂无用量」
         assertNull(SubscriptionManager.resolveUsage(null, parse(NODES)))
         assertNull(SubscriptionManager.resolveUsage("  ", parse(NODES)))
+    }
+
+    @Test
+    fun subscriptionAppearanceInlineHeaderIsRecognizedWithoutChangingNodePayload() {
+        val appearance = """{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}"""
+        val inline = parse("#subscription-appearance: $appearance\\n$NODES")
+        assertEquals(appearance, inline.headers["subscription-appearance"])
+        assertEquals(NODES, inline.body)
+        assertNotNull(SubscriptionAppearanceManager.parse(inline.headers["subscription-appearance"]))
     }
 
     private companion object {
