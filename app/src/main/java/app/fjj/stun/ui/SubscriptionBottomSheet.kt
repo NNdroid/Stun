@@ -440,7 +440,13 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 errorCode = state?.result?.let { if (it.success) null else localizeError(it.errorCode) }
             )
             if (result?.success == true) {
+                // Sync may have delivered a new appearance header; refresh the lightweight
+                // SharedPreferences snapshot without performing a Room query on the UI thread.
+                val freshAppearance = SubscriptionAppearanceManager.getConfig(
+                    requireContext(), row.entry.subId
+                )
                 next = next.copy(
+                    entry = row.entry.copy(appearanceJson = freshAppearance),
                     lastSync = System.currentTimeMillis(),
                     nodeCount = result.importedCount + result.updatedCount
                 )
