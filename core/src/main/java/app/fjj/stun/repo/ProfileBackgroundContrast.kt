@@ -35,8 +35,9 @@ object ProfileBackgroundContrast {
      */
     fun focusColor(backgroundSamples: IntArray): Int {
         if (backgroundSamples.isEmpty()) return Color.WHITE
+        val opaqueSamples = backgroundSamples.map(::compositeOverCardSurface).toIntArray()
         return focusPalette.maxByOrNull { candidate ->
-            backgroundSamples.minOf { contrastRatio(candidate, it) }
+            opaqueSamples.minOf { contrastRatio(candidate, it) }
         } ?: Color.WHITE
     }
 
@@ -80,17 +81,23 @@ object ProfileBackgroundContrast {
             )
         }
 
-    private fun applyBlackScrim(color: Int, alpha: Int): Int {
-        // Transparent image pixels reveal the TV card surface underneath (white).
+    private fun compositeOverCardSurface(color: Int): Int {
+        // The TV card surface is white; transparent custom colors reveal it underneath.
         val imageAlpha = Color.alpha(color) / 255f
-        val red = Color.red(color) * imageAlpha + 255f * (1f - imageAlpha)
-        val green = Color.green(color) * imageAlpha + 255f * (1f - imageAlpha)
-        val blue = Color.blue(color) * imageAlpha + 255f * (1f - imageAlpha)
+        return Color.rgb(
+            (Color.red(color) * imageAlpha + 255f * (1f - imageAlpha)).toInt(),
+            (Color.green(color) * imageAlpha + 255f * (1f - imageAlpha)).toInt(),
+            (Color.blue(color) * imageAlpha + 255f * (1f - imageAlpha)).toInt()
+        )
+    }
+
+    private fun applyBlackScrim(color: Int, alpha: Int): Int {
+        val opaqueColor = compositeOverCardSurface(color)
         val remaining = 1f - alpha.coerceIn(0, 255) / 255f
         return Color.rgb(
-            (red * remaining).toInt(),
-            (green * remaining).toInt(),
-            (blue * remaining).toInt()
+            (Color.red(opaqueColor) * remaining).toInt(),
+            (Color.green(opaqueColor) * remaining).toInt(),
+            (Color.blue(opaqueColor) * remaining).toInt()
         )
     }
 
