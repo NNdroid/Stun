@@ -103,6 +103,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
         assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
         assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
+        assertTrue("Out-of-order IO reads must not overwrite the newest selected-node title", activity.contains("selectedNodeUiGeneration") && activity.contains("generation != selectedNodeUiGeneration"))
         assertTrue("Deleting the active node must stop VPN before removing it", activity.contains("deletingActiveProfile && isVpnBusy()") && activity.contains("ProfileManager.deleteProfile(this@MainActivity, profile)"))
         assertTrue("Deleting a selected node must repair the persisted selection", activity.contains("handleProfileDeleted(profile.id)") && activity.contains("clearSelectedProfileId"))
         assertTrue("Startup must repair a selected ID deleted while the TV Activity was stopped", activity.contains("profiles.none { it.id == storedSelectedId }"))
