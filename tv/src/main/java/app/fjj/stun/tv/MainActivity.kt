@@ -63,6 +63,7 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : FragmentActivity() {
@@ -635,8 +636,8 @@ class MainActivity : FragmentActivity() {
             if (holder != null && holder.itemView.requestFocus()) return@outer
 
             rv.scrollToPosition(position)
-            rv.post inner@{
-                if (isFinishing || isDestroyed) return@inner
+            rv.doOnNextLayout {
+                if (isFinishing || isDestroyed) return@doOnNextLayout
                 val latestPosition = adapter.currentList.indexOfFirst { it.id == targetId }
                 if (latestPosition >= 0) {
                     rv.findViewHolderForAdapterPosition(latestPosition)?.itemView?.requestFocus()
