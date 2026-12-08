@@ -85,6 +85,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Focus state must animate scale and elevation", adapter.contains("1.035f") && adapter.contains("translationZ"))
         assertTrue("Recycled holders must cancel and reset selected-badge animations", adapter.contains("holder.tvSelectedBadge.animate().cancel()") && adapter.contains("holder.boundSelected = null"))
         assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
+        assertTrue("New holders must read current grid spans from the attached RecyclerView", adapter.contains("attachedRecyclerView?.layoutManager"))
         assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
         assertTrue("D-pad grid boundary must respect RTL layout", adapter.contains("View.LAYOUT_DIRECTION_RTL"))
         assertTrue("Visible cards must refresh LEFT targets when grid columns change", adapter.contains("refreshFocusBoundaries") && activityHasGridResizeRefresh())
