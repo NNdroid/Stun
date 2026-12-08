@@ -149,7 +149,7 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
 </code></pre>
 <p>Alternativ ist eine Volltonfarbe über <code>backgroundColor</code> (<code>#RRGGBB</code> oder <code>#AARRGGBB</code>) oder ein Verlauf über <code>gradientStart</code>, <code>gradientEnd</code> und <code>gradientAngle</code> (0–360) möglich. Der Bildfokus wird mit <code>focusX</code> und <code>focusY</code> im Bereich 0 bis 1 festgelegt; Standard ist die Mitte.</p>
-<p>Für regelmäßig aktualisierte Abos werden URLs empfohlen; Base64 eignet sich für kleine, vollständig eingebettete Bilder. Ohne Deklaration bleibt der App-Standardstil erhalten. Ungültige oder nicht verfügbare Bilder werden sicher ignoriert und verhindern keinen Knotenimport. Lokale Darstellungsüberschreibungen haben Vorrang vor Abo-Standards.</p>
+<p>Für regelmäßig aktualisierte Abos werden URLs empfohlen; Base64 eignet sich für kleine, vollständig eingebettete Bilder. Fehlt die Deklaration bei einer Synchronisierung, bleibt die zuletzt gespeicherte Abo-Darstellung erhalten; ohne zuvor gesetzte Darstellung gilt der App-Standard. Mit <code>{"reset":true}</code> lässt sich die vom Abo gelieferte Darstellung ausdrücklich zurücksetzen. Ungültige oder nicht verfügbare Bilder werden sicher ignoriert und verhindern keinen Knotenimport. Lokale Darstellungsüberschreibungen haben Vorrang vor Abo-Standards.</p>
 
 <h3>Schreibweise der Deklaration in der Datei</h3>
 <ul>
