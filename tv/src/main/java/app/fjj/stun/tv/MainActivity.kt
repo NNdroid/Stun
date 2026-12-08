@@ -431,6 +431,13 @@ class MainActivity : FragmentActivity() {
         // nextFocus*；但"最右列再往右是回到侧栏还是别的控件"这类边界行为，改完要在真机上按一遍。
         // ⚠️ 同理，卡片内部不要再长出第二个可聚焦控件，否则方向键会在卡片里打转（整卡一个焦点目标）。
         GridSpans.bind(binding.rvProfiles)
+        binding.rvProfiles.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                // GridSpans updates spanCount in its earlier listener; refresh already-bound cards
+                // after that change so old holders do not keep stale LEFT targets.
+                adapter.refreshFocusBoundaries(binding.rvProfiles)
+            }
+        }
         binding.rvProfiles.adapter = adapter
         // RecyclerView is an explicit nextFocus target from the left action panel.
         // Forward focus immediately to a real node card; a focused container cannot receive OK.
