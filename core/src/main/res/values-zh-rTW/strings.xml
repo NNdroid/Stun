@@ -594,6 +594,7 @@
     <string name="tv_latency_testing">測速中...</string>
     <string name="tv_switch_confirm_title">切換節點</string>
     <string name="tv_switch_confirm_message">目前已連線，切換到「%1$s」並重新連線嗎？</string>
+    <string name="tv_switch_stop_timeout">VPN 無法停止，已取消節點切換。</string>
     <string name="tv_web_no_auth_warning">已關閉認證：同網路內任何裝置都可控制此電視。</string>
     <string name="auth_password_badge">密碼</string>
     <string name="auth_private_key_badge">私鑰</string>
