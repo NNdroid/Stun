@@ -34,17 +34,37 @@ object SubscriptionBackupSection : BackupSection {
             Gson().fromJson<List<SubscriptionManager.SubEntry>>(json, type) ?: emptyList()
         if (incoming.isEmpty()) return
 
-        // 去重口径没变（同 URL = 同一条订阅，本机已有的优先 —— 本机那批在前），
-        // 但**保留了备份里带的 subId**：同机恢复时关联不漂移；跨设备恢复时
-        // 节点那侧带的 subId 也来自同一份备份，两边照样对得上。
-        // 旧备份没有 subId（Gson 给空串）→ 由 saveSubscriptions 分配新 id，退化成旧的按 URL 连。
+        SubscriptionManager.saveSubscriptions(
+            context,
+            mergeSubscriptionEntries(SubscriptionManager.getSubscriptions(context), incoming)
+        )
+    }
+
+    /**
+     * Merge by URL with local settings taking precedence, but fill missing subscription appearance
+     * metadata from the backup. This lets an older local row acquire the artwork from a newer backup
+     * without overwriting a locally configured appearance.
+     */
+    internal fun mergeSubscriptionEntries(
+        local: List<SubscriptionManager.SubEntry>,
+        incoming: List<SubscriptionManager.SubEntry>
+    ): List<SubscriptionManager.SubEntry> {
         val merged = LinkedHashMap<String, SubscriptionManager.SubEntry>()
-        val seenUrls = HashSet<String>()
-        for (entry in SubscriptionManager.getSubscriptions(context) + incoming) {
+        val keyByUrl = HashMap<String, String>()
+        for (entry in local + incoming) {
             if (entry.url.isBlank()) continue
-            if (!seenUrls.add(entry.url)) continue
-            merged[entry.subId.ifBlank { "url:${entry.url}" }] = entry
+            val existingKey = keyByUrl[entry.url]
+            if (existingKey == null) {
+                val key = entry.subId.ifBlank { "url:${entry.url}" }
+                merged[key] = entry
+                keyByUrl[entry.url] = key
+                continue
+            }
+            val existing = merged.getValue(existingKey)
+            if (existing.appearanceJson.orEmpty().isBlank() && entry.appearanceJson.orEmpty().isNotBlank()) {
+                merged[existingKey] = existing.copy(appearanceJson = entry.appearanceJson.orEmpty())
+            }
         }
-        SubscriptionManager.saveSubscriptions(context, merged.values.toList())
+        return merged.values.toList()
     }
 }
