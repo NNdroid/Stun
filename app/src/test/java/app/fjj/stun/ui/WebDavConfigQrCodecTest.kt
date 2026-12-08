@@ -7,7 +7,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [36])
+@Config(manifest = Config.NONE, sdk = [35])
 class WebDavConfigQrCodecTest {
     private val knownSections = setOf("settings", "subscription", "subscription_usage")
     private val config = WebDavConfigQrCodec.Config(
