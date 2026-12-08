@@ -797,7 +797,7 @@ class MainActivity : FragmentActivity() {
                     val target = focusedId?.takeIf { id -> profiles.any { it.id == id } }
                         ?: selectedId?.takeIf { id -> profiles.any { it.id == id } }
                         ?: profiles.firstOrNull()?.id
-                    if (target != null) focusProfileCard(target)
+                    if (target != null) focusProfileCard(target) else binding.btnConnect.requestFocus()
                 }
             }
             layoutTvEmpty?.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
