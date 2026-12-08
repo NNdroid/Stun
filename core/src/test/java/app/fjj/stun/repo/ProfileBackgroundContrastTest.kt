@@ -69,6 +69,21 @@ class ProfileBackgroundContrastTest {
     }
 
     @Test
+    fun `transparent image pixels are sampled over the TV card surface`() {
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.TRANSPARENT)
+        val ring = ProfileBackgroundContrast.imageFocusColor(bitmap)
+        val remaining = 1f - ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA / 255f
+        val visibleSurface = Color.rgb(
+            (255 * remaining).toInt(),
+            (255 * remaining).toInt(),
+            (255 * remaining).toInt()
+        )
+        assertEquals(ProfileBackgroundContrast.focusColor(visibleSurface), ring)
+        bitmap.recycle()
+    }
+
+    @Test
     fun `image scrim is strong enough for white foreground text`() {
         assertEquals(148, ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA)
     }
