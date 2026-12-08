@@ -873,4 +873,38 @@
     <string name="about_device_diagnostics_format">Android: %1$s\nAPI level: %2$d\nManufacturer: %3$s\nModel: %4$s\nApp version: %5$s</string>
     <string name="about_device_diagnostics_copy">Copy diagnostic info</string>
     <string name="about_device_diagnostics_copied">Diagnostic info copied</string>
+
+    <string name="webdav_qr_scan_import">Scan QR</string>
+    <string name="webdav_qr_export">QR Export</string>
+    <string name="webdav_qr_export_title">Export WebDAV configuration</string>
+    <string name="webdav_qr_export_options_title">Choose export format</string>
+    <string name="webdav_qr_export_secure">Encrypted full configuration (includes credentials)</string>
+    <string name="webdav_qr_export_public">Configuration without password (manual setup required)</string>
+    <string name="webdav_qr_secure_export_title">Protect exported configuration</string>
+    <string name="webdav_qr_secure_export_message">Set a transfer password of at least 8 characters. The password is not embedded in the QR code; share it separately with the receiving device.</string>
+    <string name="webdav_qr_transfer_password">Transfer password</string>
+    <string name="webdav_qr_password_too_short">Transfer password must contain at least 8 characters</string>
+    <string name="webdav_qr_show">Generate QR</string>
+    <string name="webdav_qr_secure_export_note">This QR contains encrypted WebDAV credentials and backup PIN. Enter the transfer password on the receiving device; do not share the password in the same channel as this QR.</string>
+    <string name="webdav_qr_public_export_note">This QR does not contain the WebDAV password or backup PIN. The receiving device must enter those values manually.</string>
+    <string name="webdav_qr_image_description">WebDAV configuration QR code</string>
+    <string name="webdav_qr_url_required">Enter a valid WebDAV URL before exporting</string>
+    <string name="webdav_qr_failed">Could not create QR code: %1$s</string>
+    <string name="webdav_qr_failed_generic">Could not generate QR code</string>
+    <string name="webdav_qr_import_password_title">Enter transfer password</string>
+    <string name="webdav_qr_import_password_message">Enter the password that was set when this QR code was exported.</string>
+    <string name="webdav_qr_continue">Continue</string>
+    <string name="webdav_qr_invalid">Invalid QR code or incorrect transfer password</string>
+    <string name="webdav_qr_import_preview_title">Review WebDAV configuration</string>
+    <string name="webdav_qr_preview_url">Server: %1$s</string>
+    <string name="webdav_qr_preview_user">Account: %1$s</string>
+    <string name="webdav_qr_preview_prefix">Backup prefix: %1$s</string>
+    <string name="webdav_qr_preview_secrets">Credentials and backup PIN: %1$s</string>
+    <string name="webdav_qr_preview_sections">Optional sync sections: %1$d</string>
+    <string name="webdav_qr_not_set">Not set</string>
+    <string name="webdav_qr_included">Included (encrypted)</string>
+    <string name="webdav_qr_not_included">Not included</string>
+    <string name="webdav_qr_import_apply">Import configuration</string>
+    <string name="webdav_qr_import_success">WebDAV configuration imported</string>
+
 </resources>
