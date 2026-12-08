@@ -84,6 +84,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Focus hint must reserve row height instead of reflowing the grid", item.contains("android:visibility=\"invisible\""))
         assertTrue("Focus state must animate scale and elevation", adapter.contains("1.035f") && adapter.contains("translationZ"))
         assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
+        assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
         assertTrue("Click handling must delegate selection to the Activity", adapter.contains("onProfileClick(profile)") && !adapter.contains("selectedId = profile.id"))
         assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.035f") && !adapter.contains("1.06f"))
 
@@ -93,6 +94,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
         assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
         assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
+        assertTrue("Held MENU/DELETE keys must not open repeated dialogs", activity.contains("event?.repeatCount ?: 0") && activity.contains("if ((event?.repeatCount ?: 0) > 0) return true"))
     }
 
     @Test
