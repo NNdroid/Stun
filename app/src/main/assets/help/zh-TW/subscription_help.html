@@ -151,7 +151,7 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 <p>也可以只設定純色或漸層：<code>backgroundColor</code> 使用 <code>#RRGGBB</code> 或 <code>#AARRGGBB</code>；漸層使用 <code>gradientStart</code>、<code>gradientEnd</code> 與 0–360 的 <code>gradientAngle</code>。圖片焦點使用 0–1 的 <code>focusX</code> / <code>focusY</code> 指定，預設置中。</p>
 <p>URL 較適合日常更新的訂閱；Base64 適合必須自包含的小圖。訂閱未宣告外觀時沿用 App 預設卡片樣式，無法驗證或下載的圖片會安全回退，不影響節點匯入。既有的本機自訂外觀優先於訂閱提供的預設外觀。</p>
 
-h3>檔案內宣告的寫法</h3>
+<h3>檔案內宣告的寫法</h3>
 <ul>
   <li>整行第一個非空白字元是 <code>#</code>，後面接 <code>標頭名: 值</code>。<code>#</code> 與標頭名之間可以有空白，標頭名不分大小寫。</li>
   <li>同一個標頭名出現多次時<strong>以第一筆為準</strong>；值為空視同沒宣告。</li>
