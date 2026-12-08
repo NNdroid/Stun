@@ -864,4 +864,11 @@
     <string name="about_device_id_qr">显示二维码</string>
     <string name="about_device_id_share">分享 ID</string>
     <string name="about_device_id_qr_title">设备 ID 二维码</string>
+    <string name="about_device_name">设备名称</string>
+    <string name="about_device_name_not_set">未设置</string>
+    <string name="about_device_name_dialog_title">设置设备名称</string>
+    <string name="about_device_name_hint">输入名称（最多 32 个字符）</string>
+    <string name="about_device_name_clear">清除</string>
+    <string name="about_device_name_saved">设备名称已保存</string>
+    <string name="about_device_name_too_long">名称不能超过 %1$d 个字符</string>
 </resources>
