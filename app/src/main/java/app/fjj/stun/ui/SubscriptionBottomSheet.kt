@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -16,6 +17,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
@@ -28,6 +30,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import app.fjj.stun.repo.ProfileImageLoader
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.R
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.SettingsManager
@@ -809,6 +813,10 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
         }
 
         inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val card = itemView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.card_subscription_row)
+            private val backgroundImage = itemView.findViewById<ImageView>(R.id.iv_subscription_background)
+            private val backgroundScrim = itemView.findViewById<View>(R.id.view_subscription_background_scrim)
+            private val subscriptionIcon = itemView.findViewById<ImageView>(R.id.iv_row_icon)
             private val title = itemView.findViewById<TextView>(R.id.tv_row_title)
             private val header = itemView.findViewById<View>(R.id.ll_header)
             private val syncing = itemView.findViewById<CircularProgressIndicator>(R.id.pi_row_syncing)
@@ -868,6 +876,51 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 val ctx = itemView.context
                 val entry = row.entry
                 rowId = row.id
+
+                // Subscription-level artwork is independent from per-node Profile artwork.
+                card.clipToOutline = true
+                ProfileImageLoader.cancel(backgroundImage)
+                ProfileImageLoader.cancel(subscriptionIcon)
+                backgroundImage.setImageDrawable(null)
+                subscriptionIcon.setImageDrawable(null)
+                backgroundImage.visibility = View.GONE
+                backgroundScrim.visibility = View.GONE
+                subscriptionIcon.visibility = View.GONE
+                if (entry.appearanceJson.isNotBlank() && entry.subId.isNotBlank()) {
+                    val appearanceKey = "subscription:${entry.subId}:${entry.appearanceJson.hashCode()}"
+                    ProfileImageLoader.load(
+                        backgroundImage, appearanceKey,
+                        { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson) }
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            backgroundImage.setImageBitmap(bitmap)
+                            backgroundImage.visibility = View.VISIBLE
+                            backgroundScrim.visibility = View.VISIBLE
+                            title.setTextColor(0xFFFFFFFF.toInt())
+                            info.setTextColor(0xFFEFEFEF.toInt())
+                            itemView.findViewById<ImageButton>(R.id.btn_row_sync)
+                                .imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                            itemView.findViewById<ImageButton>(R.id.btn_row_more)
+                                .imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                        }
+                    }
+                    ProfileImageLoader.load(
+                        subscriptionIcon, appearanceKey + ":icon",
+                        { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson) }
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            subscriptionIcon.setImageBitmap(bitmap)
+                            subscriptionIcon.visibility = View.VISIBLE
+                        }
+                    }
+                } else {
+                    title.setTextColor(MaterialColors.getColor(itemView, com.google.android.material.R.attr.colorOnSurface, 0xFF1C1B1F.toInt()))
+                    info.setTextColor(MaterialColors.getColor(itemView, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F.toInt()))
+                    itemView.findViewById<ImageButton>(R.id.btn_row_sync).imageTintList =
+                        ColorStateList.valueOf(MaterialColors.getColor(itemView, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F.toInt()))
+                    itemView.findViewById<ImageButton>(R.id.btn_row_more).imageTintList =
+                        ColorStateList.valueOf(MaterialColors.getColor(itemView, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F.toInt()))
+                }
 
                 title.text = entry.name.ifBlank {
                     runCatching { Uri.parse(entry.url).host }.getOrNull().orEmpty()
