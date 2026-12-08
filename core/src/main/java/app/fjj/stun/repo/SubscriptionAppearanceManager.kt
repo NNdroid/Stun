@@ -110,9 +110,15 @@ object SubscriptionAppearanceManager {
 
     /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
     fun saveConfig(context: Context, subId: String, raw: String): Boolean {
-        if (subId.isBlank() || parse(raw) == null) return false
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString("config:$subId", raw).apply()
+        if (subId.isBlank() || raw.length > MAX_CONFIG_CHARS) return false
+        val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return false
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (root.get("reset")?.asBoolean == true) {
+            prefs.edit().remove("config:$subId").apply()
+            return true
+        }
+        if (parse(raw) == null) return false
+        prefs.edit().putString("config:$subId", raw).apply()
         return true
     }
 
