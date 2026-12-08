@@ -900,14 +900,18 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 )
                 val syncButton = itemView.findViewById<ImageButton>(R.id.btn_row_sync)
                 val moreButton = itemView.findViewById<ImageButton>(R.id.btn_row_more)
-                fun applyArtworkTextColor(color: Int) {
+                fun applyArtworkTextColor(
+                    color: Int,
+                    secondaryColor: Int = color,
+                    controlColor: Int = color
+                ) {
                     title.setTextColor(color)
-                    info.setTextColor(if (color == Color.WHITE) 0xFFEFEFEF.toInt() else color)
-                    syncButton.imageTintList = ColorStateList.valueOf(color)
-                    moreButton.imageTintList = ColorStateList.valueOf(color)
-                    home.compoundDrawablesRelative.forEach { it?.setTint(color) }
+                    info.setTextColor(secondaryColor)
+                    syncButton.imageTintList = ColorStateList.valueOf(controlColor)
+                    moreButton.imageTintList = ColorStateList.valueOf(controlColor)
+                    home.compoundDrawablesRelative.forEach { it?.setTint(controlColor) }
                 }
-                applyArtworkTextColor(defaultTitleColor)
+                applyArtworkTextColor(defaultTitleColor, defaultInfoColor, defaultInfoColor)
 
                 val appearance = if (entry.subId.isNotBlank()) {
                     SubscriptionAppearanceManager.getEffectiveAppearance(ctx, entry.subId, entry.appearanceJson)
@@ -939,7 +943,10 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                     } else if (style.backgroundColor.isNotBlank()) {
                         artworkFrame.setBackgroundColor(Color.parseColor(style.backgroundColor))
                     }
-                    baseColor?.let { applyArtworkTextColor(if (isDarkArtworkColor(it)) Color.WHITE else Color.BLACK) }
+                    baseColor?.let {
+                        val foreground = if (isDarkArtworkColor(it)) Color.WHITE else Color.BLACK
+                        applyArtworkTextColor(foreground, foreground, foreground)
+                    }
                 }
 
                 if (appearance?.background?.isEmpty == false && entry.subId.isNotBlank()) {
@@ -952,7 +959,7 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                             backgroundImage.setImageBitmap(bitmap)
                             backgroundImage.visibility = View.VISIBLE
                             backgroundScrim.visibility = View.VISIBLE
-                            applyArtworkTextColor(Color.WHITE)
+                            applyArtworkTextColor(Color.WHITE, 0xFFEFEFEF.toInt(), Color.WHITE)
                         }
                     }
                 }
