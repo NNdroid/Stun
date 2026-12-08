@@ -803,11 +803,17 @@ class MainActivity : FragmentActivity() {
             // 右栏标题右侧的节点计数（效果图 "2 nodes"）
             binding.tvListCount.text = getString(R.string.tv_nodes_count, profiles.size)
 
-            // 首次启动（没有任何选中记录）自动选第一个
-            if (SettingsManager.getSelectedProfileId(this) == null && profiles.isNotEmpty()) {
-                val firstId = profiles[0].id
-                SettingsManager.setSelectedProfileId(this, firstId)
-                adapter.updateSelectedId(firstId)
+            // Repair stale selection too: a node may have been deleted from WebUI/MCP
+            // while this Activity was stopped, leaving a persisted ID that no longer exists.
+            val storedSelectedId = SettingsManager.getSelectedProfileId(this)
+            if (storedSelectedId.isNullOrBlank() || profiles.none { it.id == storedSelectedId }) {
+                val replacementId = profiles.firstOrNull()?.id
+                if (replacementId.isNullOrBlank()) {
+                    SettingsManager.clearSelectedProfileId(this)
+                } else {
+                    SettingsManager.setSelectedProfileId(this, replacementId)
+                }
+                adapter.updateSelectedId(replacementId)
             }
             updateSelectedNodeUI()
         }
