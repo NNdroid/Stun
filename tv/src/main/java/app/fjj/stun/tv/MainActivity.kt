@@ -285,7 +285,7 @@ class MainActivity : FragmentActivity() {
         // 加/删节点后都要重算「当前选中节点」标题：被删掉的正好可能是选中项。
         // 两个回调的参数类型不同（Profile / String），给不出同一个 lambda 对象，只能各写一行。
         WebServer.onProfileAdded = { _ -> refreshSelectedNode() }
-        WebServer.onProfileDeleted = { _ -> refreshSelectedNode() }
+        WebServer.onProfileDeleted = { profileId -> handleProfileDeleted(profileId) }
 
         WebServer.onAuthConfigChanged = ::updateWebConsoleUI
     }
@@ -502,25 +502,26 @@ class MainActivity : FragmentActivity() {
      */
     private suspend fun awaitDisconnectedThenStart(profileId: String?) {
         delay(600L)
-        var waitedMs = 0L
-        while (isVpnBusy() && waitedMs < 5_000L) {
-            delay(100L)
-            waitedMs += 100L
-        }
-        if (isVpnBusy()) {
+        if (!awaitVpnStopped()) {
             StunLogger.w(
                 "MainActivity",
-                "Aborting node switch: VPN did not stop within ${waitedMs}ms (state=$currentVpnState)"
+                "Aborting node switch: VPN did not stop within 5000ms (state=$currentVpnState)"
             )
-            Toast.makeText(
-                this,
-                getString(CoreR.string.tv_switch_stop_timeout),
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, getString(CoreR.string.tv_vpn_stop_timeout), Toast.LENGTH_LONG).show()
             return
         }
         selectProfileById(profileId)
         startVpn()
+    }
+
+    /** Wait for the service state observer to confirm the old session is no longer active. */
+    private suspend fun awaitVpnStopped(timeoutMs: Long = 5_000L): Boolean {
+        var waitedMs = 0L
+        while (isVpnBusy() && waitedMs < timeoutMs) {
+            delay(100L)
+            waitedMs += 100L
+        }
+        return !isVpnBusy()
     }
 
     private fun showProfileOptionsDialog(profile: Profile) {
@@ -615,7 +616,11 @@ class MainActivity : FragmentActivity() {
      */
     private fun focusProfileCard(preferredId: String?) {
         val rv = binding.rvProfiles
-        if (adapter.currentList.isEmpty() || isFinishing || isDestroyed) return
+        if (isFinishing || isDestroyed) return
+        if (adapter.currentList.isEmpty()) {
+            binding.btnConnect.requestFocus()
+            return
+        }
         val targetId = preferredId
             ?.takeIf { id -> adapter.currentList.any { it.id == id } }
             ?: SettingsManager.getSelectedProfileId(this)
@@ -718,15 +723,63 @@ class MainActivity : FragmentActivity() {
             .setTitle(getString(CoreR.string.dialog_delete_title))
             .setMessage(getString(CoreR.string.dialog_delete_message, profile.name))
             .setPositiveButton(getString(CoreR.string.delete)) { _, _ ->
-                lifecycleScope.launch(Dispatchers.IO) {
-                    ProfileManager.deleteProfile(this@MainActivity, profile)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, getString(CoreR.string.toast_deleted), Toast.LENGTH_SHORT).show()
+                lifecycleScope.launch {
+                    val deletingActiveProfile = SettingsManager.getSelectedProfileId(this@MainActivity) == profile.id
+                    if (deletingActiveProfile && isVpnBusy()) {
+                        stopVpn()
+                        if (!awaitVpnStopped()) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(CoreR.string.tv_vpn_stop_timeout),
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@launch
+                        }
                     }
+                    withContext(Dispatchers.IO) {
+                        ProfileManager.deleteProfile(this@MainActivity, profile)
+                    }
+                    handleProfileDeleted(profile.id)
+                    Toast.makeText(this@MainActivity, getString(CoreR.string.toast_deleted), Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton(getString(CoreR.string.cancel), null)
             .show()
+    }
+
+    /** Repair persisted selection and focus after a node is deleted locally or remotely. */
+    private fun handleProfileDeleted(profileId: String) {
+        lifecycleScope.launch {
+            val selectedBefore = SettingsManager.getSelectedProfileId(this@MainActivity)
+            val wasSelected = selectedBefore == profileId
+            if (wasSelected && isVpnBusy()) {
+                stopVpn()
+                if (!awaitVpnStopped()) {
+                    StunLogger.w("MainActivity", "Deleted selected profile while VPN remained busy")
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(CoreR.string.tv_vpn_stop_timeout),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            val remaining = withContext(Dispatchers.IO) {
+                ProfileManager.getProfiles(this@MainActivity)
+            }
+            val replacementId = if (wasSelected) remaining.firstOrNull()?.id else selectedBefore
+            if (wasSelected) {
+                if (replacementId.isNullOrBlank()) {
+                    SettingsManager.clearSelectedProfileId(this@MainActivity)
+                } else {
+                    SettingsManager.setSelectedProfileId(this@MainActivity, replacementId)
+                }
+                adapter.updateSelectedId(replacementId)
+            }
+            updateSelectedNodeUI()
+            if (binding.rvProfiles.hasFocus() || adapter.lastFocusedProfileId == profileId) {
+                focusProfileCard(replacementId ?: adapter.lastFocusedProfileId)
+            }
+        }
     }
 
     // ── 数据观察 ──────────────────────────────────────────────────
@@ -969,7 +1022,7 @@ class MainActivity : FragmentActivity() {
         SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY
 
     private fun startVpn() {
-        if (SettingsManager.getSelectedProfileId(this) == null) {
+        if (SettingsManager.getSelectedProfileId(this).isNullOrBlank()) {
             toastSelectNode()
             return
         }
