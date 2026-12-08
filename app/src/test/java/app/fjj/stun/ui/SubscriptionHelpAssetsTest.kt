@@ -167,6 +167,16 @@ class SubscriptionHelpAssetsTest {
     }
 
     @Test
+    fun everyLanguageDocumentsSubscriptionCardAppearance() {
+        for (lang in LANGUAGES) {
+            val html = text(lang)
+            assertTrue("$lang must document the subscription-appearance metadata key", html.contains("subscription-appearance"))
+            assertTrue("$lang must document URL and Base64 image sources", html.contains("Base64"))
+            assertTrue("$lang must document image security limits", html.contains("HTTPS"))
+        }
+    }
+
+    @Test
     fun cssColorEmitsHexWhenOpaqueAndRgbaWhenTranslucent() {
         assertEquals("#1C1B1F", cssColor(0xFF1C1B1F.toInt()))
         assertEquals("#FFFFFF", cssColor(0xFFFFFFFF.toInt()))
