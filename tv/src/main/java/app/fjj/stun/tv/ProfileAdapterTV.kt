@@ -145,16 +145,9 @@ class ProfileAdapterTV(
         val context = holder.itemView.context
         // Make the left edge of the node grid deterministic: from the first column,
         // LEFT returns to the primary action. Other columns keep normal grid traversal.
-        val grid = (holder.itemView.parent as? RecyclerView)?.layoutManager as? GridLayoutManager
-        val spanCount = grid?.spanCount ?: 1
-        val spanIndex = grid?.spanSizeLookup?.getSpanIndex(position, spanCount)
-            ?: (position % spanCount)
-        val isLeftEdge = if (holder.itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
-            spanIndex == spanCount - 1
-        } else {
-            spanIndex == 0
+        (holder.itemView.parent as? RecyclerView)?.let { rv ->
+            updateLeftFocusBoundary(holder.itemView, position, rv.layoutManager as? GridLayoutManager)
         }
-        holder.itemView.nextFocusLeftId = if (isLeftEdge) R.id.btnConnect else View.NO_ID
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
@@ -406,6 +399,34 @@ class ProfileAdapterTV(
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
         holder.card.cardElevation = dp(holder.itemView.context, if (hasFocus) 12f else 3f).toFloat()
+    }
+
+    /** Recalculate visible card exits after GridSpans changes the column count on resize. */
+    fun refreshFocusBoundaries(recyclerView: RecyclerView) {
+        val grid = recyclerView.layoutManager as? GridLayoutManager
+        for (index in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(index)
+            val position = recyclerView.getChildAdapterPosition(child)
+            if (position != RecyclerView.NO_POSITION) {
+                updateLeftFocusBoundary(child, position, grid)
+            }
+        }
+    }
+
+    private fun updateLeftFocusBoundary(
+        itemView: View,
+        position: Int,
+        grid: GridLayoutManager?
+    ) {
+        val spanCount = grid?.spanCount ?: 1
+        val spanIndex = grid?.spanSizeLookup?.getSpanIndex(position, spanCount)
+            ?: (position % spanCount)
+        val isLeftEdge = if (itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            spanIndex == spanCount - 1
+        } else {
+            spanIndex == 0
+        }
+        itemView.nextFocusLeftId = if (isLeftEdge) R.id.btnConnect else View.NO_ID
     }
 
     private fun dp(context: Context, value: Float): Int =
