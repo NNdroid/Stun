@@ -99,6 +99,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Drawer and dialog dismissal must sequence focus restoration", activity.contains("optionsDrawerClosing") && activity.contains("restoreNodeFocusAfterDrawerClose"))
         assertTrue("Closing modal overlay must release focus and input before restoring the node", activity.contains("binding.sidebarDimOverlay.isFocusable = false") && activity.contains("binding.sidebarDimOverlay.isClickable = false"))
         assertTrue("Off-screen cards must regain focus after RecyclerView completes layout", activity.contains("OnChildAttachStateChangeListener"))
+        assertTrue("Repeated focus restoration must replace stale attach listeners", activity.contains("pendingProfileFocusListener"))
         assertTrue("An emptied node list must return focus to a usable action", activity.contains("else binding.btnConnect.requestFocus()"))
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
         assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
