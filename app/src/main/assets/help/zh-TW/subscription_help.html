@@ -144,6 +144,17 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 <h3>訂閱卡片外觀（選用）</h3>
 <p>訂閱可以額外提供卡片背景與圖示，不影響節點本身的頭像和背景。可透過 HTTP 回應標頭 <code>subscription-appearance</code> 提供，也可以寫在訂閱檔案的註解宣告中：</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p>如果訂閱使用 JSON 物件封裝，也可以直接在 <code>subscription.appearance</code> 中宣告外觀，並將節點陣列放在 <code>profiles</code> 中。原有頂層 Profile 陣列格式仍然相容：</p>
+<pre><code>{
+  "subscription": {
+    "appearance": {
+      "background": {"type": "image", "url": "https://cdn.example.com/card.webp"}
+    }
+  },
+  "profiles": [
+    {"id": "node-1", "name": "東京", "sshAddr": "203.0.113.1:22"}
+  ]
+}</code></pre>
 <p><code>background</code> 和 <code>icon</code> 支援圖片物件：優先使用 <code>url</code>，也可透過 <code>format</code>、<code>encoding</code> 和 <code>data</code> 內嵌 Base64 圖片。URL 僅接受 HTTPS，禁止重新導向；目標主機必須解析為公網 IP。僅接受 PNG、JPEG、WebP，單張來源圖片最大 512 KiB。圖片會在本機壓縮並快取為 WebP，不會把原始圖片位元組寫入訂閱資料庫。</p>
 <pre><code># Base64 範例（適合小圖；會增加訂閱檔案大小）
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
