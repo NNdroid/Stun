@@ -144,6 +144,17 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 <h3>Apparence de la carte d’abonnement (facultatif)</h3>
 <p>Un abonnement peut fournir son propre arrière-plan et son icône. Cette apparence est indépendante de l’icône et de l’arrière-plan de chaque nœud. Le JSON peut être envoyé dans l’en-tête HTTP <code>subscription-appearance</code> ou déclaré dans un commentaire du fichier d’abonnement :</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p>Avec un abonnement au format enveloppe JSON, les mêmes métadonnées peuvent être placées directement dans <code>subscription.appearance</code>, et la liste des nœuds dans <code>profiles</code>. Les tableaux Profile existants à la racine restent valides :</p>
+<pre><code>{
+  "subscription": {
+    "appearance": {
+      "background": {"type": "image", "url": "https://cdn.example.com/card.webp"}
+    }
+  },
+  "profiles": [
+    {"id": "node-1", "name": "Tokyo", "sshAddr": "203.0.113.1:22"}
+  ]
+}</code></pre>
 <p><code>background</code> et <code>icon</code> acceptent des objets image. Préférez <code>url</code> ; l’intégration Base64 est également possible avec <code>format</code>, <code>encoding</code> et <code>data</code>. Les URL doivent utiliser HTTPS, les redirections sont désactivées et l’hôte doit résoudre vers une adresse IP publique. Les formats PNG, JPEG et WebP sont acceptés, avec une limite de 512 Kio par image source. Les images sont compressées et mises en cache localement en WebP ; les octets originaux ne sont pas stockés dans la base des abonnements.</p>
 <pre><code># Exemple Base64 (adapté aux petites images ; augmente la taille de l’abonnement)
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
