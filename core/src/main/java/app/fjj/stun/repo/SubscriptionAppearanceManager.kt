@@ -8,6 +8,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import okhttp3.Request
+import okhttp3.Dns
+import java.util.concurrent.TimeUnit
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.InetAddress
@@ -26,7 +28,6 @@ object SubscriptionAppearanceManager {
     private const val PREFS = "subscription_appearance_v1"
     private const val MAX_CONFIG_CHARS = 256 * 1024
     private const val MAX_SOURCE_BYTES = 512 * 1024
-    private const val MAX_REDIRECTS = 0
     private val gson = Gson()
     private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 
@@ -123,8 +124,20 @@ object SubscriptionAppearanceManager {
 
     fun getEffectiveAppearance(context: Context, subId: String, subscriptionJson: String): Appearance? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return parse(prefs.getString("override:$subId", null)) ?: parse(subscriptionJson)
-            ?: parse(prefs.getString("config:$subId", null))
+        val base = parse(subscriptionJson) ?: parse(prefs.getString("config:$subId", null))
+        val local = parse(prefs.getString("override:$subId", null))
+        if (base == null) return local
+        if (local == null) return base
+        return Appearance(
+            background = local.background ?: base.background,
+            icon = local.icon ?: base.icon,
+            backgroundColor = local.backgroundColor.ifBlank { base.backgroundColor },
+            gradientStart = local.gradientStart.ifBlank { base.gradientStart },
+            gradientEnd = local.gradientEnd.ifBlank { base.gradientEnd },
+            gradientAngle = if (local.gradientStart.isNotBlank() && local.gradientEnd.isNotBlank()) local.gradientAngle else base.gradientAngle,
+            focusX = local.focusX.takeIf { it != 0.5f } ?: base.focusX,
+            focusY = local.focusY.takeIf { it != 0.5f } ?: base.focusY
+        )
     }
 
     fun remove(context: Context, subId: String) {
@@ -197,7 +210,13 @@ object SubscriptionAppearanceManager {
         val client = app.fjj.stun.util.StunHttpClient.client.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
-            .callTimeout(java.time.Duration.ofSeconds(12))
+            .callTimeout(12, TimeUnit.SECONDS)
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> {
+                    if (!hostname.equals(host, ignoreCase = true)) throw java.net.UnknownHostException(hostname)
+                    return addresses.toList()
+                }
+            })
             .build()
         val request = Request.Builder().url(raw).get()
             .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
@@ -207,7 +226,7 @@ object SubscriptionAppearanceManager {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val type = response.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
-                if (!type.startsWith("image/")) return null
+                if (type !in setOf("image/png", "image/jpeg", "image/webp")) return null
                 val body = response.body ?: return null
                 if (body.contentLength() > MAX_SOURCE_BYTES) return null
                 body.byteStream().use { input ->
@@ -232,6 +251,19 @@ object SubscriptionAppearanceManager {
         val ipv6UniqueLocal = bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
         val ipv4Mapped = bytes.size == 16 && bytes.take(10).all { it.toInt() == 0 } &&
             bytes[10].toInt() == -1 && bytes[11].toInt() == -1
+        if (bytes.size == 4) {
+            val a = bytes[0].toInt() and 0xff
+            val b = bytes[1].toInt() and 0xff
+            val c = bytes[2].toInt() and 0xff
+            if (a == 0 || a == 10 || a == 127 || a >= 224 ||
+                (a == 100 && b in 64..127) ||
+                (a == 169 && b == 254) ||
+                (a == 172 && b in 16..31) ||
+                (a == 192 && (b == 168 || (b == 0 && c == 0) || (b == 0 && c == 2))) ||
+                (a == 198 && (b == 18 || b == 19 || b == 51)) ||
+                (a == 203 && b == 0 && c == 113)
+            ) return false
+        }
         return !address.isAnyLocalAddress && !address.isLoopbackAddress &&
             !address.isLinkLocalAddress && !address.isSiteLocalAddress &&
             !address.isMulticastAddress && !ipv6UniqueLocal &&
