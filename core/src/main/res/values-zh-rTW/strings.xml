@@ -15,6 +15,9 @@
     <string name="about_telegram">Telegram 頻道</string>
     <string name="about_privacy_policy">隱私權政策</string>
     <string name="about_version_format">%1$s (核心版本 %2$s)</string>
+    <string name="about_device_id">裝置 ID（devId）</string>
+    <string name="about_device_id_copy">點擊複製裝置 ID</string>
+    <string name="about_device_id_copied">裝置 ID 已複製</string>
 
     <string name="status_disconnected">未連接</string>
     <string name="status_connected">已連接</string>
