@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -19,6 +20,7 @@ import app.fjj.stun.databinding.ActivityAboutBinding
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.ClipboardUtils
+import app.fjj.stun.util.QRUtils
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -98,6 +100,49 @@ class AboutFragment : Fragment() {
                     id,
                     getString(CoreR.string.about_device_id_copied),
                 )
+            }
+        }
+
+        binding.btnDeviceIdShare.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, id)
+                }
+                startActivity(Intent.createChooser(shareIntent, getString(CoreR.string.about_device_id_share)))
+            }
+        }
+
+        binding.btnDeviceIdQr.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                val qrBitmap = QRUtils.generateQRCode(id, 640, 640)
+                if (qrBitmap == null) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        CoreR.string.error_unknown,
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                    return@setOnClickListener
+                }
+                val qrImage = ImageView(requireContext()).apply {
+                    setImageBitmap(qrBitmap)
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(24, 24, 24, 24)
+                }
+                AlertDialog.Builder(requireContext())
+                    .setTitle(CoreR.string.about_device_id_qr_title)
+                    .setView(qrImage)
+                    .setPositiveButton(CoreR.string.close, null)
+                    .setNeutralButton(CoreR.string.about_device_id_copy) { _, _ ->
+                        ClipboardUtils.copy(
+                            requireContext(),
+                            getString(CoreR.string.about_device_id),
+                            id,
+                            getString(CoreR.string.about_device_id_copied),
+                        )
+                    }
+                    .show()
             }
         }
     }
