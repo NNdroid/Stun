@@ -1600,6 +1600,22 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
             addView(endColor)
         }
+        // Keep color-only controls together so image mode can hide the whole palette.
+        val colorControlsPanel = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(16).toFloat()
+            cardElevation = 0f
+            strokeWidth = dp(1)
+            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            setCardBackgroundColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(12)
+            }
+        }
+        val colorControlsContent = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
         val colorRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1607,7 +1623,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         colorRow.addView(startColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         colorRow.addView(endColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        content.addView(colorRow)
+        colorControlsContent.addView(colorRow)
         var paletteTarget = 0
         val paletteTargetRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
@@ -1634,7 +1650,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         paletteTargetRow.addView(startTarget)
         paletteTargetRow.addView(endTarget)
-        content.addView(paletteTargetRow)
+        colorControlsContent.addView(paletteTargetRow)
         val paletteScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -1662,11 +1678,13 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             paletteRow.addView(swatch)
         }
         paletteScroll.addView(paletteRow)
-        content.addView(paletteScroll)
+        colorControlsContent.addView(paletteScroll)
         val angleLabel = android.widget.TextView(this).apply { textSize = 12f; setPadding(0, dp(8), 0, 0) }
         val angle = android.widget.SeekBar(this).apply { max = 360; progress = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360) }
-        content.addView(angleLabel)
-        content.addView(angle)
+        colorControlsContent.addView(angleLabel)
+        colorControlsContent.addView(angle)
+        colorControlsPanel.addView(colorControlsContent)
+        content.addView(colorControlsPanel)
         val chooseImage = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(CoreR.string.profile_background_choose_image)
             isAllCaps = false
@@ -1838,7 +1856,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
             previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
             previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
-            paletteTargetRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT) View.VISIBLE else View.GONE
+            val showColorControls = draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID ||
+                draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE
+            paletteTargetRow.visibility = if (showColorControls) View.VISIBLE else View.GONE
             modeButtons.forEach { (type, button) ->
                 val selected = type == draft.backgroundType
                 button.isChecked = selected
