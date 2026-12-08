@@ -871,4 +871,8 @@
     <string name="about_device_name_clear">清除</string>
     <string name="about_device_name_saved">设备名称已保存</string>
     <string name="about_device_name_too_long">名称不能超过 %1$d 个字符</string>
+    <string name="about_device_diagnostics_title">设备信息</string>
+    <string name="about_device_diagnostics_format">Android 版本：%1$s\nAPI 级别：%2$d\n制造商：%3$s\n型号：%4$s\n应用版本：%5$s</string>
+    <string name="about_device_diagnostics_copy">复制诊断信息</string>
+    <string name="about_device_diagnostics_copied">诊断信息已复制</string>
 </resources>
