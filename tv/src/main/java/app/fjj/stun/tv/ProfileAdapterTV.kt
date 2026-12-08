@@ -104,6 +104,7 @@ class ProfileAdapterTV(
         val defaultSelectedBadgeTint = tvSelectedBadge.backgroundTintList
         val defaultSelectedBadgeBackground = tvSelectedBadge.background?.constantState
         var boundSelected: Boolean? = null
+        var focusStrokeColor: Int? = null
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
     }
 
@@ -129,6 +130,7 @@ class ProfileAdapterTV(
         holder.tvSelectedBadge.scaleX = 1f
         holder.tvSelectedBadge.scaleY = 1f
         holder.boundSelected = null
+        holder.focusStrokeColor = null
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -260,10 +262,13 @@ class ProfileAdapterTV(
             holder.tvSelectedBadge.scaleX = 1f
             holder.tvSelectedBadge.scaleY = 1f
         }
+        // User-supplied solid/gradient/photo backgrounds can have any hue or luminance.
+        // Use a per-card contrast-optimized ring instead of assuming brand amber is visible.
+        val adaptiveStroke = holder.focusStrokeColor
         holder.card.strokeColor = when {
-            selected && focused -> context.getColor(R.color.tv_focus_border)
-            selected -> primaryColor(context)
-            focused -> context.getColor(R.color.tv_focus_border)
+            selected && focused -> adaptiveStroke ?: context.getColor(R.color.tv_focus_border)
+            selected -> adaptiveStroke ?: primaryColor(context)
+            focused -> adaptiveStroke ?: context.getColor(R.color.tv_focus_border)
             else -> context.getColor(R.color.tv_card_stroke)
         }
         holder.card.strokeWidth = when {
@@ -290,17 +295,22 @@ class ProfileAdapterTV(
         var renderedCustom = false
         ProfileImageLoader.cancel(view)
         ProfileBackgroundManager.setFocusCrop(view, null)
+        holder.focusStrokeColor = null
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
+                val backgroundColor = runCatching { Color.parseColor(profile.backgroundColor) }
+                    .getOrDefault(context.getColor(R.color.tv_card_bg))
+                holder.focusStrokeColor = ProfileBackgroundContrast.focusColor(backgroundColor)
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                 view.clearColorFilter()
-                view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
+                view.setImageDrawable(GradientDrawable().apply { setColor(backgroundColor) })
                 view.visibility = View.VISIBLE
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_GRADIENT -> {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
                 val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                holder.focusStrokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                 view.clearColorFilter()
                 view.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
@@ -321,12 +331,14 @@ class ProfileAdapterTV(
                     if (bitmap != null) {
                         holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                         ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        holder.focusStrokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
                         view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                         view.visibility = View.VISIBLE
                         holder.tvName.setTextColor(Color.WHITE)
                         holder.tvAddr.setTextColor(Color.WHITE)
                         holder.tvTraffic.setTextColor(Color.WHITE)
                         applyBadgeContrast(holder, profile)
+                        updateSelectionVisuals(holder, profile)
                     }
                 }
             }
