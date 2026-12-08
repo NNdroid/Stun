@@ -111,6 +111,15 @@ object ProfileBackgroundManager {
         return bytes.takeIf { sha256(it) == hash && isValidWebp(it) }
     }
 
+    /** Delete a content-addressed background and evict its decoded bitmap. */
+    @Synchronized
+    fun delete(context: Context, hash: String): Boolean {
+        if (!hashPattern.matches(hash)) return false
+        bitmapCache.remove(hash)
+        val file = File(directory(context), "$hash.webp")
+        return !file.exists() || file.delete()
+    }
+
     @Synchronized
     fun loadBitmap(context: Context, hash: String): Bitmap? {
         if (!hashPattern.matches(hash)) return null
