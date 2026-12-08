@@ -749,7 +749,7 @@ object SubscriptionManager {
     private fun ensureSubscription(context: Context, entry: SubEntry): SubEntry {
         if (entry.subId.isNotBlank()) {
             return entry.copy(
-                appearanceJson = entry.appearanceJson.ifBlank {
+                appearanceJson = entry.appearanceJson.orEmpty().ifBlank {
                     SubscriptionAppearanceManager.getConfig(context, entry.subId)
                 }
             )
