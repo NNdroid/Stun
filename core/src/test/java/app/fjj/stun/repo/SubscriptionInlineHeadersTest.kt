@@ -277,6 +277,50 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun unifiedParserReturnsProfilesAppearanceAndDetectedEnvelopeFormat() {
+        val appearance = """{"backgroundColor":"#123456"}"""
+        val envelope = """{"subscription":{"appearance":$appearance},"profiles":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        val parsed = SubscriptionManager.parseSubscription(envelope)
+
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.STUN_JSON_ENVELOPE, parsed.sourceFormat)
+        assertEquals(appearance, parsed.appearanceJson)
+        assertEquals(1, parsed.profiles.size)
+        assertTrue(parsed.inlineHeaders.headers.isEmpty())
+    }
+
+    @Test
+    fun unifiedParserKeepsLegacyArrayAndExtractsInlineAppearance() {
+        val appearance = """{"backgroundColor":"#123456"}"""
+        val parsed = SubscriptionManager.parseSubscription(
+            "#subscription-appearance: $appearance\n$NODES"
+        )
+
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.PROFILE_JSON_ARRAY, parsed.sourceFormat)
+        assertEquals(appearance, parsed.appearanceJson)
+        assertEquals("A", parsed.profiles.single().name)
+    }
+
+    @Test
+    fun unifiedParserDetectsBase64JsonAndPreservesPinStatus() {
+        val b64 = Base64.encodeToString(NODES.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val parsed = SubscriptionManager.parseSubscription(b64)
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.BASE64_JSON, parsed.sourceFormat)
+        assertEquals(1, parsed.profiles.size)
+
+        val encrypted = ShareCryptoUtils.encrypt(NODES, "1234")!!
+        val needsPin = SubscriptionManager.parseSubscription(encrypted)
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.PIN_ENCRYPTED, needsPin.sourceFormat)
+        assertTrue(needsPin.pinRequired)
+        assertEquals(1, SubscriptionManager.parseSubscription(encrypted, "1234").profiles.size)
+    }
+
+    @Test
+    fun objectWithNodesArrayIsNotAnAcceptedSubscriptionEnvelope() {
+        val wrapped = """{"nodes":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        assertTrue(SubscriptionManager.parseSubscription(wrapped).profiles.isEmpty())
+    }
+
+    @Test
     fun subscriptionAppearanceInlineHeaderIsRecognizedWithoutChangingNodePayload() {
         val appearance = """{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}"""
         val inline = parse("#subscription-appearance: $appearance\n$NODES")
