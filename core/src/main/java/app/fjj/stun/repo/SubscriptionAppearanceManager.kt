@@ -172,21 +172,28 @@ object SubscriptionAppearanceManager {
         focusX: Float = 0.5f,
         focusY: Float = 0.5f
     ): Bitmap? {
+        val sourceIdentity = if (source.url.isNotBlank()) source.url else source.data
+        if (sourceIdentity.isBlank()) return null
+        val cacheKey = (if (background) "background:" else "icon:") + sha256(sourceIdentity.toByteArray())
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "image:$cacheKey"
+        val savedHash = prefs.getString(key, null)
+        val cached = savedHash?.let {
+            if (background) ProfileBackgroundManager.loadBitmap(context, it)
+            else ProfileIconManager.loadBitmap(context, it)
+        }
+        val cacheFresh = source.url.isBlank() ||
+            (System.currentTimeMillis() - prefs.getLong("image-time:$cacheKey", 0L)) < 6L * 60 * 60 * 1000
+        if (cached != null && cacheFresh) return cached
+
+        // Do not fetch remote images on every RecyclerView bind. Refresh URL sources at most
+        // every six hours; retain the last verified local image if a refresh temporarily fails.
         val bytes = when {
             source.url.isNotBlank() -> downloadImage(source.url)
             source.data.isNotBlank() -> decodeData(source.data)
             else -> null
-        } ?: return null
-        if (bytes.size !in 1..MAX_SOURCE_BYTES) return null
-        val cacheKey = sha256((if (source.url.isNotBlank()) source.url else sha256(bytes)).toByteArray())
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val key = "image:$cacheKey"
-        val savedHash = prefs.getString(key, null)
-        if (savedHash != null) {
-            val cached = if (background) ProfileBackgroundManager.loadBitmap(context, savedHash)
-                else ProfileIconManager.loadBitmap(context, savedHash)
-            if (cached != null) return cached
-        }
+        } ?: return cached
+        if (bytes.size !in 1..MAX_SOURCE_BYTES) return cached
 
         val temp = File.createTempFile("subscription-image-", ".img", context.cacheDir)
         return try {
@@ -196,11 +203,14 @@ object SubscriptionAppearanceManager {
             } else {
                 ProfileIconManager.importImage(context, Uri.fromFile(temp))
             }
-            prefs.edit().putString(key, hash).apply()
+            prefs.edit()
+                .putString(key, hash)
+                .putLong("image-time:$cacheKey", System.currentTimeMillis())
+                .apply()
             if (background) ProfileBackgroundManager.loadBitmap(context, hash)
             else ProfileIconManager.loadBitmap(context, hash)
         } catch (_: Exception) {
-            null
+            cached
         } finally {
             temp.delete()
         }
