@@ -145,13 +145,16 @@ class ProfileAdapterTV(
         val context = holder.itemView.context
         // Make the left edge of the node grid deterministic: from the first column,
         // LEFT returns to the primary action. Other columns keep normal grid traversal.
-        val spanCount = ((holder.itemView.parent as? RecyclerView)?.layoutManager as? GridLayoutManager)
-            ?.spanCount ?: 1
-        holder.itemView.nextFocusLeftId = if (position % spanCount == 0) {
-            R.id.btnConnect
+        val grid = (holder.itemView.parent as? RecyclerView)?.layoutManager as? GridLayoutManager
+        val spanCount = grid?.spanCount ?: 1
+        val spanIndex = grid?.spanSizeLookup?.getSpanIndex(position, spanCount)
+            ?: (position % spanCount)
+        val isLeftEdge = if (holder.itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            spanIndex == spanCount - 1
         } else {
-            View.NO_ID
+            spanIndex == 0
         }
+        holder.itemView.nextFocusLeftId = if (isLeftEdge) R.id.btnConnect else View.NO_ID
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
