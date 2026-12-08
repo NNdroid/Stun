@@ -1325,9 +1325,11 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
                 }
                 var bitmap: android.graphics.Bitmap? = null
                 if (payload.length <= app.fjj.stun.qr.AnimatedQrProtocol.SINGLE_QR_MAX_BYTES) {
-                    bitmap = withContext(Dispatchers.Default) {
-                        app.fjj.stun.util.QRUtils.generateQRCode(payload, qrSize, qrSize)
-                    }
+                    bitmap = runCatching {
+                        withContext(Dispatchers.Default) {
+                            app.fjj.stun.util.QRUtils.generateQRCode(payload, qrSize, qrSize)
+                        }
+                    }.getOrNull()
                 }
                 if (!dialog.isShowing) {
                     bitmap?.recycle()
