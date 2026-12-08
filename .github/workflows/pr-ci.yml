@@ -514,3 +514,17 @@ jobs:
 
           log "========== SUMMARY =========="
           log "PASS: debug and release AAR/APK native libraries and runtime assets verified"
+
+      - name: Run profile image instrumentation regression tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            ./gradlew :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest \
+              --stacktrace --no-daemon --max-workers=2
