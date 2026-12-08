@@ -283,11 +283,14 @@ class ProfileTransferCodecTest {
             }
             source.recycle()
 
-            uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            context.grantUriPermission(
-                context.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val contentUri = FileProvider.getUriForFile(
+                context, "${context.packageName}.fileprovider", file
             )
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            uri = contentUri
+            context.grantUriPermission(
+                context.packageName, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            context.contentResolver.openInputStream(contentUri)?.use { input ->
                 assertTrue("content URI must expose fixture bytes", input.read() >= 0)
             } ?: error("Unable to open fixture content URI")
 
