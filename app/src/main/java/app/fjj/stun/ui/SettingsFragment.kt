@@ -1249,50 +1249,116 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         includeSecrets: Boolean,
         transferPassword: String?,
     ) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val bitmap = try {
-                withContext(Dispatchers.Default) {
-                    val payload = WebDavConfigQrCodec.encode(config, includeSecrets, transferPassword)
-                    app.fjj.stun.util.QRUtils.generateQRCode(payload, 900, 900)
-                        ?: throw IllegalStateException("QR renderer returned no bitmap")
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), getString(CoreR.string.webdav_qr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
-                return@launch
-            }
-
+        val dialogView = layoutInflater.inflate(R.layout.dialog_qr_code, null)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
         val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-        val content = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER_HORIZONTAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+        val qrSize = minOf(
+            (resources.displayMetrics.widthPixels * 0.72f).toInt(),
+            (360 * density).toInt(),
+        ).coerceAtLeast((160 * density).toInt())
+        val qrView = dialogView.findViewById<ImageView>(R.id.iv_qr_code).apply {
+            layoutParams = layoutParams.apply { width = qrSize; height = qrSize }
         }
-        val image = ImageView(requireContext()).apply {
-            setImageBitmap(bitmap)
-            contentDescription = getString(CoreR.string.webdav_qr_image_description)
-            adjustViewBounds = true
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(280), dp(280))
+        dialogView.findViewById<TextView>(R.id.tv_profile_name).text =
+            getString(CoreR.string.webdav_qr_export_title)
+        dialogView.findViewById<View>(R.id.layout_share_pin).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.btn_push_to_tv).visibility = View.GONE
+        dialogView.findViewById<View>(R.id.btn_copy_uri).visibility = View.GONE
+
+        val progress = dialogView.findViewWithTag<View>("qr_progress")
+        val streamInfo = dialogView.findViewById<TextView>(R.id.tv_qr_stream_info)
+        val streamControls = dialogView.findViewById<View>(R.id.qr_stream_controls)
+        val streamHint = dialogView.findViewById<TextView>(R.id.tv_qr_stream_hint)
+        val streamToggle = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_qr_stream_toggle)
+        val streamSpeedGroup = dialogView.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.toggle_qr_stream_speed)
+        dialogView.findViewById<TextView>(R.id.tv_qr_bottom_hint).setText(
+            if (includeSecrets) CoreR.string.webdav_qr_secure_export_note
+            else CoreR.string.webdav_qr_public_export_note
+        )
+
+        fun setStreamVisible(visible: Boolean) {
+            val visibility = if (visible) View.VISIBLE else View.GONE
+            streamInfo.visibility = visibility
+            streamControls.visibility = visibility
+            streamHint.visibility = visibility
         }
-        val note = TextView(requireContext()).apply {
-            text = getString(
-                if (includeSecrets) CoreR.string.webdav_qr_secure_export_note
-                else CoreR.string.webdav_qr_public_export_note
-            )
-            setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorOnSurfaceVariant
-            ))
-            textSize = 14f
-            setPadding(0, dp(8), 0, 0)
+
+        var exportJob: kotlinx.coroutines.Job? = null
+        val player = app.fjj.stun.ui.qr.AnimatedQrPlayer(
+            scope = viewLifecycleOwner.lifecycleScope,
+            imageView = qrView,
+            onFrame = { index, total, round ->
+                streamInfo.text = getString(R.string.qr_stream_info_format, index + 1, total, round)
+            },
+            onFailed = {
+                if (dialog.isShowing) dialog.dismiss()
+                Toast.makeText(requireContext(), CoreR.string.webdav_qr_failed_generic, Toast.LENGTH_LONG).show()
+            },
+        )
+        dialog.setOnDismissListener {
+            exportJob?.cancel()
+            player.stop()
         }
-        content.addView(image)
-        content.addView(note)
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(CoreR.string.webdav_qr_export_title)
-            .setView(content)
-            .setPositiveButton(CoreR.string.webdav_qr_done, null)
-            .show()
+        streamToggle.setOnClickListener {
+            val paused = !player.isPaused
+            player.setPaused(paused)
+            streamToggle.setText(if (paused) R.string.qr_stream_resume else R.string.qr_stream_pause)
+        }
+        streamSpeedGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            player.speed = when (checkedId) {
+                R.id.btn_qr_speed_slow -> app.fjj.stun.ui.qr.AnimatedQrPlayer.Speed.SLOW
+                R.id.btn_qr_speed_fast -> app.fjj.stun.ui.qr.AnimatedQrPlayer.Speed.FAST
+                else -> app.fjj.stun.ui.qr.AnimatedQrPlayer.Speed.MEDIUM
+            }
+        }
+        streamSpeedGroup.check(R.id.btn_qr_speed_medium)
+
+        dialog.show()
+        exportJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val payload = withContext(Dispatchers.Default) {
+                    WebDavConfigQrCodec.encode(config, includeSecrets, transferPassword)
+                }
+                var bitmap: android.graphics.Bitmap? = null
+                if (payload.length <= app.fjj.stun.qr.AnimatedQrProtocol.SINGLE_QR_MAX_BYTES) {
+                    bitmap = runCatching {
+                        withContext(Dispatchers.Default) {
+                            app.fjj.stun.util.QRUtils.generateQRCode(payload, qrSize, qrSize)
+                        }
+                    }.getOrNull()
+                }
+                if (!dialog.isShowing) {
+                    bitmap?.recycle()
+                    return@launch
+                }
+                if (bitmap != null) {
+                    progress.visibility = View.GONE
+                    qrView.setImageBitmap(bitmap)
+                    qrView.visibility = View.VISIBLE
+                    setStreamVisible(false)
+                    return@launch
+                }
+                val session = withContext(Dispatchers.Default) {
+                    app.fjj.stun.qr.AnimatedQrProtocol.split(payload.toByteArray(Charsets.UTF_8))
+                }
+                if (!dialog.isShowing) return@launch
+                progress.visibility = View.GONE
+                streamHint.text = getString(R.string.qr_stream_hint_format, session.totalFrames)
+                streamInfo.text = getString(R.string.qr_stream_info_format, 1, session.totalFrames, 1)
+                streamToggle.setText(R.string.qr_stream_pause)
+                setStreamVisible(true)
+                qrView.visibility = View.VISIBLE
+                player.start(session, qrSize)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (dialog.isShowing) dialog.dismiss()
+                Toast.makeText(requireContext(), getString(CoreR.string.webdav_qr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+            }
         }
     }
 

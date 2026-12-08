@@ -1,6 +1,10 @@
 package app.fjj.stun.ui
 
 import org.junit.Assert.*
+import app.fjj.stun.qr.AnimatedQrAssembler
+import app.fjj.stun.qr.AnimatedQrProtocol
+import java.security.SecureRandom
+import android.util.Base64
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -64,4 +68,41 @@ class WebDavConfigQrCodecTest {
             WebDavConfigQrCodec.encode(invalid, false, null)
         }
     }
+    @Test
+    fun largeEncryptedPayloadRoundTripsThroughAnimatedQrFrames() {
+        fun randomToken(size: Int): String {
+            val bytes = ByteArray(size)
+            SecureRandom().nextBytes(bytes)
+            return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+                .take(size)
+        }
+
+        val largeConfig = config.copy(
+            user = randomToken(3000),
+            pass = randomToken(3000),
+            pin = randomToken(3000),
+        )
+        val password = "transfer-pass-8"
+        val payload = WebDavConfigQrCodec.encode(largeConfig, includeSecrets = true, transferPassword = password)
+        assertTrue(payload.length > AnimatedQrProtocol.SINGLE_QR_MAX_BYTES)
+
+        val session = AnimatedQrProtocol.split(payload.toByteArray(Charsets.UTF_8))
+        val assembler = AnimatedQrAssembler()
+        var assembled: ByteArray? = null
+        for (index in 0 until session.sequenceLength) {
+            when (val offer = assembler.offer(session.frameAt(index))) {
+                is AnimatedQrAssembler.Offer.Completed -> {
+                    assembled = offer.payload
+                    break
+                }
+                is AnimatedQrAssembler.Offer.Rejected -> fail("Animated QR assembly rejected: ${offer.reason}")
+                else -> Unit
+            }
+        }
+
+        val restoredPayload = String(requireNotNull(assembled), Charsets.UTF_8)
+        assertEquals(payload, restoredPayload)
+        assertEquals(largeConfig, WebDavConfigQrCodec.decode(restoredPayload, password, knownSections))
+    }
+
 }
