@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object SubscriptionAppearanceManager {
     private const val PREFS = "subscription_appearance_v1"
-    private const val MAX_CONFIG_CHARS = 768 * 1024
+    private const val MAX_CONFIG_CHARS = 1536 * 1024
     private const val MAX_SOURCE_BYTES = 512 * 1024
     private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
     private data class CachedAppearance(
