@@ -864,4 +864,11 @@
     <string name="about_device_id_qr">QRコードを表示</string>
     <string name="about_device_id_share">IDを共有</string>
     <string name="about_device_id_qr_title">デバイス ID の QR コード</string>
+    <string name="about_device_name">デバイス名</string>
+    <string name="about_device_name_not_set">未設定</string>
+    <string name="about_device_name_dialog_title">デバイス名を設定</string>
+    <string name="about_device_name_hint">名前を入力（最大32文字）</string>
+    <string name="about_device_name_clear">クリア</string>
+    <string name="about_device_name_saved">デバイス名を保存しました</string>
+    <string name="about_device_name_too_long">%1$d文字以内で入力してください</string>
 </resources>
