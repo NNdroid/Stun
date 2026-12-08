@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.text.InputFilter
-import android.view.inputmethod.InputMethodManager
 import android.content.Context
 import android.widget.EditText
 import android.widget.ImageView
@@ -128,7 +127,7 @@ class AboutFragment : Fragment() {
                 .setView(input)
                 .setNegativeButton(CoreR.string.cancel, null)
                 .setNeutralButton(CoreR.string.about_device_name_clear, null)
-                .setPositiveButton(CoreR.string.save, null)
+                .setPositiveButton(CoreR.string.ok, null)
                 .create()
             dialog.setOnShowListener {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
