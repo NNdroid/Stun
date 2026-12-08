@@ -2,6 +2,7 @@ package app.fjj.stun.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -90,6 +91,28 @@ class AboutFragment : Fragment() {
         val libVersion = AppUtils.getLibVersion()
         binding.tvVersionInfo.text = getString(CoreR.string.about_version_format, appVersion, libVersion)
         binding.tvPackageName.text = requireContext().packageName
+
+        val androidVersion = Build.VERSION.RELEASE.orEmpty().ifBlank { "Unknown" }
+        val apiLevel = Build.VERSION.SDK_INT
+        val manufacturer = Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" }
+        val model = Build.MODEL.orEmpty().ifBlank { "Unknown" }
+        val diagnosticSummary = getString(
+            CoreR.string.about_device_diagnostics_format,
+            androidVersion,
+            apiLevel,
+            manufacturer,
+            model,
+            appVersion,
+        )
+        binding.tvDeviceDiagnostics.text = diagnosticSummary
+        binding.btnCopyDeviceDiagnostics.setOnClickListener {
+            ClipboardUtils.copy(
+                requireContext(),
+                getString(CoreR.string.about_device_diagnostics_title),
+                diagnosticSummary,
+                getString(CoreR.string.about_device_diagnostics_copied),
+            )
+        }
 
         // ANDROID_ID is stable across ordinary app reinstalls on Android 8+ for the
         // same app-signing key, Android user, and device. It is an identifier, not
