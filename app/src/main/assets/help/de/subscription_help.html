@@ -144,6 +144,17 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 <h3>Abo-Kartendarstellung (optional)</h3>
 <p>Ein Abo kann einen eigenen Kartenhintergrund und ein Symbol bereitstellen. Beides ist unabhängig von Symbol und Hintergrund einzelner Knoten. Das JSON kann über den HTTP-Antwortheader <code>subscription-appearance</code> oder als Inline-Deklaration in der Abodatei angegeben werden:</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p>Bei einem JSON-Umschlag kann dieselben Metadaten direkt unter <code>subscription.appearance</code> stehen; die Knotenliste kommt in <code>profiles</code>. Bestehende Profile-Arrays auf oberster Ebene bleiben weiterhin gültig:</p>
+<pre><code>{
+  "subscription": {
+    "appearance": {
+      "background": {"type": "image", "url": "https://cdn.example.com/card.webp"}
+    }
+  },
+  "profiles": [
+    {"id": "node-1", "name": "Tokyo", "sshAddr": "203.0.113.1:22"}
+  ]
+}</code></pre>
 <p><code>background</code> und <code>icon</code> akzeptieren Bildobjekte. Bevorzugt wird <code>url</code>; Base64 ist mit <code>format</code>, <code>encoding</code> und <code>data</code> ebenfalls möglich. URLs müssen HTTPS verwenden, Weiterleitungen sind deaktiviert und der Host muss zu einer öffentlichen IP-Adresse aufgelöst werden. Unterstützt werden PNG, JPEG und WebP bis maximal 512 KiB pro Quellbild. Bilder werden lokal zu WebP komprimiert und zwischengespeichert; die Originalbytes landen nicht in der Abodatenbank.</p>
 <pre><code># Base64-Beispiel (für kleine Bilder; vergrößert die Abodatei)
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
