@@ -287,7 +287,7 @@ object SubscriptionAppearanceManager {
             .build()
         val request = Request.Builder().url(raw).get()
             .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
-            .header("Accept", "image/avif,image/webp,image/png,image/jpeg")
+            .header("Accept", "image/webp,image/png,image/jpeg")
             .build()
         return runCatching {
             client.newCall(request).execute().use { response ->
