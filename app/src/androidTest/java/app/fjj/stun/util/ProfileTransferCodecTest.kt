@@ -2,6 +2,9 @@ package app.fjj.stun.util
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.fjj.stun.repo.Profile
@@ -14,6 +17,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Random
 
 @RunWith(AndroidJUnit4::class)
@@ -207,5 +211,86 @@ class ProfileTransferCodecTest {
     fun rejectsInvalidEmbeddedImageBeforeImport() {
         val invalid = """{"name":"Bad","sshAddr":"192.0.2.13:22","icon":{"type":"image","format":"webp","encoding":"base64","data":"bm90LXdlYnA="}}"""
         ProfileTransferCodec.decodeProfiles(context, invalid)
+    }
+
+    @Test
+    fun transparentAvatarImportPreservesCanvasPaddingAndSixteenKiBLimit() {
+        val source = Bitmap.createBitmap(240, 120, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.TRANSPARENT)
+            Canvas(this).drawCircle(120f, 60f, 42f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+            })
+        }
+        val file = File(context.cacheDir, "profile-transparent-avatar.png")
+        try {
+            file.outputStream().use { output ->
+                assertTrue(source.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+            source.recycle()
+
+            val hash = ProfileIconManager.importImage(context, Uri.fromFile(file))
+            val bytes = ProfileIconManager.loadWebp(context, hash)!!
+            assertTrue("avatar exceeds 16 KiB: ${bytes.size}", bytes.size <= 16 * 1024)
+            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)!!
+            try {
+                assertEquals(96, decoded.width)
+                assertEquals(96, decoded.height)
+                assertEquals("transparent padding must remain around artwork", 0, Color.alpha(decoded.getPixel(2, 2)))
+                assertTrue("visible logo content must remain opaque", Color.alpha(decoded.getPixel(48, 48)) > 200)
+            } finally {
+                decoded.recycle()
+                ProfileIconManager.delete(context, hash)
+            }
+        } finally {
+            if (!source.isRecycled) source.recycle()
+            file.delete()
+        }
+    }
+
+    @Test
+    fun backgroundImportBakesTopAndBottomFocalPointsIntoSixteenByNinePixels() {
+        val source = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) {
+                val color = if (y < height / 2) Color.RED else Color.BLUE
+                for (x in 0 until width) setPixel(x, y, color)
+            }
+        }
+        val file = File(context.cacheDir, "profile-focal-background.png")
+        val hashes = mutableListOf<String>()
+        try {
+            file.outputStream().use { output ->
+                assertTrue(source.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+            source.recycle()
+
+            val topHash = ProfileBackgroundManager.importImage(context, Uri.fromFile(file), 0.5f, 0f)
+            hashes += topHash
+            val bottomHash = ProfileBackgroundManager.importImage(context, Uri.fromFile(file), 0.5f, 1f)
+            hashes += bottomHash
+
+            val topBytes = ProfileBackgroundManager.loadWebp(context, topHash)!!
+            val bottomBytes = ProfileBackgroundManager.loadWebp(context, bottomHash)!!
+            assertTrue("top background exceeds 16 KiB: ${topBytes.size}", topBytes.size <= 16 * 1024)
+            assertTrue("bottom background exceeds 16 KiB: ${bottomBytes.size}", bottomBytes.size <= 16 * 1024)
+            val top = BitmapFactory.decodeByteArray(topBytes, 0, topBytes.size)!!
+            val bottom = BitmapFactory.decodeByteArray(bottomBytes, 0, bottomBytes.size)!!
+            try {
+                assertEquals(320, top.width)
+                assertEquals(180, top.height)
+                assertEquals(320, bottom.width)
+                assertEquals(180, bottom.height)
+                val topCenter = top.getPixel(160, 90)
+                val bottomCenter = bottom.getPixel(160, 90)
+                assertTrue("top focal crop should retain the upper red region", Color.red(topCenter) > Color.blue(topCenter) * 2)
+                assertTrue("bottom focal crop should retain the lower blue region", Color.blue(bottomCenter) > Color.red(bottomCenter) * 2)
+            } finally {
+                top.recycle()
+                bottom.recycle()
+            }
+        } finally {
+            if (!source.isRecycled) source.recycle()
+            hashes.forEach(ProfileBackgroundManager::delete)
+            file.delete()
+        }
     }
 }
