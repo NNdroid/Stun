@@ -1,0 +1,243 @@
+package app.fjj.stun.repo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import android.util.Base64
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import okhttp3.Request
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.InetAddress
+import java.net.URI
+import java.security.MessageDigest
+
+/**
+ * Subscription-level appearance metadata and bounded image cache.
+ *
+ * Subscription appearance is deliberately separate from Profile's per-node appearance.
+ * The subscription payload is untrusted: remote images are HTTPS-only, redirects are
+ * disabled, DNS results must be globally routable, and both encoded and decoded images
+ * pass the existing content-addressed WebP import/size validators.
+ */
+object SubscriptionAppearanceManager {
+    private const val PREFS = "subscription_appearance_v1"
+    private const val MAX_CONFIG_CHARS = 256 * 1024
+    private const val MAX_SOURCE_BYTES = 512 * 1024
+    private const val MAX_REDIRECTS = 0
+    private val gson = Gson()
+    private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+
+    data class ImageSource(
+        val url: String = "",
+        val data: String = "",
+        val format: String = ""
+    ) {
+        val isEmpty: Boolean get() = url.isBlank() && data.isBlank()
+    }
+
+    data class Appearance(
+        val background: ImageSource? = null,
+        val icon: ImageSource? = null,
+        val backgroundColor: String = "",
+        val gradientStart: String = "",
+        val gradientEnd: String = "",
+        val gradientAngle: Int = 0,
+        val focusX: Float = 0.5f,
+        val focusY: Float = 0.5f
+    )
+
+    /** Parse a bounded JSON appearance object; unknown fields are intentionally ignored. */
+    fun parse(raw: String?): Appearance? {
+        if (raw.isNullOrBlank() || raw.length > MAX_CONFIG_CHARS) return null
+        return runCatching {
+            val root = JsonParser.parseString(raw)
+            if (!root.isJsonObject) return null
+            val obj = root.asJsonObject
+            val background = parseImage(obj.getAsJsonObject("background"))
+            val icon = parseImage(obj.getAsJsonObject("icon"))
+            val color = safeColor(obj, "backgroundColor")
+            val gradientStart = safeColor(obj, "gradientStart")
+            val gradientEnd = safeColor(obj, "gradientEnd")
+            val angle = obj.get("gradientAngle")?.asInt?.coerceIn(0, 360) ?: 0
+            val focusX = obj.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+            val focusY = obj.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+            if (background == null && icon == null && color.isBlank() &&
+                (gradientStart.isBlank() || gradientEnd.isBlank())
+            ) return null
+            Appearance(background, icon, color, gradientStart, gradientEnd, angle, focusX, focusY)
+        }.getOrNull()
+    }
+
+    private fun parseImage(obj: JsonObject?): ImageSource? {
+        if (obj == null) return null
+        val type = obj.get("type")?.asString?.lowercase().orEmpty()
+        if (type.isNotBlank() && type != "image") return null
+        val url = obj.get("url")?.asString?.trim().orEmpty()
+        val data = obj.get("data")?.asString?.trim().orEmpty()
+        val format = obj.get("format")?.asString?.lowercase().orEmpty()
+        if (url.isNotBlank() && !isSafeImageUrl(url)) return null
+        if (data.isNotBlank() && data.length > ((MAX_SOURCE_BYTES + 2) / 3) * 4 + 128) return null
+        if (url.isBlank() && data.isBlank()) return null
+        if (format.isNotBlank() && format !in setOf("png", "jpg", "jpeg", "webp")) return null
+        return ImageSource(url, data, format)
+    }
+
+    private fun safeColor(obj: JsonObject, key: String): String =
+        obj.get(key)?.asString?.trim()?.takeIf { hexColor.matches(it) }.orEmpty()
+
+    fun isSafeImageUrl(raw: String): Boolean = runCatching {
+        val uri = URI(raw.trim())
+        uri.scheme.equals("https", true) &&
+            !uri.host.isNullOrBlank() &&
+            uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
+            !uri.host.equals("localhost", true) &&
+            !uri.host.endsWith(".localhost", true) &&
+            !uri.host.endsWith(".local", true) &&
+            !uri.host.endsWith(".internal", true)
+    }.getOrDefault(false)
+
+    /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
+    fun saveConfig(context: Context, subId: String, raw: String): Boolean {
+        if (subId.isBlank() || parse(raw) == null) return false
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("config:$subId", raw).apply()
+        return true
+    }
+
+    fun getConfig(context: Context, subId: String): String =
+        if (subId.isBlank()) "" else context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("config:$subId", "").orEmpty()
+
+    /** Local override is stored separately and always wins over subscription-provided style. */
+    fun saveLocalOverride(context: Context, subId: String, raw: String): Boolean {
+        if (subId.isBlank() || parse(raw) == null) return false
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("override:$subId", raw).apply()
+        return true
+    }
+
+    fun getEffectiveAppearance(context: Context, subId: String, subscriptionJson: String): Appearance? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return parse(prefs.getString("override:$subId", null)) ?: parse(subscriptionJson)
+            ?: parse(prefs.getString("config:$subId", null))
+    }
+
+    fun remove(context: Context, subId: String) {
+        if (subId.isBlank()) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().remove("config:$subId").remove("override:$subId").apply()
+    }
+
+    fun loadBackgroundBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
+        val appearance = getEffectiveAppearance(context, subId, subscriptionJson) ?: return null
+        val source = appearance.background ?: return null
+        return loadImage(context, source, background = true)
+    }
+
+    fun loadIconBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
+        val appearance = getEffectiveAppearance(context, subId, subscriptionJson) ?: return null
+        val source = appearance.icon ?: return null
+        return loadImage(context, source, background = false)
+    }
+
+    private fun loadImage(context: Context, source: ImageSource, background: Boolean): Bitmap? {
+        val bytes = when {
+            source.url.isNotBlank() -> downloadImage(source.url)
+            source.data.isNotBlank() -> decodeData(source.data)
+            else -> null
+        } ?: return null
+        if (bytes.size !in 1..MAX_SOURCE_BYTES) return null
+        val cacheKey = sha256((if (source.url.isNotBlank()) source.url else sha256(bytes)).toByteArray())
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "image:$cacheKey"
+        val savedHash = prefs.getString(key, null)
+        if (savedHash != null) {
+            val cached = if (background) ProfileBackgroundManager.loadBitmap(context, savedHash)
+                else ProfileIconManager.loadBitmap(context, savedHash)
+            if (cached != null) return cached
+        }
+
+        val temp = File.createTempFile("subscription-image-", ".img", context.cacheDir)
+        return try {
+            temp.writeBytes(bytes)
+            val hash = if (background) {
+                ProfileBackgroundManager.importImage(context, Uri.fromFile(temp))
+            } else {
+                ProfileIconManager.importImage(context, Uri.fromFile(temp))
+            }
+            prefs.edit().putString(key, hash).apply()
+            if (background) ProfileBackgroundManager.loadBitmap(context, hash)
+            else ProfileIconManager.loadBitmap(context, hash)
+        } catch (_: Exception) {
+            null
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun decodeData(raw: String): ByteArray? = runCatching {
+        val payload = raw.substringAfter("base64,", raw).replace("\\s".toRegex(), "")
+        if (payload.length > ((MAX_SOURCE_BYTES + 2) / 3) * 4) return null
+        Base64.decode(payload, Base64.DEFAULT).takeIf { it.size in 1..MAX_SOURCE_BYTES }
+    }.getOrNull()
+
+    private fun downloadImage(raw: String): ByteArray? {
+        if (!isSafeImageUrl(raw)) return null
+        val uri = URI(raw.trim())
+        val host = uri.host ?: return null
+        // Resolve before requesting and reject every non-global address. Redirects remain disabled,
+        // so a trusted image host cannot redirect the client to an internal service.
+        val addresses = runCatching { InetAddress.getAllByName(host) }.getOrNull() ?: return null
+        if (addresses.isEmpty() || addresses.any { !isGloballyRoutable(it) }) return null
+        val client = app.fjj.stun.util.StunHttpClient.client.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .callTimeout(java.time.Duration.ofSeconds(12))
+            .build()
+        val request = Request.Builder().url(raw).get()
+            .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
+            .header("Accept", "image/avif,image/webp,image/png,image/jpeg")
+            .build()
+        return runCatching {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val type = response.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
+                if (!type.startsWith("image/")) return null
+                val body = response.body ?: return null
+                if (body.contentLength() > MAX_SOURCE_BYTES) return null
+                body.byteStream().use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_SOURCE_BYTES) return null
+                        out.write(buffer, 0, count)
+                    }
+                    out.toByteArray().takeIf { it.isNotEmpty() }
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun isGloballyRoutable(address: InetAddress): Boolean {
+        val bytes = address.address
+        val ipv6UniqueLocal = bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
+        val ipv4Mapped = bytes.size == 16 && bytes.take(10).all { it.toInt() == 0 } &&
+            bytes[10].toInt() == -1 && bytes[11].toInt() == -1
+        return !address.isAnyLocalAddress && !address.isLoopbackAddress &&
+            !address.isLinkLocalAddress && !address.isSiteLocalAddress &&
+            !address.isMulticastAddress && !ipv6UniqueLocal &&
+            !(ipv4Mapped && !isGloballyRoutable(InetAddress.getByAddress(bytes.copyOfRange(12, 16))))
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
