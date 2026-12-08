@@ -95,6 +95,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("RecyclerView focus must be forwarded to its descendants", activity.contains("ViewGroup.FOCUS_AFTER_DESCENDANTS"))
         assertTrue("Returning from the options drawer must focus a node card, not the RecyclerView", activity.contains("focusProfileCard("))
         assertTrue("Delete confirmation must suppress drawer-close focus stealing", activity.contains("hideOptionsSidebar(restoreFocus = false)") && activity.contains("dialog.setOnDismissListener"))
+        assertTrue("Drawer and dialog dismissal must sequence focus restoration", activity.contains("optionsDrawerClosing") && activity.contains("restoreNodeFocusAfterDrawerClose"))
         assertTrue("Off-screen cards must regain focus after RecyclerView completes layout", activity.contains("doOnNextLayout"))
         assertTrue("An emptied node list must return focus to a usable action", activity.contains("else binding.btnConnect.requestFocus()"))
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
