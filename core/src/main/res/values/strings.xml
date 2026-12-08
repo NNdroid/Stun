@@ -30,6 +30,9 @@
     <string name="about_telegram">Telegram Channel</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_version_format">%1$s (Core %2$s)</string>
+    <string name="about_device_id">Device ID (devId)</string>
+    <string name="about_device_id_copy">Tap to copy device ID</string>
+    <string name="about_device_id_copied">Device ID copied</string>
 
     <string name="status_disconnected">Disconnected</string>
     <string name="status_connected">Connected</string>
