@@ -89,6 +89,7 @@ class MainActivity : FragmentActivity() {
     private var lastEngineError: String? = null
     private var remoteVpnDisclosurePromptVisible = false
     private var selectedNodeUiGeneration = 0
+    private var pendingProfileFocusListener: RecyclerView.OnChildAttachStateChangeListener? = null
     private var optionsDrawerClosing = false
     private var restoreNodeFocusAfterDrawerClose = false
 
@@ -638,6 +639,8 @@ class MainActivity : FragmentActivity() {
      */
     private fun focusProfileCard(preferredId: String?) {
         val rv = binding.rvProfiles
+        pendingProfileFocusListener?.let(rv::removeOnChildAttachStateChangeListener)
+        pendingProfileFocusListener = null
         if (isFinishing || isDestroyed) return
         if (adapter.currentList.isEmpty()) {
             binding.btnConnect.requestFocus()
@@ -661,16 +664,19 @@ class MainActivity : FragmentActivity() {
                     val latestPosition = adapter.currentList.indexOfFirst { it.id == targetId }
                     if (latestPosition < 0) {
                         rv.removeOnChildAttachStateChangeListener(this)
+                        if (pendingProfileFocusListener === this) pendingProfileFocusListener = null
                         return
                     }
                     if (rv.getChildAdapterPosition(view) == latestPosition) {
                         rv.removeOnChildAttachStateChangeListener(this)
+                        if (pendingProfileFocusListener === this) pendingProfileFocusListener = null
                         view.requestFocus()
                     }
                 }
 
                 override fun onChildViewDetachedFromWindow(view: View) = Unit
             }
+            pendingProfileFocusListener = attachListener
             rv.addOnChildAttachStateChangeListener(attachListener)
             rv.scrollToPosition(position)
         }
