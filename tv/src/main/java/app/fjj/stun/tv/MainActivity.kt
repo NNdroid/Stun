@@ -589,6 +589,9 @@ class MainActivity : FragmentActivity() {
         if (keyCode != KEYCODE_MENU && keyCode != KEYCODE_DEL && keyCode != KEYCODE_FORWARD_DEL) {
             return super.onKeyDown(keyCode, event)
         }
+        // TV remotes may emit repeated key-down events while MENU/DELETE is held.
+        // Opening multiple drawers or confirmation dialogs from repeats is never intended.
+        if ((event?.repeatCount ?: 0) > 0) return true
         val profile = profileUnderFocus() ?: return super.onKeyDown(keyCode, event)
         when (keyCode) {
             KEYCODE_MENU -> showProfileOptionsDialog(profile)
