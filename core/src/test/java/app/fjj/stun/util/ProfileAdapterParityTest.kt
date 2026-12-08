@@ -139,6 +139,16 @@ class ProfileAdapterParityTest {
     }
 
     @Test
+    fun imageBackgroundEditorHidesTheEntireColorPalette() {
+        val editor = code("app/src/main/java/app/fjj/stun/ui/ProfileEditActivity.kt")
+        assertTrue("纯色和渐变控件应统一收纳在颜色面板中", editor.contains("colorControlsContent.addView(paletteScroll)"))
+        assertTrue("图片模式不得显示颜色面板", editor.contains("colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE"))
+        assertTrue("颜色面板只允许纯色和渐变模式显示", editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID") &&
+            editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT"))
+        assertFalse("色板不得再直接挂到编辑器根布局", editor.contains("content.addView(paletteScroll)"))
+    }
+
+    @Test
     fun noAdapterKeepsItsOwnDataSource() {
         for ((name, path) in adapters) {
             val c = code(path)
