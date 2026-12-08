@@ -13,6 +13,9 @@
     <string name="about_telegram">Canal Telegram</string>
     <string name="about_privacy_policy">Politique de confidentialité</string>
     <string name="about_version_format">%1$s (Cœur %2$s)</string>
+    <string name="about_device_id">Identifiant de l’appareil (devId)</string>
+    <string name="about_device_id_copy">Copier l’identifiant de l’appareil</string>
+    <string name="about_device_id_copied">Identifiant de l’appareil copié</string>
 
     <string name="status_disconnected">Déconnecté</string>
     <string name="status_connected">Connecté</string>
@@ -845,4 +848,18 @@
 <string name="xr_horizon_tproxy_root_required">L’accès root est requis pour utiliser le proxy transparent sur cet appareil.</string>
     <string name="profile_background_focus_horizontal">Focus horizontal : %1$d%%</string>
     <string name="profile_background_focus_vertical">Focus vertical : %1$d%%</string>
+    <string name="about_device_id_qr">Afficher le QR code</string>
+    <string name="about_device_id_share">Partager l’identifiant</string>
+    <string name="about_device_id_qr_title">QR code de l’identifiant</string>
+    <string name="about_device_name">Nom de l’appareil</string>
+    <string name="about_device_name_not_set">Non défini</string>
+    <string name="about_device_name_dialog_title">Définir le nom de l’appareil</string>
+    <string name="about_device_name_hint">Saisir un nom (32 caractères max.)</string>
+    <string name="about_device_name_clear">Effacer</string>
+    <string name="about_device_name_saved">Nom de l’appareil enregistré</string>
+    <string name="about_device_name_too_long">Utilisez au maximum %1$d caractères</string>
+    <string name="about_device_diagnostics_title">Informations sur l’appareil</string>
+    <string name="about_device_diagnostics_format">Android : %1$s\nNiveau d’API : %2$d\nFabricant : %3$s\nModèle : %4$s\nVersion de l’application : %5$s</string>
+    <string name="about_device_diagnostics_copy">Copier les informations de diagnostic</string>
+    <string name="about_device_diagnostics_copied">Informations de diagnostic copiées</string>
 </resources>

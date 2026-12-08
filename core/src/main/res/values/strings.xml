@@ -30,6 +30,9 @@
     <string name="about_telegram">Telegram Channel</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_version_format">%1$s (Core %2$s)</string>
+    <string name="about_device_id">Device ID (devId)</string>
+    <string name="about_device_id_copy">Tap to copy device ID</string>
+    <string name="about_device_id_copied">Device ID copied</string>
 
     <string name="status_disconnected">Disconnected</string>
     <string name="status_connected">Connected</string>
@@ -856,4 +859,18 @@
 <string name="xr_horizon_tproxy_root_required">Root access is required to use Transparent Proxy on this device.</string>
     <string name="profile_background_focus_horizontal">Horizontal focus: %1$d%%</string>
     <string name="profile_background_focus_vertical">Vertical focus: %1$d%%</string>
+    <string name="about_device_id_qr">Show QR code</string>
+    <string name="about_device_id_share">Share ID</string>
+    <string name="about_device_id_qr_title">Device ID QR code</string>
+    <string name="about_device_name">Device name</string>
+    <string name="about_device_name_not_set">Not set</string>
+    <string name="about_device_name_dialog_title">Set device name</string>
+    <string name="about_device_name_hint">Enter a name (up to 32 characters)</string>
+    <string name="about_device_name_clear">Clear</string>
+    <string name="about_device_name_saved">Device name saved</string>
+    <string name="about_device_name_too_long">Use no more than %1$d characters</string>
+    <string name="about_device_diagnostics_title">Device information</string>
+    <string name="about_device_diagnostics_format">Android: %1$s\nAPI level: %2$d\nManufacturer: %3$s\nModel: %4$s\nApp version: %5$s</string>
+    <string name="about_device_diagnostics_copy">Copy diagnostic info</string>
+    <string name="about_device_diagnostics_copied">Diagnostic info copied</string>
 </resources>

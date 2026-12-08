@@ -13,6 +13,9 @@
     <string name="about_telegram">Telegram チャンネル</string>
     <string name="about_privacy_policy">プライバシーポリシー</string>
     <string name="about_version_format">%1$s (コア: %2$s)</string>
+    <string name="about_device_id">デバイス ID（devId）</string>
+    <string name="about_device_id_copy">デバイス ID をコピー</string>
+    <string name="about_device_id_copied">デバイス ID をコピーしました</string>
 
     <string name="status_disconnected">未接続</string>
     <string name="status_connected">接続済み</string>
@@ -858,4 +861,18 @@
 <string name="xr_horizon_tproxy_root_required">このデバイスで透過プロキシを使うには Root 権限が必要です。</string>
     <string name="profile_background_focus_horizontal">水平フォーカス：%1$d%%</string>
     <string name="profile_background_focus_vertical">垂直フォーカス：%1$d%%</string>
+    <string name="about_device_id_qr">QRコードを表示</string>
+    <string name="about_device_id_share">IDを共有</string>
+    <string name="about_device_id_qr_title">デバイス ID の QR コード</string>
+    <string name="about_device_name">デバイス名</string>
+    <string name="about_device_name_not_set">未設定</string>
+    <string name="about_device_name_dialog_title">デバイス名を設定</string>
+    <string name="about_device_name_hint">名前を入力（最大32文字）</string>
+    <string name="about_device_name_clear">クリア</string>
+    <string name="about_device_name_saved">デバイス名を保存しました</string>
+    <string name="about_device_name_too_long">%1$d文字以内で入力してください</string>
+    <string name="about_device_diagnostics_title">デバイス情報</string>
+    <string name="about_device_diagnostics_format">Android：%1$s\nAPI レベル：%2$d\nメーカー：%3$s\nモデル：%4$s\nアプリバージョン：%5$s</string>
+    <string name="about_device_diagnostics_copy">診断情報をコピー</string>
+    <string name="about_device_diagnostics_copied">診断情報をコピーしました</string>
 </resources>

@@ -2,9 +2,15 @@ package app.fjj.stun.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.text.InputFilter
+import android.content.Context
+import android.widget.EditText
+import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -17,6 +23,8 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ActivityAboutBinding
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.util.AppUtils
+import app.fjj.stun.util.ClipboardUtils
+import app.fjj.stun.util.QRUtils
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,6 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class AboutFragment : Fragment() {
+
+    private companion object {
+        const val DEVICE_ID_PREFERENCES = "device_identity"
+        const val KEY_DEVICE_NAME = "device_name"
+        const val MAX_DEVICE_NAME_LENGTH = 32
+    }
 
     private var _binding: ActivityAboutBinding? = null
     private val binding get() = _binding!!
@@ -77,6 +91,150 @@ class AboutFragment : Fragment() {
         val libVersion = AppUtils.getLibVersion()
         binding.tvVersionInfo.text = getString(CoreR.string.about_version_format, appVersion, libVersion)
         binding.tvPackageName.text = requireContext().packageName
+
+        val androidVersion = Build.VERSION.RELEASE.orEmpty().ifBlank { "Unknown" }
+        val apiLevel = Build.VERSION.SDK_INT
+        val manufacturer = Build.MANUFACTURER.orEmpty().ifBlank { "Unknown" }
+        val model = Build.MODEL.orEmpty().ifBlank { "Unknown" }
+        val diagnosticSummary = getString(
+            CoreR.string.about_device_diagnostics_format,
+            androidVersion,
+            apiLevel,
+            manufacturer,
+            model,
+            appVersion,
+        )
+        binding.tvDeviceDiagnostics.text = diagnosticSummary
+        binding.btnCopyDeviceDiagnostics.setOnClickListener {
+            ClipboardUtils.copy(
+                requireContext(),
+                getString(CoreR.string.about_device_diagnostics_title),
+                diagnosticSummary,
+                getString(CoreR.string.about_device_diagnostics_copied),
+            )
+        }
+
+        // ANDROID_ID is stable across ordinary app reinstalls on Android 8+ for the
+        // same app-signing key, Android user, and device. It is an identifier, not
+        // an authentication credential; factory reset / signing-key changes can change it.
+        val deviceId = Settings.Secure.getString(
+            requireContext().contentResolver,
+            Settings.Secure.ANDROID_ID,
+        )
+        binding.tvDeviceId.text = deviceId ?: getString(CoreR.string.value_dash)
+
+        val devicePreferences = requireContext().getSharedPreferences(
+            DEVICE_ID_PREFERENCES,
+            Context.MODE_PRIVATE,
+        )
+        fun refreshDeviceName() {
+            val savedName = devicePreferences.getString(KEY_DEVICE_NAME, null)
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+            binding.tvDeviceName.text = savedName ?: getString(CoreR.string.about_device_name_not_set)
+        }
+        refreshDeviceName()
+
+        binding.cardDeviceName.setOnClickListener {
+            val input = EditText(requireContext()).apply {
+                setSingleLine(true)
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                filters = arrayOf(InputFilter.LengthFilter(MAX_DEVICE_NAME_LENGTH))
+                setText(devicePreferences.getString(KEY_DEVICE_NAME, null).orEmpty())
+                hint = getString(CoreR.string.about_device_name_hint)
+                setSelection(text.length)
+            }
+            val dialog = AlertDialog.Builder(requireContext())
+                .setTitle(CoreR.string.about_device_name_dialog_title)
+                .setView(input)
+                .setNegativeButton(CoreR.string.cancel, null)
+                .setNeutralButton(CoreR.string.about_device_name_clear, null)
+                .setPositiveButton(CoreR.string.ok, null)
+                .create()
+            dialog.setOnShowListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val name = input.text.toString().trim().replace(Regex("\\s+"), " ")
+                    if (name.length > MAX_DEVICE_NAME_LENGTH) {
+                        input.error = getString(CoreR.string.about_device_name_too_long, MAX_DEVICE_NAME_LENGTH)
+                        return@setOnClickListener
+                    }
+                    if (name.isEmpty()) {
+                        devicePreferences.edit().remove(KEY_DEVICE_NAME).apply()
+                    } else {
+                        devicePreferences.edit().putString(KEY_DEVICE_NAME, name).apply()
+                    }
+                    refreshDeviceName()
+                    dialog.dismiss()
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        CoreR.string.about_device_name_saved,
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    devicePreferences.edit().remove(KEY_DEVICE_NAME).apply()
+                    refreshDeviceName()
+                    dialog.dismiss()
+                }
+            }
+            dialog.show()
+        }
+        binding.cardDeviceId.isEnabled = !deviceId.isNullOrBlank()
+        binding.cardDeviceId.contentDescription = getString(CoreR.string.about_device_id_copy)
+        binding.cardDeviceId.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                ClipboardUtils.copy(
+                    requireContext(),
+                    getString(CoreR.string.about_device_id),
+                    id,
+                    getString(CoreR.string.about_device_id_copied),
+                )
+            }
+        }
+
+        binding.btnDeviceIdShare.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, id)
+                }
+                startActivity(Intent.createChooser(shareIntent, getString(CoreR.string.about_device_id_share)))
+            }
+        }
+
+        binding.btnDeviceIdQr.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                val qrBitmap = QRUtils.generateQRCode(id, 640, 640)
+                if (qrBitmap == null) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        CoreR.string.error_unknown,
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                    return@setOnClickListener
+                }
+                val qrImage = ImageView(requireContext()).apply {
+                    setImageBitmap(qrBitmap)
+                    adjustViewBounds = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(24, 24, 24, 24)
+                }
+                AlertDialog.Builder(requireContext())
+                    .setTitle(CoreR.string.about_device_id_qr_title)
+                    .setView(qrImage)
+                    .setPositiveButton(CoreR.string.close, null)
+                    .setNeutralButton(CoreR.string.about_device_id_copy) { _, _ ->
+                        ClipboardUtils.copy(
+                            requireContext(),
+                            getString(CoreR.string.about_device_id),
+                            id,
+                            getString(CoreR.string.about_device_id_copied),
+                        )
+                    }
+                    .show()
+            }
+        }
     }
 
     private fun showLicenseDialog() {

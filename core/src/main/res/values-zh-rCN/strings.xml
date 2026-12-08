@@ -15,6 +15,9 @@
     <string name="about_telegram">Telegram 频道</string>
     <string name="about_privacy_policy">隐私政策</string>
     <string name="about_version_format">%1$s (内核版本 %2$s)</string>
+    <string name="about_device_id">设备 ID（devId）</string>
+    <string name="about_device_id_copy">点击复制设备 ID</string>
+    <string name="about_device_id_copied">设备 ID 已复制</string>
 
     <string name="status_disconnected">未连接</string>
     <string name="status_connected">已连接</string>
@@ -858,4 +861,18 @@
 <string name="xr_horizon_tproxy_root_required">此设备需要 Root 权限才能使用透明代理。</string>
     <string name="profile_background_focus_horizontal">水平焦点：%1$d%%</string>
     <string name="profile_background_focus_vertical">垂直焦点：%1$d%%</string>
+    <string name="about_device_id_qr">显示二维码</string>
+    <string name="about_device_id_share">分享 ID</string>
+    <string name="about_device_id_qr_title">设备 ID 二维码</string>
+    <string name="about_device_name">设备名称</string>
+    <string name="about_device_name_not_set">未设置</string>
+    <string name="about_device_name_dialog_title">设置设备名称</string>
+    <string name="about_device_name_hint">输入名称（最多 32 个字符）</string>
+    <string name="about_device_name_clear">清除</string>
+    <string name="about_device_name_saved">设备名称已保存</string>
+    <string name="about_device_name_too_long">名称不能超过 %1$d 个字符</string>
+    <string name="about_device_diagnostics_title">设备信息</string>
+    <string name="about_device_diagnostics_format">Android 版本：%1$s\nAPI 级别：%2$d\n制造商：%3$s\n型号：%4$s\n应用版本：%5$s</string>
+    <string name="about_device_diagnostics_copy">复制诊断信息</string>
+    <string name="about_device_diagnostics_copied">诊断信息已复制</string>
 </resources>

@@ -15,6 +15,9 @@
     <string name="about_telegram">Telegram 頻道</string>
     <string name="about_privacy_policy">隱私權政策</string>
     <string name="about_version_format">%1$s (核心版本 %2$s)</string>
+    <string name="about_device_id">裝置 ID（devId）</string>
+    <string name="about_device_id_copy">點擊複製裝置 ID</string>
+    <string name="about_device_id_copied">裝置 ID 已複製</string>
 
     <string name="status_disconnected">未連接</string>
     <string name="status_connected">已連接</string>
@@ -859,4 +862,18 @@
 <string name="xr_horizon_tproxy_root_required">此裝置需要 Root 權限才能使用透明代理。</string>
     <string name="profile_background_focus_horizontal">水平焦點：%1$d%%</string>
     <string name="profile_background_focus_vertical">垂直焦點：%1$d%%</string>
+    <string name="about_device_id_qr">顯示 QR Code</string>
+    <string name="about_device_id_share">分享 ID</string>
+    <string name="about_device_id_qr_title">裝置 ID QR Code</string>
+    <string name="about_device_name">裝置名稱</string>
+    <string name="about_device_name_not_set">未設定</string>
+    <string name="about_device_name_dialog_title">設定裝置名稱</string>
+    <string name="about_device_name_hint">輸入名稱（最多 32 個字元）</string>
+    <string name="about_device_name_clear">清除</string>
+    <string name="about_device_name_saved">裝置名稱已儲存</string>
+    <string name="about_device_name_too_long">名稱不得超過 %1$d 個字元</string>
+    <string name="about_device_diagnostics_title">裝置資訊</string>
+    <string name="about_device_diagnostics_format">Android 版本：%1$s\nAPI 等級：%2$d\n製造商：%3$s\n型號：%4$s\n應用程式版本：%5$s</string>
+    <string name="about_device_diagnostics_copy">複製診斷資訊</string>
+    <string name="about_device_diagnostics_copied">診斷資訊已複製</string>
 </resources>
