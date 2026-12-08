@@ -868,7 +868,11 @@ object SubscriptionManager {
                 // 优先级：真响应头 > 文件内声明 > 上次已存值（后者由 mergeHeaderMeta 兜）。
                 val inline = parseInlineHeaders(body)
                 val httpAppearance = resp.header("subscription-appearance")?.trim().orEmpty()
-                val appearanceJson = httpAppearance.ifBlank { inline.headers["subscription-appearance"].orEmpty() }
+                val inlineAppearance = inline.headers["subscription-appearance"].orEmpty()
+                // Prefer a valid HTTP header; an invalid header must not mask a valid inline fallback.
+                val appearanceJson = httpAppearance.takeIf { SubscriptionAppearanceManager.isValidConfig(it) }
+                    ?: inlineAppearance.takeIf { SubscriptionAppearanceManager.isValidConfig(it) }
+                    ?: ""
                 val meta = resolveHeaderMeta(httpName, httpHomePage, httpIntervalHours, inline)
                 val name = meta.name
                 val homePage = meta.homePage
