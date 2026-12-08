@@ -865,4 +865,11 @@
     <string name="about_device_id_qr">顯示 QR Code</string>
     <string name="about_device_id_share">分享 ID</string>
     <string name="about_device_id_qr_title">裝置 ID QR Code</string>
+    <string name="about_device_name">裝置名稱</string>
+    <string name="about_device_name_not_set">未設定</string>
+    <string name="about_device_name_dialog_title">設定裝置名稱</string>
+    <string name="about_device_name_hint">輸入名稱（最多 32 個字元）</string>
+    <string name="about_device_name_clear">清除</string>
+    <string name="about_device_name_saved">裝置名稱已儲存</string>
+    <string name="about_device_name_too_long">名稱不得超過 %1$d 個字元</string>
 </resources>
