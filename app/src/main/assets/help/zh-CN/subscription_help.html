@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>订阅卡片外观（可选）</h3>
+<p>行内元数据统一使用每行一条的 <code># key: value</code> 语法，<code>#</code> 后可以有空格，键名不区分大小写。Stun 会校验并应用已知设置；其他符合键名语法的声明（例如 <code>#x-provider-theme: dark</code>）会作为扩展元数据保留，供未来功能或集成使用，但当前不会自动生效。没有键值分隔符的 <code>#</code> 行仍视为普通注释。</p>
+
 <p>订阅可以额外提供卡片背景与图标，不影响节点本身的头像和背景。可通过 HTTP 响应头 <code>subscription-appearance</code> 提供，也可以写在订阅文件的注释声明中：</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>如果订阅使用 JSON 对象封装，也可以直接在 <code>subscription.appearance</code> 中声明外观，并将节点数组放在 <code>profiles</code> 中。原有顶层 Profile 数组格式继续兼容：</p>
