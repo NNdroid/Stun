@@ -44,8 +44,8 @@ object SubscriptionAppearanceManager {
         val gradientStart: String = "",
         val gradientEnd: String = "",
         val gradientAngle: Int = 0,
-        val focusX: Float = 0.5f,
-        val focusY: Float = 0.5f
+        val focusX: Float? = null,
+        val focusY: Float? = null
     )
 
     /** Parse a bounded JSON appearance object; unknown fields are intentionally ignored. */
@@ -61,8 +61,8 @@ object SubscriptionAppearanceManager {
             val gradientStart = safeColor(obj, "gradientStart")
             val gradientEnd = safeColor(obj, "gradientEnd")
             val angle = obj.get("gradientAngle")?.asInt?.coerceIn(0, 360) ?: 0
-            val focusX = obj.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-            val focusY = obj.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+            val focusX = obj.get("focusX")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
+            val focusY = obj.get("focusY")?.asFloat?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
             if (background == null && icon == null && color.isBlank() &&
                 (gradientStart.isBlank() || gradientEnd.isBlank())
             ) return null
@@ -143,15 +143,21 @@ object SubscriptionAppearanceManager {
         val local = parse(prefs.getString("override:$subId", null))
         if (base == null) return local
         if (local == null) return base
+        val localSolid = local.backgroundColor.isNotBlank()
+        val localGradient = local.gradientStart.isNotBlank() && local.gradientEnd.isNotBlank()
         return Appearance(
             background = local.background ?: base.background,
             icon = local.icon ?: base.icon,
-            backgroundColor = local.backgroundColor.ifBlank { base.backgroundColor },
-            gradientStart = local.gradientStart.ifBlank { base.gradientStart },
-            gradientEnd = local.gradientEnd.ifBlank { base.gradientEnd },
-            gradientAngle = if (local.gradientStart.isNotBlank() && local.gradientEnd.isNotBlank()) local.gradientAngle else base.gradientAngle,
-            focusX = local.focusX.takeIf { it != 0.5f } ?: base.focusX,
-            focusY = local.focusY.takeIf { it != 0.5f } ?: base.focusY
+            backgroundColor = when {
+                localSolid -> local.backgroundColor
+                localGradient -> ""
+                else -> base.backgroundColor
+            },
+            gradientStart = if (localSolid) "" else local.gradientStart.ifBlank { base.gradientStart },
+            gradientEnd = if (localSolid) "" else local.gradientEnd.ifBlank { base.gradientEnd },
+            gradientAngle = if (localGradient) local.gradientAngle else base.gradientAngle,
+            focusX = local.focusX ?: base.focusX,
+            focusY = local.focusY ?: base.focusY
         )
     }
 
@@ -164,7 +170,7 @@ object SubscriptionAppearanceManager {
     fun loadBackgroundBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
         val appearance = getEffectiveAppearance(context, subId, subscriptionJson) ?: return null
         val source = appearance.background ?: return null
-        return loadImage(context, source, background = true, focusX = appearance.focusX, focusY = appearance.focusY)
+        return loadImage(context, source, background = true, focusX = appearance.focusX ?: 0.5f, focusY = appearance.focusY ?: 0.5f)
     }
 
     fun loadIconBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
