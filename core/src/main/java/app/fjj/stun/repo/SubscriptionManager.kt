@@ -72,6 +72,22 @@ object SubscriptionManager {
         val pinInvalid: Boolean = false
     )
 
+    enum class SubscriptionSourceFormat {
+        PROFILE_JSON_ARRAY, STUN_JSON_ENVELOPE, BASE64_JSON, PIN_ENCRYPTED, STUN_URI, UNKNOWN
+    }
+
+    /** One normalized result for node data and subscription-level metadata. */
+    data class ParsedSubscription(
+        val profiles: List<Profile>,
+        val sourceFormat: SubscriptionSourceFormat,
+        val appearanceJson: String = "",
+        val inlineHeaders: InlineHeaders,
+        val pinRequired: Boolean = false,
+        val pinInvalid: Boolean = false
+    ) {
+        fun toParseResult() = ParseResult(profiles, pinRequired, pinInvalid)
+    }
+
     /**
      * 一条订阅：**稳定的本地 id** + 链接 + 可选 PIN（加密订阅用）+ 响应头解析出的元信息。
      *
@@ -866,15 +882,14 @@ object SubscriptionManager {
 
                 // 文件内自带的 `#头名: 值` 声明（静态托管没法自定义响应头时的兜底）。
                 // 优先级：真响应头 > 文件内声明 > 上次已存值（后者由 mergeHeaderMeta 兜）。
-                val inline = parseInlineHeaders(body)
-                val httpAppearance = resp.header("subscription-appearance")?.trim().orEmpty()
-                val inlineAppearance = inline.headers["subscription-appearance"].orEmpty()
-                val envelopeAppearance = parseSubscriptionAppearance(inline.body).orEmpty()
-                // Prefer HTTP metadata, then the inline declaration, then subscription.appearance.
-                // An invalid higher-priority source must not mask a valid lower-priority fallback.
-                val appearanceJson = sequenceOf(httpAppearance, inlineAppearance, envelopeAppearance)
-                    .firstOrNull { SubscriptionAppearanceManager.isValidConfig(it) }
-                    .orEmpty()
+                val parsedSubscription = parseSubscription(
+                    body,
+                    sub.pin.ifBlank { null },
+                    context,
+                    resp.header("subscription-appearance")
+                )
+                val inline = parsedSubscription.inlineHeaders
+                val appearanceJson = parsedSubscription.appearanceJson
                 val meta = resolveHeaderMeta(httpName, httpHomePage, httpIntervalHours, inline)
                 val name = meta.name
                 val homePage = meta.homePage
@@ -899,7 +914,7 @@ object SubscriptionManager {
                     StunLogger.d(TAG, "No usable subscription-userinfo (header or inline); keeping previous snapshot")
                 }
 
-                val parsed = parseSubscriptionPayload(inline.body, sub.pin.ifBlank { null }, context)
+                val parsed = parsedSubscription.toParseResult()
                 StunLogger.d(
                     TAG,
                     "Parse outcome: ${parsed.profiles.size} node(s), " +
@@ -1127,7 +1142,7 @@ object SubscriptionManager {
         }
     }
 
-    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult {
+    private fun parseProfilePayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult {
         val totalLines = rawPayload.lineSequence().count()
         StunLogger.d(
             TAG,
@@ -1285,6 +1300,65 @@ object SubscriptionManager {
     }
 
     /**
+     * Parse every supported subscription transport through one entry point.
+     *
+     * Transport detection is intentionally separate from Profile decoding and metadata extraction:
+     * legacy payloads remain valid, while optional subscription metadata can accompany any format
+     * through HTTP/inline headers. JSON envelopes are the only body format that embeds metadata.
+     */
+    fun parseSubscription(
+        rawPayload: String,
+        pin: String? = null,
+        context: Context? = null,
+        httpAppearance: String? = null
+    ): ParsedSubscription {
+        val inline = parseInlineHeaders(rawPayload)
+        val body = inline.body.trim()
+        val compact = body.replace("\\s".toRegex(), "")
+        val decodedBase64 = runCatching {
+            String(Base64.decode(compact, Base64.DEFAULT), Charsets.UTF_8).trim()
+        }.getOrNull()
+        val embeddedPayload = when {
+            body.startsWith("[") || body.startsWith("{") -> body
+            decodedBase64?.startsWith("[") == true || decodedBase64?.startsWith("{") == true -> decodedBase64
+            else -> body
+        }
+        val sourceFormat = when {
+            body.lineSequence().any {
+                val line = it.trim()
+                line.startsWith("stun://", true) || line.startsWith("stun:", true)
+            } -> SubscriptionSourceFormat.STUN_URI
+            ShareCryptoUtils.isEncryptedPayload(compact) -> SubscriptionSourceFormat.PIN_ENCRYPTED
+            body.startsWith("{") && runCatching {
+                val root = com.google.gson.JsonParser.parseString(body)
+                root.isJsonObject && root.asJsonObject.get("profiles")?.isJsonArray == true
+            }.getOrDefault(false) -> SubscriptionSourceFormat.STUN_JSON_ENVELOPE
+            body.startsWith("[") -> SubscriptionSourceFormat.PROFILE_JSON_ARRAY
+            decodedBase64?.let { it.startsWith("[") || it.startsWith("{") } == true ->
+                SubscriptionSourceFormat.BASE64_JSON
+            else -> SubscriptionSourceFormat.UNKNOWN
+        }
+        val appearance = sequenceOf(
+            httpAppearance?.trim().orEmpty(),
+            inline.headers["subscription-appearance"].orEmpty(),
+            parseSubscriptionAppearance(embeddedPayload).orEmpty()
+        ).firstOrNull { SubscriptionAppearanceManager.isValidConfig(it) }.orEmpty()
+        val parsed = parseProfilePayload(body, pin, context)
+        return ParsedSubscription(
+            profiles = parsed.profiles,
+            sourceFormat = sourceFormat,
+            appearanceJson = appearance,
+            inlineHeaders = inline,
+            pinRequired = parsed.pinRequired,
+            pinInvalid = parsed.pinInvalid
+        )
+    }
+
+    /** Backward-compatible node-only API; new sync code should use [parseSubscription]. */
+    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult =
+        parseSubscription(rawPayload, pin, context).toParseResult()
+
+    /**
      * Extract the optional JSON envelope field `subscription.appearance`.
      * The envelope remains additive: legacy plain Profile arrays are still accepted unchanged.
      */
@@ -1300,7 +1374,7 @@ object SubscriptionManager {
         return appearance.toString()
     }
 
-    /** Plain subscription payloads accept legacy Profile arrays and the optional Stun JSON envelope. */
+    /** Profile decoding accepts legacy arrays and the explicit Stun {subscription, profiles} envelope. */
     private fun parseProfileArray(jsonStr: String, context: Context? = null): List<Profile> {
         val root = runCatching { com.google.gson.JsonParser.parseString(jsonStr) }.getOrNull()
             ?: return emptyList()
@@ -1309,12 +1383,7 @@ object SubscriptionManager {
             root.isJsonObject -> {
                 val obj = root.asJsonObject
                 val profiles = obj.get("profiles")
-                val nodes = obj.get("nodes")
-                when {
-                    profiles?.isJsonArray == true -> profiles.asJsonArray
-                    nodes?.isJsonArray == true -> nodes.asJsonArray
-                    else -> null
-                }
+                if (profiles?.isJsonArray == true) profiles.asJsonArray else null
             }
             else -> null
         } ?: return emptyList()
