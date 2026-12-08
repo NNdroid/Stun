@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>Abo-Kartendarstellung (optional)</h3>
+<p>Inline-Metadaten verwenden eine Deklaration pro Zeile im Format <code># key: value</code>. Nach <code>#</code> sind Leerzeichen erlaubt; Schlüsselnamen sind nicht case-sensitiv. Bekannte Schlüssel werden von Stun validiert und angewendet. Andere syntaktisch gültige Schlüssel (z. B. <code>#x-provider-theme: dark</code>) bleiben als Erweiterungsmetadaten für künftige Funktionen oder Integrationen erhalten, haben derzeit aber keine Wirkung. <code>#</code>-Zeilen ohne Schlüssel-Wert-Trenner sind normale Kommentare.</p>
+
 <p>Ein Abo kann einen eigenen Kartenhintergrund und ein Symbol bereitstellen. Beides ist unabhängig von Symbol und Hintergrund einzelner Knoten. Das JSON kann über den HTTP-Antwortheader <code>subscription-appearance</code> oder als Inline-Deklaration in der Abodatei angegeben werden:</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>Bei einem JSON-Umschlag kann dieselben Metadaten direkt unter <code>subscription.appearance</code> stehen; die Knotenliste kommt in <code>profiles</code>. Bestehende Profile-Arrays auf oberster Ebene bleiben weiterhin gültig:</p>
