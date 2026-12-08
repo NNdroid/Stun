@@ -601,7 +601,7 @@
     <string name="tv_latency_testing">測定中...</string>
     <string name="tv_switch_confirm_title">ノード切替</string>
     <string name="tv_switch_confirm_message">VPN接続中です。「%1$s」に切り替えて再接続しますか？</string>
-    <string name="tv_switch_stop_timeout">VPNを停止できませんでした。ノードの切り替えを中止しました。</string>
+    <string name="tv_vpn_stop_timeout">VPNを停止できませんでした。操作を中止しました。</string>
     <string name="tv_web_no_auth_warning">認証が無効です。同じネットワーク内のどの端末からでもこのテレビを操作できます。</string>
     <string name="auth_password_badge">パスワード</string>
     <string name="auth_private_key_badge">秘密鍵</string>
