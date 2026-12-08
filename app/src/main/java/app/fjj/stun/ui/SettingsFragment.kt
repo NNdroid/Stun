@@ -1,6 +1,8 @@
 package app.fjj.stun.ui
 
 import android.content.Context
+import android.app.Activity
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.InputType
@@ -13,9 +15,12 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -27,6 +32,8 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.fragment.app.viewModels
 import app.fjj.stun.BuildConfig
 import app.fjj.stun.backup.SettingsBackupSection
@@ -53,6 +60,15 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
     private var _binding: ActivitySettingsBinding? = null
     private val binding get() = _binding!!
     private val viewModel: SettingsViewModel by viewModels()
+
+    private val webDavQrScanner = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringExtra(app.fjj.stun.ui.qr.AnimatedQrScanActivity.EXTRA_QR_TEXT)
+                ?.let(::handleWebDavQrPayload)
+        }
+    }
     
     private var globalFocusChangeListener: android.view.ViewTreeObserver.OnGlobalFocusChangeListener? = null
     private var initialFormSnapshot: String? = null
@@ -123,6 +139,10 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         // WebDAV 云备份 / 同步
         binding.btnWebdavBackup.setOnClickListener { runWebDavPrimaryAction() }
         binding.btnWebdavRestore.setOnClickListener { pickAndRestoreWebDav() }
+        binding.btnWebdavQrImport.setOnClickListener {
+            webDavQrScanner.launch(Intent(requireContext(), app.fjj.stun.ui.qr.AnimatedQrScanActivity::class.java))
+        }
+        binding.btnWebdavQrExport.setOnClickListener { showWebDavQrExportOptions() }
         binding.switchWebdavAuto.setOnCheckedChangeListener { _, checked -> setWebDavAutoBackup(checked) }
         // 模式选完**立刻生效**：它决定定时任务的方向，也是主按钮的语义，
         // 不该等到点底栏"保存"才起作用（改完就走会让人以为没生效）。
@@ -1159,6 +1179,209 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         saveWebDavConfigIfComplete()
         SettingsManager.setWebDavAutoBackup(requireContext().applicationContext, enabled)
         app.fjj.stun.worker.WebDavBackupWorker.schedule(requireContext().applicationContext)
+    }
+
+
+    // ── WebDAV 二维码配置迁移 ──
+
+    private fun captureWebDavQrConfig(): WebDavConfigQrCodec.Config {
+        val ctx = requireContext().applicationContext
+        val interval = binding.etWebdavInterval.text?.toString()?.toLongOrNull()
+            ?.takeIf { it in 1..720 } ?: SettingsManager.getWebDavBackupIntervalHours(ctx)
+        return WebDavConfigQrCodec.Config(
+            url = binding.etWebdavUrl.text?.toString().orEmpty().trim(),
+            user = binding.etWebdavUser.text?.toString().orEmpty().trim(),
+            pass = binding.etWebdavPass.text?.toString().orEmpty(),
+            pin = binding.etWebdavPin.text?.toString().orEmpty(),
+            prefix = binding.etWebdavPrefix.text?.toString().orEmpty().trim(),
+            intervalHours = interval,
+            autoBackup = binding.switchWebdavAuto.isChecked,
+            syncMode = SettingsManager.getWebDavSyncMode(ctx).id,
+            sections = captureWebDavSyncSections(),
+        )
+    }
+
+    private fun showWebDavQrExportOptions() {
+        val config = captureWebDavQrConfig()
+        if (config.url.isBlank()) {
+            Toast.makeText(requireContext(), CoreR.string.webdav_qr_url_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(CoreR.string.webdav_qr_export_title)
+            .setItems(
+                arrayOf(
+                    getString(CoreR.string.webdav_qr_export_secure),
+                    getString(CoreR.string.webdav_qr_export_public),
+                )
+            ) { _, which ->
+                if (which == 0) promptWebDavQrExportPassword(config)
+                else showWebDavQr(config, includeSecrets = false, transferPassword = null)
+            }
+            .setNegativeButton(CoreR.string.cancel, null)
+            .show()
+    }
+
+    private fun promptWebDavQrExportPassword(config: WebDavConfigQrCodec.Config) {
+        val input = TextInputEditText(requireContext()).apply {
+            hint = getString(CoreR.string.webdav_qr_transfer_password)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(CoreR.string.webdav_qr_secure_export_title)
+            .setMessage(CoreR.string.webdav_qr_secure_export_message)
+            .setView(input)
+            .setNegativeButton(CoreR.string.cancel, null)
+            .setPositiveButton(CoreR.string.webdav_qr_show) { _, _ ->
+                val password = input.text?.toString().orEmpty()
+                if (password.length < 8) {
+                    Toast.makeText(requireContext(), CoreR.string.webdav_qr_password_too_short, Toast.LENGTH_LONG).show()
+                } else {
+                    showWebDavQr(config, includeSecrets = true, transferPassword = password)
+                }
+            }
+            .show()
+    }
+
+    private fun showWebDavQr(
+        config: WebDavConfigQrCodec.Config,
+        includeSecrets: Boolean,
+        transferPassword: String?,
+    ) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = try {
+                withContext(Dispatchers.Default) {
+                    val payload = WebDavConfigQrCodec.encode(config, includeSecrets, transferPassword)
+                    app.fjj.stun.util.QRUtils.generateQRCode(payload, 900, 900)
+                        ?: throw IllegalStateException("QR renderer returned no bitmap")
+                }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(CoreR.string.webdav_qr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val content = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val image = ImageView(requireContext()).apply {
+            setImageBitmap(bitmap)
+            contentDescription = getString(CoreR.string.webdav_qr_image_description)
+            adjustViewBounds = true
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(280), dp(280))
+        }
+        val note = TextView(requireContext()).apply {
+            text = getString(
+                if (includeSecrets) CoreR.string.webdav_qr_secure_export_note
+                else CoreR.string.webdav_qr_public_export_note
+            )
+            setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurfaceVariant
+            ))
+            textSize = 14f
+            setPadding(0, dp(8), 0, 0)
+        }
+        content.addView(image)
+        content.addView(note)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(CoreR.string.webdav_qr_export_title)
+            .setView(content)
+            .setPositiveButton(CoreR.string.webdav_qr_done, null)
+            .show()
+        }
+    }
+
+    private fun handleWebDavQrPayload(payload: String) {
+        when {
+            WebDavConfigQrCodec.isEncrypted(payload) -> promptWebDavQrImportPassword(payload)
+            else -> decodeAndPreviewWebDavQr(payload, transferPassword = null)
+        }
+    }
+
+    private fun promptWebDavQrImportPassword(payload: String) {
+        val input = TextInputEditText(requireContext()).apply {
+            hint = getString(CoreR.string.webdav_qr_transfer_password)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(CoreR.string.webdav_qr_import_password_title)
+            .setMessage(CoreR.string.webdav_qr_import_password_message)
+            .setView(input)
+            .setNegativeButton(CoreR.string.cancel, null)
+            .setPositiveButton(CoreR.string.webdav_qr_continue) { _, _ ->
+                decodeAndPreviewWebDavQr(payload, input.text?.toString().orEmpty())
+            }
+            .show()
+    }
+
+    private fun decodeAndPreviewWebDavQr(payload: String, transferPassword: String?) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val config = try {
+                withContext(Dispatchers.Default) {
+                    WebDavConfigQrCodec.decode(payload, transferPassword, SettingsManager.allWebDavSectionIds().toSet())
+                }
+            } catch (_: Exception) {
+                Toast.makeText(requireContext(), CoreR.string.webdav_qr_invalid, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+        val details = buildString {
+            append(getString(CoreR.string.webdav_qr_preview_url, config.url))
+            append("\n")
+            append(getString(CoreR.string.webdav_qr_preview_user, config.user.ifBlank { getString(CoreR.string.webdav_qr_not_set) }))
+            append("\n")
+            append(getString(CoreR.string.webdav_qr_preview_prefix, config.prefix.ifBlank { getString(CoreR.string.webdav_qr_not_set) }))
+            append("\n")
+            append(getString(CoreR.string.webdav_qr_preview_secrets,
+                if (config.hasSecrets) getString(CoreR.string.webdav_qr_included) else getString(CoreR.string.webdav_qr_not_included)))
+            append("\n")
+            append(getString(CoreR.string.webdav_qr_preview_sections, config.sections.size))
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(CoreR.string.webdav_qr_import_preview_title)
+            .setMessage(details)
+            .setNegativeButton(CoreR.string.cancel, null)
+            .setPositiveButton(CoreR.string.webdav_qr_import_apply) { _, _ -> applyWebDavQrConfig(config) }
+            .show()
+        }
+    }
+
+    private fun applyWebDavQrConfig(config: WebDavConfigQrCodec.Config) {
+        val ctx = requireContext().applicationContext
+        val pass = config.pass ?: SettingsManager.getWebDavPass(ctx)
+        val pin = config.pin ?: SettingsManager.getWebDavPin(ctx)
+        SettingsManager.saveWebDavConfig(ctx, config.url, config.user, pass, pin)
+        SettingsManager.saveWebDavPrefix(ctx, config.prefix)
+        SettingsManager.saveWebDavBackupIntervalHours(ctx, config.intervalHours)
+        SettingsManager.saveWebDavSyncMode(ctx, app.fjj.stun.backup.WebDavSyncMode.fromId(config.syncMode))
+        SettingsManager.setWebDavSyncBootstrapped(ctx, false)
+        SettingsManager.saveWebDavSyncSections(ctx, config.sections)
+        SettingsManager.setWebDavAutoBackup(ctx, config.autoBackup)
+
+        isLoadingWebDavSections = true
+        try {
+            binding.etWebdavUrl.setText(config.url)
+            binding.etWebdavUser.setText(config.user)
+            binding.etWebdavPass.setText(pass)
+            binding.etWebdavPin.setText(pin)
+            binding.etWebdavPrefix.setText(config.prefix)
+            binding.etWebdavInterval.setText(config.intervalHours.toString())
+            binding.switchWebdavAuto.isChecked = config.autoBackup
+            binding.cbWebdavSectionSettings.isChecked = SettingsBackupSection.id in config.sections
+            binding.cbWebdavSectionSubscription.isChecked = SubscriptionBackupSection.id in config.sections
+            binding.cbWebdavSectionSubscriptionUsage.isChecked = SubscriptionUsageBackupSection.id in config.sections
+        } finally {
+            isLoadingWebDavSections = false
+        }
+        renderWebDavSyncMode(webDavSyncModeValues(), app.fjj.stun.backup.WebDavSyncMode.fromId(config.syncMode))
+        updateWebDavLastText(ctx)
+        app.fjj.stun.worker.WebDavBackupWorker.schedule(ctx)
+        Toast.makeText(requireContext(), CoreR.string.webdav_qr_import_success, Toast.LENGTH_LONG).show()
     }
 
     private fun openGeoTagPicker(kind: GeoTagsPickerBottomSheet.TagKind, target: com.google.android.material.textfield.TextInputEditText) {

@@ -875,4 +875,39 @@
     <string name="about_device_diagnostics_format">Android 版本：%1$s\nAPI 级别：%2$d\n制造商：%3$s\n型号：%4$s\n应用版本：%5$s</string>
     <string name="about_device_diagnostics_copy">复制诊断信息</string>
     <string name="about_device_diagnostics_copied">诊断信息已复制</string>
+
+    <string name="webdav_qr_scan_import">扫码导入</string>
+    <string name="webdav_qr_export">二维码导出</string>
+    <string name="webdav_qr_export_title">导出 WebDAV 配置</string>
+    <string name="webdav_qr_export_options_title">选择导出方式</string>
+    <string name="webdav_qr_export_secure">加密完整配置（包含凭据）</string>
+    <string name="webdav_qr_export_public">不含密码的配置（需手动补全）</string>
+    <string name="webdav_qr_secure_export_title">保护导出的配置</string>
+    <string name="webdav_qr_secure_export_message">设置至少 8 位的传输密码。二维码本身不包含该密码，请通过其他安全渠道告知接收设备。</string>
+    <string name="webdav_qr_transfer_password">传输密码</string>
+    <string name="webdav_qr_password_too_short">传输密码至少需要 8 个字符</string>
+    <string name="webdav_qr_show">生成二维码</string>
+    <string name="webdav_qr_secure_export_note">二维码包含加密后的 WebDAV 凭据和备份 PIN。接收设备需要输入传输密码。请勿通过与二维码相同的渠道发送密码。</string>
+    <string name="webdav_qr_public_export_note">此二维码不包含 WebDAV 密码和备份 PIN，接收设备需要手动填写。</string>
+    <string name="webdav_qr_image_description">WebDAV 配置二维码</string>
+    <string name="webdav_qr_url_required">请先填写有效的 WebDAV 地址</string>
+    <string name="webdav_qr_failed">无法创建二维码：%1$s</string>
+    <string name="webdav_qr_failed_generic">二维码生成失败</string>
+    <string name="webdav_qr_import_password_title">输入传输密码</string>
+    <string name="webdav_qr_import_password_message">请输入生成此二维码时设置的传输密码。</string>
+    <string name="webdav_qr_continue">继续</string>
+    <string name="webdav_qr_invalid">二维码无效或传输密码错误</string>
+    <string name="webdav_qr_import_preview_title">确认 WebDAV 配置</string>
+    <string name="webdav_qr_preview_url">服务器：%1$s</string>
+    <string name="webdav_qr_preview_user">账号：%1$s</string>
+    <string name="webdav_qr_preview_prefix">备份前缀：%1$s</string>
+    <string name="webdav_qr_preview_secrets">凭据和备份 PIN：%1$s</string>
+    <string name="webdav_qr_preview_sections">可选同步分区：%1$d 项</string>
+    <string name="webdav_qr_not_set">未设置</string>
+    <string name="webdav_qr_included">已加密包含</string>
+    <string name="webdav_qr_not_included">未包含</string>
+    <string name="webdav_qr_import_apply">导入配置</string>
+    <string name="webdav_qr_import_success">WebDAV 配置已导入</string>
+
+    <string name="webdav_qr_done">完成</string>
 </resources>
