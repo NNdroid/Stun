@@ -268,7 +268,7 @@ class SubscriptionInlineHeadersTest {
     @Test
     fun subscriptionAppearanceInlineHeaderIsRecognizedWithoutChangingNodePayload() {
         val appearance = """{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}"""
-        val inline = parse("#subscription-appearance: $appearance\\n$NODES")
+        val inline = parse("#subscription-appearance: $appearance\n$NODES")
         assertEquals(appearance, inline.headers["subscription-appearance"])
         assertEquals(NODES, inline.body)
         assertNotNull(SubscriptionAppearanceManager.parse(inline.headers["subscription-appearance"]))
