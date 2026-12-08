@@ -14,6 +14,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.URI
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Subscription-level appearance metadata and bounded image cache.
@@ -28,6 +29,12 @@ object SubscriptionAppearanceManager {
     private const val MAX_CONFIG_CHARS = 768 * 1024
     private const val MAX_SOURCE_BYTES = 512 * 1024
     private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+    private data class CachedAppearance(
+        val baseJson: String?,
+        val localJson: String?,
+        val value: Appearance?
+    )
+    private val appearanceCache = ConcurrentHashMap<String, CachedAppearance>()
 
     data class ImageSource(
         val url: String = "",
@@ -119,14 +126,18 @@ object SubscriptionAppearanceManager {
 
     /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
     fun saveConfig(context: Context, subId: String, raw: String): Boolean {
-        if (subId.isBlank() || !isValidConfig(raw)) return false
+        if (subId.isBlank() || raw.length > MAX_CONFIG_CHARS) return false
+        val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return false
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val root = JsonParser.parseString(raw).asJsonObject
+        val localJson = prefs.getString("override:$subId", null)
         if (isReset(root)) {
             prefs.edit().remove("config:$subId").apply()
+            appearanceCache[subId] = CachedAppearance(null, localJson, mergeAppearance(null, parse(localJson)))
             return true
         }
+        val parsed = parse(raw) ?: return false
         prefs.edit().putString("config:$subId", raw).apply()
+        appearanceCache[subId] = CachedAppearance(raw, localJson, mergeAppearance(parsed, parse(localJson)))
         return true
     }
     fun getConfig(context: Context, subId: String): String =
@@ -136,16 +147,31 @@ object SubscriptionAppearanceManager {
 
     /** Local override is stored separately and always wins over subscription-provided style. */
     fun saveLocalOverride(context: Context, subId: String, raw: String): Boolean {
-        if (subId.isBlank() || parse(raw) == null) return false
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString("override:$subId", raw).apply()
+        if (subId.isBlank()) return false
+        val local = parse(raw) ?: return false
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val baseJson = prefs.getString("config:$subId", null)
+        prefs.edit().putString("override:$subId", raw).apply()
+        appearanceCache[subId] = CachedAppearance(baseJson, raw, mergeAppearance(parse(baseJson), local))
         return true
     }
 
     fun getEffectiveAppearance(context: Context, subId: String, subscriptionJson: String): Appearance? {
+        if (subId.isBlank()) return parse(subscriptionJson)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val base = parse(subscriptionJson) ?: parse(prefs.getString("config:$subId", null))
-        val local = parse(prefs.getString("override:$subId", null))
+        val baseJson = subscriptionJson.takeIf { it.isNotBlank() } ?: prefs.getString("config:$subId", null)
+        val localJson = prefs.getString("override:$subId", null)
+        val cached = appearanceCache[subId]
+        if (cached != null &&
+            (cached.baseJson === baseJson || cached.baseJson == baseJson) &&
+            (cached.localJson === localJson || cached.localJson == localJson)
+        ) return cached.value
+        val effective = mergeAppearance(parse(baseJson), parse(localJson))
+        appearanceCache[subId] = CachedAppearance(baseJson, localJson, effective)
+        return effective
+    }
+
+    private fun mergeAppearance(base: Appearance?, local: Appearance?): Appearance? {
         if (base == null) return local
         if (local == null) return base
         val localSolid = local.backgroundColor.isNotBlank()
@@ -170,6 +196,7 @@ object SubscriptionAppearanceManager {
         if (subId.isBlank()) return
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().remove("config:$subId").remove("override:$subId").apply()
+        appearanceCache.remove(subId)
     }
 
     fun loadBackgroundBitmap(context: Context, subId: String, subscriptionJson: String): Bitmap? {
