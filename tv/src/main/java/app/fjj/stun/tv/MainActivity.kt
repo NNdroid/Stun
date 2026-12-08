@@ -322,10 +322,11 @@ class MainActivity : FragmentActivity() {
                     if (profileId == null) return@withContext false
                     val wasActive = isVpnBusy()
                     if (wasActive && !ensureVpnDisclosureForRemoteControl()) return@withContext false
-                    selectProfileById(profileId)
                     if (wasActive) {
                         stopVpn()
-                        refreshOnMain { awaitDisconnectedThenStart(null) }
+                        refreshOnMain { awaitDisconnectedThenStart(profileId) }
+                    } else {
+                        selectProfileById(profileId)
                     }
                     true
                 }
