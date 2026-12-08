@@ -13,6 +13,9 @@
     <string name="about_telegram">Canal Telegram</string>
     <string name="about_privacy_policy">Politique de confidentialité</string>
     <string name="about_version_format">%1$s (Cœur %2$s)</string>
+    <string name="about_device_id">Identifiant de l’appareil (devId)</string>
+    <string name="about_device_id_copy">Copier l’identifiant de l’appareil</string>
+    <string name="about_device_id_copied">Identifiant de l’appareil copié</string>
 
     <string name="status_disconnected">Déconnecté</string>
     <string name="status_connected">Connecté</string>
