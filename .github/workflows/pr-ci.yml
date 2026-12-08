@@ -514,3 +514,38 @@ jobs:
 
           log "========== SUMMARY =========="
           log "PASS: debug and release AAR/APK native libraries and runtime assets verified"
+
+      # Prefer KVM when the hosted runner exposes it. Emulator 37.3+ rejects
+      # software CPU emulation unless ANDROID_I_WANT_MY_TCG is explicitly set;
+      # only enable that fallback when KVM really is unavailable.
+      - name: Enable KVM for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            sudo chmod 0666 /dev/kvm || true
+          fi
+
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available; Android Emulator will use hardware acceleration."
+          else
+            echo "::warning::/dev/kvm is unavailable; falling back to the emulator's TCG software CPU backend."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run profile image instrumentation regression tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 900
+          disable-linux-hw-accel: auto
+          disable-animations: true
+          script: |
+            set -eu
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest --stacktrace --no-daemon --max-workers=2
