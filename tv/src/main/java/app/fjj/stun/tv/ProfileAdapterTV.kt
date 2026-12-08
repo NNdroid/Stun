@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.fjj.stun.core.R as CoreR
@@ -63,6 +64,21 @@ class ProfileAdapterTV(
     // 测速结果（内存态，不落库），与手机端 adapter.delays 语义一致
     private val delays = mutableMapOf<String, String>()
 
+    /** Last focused node survives RecyclerView detach/rebind so the Activity can restore D-pad focus. */
+    var lastFocusedProfileId: String? = null
+        private set
+    private var attachedRecyclerView: RecyclerView? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        attachedRecyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        if (attachedRecyclerView === recyclerView) attachedRecyclerView = null
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: MaterialCardView = view.findViewById(R.id.cardView)
         val cardBackground: ImageView = view.findViewById(R.id.ivCardBackground)
@@ -87,6 +103,8 @@ class ProfileAdapterTV(
         val defaultSelectedBadgeColor: Int = tvSelectedBadge.currentTextColor
         val defaultSelectedBadgeTint = tvSelectedBadge.backgroundTintList
         val defaultSelectedBadgeBackground = tvSelectedBadge.background?.constantState
+        var boundSelected: Boolean? = null
+        var focusStrokeColor: Int? = null
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
     }
 
@@ -104,17 +122,24 @@ class ProfileAdapterTV(
         holder.card.scaleX = 1.0f
         holder.card.scaleY = 1.0f
         holder.card.alpha = 1.0f
-        holder.card.cardElevation = 3f
-        holder.tvFocusHint.visibility = View.GONE
+        holder.card.cardElevation = dp(holder.itemView.context, 3f).toFloat()
+        holder.card.translationZ = 0f
+        holder.tvFocusHint.visibility = View.INVISIBLE
+        holder.tvSelectedBadge.animate().cancel()
+        holder.tvSelectedBadge.alpha = 1f
+        holder.tvSelectedBadge.scaleX = 1f
+        holder.tvSelectedBadge.scaleY = 1f
+        holder.boundSelected = null
+        holder.focusStrokeColor = null
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        bind(holder, getItem(position))
+        bind(holder, getItem(position), position)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
         if (payloads.isEmpty()) {
-            bind(holder, getItem(position))
+            bind(holder, getItem(position), position)
             return
         }
         val profile = getItem(position)
@@ -129,8 +154,15 @@ class ProfileAdapterTV(
         }
     }
 
-    private fun bind(holder: ViewHolder, profile: Profile) {
+    private fun bind(holder: ViewHolder, profile: Profile, position: Int) {
         val context = holder.itemView.context
+        // Make the left edge of the node grid deterministic: from the first column,
+        // LEFT returns to the primary action. Other columns keep normal grid traversal.
+        updateLeftFocusBoundary(
+            holder.itemView,
+            position,
+            attachedRecyclerView?.layoutManager as? GridLayoutManager
+        )
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
@@ -183,12 +215,13 @@ class ProfileAdapterTV(
         renderCardBackground(holder, profile)
         applyBadgeContrast(holder, profile)
         updateSelectionVisuals(holder, profile)
+        applyFocusVisuals(holder, holder.itemView.hasFocus(), playSound = false)
+        if (holder.itemView.hasFocus()) lastFocusedProfileId = profile.id
 
         holder.itemView.setOnClickListener {
-            val oldSelectedId = selectedId
-            selectedId = profile.id
-            // 精确刷新：只刷选中新旧两项，不全量重绘（遥控器上切节点会闪一下）
-            notifySelectionChange(oldSelectedId, profile.id)
+            // Selection is committed by the Activity only after any reconnect confirmation
+            // succeeds. Do not optimistically mark a node selected here: cancelling the
+            // confirmation must leave the old selected node visually and persistently selected.
             onProfileClick(profile)
         }
         holder.itemView.setOnLongClickListener {
@@ -196,8 +229,9 @@ class ProfileAdapterTV(
             true
         }
         holder.itemView.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) lastFocusedProfileId = profile.id
             updateSelectionVisuals(holder, profile)
-            applyFocusVisuals(holder, hasFocus)
+            applyFocusVisuals(holder, hasFocus, playSound = true)
         }
     }
 
@@ -210,18 +244,38 @@ class ProfileAdapterTV(
         val selected = profile.id == selectedId
         val focused = holder.itemView.hasFocus()
 
+        val selectionChanged = holder.boundSelected != null && holder.boundSelected != selected
+        holder.boundSelected = selected
         holder.tvSelectedBadge.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+        if (selectionChanged && selected) {
+            holder.tvSelectedBadge.alpha = 0f
+            holder.tvSelectedBadge.scaleX = 0.82f
+            holder.tvSelectedBadge.scaleY = 0.82f
+            holder.tvSelectedBadge.animate().cancel()
+            holder.tvSelectedBadge.animate()
+                .alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(180L)
+                .start()
+        } else if (!selected) {
+            holder.tvSelectedBadge.animate().cancel()
+            holder.tvSelectedBadge.alpha = 1f
+            holder.tvSelectedBadge.scaleX = 1f
+            holder.tvSelectedBadge.scaleY = 1f
+        }
+        // User-supplied solid/gradient/photo backgrounds can have any hue or luminance.
+        // Use a per-card contrast-optimized ring instead of assuming brand amber is visible.
+        val adaptiveStroke = holder.focusStrokeColor
         holder.card.strokeColor = when {
-            selected && focused -> context.getColor(R.color.tv_focus_border)
-            selected -> primaryColor(context)
-            focused -> context.getColor(R.color.tv_focus_border)
+            selected && focused -> adaptiveStroke ?: context.getColor(R.color.tv_focus_border)
+            selected -> adaptiveStroke ?: primaryColor(context)
+            focused -> adaptiveStroke ?: context.getColor(R.color.tv_focus_border)
             else -> context.getColor(R.color.tv_card_stroke)
         }
         holder.card.strokeWidth = when {
-            selected && focused -> 5
-            selected -> 3
-            focused -> 4
-            else -> 1
+            selected && focused -> dp(context, 5f)
+            selected -> dp(context, 3f)
+            focused -> dp(context, 4f)
+            else -> dp(context, 1f)
         }
         if (profile.backgroundType == Profile.BACKGROUND_TYPE_DEFAULT) {
             holder.card.setCardBackgroundColor(when {
@@ -241,17 +295,22 @@ class ProfileAdapterTV(
         var renderedCustom = false
         ProfileImageLoader.cancel(view)
         ProfileBackgroundManager.setFocusCrop(view, null)
+        holder.focusStrokeColor = null
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
+                val backgroundColor = runCatching { Color.parseColor(profile.backgroundColor) }
+                    .getOrDefault(context.getColor(R.color.tv_card_bg))
+                holder.focusStrokeColor = ProfileBackgroundContrast.focusColor(backgroundColor)
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                 view.clearColorFilter()
-                view.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))) })
+                view.setImageDrawable(GradientDrawable().apply { setColor(backgroundColor) })
                 view.visibility = View.VISIBLE
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_GRADIENT -> {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
                 val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                holder.focusStrokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
                 holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                 view.clearColorFilter()
                 view.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
@@ -272,12 +331,14 @@ class ProfileAdapterTV(
                     if (bitmap != null) {
                         holder.card.setCardBackgroundColor(Color.TRANSPARENT)
                         ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
+                        holder.focusStrokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
                         view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
                         view.visibility = View.VISIBLE
                         holder.tvName.setTextColor(Color.WHITE)
                         holder.tvAddr.setTextColor(Color.WHITE)
                         holder.tvTraffic.setTextColor(Color.WHITE)
                         applyBadgeContrast(holder, profile)
+                        updateSelectionVisuals(holder, profile)
                     }
                 }
             }
@@ -346,17 +407,55 @@ class ProfileAdapterTV(
     }
 
     /** 焦点三件套：焦点音 + 提示条 + 放大/抬升（描边由 updateSelectionVisuals 驱动）。 */
-    private fun applyFocusVisuals(holder: ViewHolder, hasFocus: Boolean) {
-        if (hasFocus) holder.itemView.playSoundEffect(SoundEffectConstants.CLICK)
-        holder.tvFocusHint.visibility = if (hasFocus) View.VISIBLE else View.GONE
-        holder.card.cardElevation = if (hasFocus) 12f else 3f
+    private fun applyFocusVisuals(holder: ViewHolder, hasFocus: Boolean, playSound: Boolean) {
+        if (hasFocus && playSound) holder.itemView.playSoundEffect(SoundEffectConstants.CLICK)
+        // INVISIBLE (not GONE) keeps every grid row at a stable height while focus moves.
+        holder.tvFocusHint.visibility = if (hasFocus) View.VISIBLE else View.INVISIBLE
 
-        // The RecyclerView and right panel reserve horizontal padding for this subtle
-        // focus scale. Keep it modest so the focused node never gets cropped on TV.
-        val scale = if (hasFocus) 1.025f else 1.0f
+        // TV focus needs a visible, animated target from a sofa distance: scale, lift,
+        // border and a stable hint all change together. Use dp for elevation across densities.
+        val scale = if (hasFocus) 1.035f else 1.0f
         holder.card.animate().cancel()
-        holder.card.animate().scaleX(scale).scaleY(scale).setDuration(150).start()
+        holder.card.animate()
+            .scaleX(scale)
+            .scaleY(scale)
+            .translationZ(if (hasFocus) dp(holder.itemView.context, 8f).toFloat() else 0f)
+            .setDuration(if (hasFocus) 180L else 140L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
+        holder.card.cardElevation = dp(holder.itemView.context, if (hasFocus) 12f else 3f).toFloat()
     }
+
+    /** Recalculate visible card exits after GridSpans changes the column count on resize. */
+    fun refreshFocusBoundaries(recyclerView: RecyclerView) {
+        val grid = recyclerView.layoutManager as? GridLayoutManager
+        for (index in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(index)
+            val position = recyclerView.getChildAdapterPosition(child)
+            if (position != RecyclerView.NO_POSITION) {
+                updateLeftFocusBoundary(child, position, grid)
+            }
+        }
+    }
+
+    private fun updateLeftFocusBoundary(
+        itemView: View,
+        position: Int,
+        grid: GridLayoutManager?
+    ) {
+        val spanCount = grid?.spanCount ?: 1
+        val spanIndex = grid?.spanSizeLookup?.getSpanIndex(position, spanCount)
+            ?: (position % spanCount)
+        val isLeftEdge = if (itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            spanIndex == spanCount - 1
+        } else {
+            spanIndex == 0
+        }
+        itemView.nextFocusLeftId = if (isLeftEdge) R.id.btnConnect else View.NO_ID
+    }
+
+    private fun dp(context: Context, value: Float): Int =
+        (value * context.resources.displayMetrics.density + 0.5f).toInt()
 
     private fun renderDelay(holder: ViewHolder, profile: Profile) {
         val delayStr = delays[profile.id] ?: DELAY_PLACEHOLDER

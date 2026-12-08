@@ -588,6 +588,7 @@
     <string name="tv_latency_testing">Test en cours...</string>
     <string name="tv_switch_confirm_title">Changer de nœud</string>
     <string name="tv_switch_confirm_message">Le VPN est connecté. Passer à « %1$s » et se reconnecter ?</string>
+    <string name="tv_vpn_stop_timeout">Impossible d’arrêter le VPN. L’opération a été annulée.</string>
     <string name="tv_web_no_auth_warning">Authentification désactivée : n\'importe quel appareil du réseau peut contrôler ce téléviseur.</string>
     <string name="auth_password_badge">Mot de passe</string>
     <string name="auth_private_key_badge">Clé privée</string>

@@ -609,6 +609,7 @@
     <string name="tv_latency_testing">Testing...</string>
     <string name="tv_switch_confirm_title">Switch Node</string>
     <string name="tv_switch_confirm_message">VPN is connected. Switch to \"%1$s\" and reconnect?</string>
+    <string name="tv_vpn_stop_timeout">VPN could not stop. The operation was cancelled.</string>
     <string name="tv_web_no_auth_warning">Auth is off: any device on this network can control this TV.</string>
     <string name="auth_password_badge">Password</string>
     <string name="auth_private_key_badge">Private Key</string>

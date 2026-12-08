@@ -80,6 +80,51 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("RecyclerView must not clip its children", rv.contains("android:clipChildren=\"false\""))
         assertTrue("RecyclerView must reserve horizontal focus space", rv.contains("android:paddingStart=\"20dp\"") && rv.contains("android:paddingEnd=\"20dp\""))
         assertTrue("Node cards need vertical separation for focus elevation", item.contains("android:layout_marginVertical=\"8dp\""))
-        assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.025f") && !adapter.contains("1.06f"))
+        assertTrue("Focused cards must remain keyboard/remote focusable", item.contains("android:focusable=\"true\""))
+        assertTrue("Focus hint must reserve row height instead of reflowing the grid", item.contains("android:visibility=\"invisible\""))
+        assertTrue("Focus state must animate scale and elevation", adapter.contains("1.035f") && adapter.contains("translationZ"))
+        assertTrue("Recycled holders must cancel and reset selected-badge animations", adapter.contains("holder.tvSelectedBadge.animate().cancel()") && adapter.contains("holder.boundSelected = null"))
+        assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
+        assertTrue("New holders must read current grid spans from the attached RecyclerView", adapter.contains("attachedRecyclerView?.layoutManager"))
+        assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
+        assertTrue("D-pad grid boundary must respect RTL layout", adapter.contains("View.LAYOUT_DIRECTION_RTL"))
+        assertTrue("Visible cards must refresh LEFT targets when grid columns change", adapter.contains("refreshFocusBoundaries") && activityHasGridResizeRefresh())
+        assertTrue("Click handling must delegate selection to the Activity", adapter.contains("onProfileClick(profile)") && !adapter.contains("selectedId = profile.id"))
+        assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.035f") && !adapter.contains("1.06f"))
+
+        val activity = readAsset("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
+        assertTrue("RecyclerView focus must be forwarded to its descendants", activity.contains("ViewGroup.FOCUS_AFTER_DESCENDANTS"))
+        assertTrue("Returning from the options drawer must focus a node card, not the RecyclerView", activity.contains("focusProfileCard("))
+        assertTrue("Delete confirmation must suppress drawer-close focus stealing", activity.contains("hideOptionsSidebar(restoreFocus = false)") && activity.contains("dialog.setOnDismissListener"))
+        assertTrue("Drawer and dialog dismissal must sequence focus restoration", activity.contains("optionsDrawerClosing") && activity.contains("restoreNodeFocusAfterDrawerClose"))
+        assertTrue("Closing modal overlay must release focus and input before restoring the node", activity.contains("binding.sidebarDimOverlay.isFocusable = false") && activity.contains("binding.sidebarDimOverlay.isClickable = false"))
+        assertTrue("Off-screen cards must regain focus after RecyclerView completes layout", activity.contains("OnChildAttachStateChangeListener"))
+        assertTrue("Repeated focus restoration must replace stale attach listeners", activity.contains("pendingProfileFocusListener"))
+        assertTrue("An emptied node list must return focus to a usable action", activity.contains("else binding.btnConnect.requestFocus()"))
+        assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
+        assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
+        assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
+        assertTrue("Out-of-order IO reads must not overwrite the newest selected-node title", activity.contains("selectedNodeUiGeneration") && activity.contains("generation != selectedNodeUiGeneration"))
+        assertTrue("Deleting the active node must stop VPN before removing it", activity.contains("deletingActiveProfile && isVpnBusy()") && activity.contains("ProfileManager.deleteProfile(this@MainActivity, profile)"))
+        assertTrue("Deleting a selected node must repair the persisted selection", activity.contains("handleProfileDeleted(profile.id)") && activity.contains("clearSelectedProfileId"))
+        assertTrue("Startup must repair a selected ID deleted while the TV Activity was stopped", activity.contains("profiles.none { it.id == storedSelectedId }"))
+        assertTrue("A remotely deleted active node must be stopped before selection is repaired", activity.contains("selectedProfileWasDeleted && isVpnBusy()") && activity.contains("stopVpn()"))
+        assertTrue("Held MENU/DELETE keys must not open repeated dialogs", activity.contains("event?.repeatCount ?: 0") && activity.contains("if ((event?.repeatCount ?: 0) > 0) return true"))
+        val settings = readAsset("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
+        assertTrue("Settings must support clearing a deleted selected profile", settings.contains("fun clearSelectedProfileId"))
+    }
+
+    private fun activityHasGridResizeRefresh(): Boolean =
+        readAsset("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
+            .contains("adapter.refreshFocusBoundaries(binding.rvProfiles)")
+
+    @Test
+    fun `TV node-switch timeout feedback is translated in every supported locale`() {
+        val locales = listOf("", "-de", "-fr", "-ja", "-zh-rCN", "-zh-rTW")
+        for (locale in locales) {
+            val path = "core/src/main/res/values${locale}/strings.xml"
+            assertTrue("Missing tv_vpn_stop_timeout in $path",
+                readAsset(path).contains("name=\"tv_vpn_stop_timeout\""))
+        }
     }
 }

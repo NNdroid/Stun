@@ -14,6 +14,7 @@ import android.view.KeyEvent.KEYCODE_FORWARD_DEL
 import android.view.KeyEvent.KEYCODE_MENU
 import android.view.SoundEffectConstants
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -87,6 +88,10 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
     private var remoteVpnDisclosurePromptVisible = false
+    private var selectedNodeUiGeneration = 0
+    private var pendingProfileFocusListener: RecyclerView.OnChildAttachStateChangeListener? = null
+    private var optionsDrawerClosing = false
+    private var restoreNodeFocusAfterDrawerClose = false
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -284,7 +289,7 @@ class MainActivity : FragmentActivity() {
         // 加/删节点后都要重算「当前选中节点」标题：被删掉的正好可能是选中项。
         // 两个回调的参数类型不同（Profile / String），给不出同一个 lambda 对象，只能各写一行。
         WebServer.onProfileAdded = { _ -> refreshSelectedNode() }
-        WebServer.onProfileDeleted = { _ -> refreshSelectedNode() }
+        WebServer.onProfileDeleted = { profileId -> handleProfileDeleted(profileId) }
 
         WebServer.onAuthConfigChanged = ::updateWebConsoleUI
     }
@@ -321,10 +326,11 @@ class MainActivity : FragmentActivity() {
                     if (profileId == null) return@withContext false
                     val wasActive = isVpnBusy()
                     if (wasActive && !ensureVpnDisclosureForRemoteControl()) return@withContext false
-                    selectProfileById(profileId)
                     if (wasActive) {
                         stopVpn()
-                        refreshOnMain { awaitDisconnectedThenStart(null) }
+                        refreshOnMain { awaitDisconnectedThenStart(profileId) }
+                    } else {
+                        selectProfileById(profileId)
                     }
                     true
                 }
@@ -422,13 +428,34 @@ class MainActivity : FragmentActivity() {
         // 宽屏把节点列表切成一行多列：TV 横屏普遍 960dp 起，单列铺满整行、一张卡片横跨全屏，
         // 横向空间基本全废。阈值/列数见 core 的 GridSpans（TV 用 tv/values/dimens.xml 把每列
         // 最小宽覆盖成 480dp —— 10 尺 UI 的卡片要比手机大）。
-        // ⚠️ 遥控焦点：只换几何排布，不写焦点代码。横向在列间移动由 FocusFinder 按坐标直接命中；
-        // 走到可视区边缘时 RecyclerView 会走 `LayoutManager.onFocusSearchFailed` 把下一列滚进来
-        // （LinearLayoutManager / GridLayoutManager 都实现了）。所以单列→多列**不需要**改
-        // nextFocus*；但"最右列再往右是回到侧栏还是别的控件"这类边界行为，改完要在真机上按一遍。
-        // ⚠️ 同理，卡片内部不要再长出第二个可聚焦控件，否则方向键会在卡片里打转（整卡一个焦点目标）。
+        // D-pad traversal between grid cells remains geometry-driven by FocusFinder and
+        // GridLayoutManager. Only the visual first column gets an explicit LEFT exit to Connect;
+        // adapter.refreshFocusBoundaries keeps that edge correct when the span count changes.
+        // Keep each card as one focus target: adding focusable children makes D-pad navigation loop inside cards.
+        // The final edge behavior still needs a pass on a real TV / Google TV remote.
         GridSpans.bind(binding.rvProfiles)
+        binding.rvProfiles.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                // GridSpans updates spanCount in its earlier listener; refresh already-bound cards
+                // after that change so old holders do not keep stale LEFT targets.
+                adapter.refreshFocusBoundaries(binding.rvProfiles)
+            }
+        }
         binding.rvProfiles.adapter = adapter
+        // RecyclerView is an explicit nextFocus target from the left action panel.
+        // Forward focus immediately to a real node card; a focused container cannot receive OK.
+        binding.rvProfiles.isFocusable = true
+        binding.rvProfiles.isFocusableInTouchMode = false
+        binding.rvProfiles.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        binding.rvProfiles.setOnFocusChangeListener { view, hasFocus ->
+            if (hasFocus && currentFocus === view) {
+                view.post {
+                    focusProfileCard(
+                        adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                    )
+                }
+            }
+        }
         (binding.rvProfiles.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         updateSelectedNodeUI()
 
@@ -480,19 +507,32 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * stop 之后的收尾（P3 收尾异步化）可能拖过固定延迟：先等 600ms，再轮询等到
-     * DISCONNECTED（上限 3s）才 start，否则 start 会撞上还没收尾完的旧会话。
+     * stop 之后的收尾可能拖过固定延迟：先等 600ms，再最多等待 5s，直到状态不再处于
+     * CONNECTED / CONNECTING / RECONNECTING 才 start，避免新连接撞上旧会话。
      * 远控 restart_vpn / 远控 select_profile / 本地确认切换三处共用。
      */
     private suspend fun awaitDisconnectedThenStart(profileId: String?) {
         delay(600L)
-        var waitedMs = 0L
-        while (currentVpnState != VpnState.DISCONNECTED && waitedMs < 3_000L) {
-            delay(100L)
-            waitedMs += 100L
+        if (!awaitVpnStopped()) {
+            StunLogger.w(
+                "MainActivity",
+                "Aborting node switch: VPN did not stop within 5000ms (state=$currentVpnState)"
+            )
+            Toast.makeText(this, getString(CoreR.string.tv_vpn_stop_timeout), Toast.LENGTH_LONG).show()
+            return
         }
         selectProfileById(profileId)
         startVpn()
+    }
+
+    /** Wait for the service state observer to confirm the old session is no longer active. */
+    private suspend fun awaitVpnStopped(timeoutMs: Long = 5_000L): Boolean {
+        var waitedMs = 0L
+        while (isVpnBusy() && waitedMs < timeoutMs) {
+            delay(100L)
+            waitedMs += 100L
+        }
+        return !isVpnBusy()
     }
 
     private fun showProfileOptionsDialog(profile: Profile) {
@@ -503,12 +543,15 @@ class MainActivity : FragmentActivity() {
             testSingleProfileLatency(profile)
         }
         binding.btnOptionDelete.setOnClickListener {
-            hideOptionsSidebar()
+            // The confirmation dialog owns focus while the drawer closes.
+            hideOptionsSidebar(restoreFocus = false)
             confirmDeleteProfile(profile)
         }
         binding.sidebarDimOverlay.setOnClickListener { hideOptionsSidebar() }
 
         // Show with animation
+        binding.sidebarDimOverlay.isClickable = true
+        binding.sidebarDimOverlay.isFocusable = true
         binding.sidebarDimOverlay.visibility = View.VISIBLE
         binding.sidebarDimOverlay.alpha = 0f
         binding.sidebarDimOverlay.animate().alpha(1f).setDuration(300).start()
@@ -534,13 +577,18 @@ class MainActivity : FragmentActivity() {
             .start()
     }
 
-    private fun hideOptionsSidebar(): Boolean {
+    private fun hideOptionsSidebar(restoreFocus: Boolean = true): Boolean {
         if (binding.profileOptionsSidebar.visibility != View.VISIBLE) return false
 
-        binding.sidebarDimOverlay.animate().alpha(0f).setDuration(250).withEndAction {
+        // The overlay must stop participating in focus/input before the closing animation;
+        // otherwise the returning node card can be covered by a still-focusable full-screen view.
+        binding.sidebarDimOverlay.isClickable = false
+        binding.sidebarDimOverlay.isFocusable = false
+        binding.sidebarDimOverlay.animate().alpha(0f).setDuration(200).withEndAction {
             binding.sidebarDimOverlay.visibility = View.GONE
         }.start()
 
+        optionsDrawerClosing = true
         binding.profileOptionsSidebar.animate().cancel()
         binding.profileOptionsSidebar.animate()
             .translationX(binding.profileOptionsSidebar.width
@@ -549,7 +597,13 @@ class MainActivity : FragmentActivity() {
             .setDuration(200)
             .withEndAction {
                 binding.profileOptionsSidebar.visibility = View.GONE
-                binding.rvProfiles.requestFocus()
+                optionsDrawerClosing = false
+                if (restoreFocus || restoreNodeFocusAfterDrawerClose) {
+                    restoreNodeFocusAfterDrawerClose = false
+                    focusProfileCard(
+                        adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                    )
+                }
             }
             .start()
         return true
@@ -559,6 +613,9 @@ class MainActivity : FragmentActivity() {
         if (keyCode != KEYCODE_MENU && keyCode != KEYCODE_DEL && keyCode != KEYCODE_FORWARD_DEL) {
             return super.onKeyDown(keyCode, event)
         }
+        // TV remotes may emit repeated key-down events while MENU/DELETE is held.
+        // Opening multiple drawers or confirmation dialogs from repeats is never intended.
+        if ((event?.repeatCount ?: 0) > 0) return true
         val profile = profileUnderFocus() ?: return super.onKeyDown(keyCode, event)
         when (keyCode) {
             KEYCODE_MENU -> showProfileOptionsDialog(profile)
@@ -574,6 +631,55 @@ class MainActivity : FragmentActivity() {
         val item = rv.findContainingItemView(focused) ?: return null
         val position = rv.getChildAdapterPosition(item)
         return if (position in adapter.currentList.indices) adapter.currentList[position] else null
+    }
+
+    /**
+     * Focus an actual node card, never the RecyclerView container. This is used when entering
+     * the node pane from the action panel and when returning from the options drawer.
+     */
+    private fun focusProfileCard(preferredId: String?) {
+        val rv = binding.rvProfiles
+        pendingProfileFocusListener?.let(rv::removeOnChildAttachStateChangeListener)
+        pendingProfileFocusListener = null
+        if (isFinishing || isDestroyed) return
+        if (adapter.currentList.isEmpty()) {
+            binding.btnConnect.requestFocus()
+            return
+        }
+        val targetId = preferredId
+            ?.takeIf { id -> adapter.currentList.any { it.id == id } }
+            ?: SettingsManager.getSelectedProfileId(this)
+                ?.takeIf { id -> adapter.currentList.any { it.id == id } }
+            ?: adapter.currentList.first().id
+
+        rv.post outer@{
+            if (isFinishing || isDestroyed) return@outer
+            val position = adapter.currentList.indexOfFirst { it.id == targetId }
+            if (position < 0) return@outer
+            val holder = rv.findViewHolderForAdapterPosition(position)
+            if (holder != null && holder.itemView.requestFocus()) return@outer
+
+            val attachListener = object : RecyclerView.OnChildAttachStateChangeListener {
+                override fun onChildViewAttachedToWindow(view: View) {
+                    val latestPosition = adapter.currentList.indexOfFirst { it.id == targetId }
+                    if (latestPosition < 0) {
+                        rv.removeOnChildAttachStateChangeListener(this)
+                        if (pendingProfileFocusListener === this) pendingProfileFocusListener = null
+                        return
+                    }
+                    if (rv.getChildAdapterPosition(view) == latestPosition) {
+                        rv.removeOnChildAttachStateChangeListener(this)
+                        if (pendingProfileFocusListener === this) pendingProfileFocusListener = null
+                        view.requestFocus()
+                    }
+                }
+
+                override fun onChildViewDetachedFromWindow(view: View) = Unit
+            }
+            pendingProfileFocusListener = attachListener
+            rv.addOnChildAttachStateChangeListener(attachListener)
+            rv.scrollToPosition(position)
+        }
     }
 
     // ── 测速 ──────────────────────────────────────────────────────
@@ -654,31 +760,118 @@ class MainActivity : FragmentActivity() {
             .setTitle(getString(CoreR.string.dialog_delete_title))
             .setMessage(getString(CoreR.string.dialog_delete_message, profile.name))
             .setPositiveButton(getString(CoreR.string.delete)) { _, _ ->
-                lifecycleScope.launch(Dispatchers.IO) {
-                    ProfileManager.deleteProfile(this@MainActivity, profile)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, getString(CoreR.string.toast_deleted), Toast.LENGTH_SHORT).show()
+                lifecycleScope.launch {
+                    val deletingActiveProfile = SettingsManager.getSelectedProfileId(this@MainActivity) == profile.id
+                    if (deletingActiveProfile && isVpnBusy()) {
+                        stopVpn()
+                        if (!awaitVpnStopped()) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(CoreR.string.tv_vpn_stop_timeout),
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@launch
+                        }
                     }
+                    withContext(Dispatchers.IO) {
+                        ProfileManager.deleteProfile(this@MainActivity, profile)
+                    }
+                    handleProfileDeleted(profile.id)
+                    Toast.makeText(this@MainActivity, getString(CoreR.string.toast_deleted), Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton(getString(CoreR.string.cancel), null)
+            .create()
+            .also { dialog ->
+                dialog.setOnDismissListener {
+                    if (!isFinishing && !isDestroyed) {
+                        if (optionsDrawerClosing) {
+                            restoreNodeFocusAfterDrawerClose = true
+                        } else {
+                            focusProfileCard(
+                                adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                            )
+                        }
+                    }
+                }
+            }
             .show()
+    }
+
+    /** Repair persisted selection and focus after a node is deleted locally or remotely. */
+    private fun handleProfileDeleted(profileId: String) {
+        lifecycleScope.launch {
+            val selectedBefore = SettingsManager.getSelectedProfileId(this@MainActivity)
+            val wasSelected = selectedBefore == profileId
+            if (wasSelected && isVpnBusy()) {
+                stopVpn()
+                if (!awaitVpnStopped()) {
+                    StunLogger.w("MainActivity", "Deleted selected profile while VPN remained busy")
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(CoreR.string.tv_vpn_stop_timeout),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            val remaining = withContext(Dispatchers.IO) {
+                ProfileManager.getProfiles(this@MainActivity)
+            }
+            val replacementId = if (wasSelected) remaining.firstOrNull()?.id else selectedBefore
+            if (wasSelected) {
+                if (replacementId.isNullOrBlank()) {
+                    SettingsManager.clearSelectedProfileId(this@MainActivity)
+                } else {
+                    SettingsManager.setSelectedProfileId(this@MainActivity, replacementId)
+                }
+                adapter.updateSelectedId(replacementId)
+            }
+            updateSelectedNodeUI()
+            if (binding.rvProfiles.hasFocus() || adapter.lastFocusedProfileId == profileId) {
+                focusProfileCard(replacementId ?: adapter.lastFocusedProfileId)
+            }
+        }
     }
 
     // ── 数据观察 ──────────────────────────────────────────────────
     private fun observeData() {
         val layoutTvEmpty = findViewById<View>(R.id.layoutTvEmpty)
         ProfileManager.getProfilesLiveData(this).observe(this) { profiles ->
-            adapter.submitList(profiles)
+            // List diffs can detach the currently focused holder. Remember the focused node
+            // before submitting and restore it after the new list has been committed.
+            val listHadFocus = binding.rvProfiles.hasFocus()
+            val focusedId = profileUnderFocus()?.id ?: adapter.lastFocusedProfileId
+            val selectedId = SettingsManager.getSelectedProfileId(this)
+            adapter.submitList(profiles) {
+                if (listHadFocus) {
+                    val target = focusedId?.takeIf { id -> profiles.any { it.id == id } }
+                        ?: selectedId?.takeIf { id -> profiles.any { it.id == id } }
+                        ?: profiles.firstOrNull()?.id
+                    if (target != null) focusProfileCard(target) else binding.btnConnect.requestFocus()
+                }
+            }
             layoutTvEmpty?.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             // 右栏标题右侧的节点计数（效果图 "2 nodes"）
             binding.tvListCount.text = getString(R.string.tv_nodes_count, profiles.size)
 
-            // 首次启动（没有任何选中记录）自动选第一个
-            if (SettingsManager.getSelectedProfileId(this) == null && profiles.isNotEmpty()) {
-                val firstId = profiles[0].id
-                SettingsManager.setSelectedProfileId(this, firstId)
-                adapter.updateSelectedId(firstId)
+            // Repair stale selection too: a node may have been deleted from WebUI/MCP
+            // while this Activity was stopped, leaving a persisted ID that no longer exists.
+            val storedSelectedId = SettingsManager.getSelectedProfileId(this)
+            val selectedProfileWasDeleted = !storedSelectedId.isNullOrBlank() &&
+                profiles.none { it.id == storedSelectedId }
+            if (selectedProfileWasDeleted && isVpnBusy()) {
+                // A WebUI/MCP delete can arrive while the removed node is still running.
+                // Stop that session before publishing a replacement selection.
+                stopVpn()
+            }
+            if (storedSelectedId.isNullOrBlank() || selectedProfileWasDeleted) {
+                val replacementId = profiles.firstOrNull()?.id
+                if (replacementId.isNullOrBlank()) {
+                    SettingsManager.clearSelectedProfileId(this)
+                } else {
+                    SettingsManager.setSelectedProfileId(this, replacementId)
+                }
+                adapter.updateSelectedId(replacementId)
             }
             updateSelectedNodeUI()
         }
@@ -819,10 +1012,11 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun updateSelectedNodeUI() {
+        val generation = ++selectedNodeUiGeneration
         lifecycleScope.launch(Dispatchers.IO) {
             val selected = ProfileManager.getSelectedProfile(this@MainActivity)
             withContext(Dispatchers.Main) {
-                if (isFinishing || isDestroyed) return@withContext
+                if (isFinishing || isDestroyed || generation != selectedNodeUiGeneration) return@withContext
                 binding.tvSelectedNodeTitle.text =
                     if (selected.id.isNotEmpty() && selected.name.isNotEmpty())
                         "${selected.name} · ${profileTypeLabel(selected)}"
@@ -893,7 +1087,7 @@ class MainActivity : FragmentActivity() {
         SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY
 
     private fun startVpn() {
-        if (SettingsManager.getSelectedProfileId(this) == null) {
+        if (SettingsManager.getSelectedProfileId(this).isNullOrBlank()) {
             toastSelectNode()
             return
         }

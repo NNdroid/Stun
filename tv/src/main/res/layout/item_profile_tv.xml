@@ -209,7 +209,7 @@
             android:text="@string/tv_profile_focus_hint"
             android:textColor="?attr/tvFocusHintText"
             android:textSize="12.5sp"
-            android:visibility="gone" />
+            android:visibility="invisible" />
     </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
