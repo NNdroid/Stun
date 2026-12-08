@@ -91,6 +91,7 @@ class ProfileAdapterTV(
         val defaultSelectedBadgeColor: Int = tvSelectedBadge.currentTextColor
         val defaultSelectedBadgeTint = tvSelectedBadge.backgroundTintList
         val defaultSelectedBadgeBackground = tvSelectedBadge.background?.constantState
+        var boundSelected: Boolean? = null
         val tvFocusHint: TextView = view.findViewById(R.id.tvFocusHint)
     }
 
@@ -108,14 +109,9 @@ class ProfileAdapterTV(
         holder.card.scaleX = 1.0f
         holder.card.scaleY = 1.0f
         holder.card.alpha = 1.0f
-        holder.card.cardElevation = 3f
+        holder.card.cardElevation = dp(holder.itemView.context, 3f).toFloat()
         holder.card.translationZ = 0f
         holder.tvFocusHint.visibility = View.INVISIBLE
-        if (holder.itemView.hasFocus()) {
-            lastFocusedProfileId = holder.bindingAdapterPosition
-                .takeIf { it in currentList.indices }
-                ?.let { currentList[it].id }
-        }
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -197,10 +193,9 @@ class ProfileAdapterTV(
         if (holder.itemView.hasFocus()) lastFocusedProfileId = profile.id
 
         holder.itemView.setOnClickListener {
-            val oldSelectedId = selectedId
-            selectedId = profile.id
-            // 精确刷新：只刷选中新旧两项，不全量重绘（遥控器上切节点会闪一下）
-            notifySelectionChange(oldSelectedId, profile.id)
+            // Selection is committed by the Activity only after any reconnect confirmation
+            // succeeds. Do not optimistically mark a node selected here: cancelling the
+            // confirmation must leave the old selected node visually and persistently selected.
             onProfileClick(profile)
         }
         holder.itemView.setOnLongClickListener {
