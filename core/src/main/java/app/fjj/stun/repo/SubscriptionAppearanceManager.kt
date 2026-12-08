@@ -26,7 +26,7 @@ import java.security.MessageDigest
  */
 object SubscriptionAppearanceManager {
     private const val PREFS = "subscription_appearance_v1"
-    private const val MAX_CONFIG_CHARS = 256 * 1024
+    private const val MAX_CONFIG_CHARS = 768 * 1024
     private const val MAX_SOURCE_BYTES = 512 * 1024
     private val gson = Gson()
     private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
@@ -108,20 +108,24 @@ object SubscriptionAppearanceManager {
             literalIsPublic
     }.getOrDefault(false)
 
+    fun isValidConfig(raw: String): Boolean {
+        if (raw.length > MAX_CONFIG_CHARS) return false
+        val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return false
+        return root.get("reset")?.asBoolean == true || parse(raw) != null
+    }
+
     /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
     fun saveConfig(context: Context, subId: String, raw: String): Boolean {
-        if (subId.isBlank() || raw.length > MAX_CONFIG_CHARS) return false
-        val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return false
+        if (subId.isBlank() || !isValidConfig(raw)) return false
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val root = JsonParser.parseString(raw).asJsonObject
         if (root.get("reset")?.asBoolean == true) {
             prefs.edit().remove("config:$subId").apply()
             return true
         }
-        if (parse(raw) == null) return false
         prefs.edit().putString("config:$subId", raw).apply()
         return true
     }
-
     fun getConfig(context: Context, subId: String): String =
         if (subId.isBlank()) "" else context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
