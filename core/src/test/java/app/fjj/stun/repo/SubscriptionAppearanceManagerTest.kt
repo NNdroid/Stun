@@ -41,6 +41,16 @@ class SubscriptionAppearanceManagerTest {
     }
 
     @Test
+    fun unsafeRemoteUrlFallsBackToEmbeddedBase64Image() {
+        val appearance = SubscriptionAppearanceManager.parse(
+            """{"background":{"type":"image","url":"http://invalid.example/card.webp","format":"webp","encoding":"base64","data":"UklGRg=="}}"""
+        )
+        assertNotNull(appearance)
+        assertEquals("", appearance!!.background!!.url)
+        assertEquals("UklGRg==", appearance.background.data)
+    }
+
+    @Test
     fun rejectsUnsafeOrOversizedImageSources() {
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("http://cdn.example.com/a.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://user:pass@cdn.example.com/a.webp"))
