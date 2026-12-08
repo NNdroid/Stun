@@ -920,7 +920,7 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 applyArtworkTextColor(defaultTitleColor, defaultInfoColor, defaultInfoColor)
 
                 val appearance = if (entry.subId.isNotBlank()) {
-                    SubscriptionAppearanceManager.getEffectiveAppearance(ctx, entry.subId, entry.appearanceJson)
+                    SubscriptionAppearanceManager.getEffectiveAppearance(ctx, entry.subId, entry.appearanceJson.orEmpty())
                 } else null
                 appearance?.let { style ->
                     val baseColor = runCatching {
@@ -956,10 +956,10 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 }
 
                 if (appearance?.background?.isEmpty == false && entry.subId.isNotBlank()) {
-                    val appearanceKey = "subscription:${entry.subId}:${entry.appearanceJson.hashCode()}"
+                    val appearanceKey = "subscription:${entry.subId}:${entry.appearanceJson.orEmpty().hashCode()}"
                     ProfileImageLoader.load(
                         backgroundImage, appearanceKey,
-                        { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson) }
+                        { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
                     ) { bitmap ->
                         if (bitmap != null) {
                             backgroundImage.setImageBitmap(bitmap)
@@ -973,7 +973,7 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                     val iconKey = "subscription:${entry.subId}:${entry.appearanceJson.hashCode()}:icon"
                     ProfileImageLoader.load(
                         subscriptionIcon, iconKey,
-                        { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson) }
+                        { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
                     ) { bitmap ->
                         if (bitmap != null) {
                             subscriptionIcon.setImageBitmap(bitmap)
