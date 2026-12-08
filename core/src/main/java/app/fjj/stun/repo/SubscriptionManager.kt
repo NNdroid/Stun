@@ -1293,8 +1293,10 @@ object SubscriptionManager {
         val root = runCatching { com.google.gson.JsonParser.parseString(rawPayload) }.getOrNull()
             ?: return null
         if (!root.isJsonObject) return null
-        val subscription = root.asJsonObject.getAsJsonObject("subscription") ?: return null
-        val appearance = subscription.getAsJsonObject("appearance") ?: return null
+        val subscription = root.asJsonObject.get("subscription")
+            ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        val appearance = subscription.get("appearance")
+            ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         return appearance.toString()
     }
 
