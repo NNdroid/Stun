@@ -851,4 +851,11 @@
     <string name="about_device_id_qr">Afficher le QR code</string>
     <string name="about_device_id_share">Partager l’identifiant</string>
     <string name="about_device_id_qr_title">QR code de l’identifiant</string>
+    <string name="about_device_name">Nom de l’appareil</string>
+    <string name="about_device_name_not_set">Non défini</string>
+    <string name="about_device_name_dialog_title">Définir le nom de l’appareil</string>
+    <string name="about_device_name_hint">Saisir un nom (32 caractères max.)</string>
+    <string name="about_device_name_clear">Effacer</string>
+    <string name="about_device_name_saved">Nom de l’appareil enregistré</string>
+    <string name="about_device_name_too_long">Utilisez au maximum %1$d caractères</string>
 </resources>
