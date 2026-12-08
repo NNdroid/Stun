@@ -140,7 +140,18 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
   </dd>
 </dl>
 
-<h3>Schreibweise der Deklaration in der Datei</h3>
+
+<h3>Abo-Kartendarstellung (optional)</h3>
+<p>Ein Abo kann einen eigenen Kartenhintergrund und ein Symbol bereitstellen. Beides ist unabhängig von Symbol und Hintergrund einzelner Knoten. Das JSON kann über den HTTP-Antwortheader <code>subscription-appearance</code> oder als Inline-Deklaration in der Abodatei angegeben werden:</p>
+<pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p><code>background</code> und <code>icon</code> akzeptieren Bildobjekte. Bevorzugt wird <code>url</code>; Base64 ist mit <code>format</code>, <code>encoding</code> und <code>data</code> ebenfalls möglich. URLs müssen HTTPS verwenden, Weiterleitungen sind deaktiviert und der Host muss zu einer öffentlichen IP-Adresse aufgelöst werden. Unterstützt werden PNG, JPEG und WebP bis maximal 512 KiB pro Quellbild. Bilder werden lokal zu WebP komprimiert und zwischengespeichert; die Originalbytes landen nicht in der Abodatenbank.</p>
+<pre><code># Base64-Beispiel (für kleine Bilder; vergrößert die Abodatei)
+# subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
+</code></pre>
+<p>Alternativ ist eine Volltonfarbe über <code>backgroundColor</code> (<code>#RRGGBB</code> oder <code>#AARRGGBB</code>) oder ein Verlauf über <code>gradientStart</code>, <code>gradientEnd</code> und <code>gradientAngle</code> (0–360) möglich. Der Bildfokus wird mit <code>focusX</code> und <code>focusY</code> im Bereich 0 bis 1 festgelegt; Standard ist die Mitte.</p>
+<p>Für regelmäßig aktualisierte Abos werden URLs empfohlen; Base64 eignet sich für kleine, vollständig eingebettete Bilder. Ohne Deklaration bleibt der App-Standardstil erhalten. Ungültige oder nicht verfügbare Bilder werden sicher ignoriert und verhindern keinen Knotenimport. Lokale Darstellungsüberschreibungen haben Vorrang vor Abo-Standards.</p>
+
+h3>Schreibweise der Deklaration in der Datei</h3>
 <ul>
   <li>Eine Zeile, deren erstes nicht leeres Zeichen <code>#</code> ist, gefolgt von <code>Name: Wert</code>. Leerzeichen zwischen <code>#</code> und Name sind erlaubt, Namen sind unabhängig von der Groß-/Kleinschreibung.</li>
   <li>Kommt ein Name mehrfach vor, gewinnt der erste. Ein leerer Wert zählt als „nicht deklariert“.</li>
