@@ -102,11 +102,35 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
-    fun 未知头名当注释丢掉_便于以后加头而不炸老版本() {
+    fun 未知头名保留为扩展元数据_便于以后增加设置() {
         val body = "#x-custom-thing: hi\n#server-info: nginx\n$NODES"
         val inline = parse(body)
-        assertTrue("未知头名不该进 headers", inline.headers.isEmpty())
-        assertEquals("未知头名那一行也要从正文剥掉", NODES, inline.body)
+        assertTrue("未知头名不应冒充标准字段", inline.headers.isEmpty())
+        assertEquals("hi", inline.extensions["x-custom-thing"])
+        assertEquals("nginx", inline.extensions["server-info"])
+        assertEquals("未知声明也必须从节点正文剥掉", NODES, inline.body)
+    }
+
+    @Test
+    fun 未知声明大小写不敏感_保留冒号与JSON值() {
+        val value = """{"endpoint":"https://cdn.example.com/a:b","enabled":true}"""
+        val inline = parse("# X-Subscription-Theme : $value\n$NODES")
+
+        assertEquals(value, inline.extensions["x-subscription-theme"])
+        assertEquals(NODES, inline.body)
+    }
+
+    @Test
+    fun 扩展声明重复时第一条优先() {
+        val inline = parse("#x-provider: first\n#X-PROVIDER: second\n$NODES")
+        assertEquals("first", inline.extensions["x-provider"])
+    }
+
+    @Test
+    fun 无冒号普通注释不会进入扩展元数据() {
+        val inline = parse("# This is a comment\n#机场专用节点列表\n$NODES")
+        assertTrue(inline.extensions.isEmpty())
+        assertEquals(NODES, inline.body)
     }
 
     @Test
