@@ -517,6 +517,9 @@ jobs:
 
       - name: Run profile image instrumentation regression tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners lack KVM; force the emulator's TCG software CPU backend.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
