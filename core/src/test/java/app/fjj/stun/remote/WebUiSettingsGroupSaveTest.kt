@@ -87,6 +87,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
         assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
         assertTrue("D-pad grid boundary must respect RTL layout", adapter.contains("View.LAYOUT_DIRECTION_RTL"))
+        assertTrue("Visible cards must refresh LEFT targets when grid columns change", adapter.contains("refreshFocusBoundaries") && activityHasGridResizeRefresh())
         assertTrue("Click handling must delegate selection to the Activity", adapter.contains("onProfileClick(profile)") && !adapter.contains("selectedId = profile.id"))
         assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.035f") && !adapter.contains("1.06f"))
 
@@ -105,6 +106,10 @@ class WebUiSettingsGroupSaveTest {
         val settings = readAsset("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
         assertTrue("Settings must support clearing a deleted selected profile", settings.contains("fun clearSelectedProfileId"))
     }
+
+    private fun activityHasGridResizeRefresh(): Boolean =
+        readAsset("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
+            .contains("adapter.refreshFocusBoundaries(binding.rvProfiles)")
 
     @Test
     fun `TV node-switch timeout feedback is translated in every supported locale`() {
