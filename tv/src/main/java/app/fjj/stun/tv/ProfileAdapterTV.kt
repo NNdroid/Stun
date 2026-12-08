@@ -67,6 +67,17 @@ class ProfileAdapterTV(
     /** Last focused node survives RecyclerView detach/rebind so the Activity can restore D-pad focus. */
     var lastFocusedProfileId: String? = null
         private set
+    private var attachedRecyclerView: RecyclerView? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        attachedRecyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        if (attachedRecyclerView === recyclerView) attachedRecyclerView = null
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: MaterialCardView = view.findViewById(R.id.cardView)
@@ -145,9 +156,11 @@ class ProfileAdapterTV(
         val context = holder.itemView.context
         // Make the left edge of the node grid deterministic: from the first column,
         // LEFT returns to the primary action. Other columns keep normal grid traversal.
-        (holder.itemView.parent as? RecyclerView)?.let { rv ->
-            updateLeftFocusBoundary(holder.itemView, position, rv.layoutManager as? GridLayoutManager)
-        }
+        updateLeftFocusBoundary(
+            holder.itemView,
+            position,
+            attachedRecyclerView?.layoutManager as? GridLayoutManager
+        )
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
