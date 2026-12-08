@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>訂閱卡片外觀（選用）</h3>
+<p>行內中繼資料統一使用每行一條的 <code># key: value</code> 語法，<code>#</code> 後可有空格，鍵名不區分大小寫。Stun 會驗證並套用已知設定；其他符合鍵名語法的宣告（例如 <code>#x-provider-theme: dark</code>）會保留為擴充中繼資料，供未來功能或整合使用，但目前不會自動生效。沒有鍵值分隔符的 <code>#</code> 行仍視為一般註解。</p>
+
 <p>訂閱可以額外提供卡片背景與圖示，不影響節點本身的頭像和背景。可透過 HTTP 回應標頭 <code>subscription-appearance</code> 提供，也可以寫在訂閱檔案的註解宣告中：</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>如果訂閱使用 JSON 物件封裝，也可以直接在 <code>subscription.appearance</code> 中宣告外觀，並將節點陣列放在 <code>profiles</code> 中。原有頂層 Profile 陣列格式仍然相容：</p>
