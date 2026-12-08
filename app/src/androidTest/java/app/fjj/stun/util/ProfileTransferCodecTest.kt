@@ -289,7 +289,7 @@ class ProfileTransferCodecTest {
             }
         } finally {
             if (!source.isRecycled) source.recycle()
-            hashes.forEach(ProfileBackgroundManager::delete)
+            hashes.forEach { ProfileBackgroundManager.delete(context, it) }
             file.delete()
         }
     }
