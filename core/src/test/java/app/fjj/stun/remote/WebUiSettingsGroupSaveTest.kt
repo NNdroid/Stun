@@ -83,6 +83,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Focused cards must remain keyboard/remote focusable", item.contains("android:focusable=\"true\""))
         assertTrue("Focus hint must reserve row height instead of reflowing the grid", item.contains("android:visibility=\"invisible\""))
         assertTrue("Focus state must animate scale and elevation", adapter.contains("1.035f") && adapter.contains("translationZ"))
+        assertTrue("Recycled holders must cancel and reset selected-badge animations", adapter.contains("holder.tvSelectedBadge.animate().cancel()") && adapter.contains("holder.boundSelected = null"))
         assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
         assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
         assertTrue("Click handling must delegate selection to the Activity", adapter.contains("onProfileClick(profile)") && !adapter.contains("selectedId = profile.id"))
