@@ -861,4 +861,7 @@
 <string name="xr_horizon_tproxy_root_required">このデバイスで透過プロキシを使うには Root 権限が必要です。</string>
     <string name="profile_background_focus_horizontal">水平フォーカス：%1$d%%</string>
     <string name="profile_background_focus_vertical">垂直フォーカス：%1$d%%</string>
+    <string name="about_device_id_qr">QRコードを表示</string>
+    <string name="about_device_id_share">IDを共有</string>
+    <string name="about_device_id_qr_title">デバイス ID の QR コード</string>
 </resources>
