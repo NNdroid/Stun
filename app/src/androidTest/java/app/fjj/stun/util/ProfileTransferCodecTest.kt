@@ -256,7 +256,6 @@ class ProfileTransferCodecTest {
             }
         }
         val file = File(context.cacheDir, "profile-focal-background.png")
-        val hashes = mutableListOf<String>()
         try {
             file.outputStream().use { output ->
                 assertTrue(source.compress(Bitmap.CompressFormat.PNG, 100, output))
@@ -264,9 +263,7 @@ class ProfileTransferCodecTest {
             source.recycle()
 
             val topHash = ProfileBackgroundManager.importImage(context, Uri.fromFile(file), 0.5f, 0f)
-            hashes += topHash
             val bottomHash = ProfileBackgroundManager.importImage(context, Uri.fromFile(file), 0.5f, 1f)
-            hashes += bottomHash
 
             val topBytes = ProfileBackgroundManager.loadWebp(context, topHash)!!
             val bottomBytes = ProfileBackgroundManager.loadWebp(context, bottomHash)!!
@@ -289,7 +286,6 @@ class ProfileTransferCodecTest {
             }
         } finally {
             if (!source.isRecycled) source.recycle()
-            hashes.forEach { ProfileBackgroundManager.delete(context, it) }
             file.delete()
         }
     }
