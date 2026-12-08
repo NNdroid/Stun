@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>Apparence de la carte d’abonnement (facultatif)</h3>
+<p>Les métadonnées intégrées utilisent une déclaration par ligne au format <code># key: value</code>. Les espaces après <code>#</code> sont facultatifs et les clés ne distinguent pas les majuscules des minuscules. Stun valide et applique les clés reconnues. Les autres clés syntaxiquement valides (par exemple <code>#x-provider-theme: dark</code>) sont conservées comme métadonnées d’extension pour de futures fonctions ou intégrations, mais n’ont aucun effet pour le moment. Les lignes <code>#</code> sans séparateur clé-valeur restent de simples commentaires.</p>
+
 <p>Un abonnement peut fournir son propre arrière-plan et son icône. Cette apparence est indépendante de l’icône et de l’arrière-plan de chaque nœud. Le JSON peut être envoyé dans l’en-tête HTTP <code>subscription-appearance</code> ou déclaré dans un commentaire du fichier d’abonnement :</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>Avec un abonnement au format enveloppe JSON, les mêmes métadonnées peuvent être placées directement dans <code>subscription.appearance</code>, et la liste des nœuds dans <code>profiles</code>. Les tableaux Profile existants à la racine restent valides :</p>
