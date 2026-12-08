@@ -92,6 +92,7 @@ class WebUiSettingsGroupSaveTest {
         val activity = readAsset("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
         assertTrue("RecyclerView focus must be forwarded to its descendants", activity.contains("ViewGroup.FOCUS_AFTER_DESCENDANTS"))
         assertTrue("Returning from the options drawer must focus a node card, not the RecyclerView", activity.contains("focusProfileCard("))
+        assertTrue("Off-screen cards must regain focus after RecyclerView completes layout", activity.contains("doOnNextLayout"))
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
         assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
         assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
