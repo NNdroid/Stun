@@ -113,6 +113,11 @@ class ProfileAdapterTV(
         holder.card.cardElevation = dp(holder.itemView.context, 3f).toFloat()
         holder.card.translationZ = 0f
         holder.tvFocusHint.visibility = View.INVISIBLE
+        holder.tvSelectedBadge.animate().cancel()
+        holder.tvSelectedBadge.alpha = 1f
+        holder.tvSelectedBadge.scaleX = 1f
+        holder.tvSelectedBadge.scaleY = 1f
+        holder.boundSelected = null
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
