@@ -3,9 +3,11 @@ package app.fjj.stun.ui
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Config
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [36])
 class WebDavConfigQrCodecTest {
     private val knownSections = setOf("settings", "subscription", "subscription_usage")
     private val config = WebDavConfigQrCodec.Config(
