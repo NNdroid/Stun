@@ -101,6 +101,10 @@ class ProfileAdapterParityTest {
         assertTrue("TV 协议徽标应应用对比度", tvAdapter.contains("applyBadgeContrast"))
         assertTrue("TV 选中徽标应应用对比度", tvAdapter.contains("holder.tvSelectedBadge"))
         assertTrue("TV 图片背景应复用统一的可读性遮罩", tvAdapter.contains("ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA"))
+        assertTrue("TV 自定义纯色背景应动态选择焦点描边颜色", tvAdapter.contains("ProfileBackgroundContrast.focusColor(backgroundColor)"))
+        assertTrue("TV 自定义渐变应按整个渐变范围选择焦点描边颜色", tvAdapter.contains("focusColor(start, end, gradient = true)"))
+        assertTrue("TV 自定义图片应按应用遮罩后的像素选择焦点描边颜色", tvAdapter.contains("ProfileBackgroundContrast.imageFocusColor(bitmap)"))
+        assertTrue("选中态和遥控焦点态都应使用自适应描边", tvAdapter.contains("val adaptiveStroke = holder.focusStrokeColor"))
         assertFalse("TV 不应使用较弱的硬编码图片遮罩", tvAdapter.contains("Color.argb(92, 0, 0, 0)"))
 
         val shared = code("core/src/main/java/app/fjj/stun/ui/ProfileRowAdapter.kt")
