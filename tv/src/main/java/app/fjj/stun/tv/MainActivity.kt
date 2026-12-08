@@ -14,6 +14,7 @@ import android.view.KeyEvent.KEYCODE_FORWARD_DEL
 import android.view.KeyEvent.KEYCODE_MENU
 import android.view.SoundEffectConstants
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -429,6 +430,20 @@ class MainActivity : FragmentActivity() {
         // ⚠️ 同理，卡片内部不要再长出第二个可聚焦控件，否则方向键会在卡片里打转（整卡一个焦点目标）。
         GridSpans.bind(binding.rvProfiles)
         binding.rvProfiles.adapter = adapter
+        // RecyclerView is an explicit nextFocus target from the left action panel.
+        // Forward focus immediately to a real node card; a focused container cannot receive OK.
+        binding.rvProfiles.isFocusable = true
+        binding.rvProfiles.isFocusableInTouchMode = false
+        binding.rvProfiles.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        binding.rvProfiles.setOnFocusChangeListener { view, hasFocus ->
+            if (hasFocus && currentFocus === view) {
+                view.post {
+                    focusProfileCard(
+                        adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                    )
+                }
+            }
+        }
         (binding.rvProfiles.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         updateSelectedNodeUI()
 
@@ -487,9 +502,21 @@ class MainActivity : FragmentActivity() {
     private suspend fun awaitDisconnectedThenStart(profileId: String?) {
         delay(600L)
         var waitedMs = 0L
-        while (currentVpnState != VpnState.DISCONNECTED && waitedMs < 3_000L) {
+        while (isVpnBusy() && waitedMs < 5_000L) {
             delay(100L)
             waitedMs += 100L
+        }
+        if (isVpnBusy()) {
+            StunLogger.w(
+                "MainActivity",
+                "Aborting node switch: VPN did not stop within ${waitedMs}ms (state=$currentVpnState)"
+            )
+            Toast.makeText(
+                this,
+                getString(CoreR.string.tv_switch_stop_timeout),
+                Toast.LENGTH_LONG
+            ).show()
+            return
         }
         selectProfileById(profileId)
         startVpn()
@@ -549,7 +576,9 @@ class MainActivity : FragmentActivity() {
             .setDuration(200)
             .withEndAction {
                 binding.profileOptionsSidebar.visibility = View.GONE
-                binding.rvProfiles.requestFocus()
+                focusProfileCard(
+                    adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                )
             }
             .start()
         return true
@@ -574,6 +603,37 @@ class MainActivity : FragmentActivity() {
         val item = rv.findContainingItemView(focused) ?: return null
         val position = rv.getChildAdapterPosition(item)
         return if (position in adapter.currentList.indices) adapter.currentList[position] else null
+    }
+
+    /**
+     * Focus an actual node card, never the RecyclerView container. This is used when entering
+     * the node pane from the action panel and when returning from the options drawer.
+     */
+    private fun focusProfileCard(preferredId: String?) {
+        val rv = binding.rvProfiles
+        if (adapter.currentList.isEmpty() || isFinishing || isDestroyed) return
+        val targetId = preferredId
+            ?.takeIf { id -> adapter.currentList.any { it.id == id } }
+            ?: SettingsManager.getSelectedProfileId(this)
+                ?.takeIf { id -> adapter.currentList.any { it.id == id } }
+            ?: adapter.currentList.first().id
+
+        rv.post {
+            if (isFinishing || isDestroyed) return@post
+            val position = adapter.currentList.indexOfFirst { it.id == targetId }
+            if (position < 0) return@post
+            val holder = rv.findViewHolderForAdapterPosition(position)
+            if (holder != null && holder.itemView.requestFocus()) return@post
+
+            rv.scrollToPosition(position)
+            rv.post {
+                if (isFinishing || isDestroyed) return@post
+                val latestPosition = adapter.currentList.indexOfFirst { it.id == targetId }
+                if (latestPosition >= 0) {
+                    rv.findViewHolderForAdapterPosition(latestPosition)?.itemView?.requestFocus()
+                }
+            }
+        }
     }
 
     // ── 测速 ──────────────────────────────────────────────────────
@@ -669,7 +729,19 @@ class MainActivity : FragmentActivity() {
     private fun observeData() {
         val layoutTvEmpty = findViewById<View>(R.id.layoutTvEmpty)
         ProfileManager.getProfilesLiveData(this).observe(this) { profiles ->
-            adapter.submitList(profiles)
+            // List diffs can detach the currently focused holder. Remember the focused node
+            // before submitting and restore it after the new list has been committed.
+            val listHadFocus = binding.rvProfiles.hasFocus()
+            val focusedId = profileUnderFocus()?.id ?: adapter.lastFocusedProfileId
+            val selectedId = SettingsManager.getSelectedProfileId(this)
+            adapter.submitList(profiles) {
+                if (listHadFocus) {
+                    val target = focusedId?.takeIf { id -> profiles.any { it.id == id } }
+                        ?: selectedId?.takeIf { id -> profiles.any { it.id == id } }
+                        ?: profiles.firstOrNull()?.id
+                    if (target != null) focusProfileCard(target)
+                }
+            }
             layoutTvEmpty?.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             // 右栏标题右侧的节点计数（效果图 "2 nodes"）
             binding.tvListCount.text = getString(R.string.tv_nodes_count, profiles.size)
