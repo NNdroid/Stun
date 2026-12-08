@@ -19,6 +19,7 @@
     app:strokeWidth="1dp">
 
     <FrameLayout
+        android:id="@+id/fl_subscription_artwork"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="true">
