@@ -140,7 +140,18 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
   </dd>
 </dl>
 
-<h3>Declaration syntax inside the file</h3>
+
+<h3>Subscription card appearance (optional)</h3>
+<p>A subscription may provide its own card background and icon. This is independent of each node's icon and background. Supply the JSON through the HTTP response header <code>subscription-appearance</code>, or as an inline declaration in the subscription file:</p>
+<pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p><code>background</code> and <code>icon</code> accept image objects. Prefer <code>url</code>; Base64 embedding is also supported with <code>format</code>, <code>encoding</code> and <code>data</code>. URLs must use HTTPS, redirects are disabled, and the host must resolve to a public IP address. PNG, JPEG and WebP are accepted, with a 512 KiB source-image limit. Images are compressed and cached locally as WebP; original image bytes are not stored in the subscriptions database.</p>
+<pre><code># Base64 example (best for small images; increases subscription size)
+# subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
+</code></pre>
+<p>You can also specify a solid color with <code>backgroundColor</code> (<code>#RRGGBB</code> or <code>#AARRGGBB</code>), or a gradient with <code>gradientStart</code>, <code>gradientEnd</code> and <code>gradientAngle</code> (0–360). Image focal position uses normalized <code>focusX</code> and <code>focusY</code> values from 0 to 1; the default is centered.</p>
+<p>URLs are recommended for regularly updated subscriptions; Base64 is useful when a small image must be self-contained. If no appearance is declared, the app's default card style is retained. Invalid or unavailable images fall back safely and never block node import. Existing local appearance overrides take precedence over subscription defaults.</p>
+
+h3>Declaration syntax inside the file</h3>
 <ul>
   <li>A line whose first non-blank character is <code>#</code>, followed by <code>name: value</code>. Spaces between <code>#</code> and the name are allowed, and names are case-insensitive.</li>
   <li>If a name appears more than once, the first one wins. An empty value counts as “not declared”.</li>
