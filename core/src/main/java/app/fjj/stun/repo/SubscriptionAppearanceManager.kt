@@ -108,10 +108,13 @@ object SubscriptionAppearanceManager {
             literalIsPublic
     }.getOrDefault(false)
 
+    private fun isReset(root: JsonObject): Boolean =
+        runCatching { root.get("reset")?.asBoolean == true }.getOrDefault(false)
+
     fun isValidConfig(raw: String): Boolean {
         if (raw.length > MAX_CONFIG_CHARS) return false
         val root = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull() ?: return false
-        return root.get("reset")?.asBoolean == true || parse(raw) != null
+        return isReset(root) || parse(raw) != null
     }
 
     /** Persist subscription-provided metadata by stable subId (not by mutable URL). */
@@ -119,7 +122,7 @@ object SubscriptionAppearanceManager {
         if (subId.isBlank() || !isValidConfig(raw)) return false
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val root = JsonParser.parseString(raw).asJsonObject
-        if (root.get("reset")?.asBoolean == true) {
+        if (isReset(root)) {
             prefs.edit().remove("config:$subId").apply()
             return true
         }
