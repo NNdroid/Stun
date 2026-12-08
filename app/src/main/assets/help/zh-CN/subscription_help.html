@@ -149,7 +149,7 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
 </code></pre>
 <p>也可以只配置纯色或渐变：<code>backgroundColor</code> 使用 <code>#RRGGBB</code> 或 <code>#AARRGGBB</code>；渐变使用 <code>gradientStart</code>、<code>gradientEnd</code> 和 0–360 的 <code>gradientAngle</code>。图片焦点用 0–1 的 <code>focusX</code> / <code>focusY</code> 指定，默认居中。</p>
-<p>URL 更适合日常订阅更新；Base64 适合必须自包含的小图。订阅未声明外观时沿用应用默认卡片样式，无法验证或下载的图片会安全回退，不影响节点导入。已有的本地自定义外观优先于订阅提供的默认外观。</p>
+<p>URL 更适合日常订阅更新；Base64 适合必须自包含的小图。如果本次同步没有声明外观，会保留上次已保存的订阅外观；从未配置时沿用应用默认样式。可用 <code>{"reset":true}</code> 显式清除订阅提供的外观。，无法验证或下载的图片会安全回退，不影响节点导入。已有的本地自定义外观优先于订阅提供的默认外观。</p>
 
 <h3>文件内声明的写法</h3>
 <ul>
