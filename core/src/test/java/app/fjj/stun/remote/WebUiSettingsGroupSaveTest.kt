@@ -94,7 +94,11 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
         assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
         assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
+        assertTrue("Deleting the active node must stop VPN before removing it", activity.contains("deletingActiveProfile && isVpnBusy()") && activity.contains("ProfileManager.deleteProfile(this@MainActivity, profile)"))
+        assertTrue("Deleting a selected node must repair the persisted selection", activity.contains("handleProfileDeleted(profile.id)") && activity.contains("clearSelectedProfileId"))
         assertTrue("Held MENU/DELETE keys must not open repeated dialogs", activity.contains("event?.repeatCount ?: 0") && activity.contains("if ((event?.repeatCount ?: 0) > 0) return true"))
+        val settings = readAsset("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
+        assertTrue("Settings must support clearing a deleted selected profile", settings.contains("fun clearSelectedProfileId"))
     }
 
     @Test
@@ -102,8 +106,8 @@ class WebUiSettingsGroupSaveTest {
         val locales = listOf("", "-de", "-fr", "-ja", "-zh-rCN", "-zh-rTW")
         for (locale in locales) {
             val path = "core/src/main/res/values${locale}/strings.xml"
-            assertTrue("Missing tv_switch_stop_timeout in $path",
-                readAsset(path).contains("name=\"tv_switch_stop_timeout\""))
+            assertTrue("Missing tv_vpn_stop_timeout in $path",
+                readAsset(path).contains("name=\"tv_vpn_stop_timeout\""))
         }
     }
 }
