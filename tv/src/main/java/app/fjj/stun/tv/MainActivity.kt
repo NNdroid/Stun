@@ -549,6 +549,8 @@ class MainActivity : FragmentActivity() {
         binding.sidebarDimOverlay.setOnClickListener { hideOptionsSidebar() }
 
         // Show with animation
+        binding.sidebarDimOverlay.isClickable = true
+        binding.sidebarDimOverlay.isFocusable = true
         binding.sidebarDimOverlay.visibility = View.VISIBLE
         binding.sidebarDimOverlay.alpha = 0f
         binding.sidebarDimOverlay.animate().alpha(1f).setDuration(300).start()
@@ -577,7 +579,11 @@ class MainActivity : FragmentActivity() {
     private fun hideOptionsSidebar(restoreFocus: Boolean = true): Boolean {
         if (binding.profileOptionsSidebar.visibility != View.VISIBLE) return false
 
-        binding.sidebarDimOverlay.animate().alpha(0f).setDuration(250).withEndAction {
+        // The overlay must stop participating in focus/input before the closing animation;
+        // otherwise the returning node card can be covered by a still-focusable full-screen view.
+        binding.sidebarDimOverlay.isClickable = false
+        binding.sidebarDimOverlay.isFocusable = false
+        binding.sidebarDimOverlay.animate().alpha(0f).setDuration(200).withEndAction {
             binding.sidebarDimOverlay.visibility = View.GONE
         }.start()
 
