@@ -546,6 +546,22 @@ jobs:
           emulator-boot-timeout: 900
           disable-linux-hw-accel: auto
           disable-animations: true
-          script: |
-            set -eu
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest --stacktrace --no-daemon --max-workers=2
+          # Keep this as one shell command: android-emulator-runner passes the
+          # script input through sh -c, where multiline compound statements can be
+          # truncated by its command wrapper.
+          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest --stacktrace --info --no-daemon --max-workers=2; test_status=$?; adb logcat -d -v threadtime > "$RUNNER_TEMP/profile-image-instrumentation-logcat.txt" || true; exit "$test_status"
+
+      # Preserve the Android test report and device logcat on both success and failure.
+      # Without these files, Gradle's summary only says that tests failed and hides the
+      # individual assertion/stack trace needed to diagnose emulator regressions.
+      - name: Upload profile image instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: profile-image-instrumentation-diagnostics
+          path: |
+            app/build/reports/androidTests/connected/debug/
+            app/build/outputs/androidTest-results/connected/debug/
+            ${{ runner.temp }}/profile-image-instrumentation-logcat.txt
+          if-no-files-found: warn
+          retention-days: 7
