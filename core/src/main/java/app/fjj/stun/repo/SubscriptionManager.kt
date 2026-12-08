@@ -869,10 +869,12 @@ object SubscriptionManager {
                 val inline = parseInlineHeaders(body)
                 val httpAppearance = resp.header("subscription-appearance")?.trim().orEmpty()
                 val inlineAppearance = inline.headers["subscription-appearance"].orEmpty()
-                // Prefer a valid HTTP header; an invalid header must not mask a valid inline fallback.
-                val appearanceJson = httpAppearance.takeIf { SubscriptionAppearanceManager.isValidConfig(it) }
-                    ?: inlineAppearance.takeIf { SubscriptionAppearanceManager.isValidConfig(it) }
-                    ?: ""
+                val envelopeAppearance = parseSubscriptionAppearance(inline.body).orEmpty()
+                // Prefer HTTP metadata, then the inline declaration, then subscription.appearance.
+                // An invalid higher-priority source must not mask a valid lower-priority fallback.
+                val appearanceJson = sequenceOf(httpAppearance, inlineAppearance, envelopeAppearance)
+                    .firstOrNull { SubscriptionAppearanceManager.isValidConfig(it) }
+                    .orEmpty()
                 val meta = resolveHeaderMeta(httpName, httpHomePage, httpIntervalHours, inline)
                 val name = meta.name
                 val homePage = meta.homePage
@@ -1282,16 +1284,44 @@ object SubscriptionManager {
         )
     }
 
-    /** Plain subscription payloads must be JSON arrays; only decrypted share payloads may be a single Profile. */
+    /**
+     * Extract the optional JSON envelope field `subscription.appearance`.
+     * The envelope remains additive: legacy plain Profile arrays are still accepted unchanged.
+     */
+    fun parseSubscriptionAppearance(rawPayload: String): String? {
+        if (rawPayload.isBlank()) return null
+        val root = runCatching { com.google.gson.JsonParser.parseString(rawPayload) }.getOrNull()
+            ?: return null
+        if (!root.isJsonObject) return null
+        val subscription = root.asJsonObject.getAsJsonObject("subscription") ?: return null
+        val appearance = subscription.getAsJsonObject("appearance") ?: return null
+        return appearance.toString()
+    }
+
+    /** Plain subscription payloads accept legacy Profile arrays and the optional Stun JSON envelope. */
     private fun parseProfileArray(jsonStr: String, context: Context? = null): List<Profile> {
         val root = runCatching { com.google.gson.JsonParser.parseString(jsonStr) }.getOrNull()
             ?: return emptyList()
-        if (!root.isJsonArray) return emptyList()
+        val array = when {
+            root.isJsonArray -> root.asJsonArray
+            root.isJsonObject -> {
+                val obj = root.asJsonObject
+                val profiles = obj.get("profiles")
+                val nodes = obj.get("nodes")
+                when {
+                    profiles?.isJsonArray == true -> profiles.asJsonArray
+                    nodes?.isJsonArray == true -> nodes.asJsonArray
+                    else -> null
+                }
+            }
+            else -> null
+        } ?: return emptyList()
+        val arrayJson = array.toString()
         return if (context != null) {
-            ProfileTransferCodec.decodeProfiles(context, jsonStr)
+            ProfileTransferCodec.decodeProfiles(context, arrayJson)
         } else {
             try {
-                gson.fromJson<List<Profile>>(jsonStr, object : TypeToken<List<Profile>>() {}.type).orEmpty()
+                gson.fromJson<List<Profile>>(arrayJson, object : TypeToken<List<Profile>>() {}.type).orEmpty()
             } catch (_: Exception) {
                 emptyList()
             }
