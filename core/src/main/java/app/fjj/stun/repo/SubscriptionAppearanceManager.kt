@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Base64
-import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import okhttp3.Request
@@ -28,7 +27,6 @@ object SubscriptionAppearanceManager {
     private const val PREFS = "subscription_appearance_v1"
     private const val MAX_CONFIG_CHARS = 768 * 1024
     private const val MAX_SOURCE_BYTES = 512 * 1024
-    private val gson = Gson()
     private val hexColor = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 
     data class ImageSource(
