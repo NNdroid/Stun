@@ -144,6 +144,17 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 <h3>サブスクリプションカードの外観（任意）</h3>
 <p>サブスクリプションは、カード専用の背景画像とアイコンを指定できます。各ノードのアイコンや背景とは独立しています。JSON は HTTP レスポンスヘッダー <code>subscription-appearance</code>、またはサブスクリプションファイル内のコメント宣言で指定します。</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p>JSON エンベロープ形式の購読では、同じメタデータを <code>subscription.appearance</code> に直接記述し、ノード一覧を <code>profiles</code> に格納できます。従来のトップレベル Profile 配列も引き続き利用できます。</p>
+<pre><code>{
+  "subscription": {
+    "appearance": {
+      "background": {"type": "image", "url": "https://cdn.example.com/card.webp"}
+    }
+  },
+  "profiles": [
+    {"id": "node-1", "name": "Tokyo", "sshAddr": "203.0.113.1:22"}
+  ]
+}</code></pre>
 <p><code>background</code> と <code>icon</code> は画像オブジェクトを受け取ります。<code>url</code> を推奨しますが、<code>format</code>、<code>encoding</code>、<code>data</code> による Base64 埋め込みにも対応します。URL は HTTPS のみで、リダイレクトは禁止され、ホスト名はグローバルに到達可能な IP アドレスへ解決される必要があります。PNG、JPEG、WebP に対応し、元画像は 1 枚あたり最大 512 KiB です。画像は端末内で WebP に圧縮してキャッシュされ、元の画像バイト列は購読データベースに保存されません。</p>
 <pre><code># Base64 の例（小さな画像向け。購読ファイルのサイズは増加します）
 # subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
