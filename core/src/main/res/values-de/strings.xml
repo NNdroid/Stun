@@ -602,7 +602,7 @@
     <string name="tv_latency_testing">Teste...</string>
     <string name="tv_switch_confirm_title">Knoten wechseln</string>
     <string name="tv_switch_confirm_message">VPN ist verbunden. Zu „%1$s“ wechseln und neu verbinden?</string>
-    <string name="tv_switch_stop_timeout">VPN konnte nicht beendet werden. Der Knotenwechsel wurde abgebrochen.</string>
+    <string name="tv_vpn_stop_timeout">VPN konnte nicht beendet werden. Der Vorgang wurde abgebrochen.</string>
     <string name="tv_web_no_auth_warning">Authentifizierung ist aus: Jedes Gerät in diesem Netzwerk kann diesen Fernseher steuern.</string>
     <string name="auth_password_badge">Passwort</string>
     <string name="auth_private_key_badge">Privater Schlüssel</string>
