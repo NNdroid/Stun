@@ -205,7 +205,7 @@ object SubscriptionAppearanceManager {
         // Do not fetch remote images on every RecyclerView bind. Refresh URL sources at most
         // every six hours; retain the last verified local image if a refresh temporarily fails.
         val bytes = (if (source.url.isNotBlank()) downloadImage(source.url) else null)
-            ?: if (source.data.isNotBlank()) decodeData(source.data) else null
+            ?: (if (source.data.isNotBlank()) decodeData(source.data) else null)
             ?: return cached
         if (bytes.size !in 1..MAX_SOURCE_BYTES) return cached
 
