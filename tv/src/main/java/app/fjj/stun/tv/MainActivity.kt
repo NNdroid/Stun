@@ -627,16 +627,16 @@ class MainActivity : FragmentActivity() {
                 ?.takeIf { id -> adapter.currentList.any { it.id == id } }
             ?: adapter.currentList.first().id
 
-        rv.post {
-            if (isFinishing || isDestroyed) return@post
+        rv.post outer@{
+            if (isFinishing || isDestroyed) return@outer
             val position = adapter.currentList.indexOfFirst { it.id == targetId }
-            if (position < 0) return@post
+            if (position < 0) return@outer
             val holder = rv.findViewHolderForAdapterPosition(position)
-            if (holder != null && holder.itemView.requestFocus()) return@post
+            if (holder != null && holder.itemView.requestFocus()) return@outer
 
             rv.scrollToPosition(position)
-            rv.post {
-                if (isFinishing || isDestroyed) return@post
+            rv.post inner@{
+                if (isFinishing || isDestroyed) return@inner
                 val latestPosition = adapter.currentList.indexOfFirst { it.id == targetId }
                 if (latestPosition >= 0) {
                     rv.findViewHolderForAdapterPosition(latestPosition)?.itemView?.requestFocus()
