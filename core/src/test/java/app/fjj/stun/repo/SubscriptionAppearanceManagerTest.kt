@@ -46,6 +46,8 @@ class SubscriptionAppearanceManagerTest {
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://user:pass@cdn.example.com/a.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://localhost/a.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://192.168.1.1/a.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://10.0.0.1/a.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[::1]/a.webp"))
         assertNull(
             SubscriptionAppearanceManager.parse(
                 """{"background":{"type":"image","url":"http://cdn.example.com/a.webp"}}"""
@@ -55,6 +57,11 @@ class SubscriptionAppearanceManagerTest {
             SubscriptionAppearanceManager.parse(
                 """{"background":{"type":"image","url":"https://cdn.example.com/a.webp"},"backgroundColor":"red"}"""
             )?.takeIf { it.backgroundColor == "red" }
+        )
+        assertNull(
+            SubscriptionAppearanceManager.parse(
+                """{"background":{"type":"image","encoding":"gzip","data":"AAAA"}}"""
+            )
         )
     }
 
