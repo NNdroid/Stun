@@ -223,7 +223,7 @@ class ProfileTransferCodecTest {
                 color = Color.WHITE
             })
         }
-        val fixtureDir = File(context.cacheDir, "logs").apply { check(mkdirs()) }
+        val fixtureDir = File(context.cacheDir, "logs").apply { check(isDirectory || mkdirs()) }
         val file = File(fixtureDir, "profile-transparent-avatar.png")
         var uri: Uri? = null
         var hash: String? = null
@@ -272,7 +272,7 @@ class ProfileTransferCodecTest {
                 for (x in 0 until width) setPixel(x, y, color)
             }
         }
-        val fixtureDir = File(context.cacheDir, "logs").apply { check(mkdirs()) }
+        val fixtureDir = File(context.cacheDir, "logs").apply { check(isDirectory || mkdirs()) }
         val file = File(fixtureDir, "profile-focal-background.png")
         var uri: Uri? = null
         var topHash: String? = null
