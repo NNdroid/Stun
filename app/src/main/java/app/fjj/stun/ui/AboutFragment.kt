@@ -2,6 +2,7 @@ package app.fjj.stun.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +18,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ActivityAboutBinding
 import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.util.AppUtils
+import app.fjj.stun.util.ClipboardUtils
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -77,6 +79,27 @@ class AboutFragment : Fragment() {
         val libVersion = AppUtils.getLibVersion()
         binding.tvVersionInfo.text = getString(CoreR.string.about_version_format, appVersion, libVersion)
         binding.tvPackageName.text = requireContext().packageName
+
+        // ANDROID_ID is stable across ordinary app reinstalls on Android 8+ for the
+        // same app-signing key, Android user, and device. It is an identifier, not
+        // an authentication credential; factory reset / signing-key changes can change it.
+        val deviceId = Settings.Secure.getString(
+            requireContext().contentResolver,
+            Settings.Secure.ANDROID_ID,
+        )
+        binding.tvDeviceId.text = deviceId ?: getString(CoreR.string.value_dash)
+        binding.cardDeviceId.isEnabled = !deviceId.isNullOrBlank()
+        binding.cardDeviceId.contentDescription = getString(CoreR.string.about_device_id_copy)
+        binding.cardDeviceId.setOnClickListener {
+            deviceId?.takeIf(String::isNotBlank)?.let { id ->
+                ClipboardUtils.copy(
+                    requireContext(),
+                    getString(CoreR.string.about_device_id),
+                    id,
+                    getString(CoreR.string.about_device_id_copied),
+                )
+            }
+        }
     }
 
     private fun showLicenseDialog() {
