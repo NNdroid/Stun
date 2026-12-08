@@ -15,6 +15,9 @@
     <string name="about_telegram">Telegram 频道</string>
     <string name="about_privacy_policy">隐私政策</string>
     <string name="about_version_format">%1$s (内核版本 %2$s)</string>
+    <string name="about_device_id">设备 ID（devId）</string>
+    <string name="about_device_id_copy">点击复制设备 ID</string>
+    <string name="about_device_id_copied">设备 ID 已复制</string>
 
     <string name="status_disconnected">未连接</string>
     <string name="status_connected">已连接</string>
