@@ -1441,13 +1441,15 @@ object SubscriptionManager {
 
     /** [parseInlineHeaders] 的结果：认出来的头 + 剥掉声明行之后的正文。 */
     data class InlineHeaders(
-        /** 已归一小写的头名 → 值。只含 [INLINE_HEADER_KEYS] 里的键。 */
+        /** 已归一小写的标准元数据键 → 值。 */
         val headers: Map<String, String>,
         /** 剥净声明行、可直接喂给 [parseSubscriptionPayload] 的正文。 */
-        val body: String
+        val body: String,
+        /** 未知但语法合法的扩展键 → 值；保留供新功能或上层调用方消费。 */
+        val extensions: Map<String, String> = emptyMap()
     )
 
-    /** 允许在文件里声明的响应头；其余 `#` 行一律当普通注释丢弃。 */
+    /** 已有专用语义与校验逻辑的标准元数据键。其他合法键进入 extensions。 */
     private val INLINE_HEADER_KEYS = setOf(
         "content-disposition",
         "profile-web-page-url",
@@ -1455,6 +1457,8 @@ object SubscriptionManager {
         "subscription-userinfo",
         "subscription-appearance"
     )
+    private const val MAX_INLINE_METADATA_ENTRIES = 64
+    private const val MAX_INLINE_METADATA_VALUE_CHARS = 16 * 1024
 
     /**
      * 从响应体里摘出 `#` 开头的响应头声明，返回 `(headers, 剥净正文)`。
@@ -1475,8 +1479,10 @@ object SubscriptionManager {
     fun parseInlineHeaders(raw: String): InlineHeaders {
         if (raw.isBlank()) return InlineHeaders(emptyMap(), raw)
         val headers = LinkedHashMap<String, String>()
+        val extensions = LinkedHashMap<String, String>()
         val body = StringBuilder(raw.length)
         var sawComment = false
+        var declarationCount = 0
         for (line in raw.lineSequence()) {
             val trimmed = line.trimStart()
             if (!trimmed.startsWith("#")) {
@@ -1484,26 +1490,35 @@ object SubscriptionManager {
                 continue
             }
             sawComment = true
-            val payload = trimmed.removePrefix("#")
+            val payload = trimmed.removePrefix("#").trimStart()
             val sep = payload.indexOf(':')
-            if (sep <= 0) continue // `#` 后没冒号 / 头名为空 → 普通注释
+            if (sep <= 0) continue // 没有键值分隔符：普通注释
             val key = payload.substring(0, sep).trim().lowercase(java.util.Locale.ROOT)
-            if (key !in INLINE_HEADER_KEYS) continue // 不认识的头名 → 普通注释
+            // 限制键名和条数，避免把任意长注释伪装成元数据或制造不必要的内存占用。
+            if (!key.matches(Regex("[a-z][a-z0-9-]{0,63}"))) continue
             val value = payload.substring(sep + 1).trim()
-            if (value.isNotEmpty() && key !in headers) headers[key] = value
+            if (value.isEmpty() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) continue
+            declarationCount++
+            if (declarationCount > MAX_INLINE_METADATA_ENTRIES) continue
+            if (key in INLINE_HEADER_KEYS) {
+                if (key !in headers) headers[key] = value
+            } else {
+                if (key !in extensions) extensions[key] = value
+            }
         }
-        val result = InlineHeaders(headers, if (sawComment) body.toString().trim() else raw)
+        val result = InlineHeaders(
+            headers = headers,
+            body = if (sawComment) body.toString().trim() else raw,
+            extensions = extensions
+        )
         StunLogger.d(
             TAG,
-            if (result.headers.isEmpty()) {
-                "Inline headers: no recognized `#header: value` declaration in body"
-            } else {
-                "Inline headers recognized: ${result.headers.keys.joinToString(", ")} " +
-                    "(body ${raw.length} chars -> ${result.body.length} chars)"
-            }
+            "Inline metadata: ${result.headers.size} standard, ${result.extensions.size} extension key(s); " +
+                "body ${raw.length} chars -> ${result.body.length} chars"
         )
         return result
     }
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // 订阅流量（subscription-userinfo 响应头，账户级累计 upload/download/total/expire）
