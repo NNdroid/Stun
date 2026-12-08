@@ -425,11 +425,11 @@ class MainActivity : FragmentActivity() {
         // 宽屏把节点列表切成一行多列：TV 横屏普遍 960dp 起，单列铺满整行、一张卡片横跨全屏，
         // 横向空间基本全废。阈值/列数见 core 的 GridSpans（TV 用 tv/values/dimens.xml 把每列
         // 最小宽覆盖成 480dp —— 10 尺 UI 的卡片要比手机大）。
-        // ⚠️ 遥控焦点：只换几何排布，不写焦点代码。横向在列间移动由 FocusFinder 按坐标直接命中；
-        // 走到可视区边缘时 RecyclerView 会走 `LayoutManager.onFocusSearchFailed` 把下一列滚进来
-        // （LinearLayoutManager / GridLayoutManager 都实现了）。所以单列→多列**不需要**改
-        // nextFocus*；但"最右列再往右是回到侧栏还是别的控件"这类边界行为，改完要在真机上按一遍。
-        // ⚠️ 同理，卡片内部不要再长出第二个可聚焦控件，否则方向键会在卡片里打转（整卡一个焦点目标）。
+        // D-pad traversal between grid cells remains geometry-driven by FocusFinder and
+        // GridLayoutManager. Only the visual first column gets an explicit LEFT exit to Connect;
+        // adapter.refreshFocusBoundaries keeps that edge correct when the span count changes.
+        // Keep each card as one focus target: adding focusable children makes D-pad navigation loop inside cards.
+        // The final edge behavior still needs a pass on a real TV / Google TV remote.
         GridSpans.bind(binding.rvProfiles)
         binding.rvProfiles.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) {
@@ -504,8 +504,8 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * stop 之后的收尾（P3 收尾异步化）可能拖过固定延迟：先等 600ms，再轮询等到
-     * DISCONNECTED（上限 3s）才 start，否则 start 会撞上还没收尾完的旧会话。
+     * stop 之后的收尾可能拖过固定延迟：先等 600ms，再最多等待 5s，直到状态不再处于
+     * CONNECTED / CONNECTING / RECONNECTING 才 start，避免新连接撞上旧会话。
      * 远控 restart_vpn / 远控 select_profile / 本地确认切换三处共用。
      */
     private suspend fun awaitDisconnectedThenStart(profileId: String?) {
