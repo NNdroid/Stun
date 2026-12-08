@@ -862,4 +862,11 @@
     <string name="about_device_id_qr">Show QR code</string>
     <string name="about_device_id_share">Share ID</string>
     <string name="about_device_id_qr_title">Device ID QR code</string>
+    <string name="about_device_name">Device name</string>
+    <string name="about_device_name_not_set">Not set</string>
+    <string name="about_device_name_dialog_title">Set device name</string>
+    <string name="about_device_name_hint">Enter a name (up to 32 characters)</string>
+    <string name="about_device_name_clear">Clear</string>
+    <string name="about_device_name_saved">Device name saved</string>
+    <string name="about_device_name_too_long">Use no more than %1$d characters</string>
 </resources>
