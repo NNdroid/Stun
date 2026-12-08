@@ -86,6 +86,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Recycled holders must cancel and reset selected-badge animations", adapter.contains("holder.tvSelectedBadge.animate().cancel()") && adapter.contains("holder.boundSelected = null"))
         assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
         assertTrue("First grid column must have a deterministic LEFT exit", adapter.contains("nextFocusLeftId") && adapter.contains("R.id.btnConnect"))
+        assertTrue("D-pad grid boundary must respect RTL layout", adapter.contains("View.LAYOUT_DIRECTION_RTL"))
         assertTrue("Click handling must delegate selection to the Activity", adapter.contains("onProfileClick(profile)") && !adapter.contains("selectedId = profile.id"))
         assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.035f") && !adapter.contains("1.06f"))
 
