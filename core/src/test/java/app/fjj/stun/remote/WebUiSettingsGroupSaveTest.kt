@@ -96,6 +96,7 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("Remote selection must wait for stop before committing the new node", activity.contains("awaitDisconnectedThenStart(profileId)"))
         assertTrue("Deleting the active node must stop VPN before removing it", activity.contains("deletingActiveProfile && isVpnBusy()") && activity.contains("ProfileManager.deleteProfile(this@MainActivity, profile)"))
         assertTrue("Deleting a selected node must repair the persisted selection", activity.contains("handleProfileDeleted(profile.id)") && activity.contains("clearSelectedProfileId"))
+        assertTrue("Startup must repair a selected ID deleted while the TV Activity was stopped", activity.contains("profiles.none { it.id == storedSelectedId }"))
         assertTrue("Held MENU/DELETE keys must not open repeated dialogs", activity.contains("event?.repeatCount ?: 0") && activity.contains("if ((event?.repeatCount ?: 0) > 0) return true"))
         val settings = readAsset("core/src/main/java/app/fjj/stun/repo/SettingsManager.kt")
         assertTrue("Settings must support clearing a deleted selected profile", settings.contains("fun clearSelectedProfileId"))
