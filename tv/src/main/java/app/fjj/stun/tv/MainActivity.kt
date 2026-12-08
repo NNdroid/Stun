@@ -851,7 +851,14 @@ class MainActivity : FragmentActivity() {
             // Repair stale selection too: a node may have been deleted from WebUI/MCP
             // while this Activity was stopped, leaving a persisted ID that no longer exists.
             val storedSelectedId = SettingsManager.getSelectedProfileId(this)
-            if (storedSelectedId.isNullOrBlank() || profiles.none { it.id == storedSelectedId }) {
+            val selectedProfileWasDeleted = !storedSelectedId.isNullOrBlank() &&
+                profiles.none { it.id == storedSelectedId }
+            if (selectedProfileWasDeleted && isVpnBusy()) {
+                // A WebUI/MCP delete can arrive while the removed node is still running.
+                // Stop that session before publishing a replacement selection.
+                stopVpn()
+            }
+            if (storedSelectedId.isNullOrBlank() || selectedProfileWasDeleted) {
                 val replacementId = profiles.firstOrNull()?.id
                 if (replacementId.isNullOrBlank()) {
                     SettingsManager.clearSelectedProfileId(this)
