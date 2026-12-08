@@ -233,15 +233,18 @@ class ProfileTransferCodecTest {
             }
             source.recycle()
 
-            uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            context.grantUriPermission(
-                context.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val contentUri = FileProvider.getUriForFile(
+                context, "${context.packageName}.fileprovider", file
             )
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            uri = contentUri
+            context.grantUriPermission(
+                context.packageName, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            context.contentResolver.openInputStream(contentUri)?.use { input ->
                 assertTrue("content URI must expose fixture bytes", input.read() >= 0)
             } ?: error("Unable to open fixture content URI")
 
-            hash = ProfileIconManager.importImage(context, uri)
+            hash = ProfileIconManager.importImage(context, contentUri)
             val bytes = ProfileIconManager.loadWebp(context, hash!!)!!
             assertTrue("avatar exceeds 16 KiB: ${bytes.size}", bytes.size <= 16 * 1024)
             val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)!!
@@ -288,8 +291,8 @@ class ProfileTransferCodecTest {
                 assertTrue("content URI must expose fixture bytes", input.read() >= 0)
             } ?: error("Unable to open fixture content URI")
 
-            topHash = ProfileBackgroundManager.importImage(context, uri, 0.5f, 0f)
-            bottomHash = ProfileBackgroundManager.importImage(context, uri, 0.5f, 1f)
+            topHash = ProfileBackgroundManager.importImage(context, contentUri, 0.5f, 0f)
+            bottomHash = ProfileBackgroundManager.importImage(context, contentUri, 0.5f, 1f)
 
             val topBytes = ProfileBackgroundManager.loadWebp(context, topHash!!)!!
             val bottomBytes = ProfileBackgroundManager.loadWebp(context, bottomHash!!)!!
