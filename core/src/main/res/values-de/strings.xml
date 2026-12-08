@@ -862,4 +862,7 @@
 <string name="xr_horizon_tproxy_root_required">Für Transparent Proxy auf diesem Gerät ist Root-Zugriff erforderlich.</string>
     <string name="profile_background_focus_horizontal">Horizontaler Fokus: %1$d%%</string>
     <string name="profile_background_focus_vertical">Vertikaler Fokus: %1$d%%</string>
+    <string name="about_device_id_qr">QR-Code anzeigen</string>
+    <string name="about_device_id_share">ID teilen</string>
+    <string name="about_device_id_qr_title">QR-Code der Geräte-ID</string>
 </resources>
