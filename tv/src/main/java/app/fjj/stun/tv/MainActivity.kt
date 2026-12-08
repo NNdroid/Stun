@@ -88,6 +88,7 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
     private var remoteVpnDisclosurePromptVisible = false
+    private var selectedNodeUiGeneration = 0
     private var optionsDrawerClosing = false
     private var restoreNodeFocusAfterDrawerClose = false
 
@@ -998,10 +999,11 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun updateSelectedNodeUI() {
+        val generation = ++selectedNodeUiGeneration
         lifecycleScope.launch(Dispatchers.IO) {
             val selected = ProfileManager.getSelectedProfile(this@MainActivity)
             withContext(Dispatchers.Main) {
-                if (isFinishing || isDestroyed) return@withContext
+                if (isFinishing || isDestroyed || generation != selectedNodeUiGeneration) return@withContext
                 binding.tvSelectedNodeTitle.text =
                     if (selected.id.isNotEmpty() && selected.name.isNotEmpty())
                         "${selected.name} · ${profileTypeLabel(selected)}"
