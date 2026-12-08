@@ -603,7 +603,7 @@
     <string name="tv_latency_testing">测速中...</string>
     <string name="tv_switch_confirm_title">切换节点</string>
     <string name="tv_switch_confirm_message">当前已连接，切换到「%1$s」并重连吗？</string>
-    <string name="tv_switch_stop_timeout">VPN 未能停止，已取消节点切换。</string>
+    <string name="tv_vpn_stop_timeout">VPN 未能停止，已取消本次操作。</string>
     <string name="tv_web_no_auth_warning">已关闭认证：同网络内任何设备都可控制此电视。</string>
     <string name="auth_password_badge">密码</string>
     <string name="auth_private_key_badge">私钥</string>
