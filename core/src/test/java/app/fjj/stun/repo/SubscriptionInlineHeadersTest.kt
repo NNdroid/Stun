@@ -266,6 +266,17 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun subscriptionJsonEnvelopeCarriesAppearanceAndProfiles() {
+        val envelope = """{"subscription":{"appearance":{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}},"profiles":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        val appearance = SubscriptionManager.parseSubscriptionAppearance(envelope)
+        assertNotNull(appearance)
+        assertNotNull(SubscriptionAppearanceManager.parse(appearance))
+        val parsed = SubscriptionManager.parseSubscriptionPayload(envelope)
+        assertEquals(1, parsed.profiles.size)
+        assertEquals("A", parsed.profiles.single().name)
+    }
+
+    @Test
     fun subscriptionAppearanceInlineHeaderIsRecognizedWithoutChangingNodePayload() {
         val appearance = """{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}"""
         val inline = parse("#subscription-appearance: $appearance\n$NODES")
