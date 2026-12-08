@@ -1459,6 +1459,7 @@ object SubscriptionManager {
     )
     private const val MAX_INLINE_METADATA_ENTRIES = 64
     private const val MAX_INLINE_METADATA_VALUE_CHARS = 16 * 1024
+    private val INLINE_HEADER_KEY_REGEX = Regex("[a-z][a-z0-9._-]{0,63}")
 
     /**
      * 从响应体里摘出 `#` 开头的响应头声明，返回 `(headers, 剥净正文)`。
@@ -1496,7 +1497,7 @@ object SubscriptionManager {
             if (sep <= 0) continue // 没有键值分隔符：普通注释
             val key = payload.substring(0, sep).trim().lowercase(java.util.Locale.ROOT)
             // 限制键名和条数，避免把任意长注释伪装成元数据或制造不必要的内存占用。
-            if (!key.matches(Regex("[a-z][a-z0-9._-]{0,63}"))) continue
+            if (!INLINE_HEADER_KEY_REGEX.matches(key)) continue
             val value = payload.substring(sep + 1).trim()
             if (value.isEmpty() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) continue
             declarationCount++
