@@ -121,12 +121,12 @@ class ProfileAdapterTV(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        bind(holder, getItem(position))
+        bind(holder, getItem(position), position)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
         if (payloads.isEmpty()) {
-            bind(holder, getItem(position))
+            bind(holder, getItem(position), position)
             return
         }
         val profile = getItem(position)
@@ -141,13 +141,13 @@ class ProfileAdapterTV(
         }
     }
 
-    private fun bind(holder: ViewHolder, profile: Profile) {
+    private fun bind(holder: ViewHolder, profile: Profile, position: Int) {
         val context = holder.itemView.context
         // Make the left edge of the node grid deterministic: from the first column,
         // LEFT returns to the primary action. Other columns keep normal grid traversal.
         val spanCount = ((holder.itemView.parent as? RecyclerView)?.layoutManager as? GridLayoutManager)
             ?.spanCount ?: 1
-        holder.itemView.nextFocusLeftId = if (holder.bindingAdapterPosition % spanCount == 0) {
+        holder.itemView.nextFocusLeftId = if (position % spanCount == 0) {
             R.id.btnConnect
         } else {
             View.NO_ID
