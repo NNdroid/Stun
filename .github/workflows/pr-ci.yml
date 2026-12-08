@@ -548,6 +548,4 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            ./gradlew :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest \
-              --stacktrace --no-daemon --max-workers=2
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.fjj.stun.util.ProfileTransferCodecTest --stacktrace --no-daemon --max-workers=2
