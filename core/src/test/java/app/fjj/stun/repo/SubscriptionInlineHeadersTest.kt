@@ -121,6 +121,12 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun 扩展键允许下划线与点号() {
+        val inline = parse("#x_provider.theme: compact\n$NODES")
+        assertEquals("compact", inline.extensions["x_provider.theme"])
+    }
+
+    @Test
     fun 扩展声明重复时第一条优先() {
         val inline = parse("#x-provider: first\n#X-PROVIDER: second\n$NODES")
         assertEquals("first", inline.extensions["x-provider"])
