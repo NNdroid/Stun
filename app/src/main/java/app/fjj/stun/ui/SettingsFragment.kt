@@ -32,6 +32,8 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.fragment.app.viewModels
 import app.fjj.stun.BuildConfig
 import app.fjj.stun.backup.SettingsBackupSection
@@ -1247,17 +1249,17 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
         includeSecrets: Boolean,
         transferPassword: String?,
     ) {
-        val payload = try {
-            WebDavConfigQrCodec.encode(config, includeSecrets, transferPassword)
-        } catch (e: Exception) {
-            Toast.makeText(requireContext(), getString(CoreR.string.webdav_qr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
-            return
-        }
-        val bitmap = app.fjj.stun.util.QRUtils.generateQRCode(payload, 900, 900)
-        if (bitmap == null) {
-            Toast.makeText(requireContext(), CoreR.string.webdav_qr_failed_generic, Toast.LENGTH_LONG).show()
-            return
-        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = try {
+                withContext(Dispatchers.Default) {
+                    val payload = WebDavConfigQrCodec.encode(config, includeSecrets, transferPassword)
+                    app.fjj.stun.util.QRUtils.generateQRCode(payload, 900, 900)
+                        ?: throw IllegalStateException("QR renderer returned no bitmap")
+                }
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(CoreR.string.webdav_qr_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
+                return@launch
+            }
 
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
@@ -1291,6 +1293,7 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
             .setView(content)
             .setPositiveButton(CoreR.string.webdav_qr_done, null)
             .show()
+        }
     }
 
     private fun handleWebDavQrPayload(payload: String) {
@@ -1318,12 +1321,15 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
     }
 
     private fun decodeAndPreviewWebDavQr(payload: String, transferPassword: String?) {
-        val config = try {
-            WebDavConfigQrCodec.decode(payload, transferPassword, SettingsManager.allWebDavSectionIds().toSet())
-        } catch (_: Exception) {
-            Toast.makeText(requireContext(), CoreR.string.webdav_qr_invalid, Toast.LENGTH_LONG).show()
-            return
-        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val config = try {
+                withContext(Dispatchers.Default) {
+                    WebDavConfigQrCodec.decode(payload, transferPassword, SettingsManager.allWebDavSectionIds().toSet())
+                }
+            } catch (_: Exception) {
+                Toast.makeText(requireContext(), CoreR.string.webdav_qr_invalid, Toast.LENGTH_LONG).show()
+                return@launch
+            }
         val details = buildString {
             append(getString(CoreR.string.webdav_qr_preview_url, config.url))
             append("\n")
@@ -1342,6 +1348,7 @@ class SettingsFragment : Fragment(), GeoTagsPickerBottomSheet.OnTagsConfirmedLis
             .setNegativeButton(CoreR.string.cancel, null)
             .setPositiveButton(CoreR.string.webdav_qr_import_apply) { _, _ -> applyWebDavQrConfig(config) }
             .show()
+        }
     }
 
     private fun applyWebDavQrConfig(config: WebDavConfigQrCodec.Config) {
