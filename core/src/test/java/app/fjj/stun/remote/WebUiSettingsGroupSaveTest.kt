@@ -80,6 +80,26 @@ class WebUiSettingsGroupSaveTest {
         assertTrue("RecyclerView must not clip its children", rv.contains("android:clipChildren=\"false\""))
         assertTrue("RecyclerView must reserve horizontal focus space", rv.contains("android:paddingStart=\"20dp\"") && rv.contains("android:paddingEnd=\"20dp\""))
         assertTrue("Node cards need vertical separation for focus elevation", item.contains("android:layout_marginVertical=\"8dp\""))
-        assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.025f") && !adapter.contains("1.06f"))
+        assertTrue("Focused cards must remain keyboard/remote focusable", item.contains("android:focusable=\"true\""))
+        assertTrue("Focus hint must reserve row height instead of reflowing the grid", item.contains("android:visibility=\"invisible\""))
+        assertTrue("Focus state must animate scale and elevation", adapter.contains("1.035f") && adapter.contains("translationZ"))
+        assertTrue("Adapter must remember the last focused profile", adapter.contains("lastFocusedProfileId"))
+        assertTrue("Focus scale should remain within reserved bounds", adapter.contains("1.035f") && !adapter.contains("1.06f"))
+
+        val activity = readAsset("tv/src/main/java/app/fjj/stun/tv/MainActivity.kt")
+        assertTrue("RecyclerView focus must be forwarded to its descendants", activity.contains("ViewGroup.FOCUS_AFTER_DESCENDANTS"))
+        assertTrue("Returning from the options drawer must focus a node card, not the RecyclerView", activity.contains("focusProfileCard("))
+        assertTrue("List diff commits must restore the previously focused node", activity.contains("adapter.submitList(profiles) {"))
+        assertTrue("A timed-out stop must abort rather than start the old node again", activity.contains("Aborting node switch") && activity.contains("if (isVpnBusy())"))
+    }
+
+    @Test
+    fun `TV node-switch timeout feedback is translated in every supported locale`() {
+        val locales = listOf("", "-de", "-fr", "-ja", "-zh-rCN", "-zh-rTW")
+        for (locale in locales) {
+            val path = "core/src/main/res/values${locale}/strings.xml"
+            assertTrue("Missing tv_switch_stop_timeout in $path",
+                readAsset(path).contains("name=\"tv_switch_stop_timeout\""))
+        }
     }
 }
