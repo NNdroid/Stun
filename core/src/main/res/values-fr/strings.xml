@@ -848,4 +848,7 @@
 <string name="xr_horizon_tproxy_root_required">L’accès root est requis pour utiliser le proxy transparent sur cet appareil.</string>
     <string name="profile_background_focus_horizontal">Focus horizontal : %1$d%%</string>
     <string name="profile_background_focus_vertical">Focus vertical : %1$d%%</string>
+    <string name="about_device_id_qr">Afficher le QR code</string>
+    <string name="about_device_id_share">Partager l’identifiant</string>
+    <string name="about_device_id_qr_title">QR code de l’identifiant</string>
 </resources>
