@@ -1467,9 +1467,10 @@ object SubscriptionManager {
      * 允许有空格（`#content-disposition:` ≡ `# content-disposition:`），头名大小写不敏感。
      * 一条声明都没认到时**正文原样返回**，连重新拼接都不做（保住原始换行与缩进）。
      *
-     * 容错三条：
-     * 1. 没带冒号、或头名不在 [INLINE_HEADER_KEYS] 里的 `#` 行 → **当注释丢掉、不报错**。
-     *    这样既能写 `# 七星机场` 这类说明，也不会因为以后加头而让老版本炸掉。
+     * 容错规则：
+     * 1. 没带冒号或键名不合法的 `#` 行 → 当普通注释丢掉。
+     * 2. 已知键进入 headers；未知但语法合法的键进入 extensions，不会被静默丢弃。
+     * 3. 每个键只保留首次声明；条目数和值长度均有上限。
      * 2. 同一头名出现多次 → **以第一条为准**（自顶向下读符合"文件头"的直觉）。
      * 3. 值为空（`#x:`）→ 视同没声明，交给下一步沿用已存值。
      *
@@ -1495,7 +1496,7 @@ object SubscriptionManager {
             if (sep <= 0) continue // 没有键值分隔符：普通注释
             val key = payload.substring(0, sep).trim().lowercase(java.util.Locale.ROOT)
             // 限制键名和条数，避免把任意长注释伪装成元数据或制造不必要的内存占用。
-            if (!key.matches(Regex("[a-z][a-z0-9-]{0,63}"))) continue
+            if (!key.matches(Regex("[a-z][a-z0-9._-]{0,63}"))) continue
             val value = payload.substring(sep + 1).trim()
             if (value.isEmpty() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) continue
             declarationCount++
