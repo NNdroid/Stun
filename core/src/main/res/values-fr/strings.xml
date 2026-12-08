@@ -858,4 +858,8 @@
     <string name="about_device_name_clear">Effacer</string>
     <string name="about_device_name_saved">Nom de l’appareil enregistré</string>
     <string name="about_device_name_too_long">Utilisez au maximum %1$d caractères</string>
+    <string name="about_device_diagnostics_title">Informations sur l’appareil</string>
+    <string name="about_device_diagnostics_format">Android : %1$s\nNiveau d’API : %2$d\nFabricant : %3$s\nModèle : %4$s\nVersion de l’application : %5$s</string>
+    <string name="about_device_diagnostics_copy">Copier les informations de diagnostic</string>
+    <string name="about_device_diagnostics_copied">Informations de diagnostic copiées</string>
 </resources>

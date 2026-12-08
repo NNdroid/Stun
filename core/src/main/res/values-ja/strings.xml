@@ -871,4 +871,8 @@
     <string name="about_device_name_clear">クリア</string>
     <string name="about_device_name_saved">デバイス名を保存しました</string>
     <string name="about_device_name_too_long">%1$d文字以内で入力してください</string>
+    <string name="about_device_diagnostics_title">デバイス情報</string>
+    <string name="about_device_diagnostics_format">Android：%1$s\nAPI レベル：%2$d\nメーカー：%3$s\nモデル：%4$s\nアプリバージョン：%5$s</string>
+    <string name="about_device_diagnostics_copy">診断情報をコピー</string>
+    <string name="about_device_diagnostics_copied">診断情報をコピーしました</string>
 </resources>

@@ -872,4 +872,8 @@
     <string name="about_device_name_clear">Löschen</string>
     <string name="about_device_name_saved">Gerätename gespeichert</string>
     <string name="about_device_name_too_long">Maximal %1$d Zeichen verwenden</string>
+    <string name="about_device_diagnostics_title">Geräteinformationen</string>
+    <string name="about_device_diagnostics_format">Android: %1$s\nAPI-Level: %2$d\nHersteller: %3$s\nModell: %4$s\nApp-Version: %5$s</string>
+    <string name="about_device_diagnostics_copy">Diagnoseinformationen kopieren</string>
+    <string name="about_device_diagnostics_copied">Diagnoseinformationen kopiert</string>
 </resources>

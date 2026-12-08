@@ -872,4 +872,8 @@
     <string name="about_device_name_clear">清除</string>
     <string name="about_device_name_saved">裝置名稱已儲存</string>
     <string name="about_device_name_too_long">名稱不得超過 %1$d 個字元</string>
+    <string name="about_device_diagnostics_title">裝置資訊</string>
+    <string name="about_device_diagnostics_format">Android 版本：%1$s\nAPI 等級：%2$d\n製造商：%3$s\n型號：%4$s\n應用程式版本：%5$s</string>
+    <string name="about_device_diagnostics_copy">複製診斷資訊</string>
+    <string name="about_device_diagnostics_copied">診斷資訊已複製</string>
 </resources>
