@@ -309,13 +309,14 @@ class SubscriptionInlineHeadersTest {
     @Test
     fun unifiedParserExposesUnknownInlineMetadataWithoutChangingProfiles() {
         val parsed = SubscriptionManager.parseSubscription(
-            "#x-provider-theme: dark\\n#x-provider-options: {\\"density\\":\\"compact\\"}\\n$NODES"
+            "#x-provider-theme: dark\n#x-provider-options: {\"density\":\"compact\"}\n$NODES"
         )
 
         assertEquals("dark", parsed.inlineHeaders.extensions["x-provider-theme"])
         assertEquals("{\"density\":\"compact\"}", parsed.inlineHeaders.extensions["x-provider-options"])
         assertEquals("A", parsed.profiles.single().name)
     }
+
     @Test
     fun unifiedParserReturnsProfilesAppearanceAndDetectedEnvelopeFormat() {
         val appearance = """{"backgroundColor":"#123456"}"""
