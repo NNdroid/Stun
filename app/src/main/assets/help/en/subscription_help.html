@@ -142,6 +142,8 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
 
 
 <h3>Subscription card appearance (optional)</h3>
+<p>Inline metadata uses one declaration per line: <code># key: value</code>. Keys are case-insensitive; spaces after <code>#</code> are optional. Known keys are validated and applied by Stun. Other syntactically valid keys (for example <code>#x-provider-theme: dark</code>) are retained as extension metadata for future features or integrations, but have no effect unless Stun recognizes them. Lines beginning with <code>#</code> without a key/value separator are ordinary comments.</p>
+
 <p>A subscription may provide its own card background and icon. This is independent of each node's icon and background. Supply the JSON through the HTTP response header <code>subscription-appearance</code>, or as an inline declaration in the subscription file:</p>
 <pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
 <p>For a JSON-envelope subscription, the same metadata can be placed directly at <code>subscription.appearance</code>, with the node list in <code>profiles</code>. Existing top-level Profile arrays remain valid:</p>
