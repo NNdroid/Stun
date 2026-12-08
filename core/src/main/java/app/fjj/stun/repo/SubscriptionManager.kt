@@ -322,7 +322,11 @@ object SubscriptionManager {
             d.deleteNotIn(kept.keys.toList())
         }
         // 外观元数据按稳定 subId 单独存储，不增加 Room schema 迁移，也不与节点外观混用。
-        val incomingById = subs.filter { it.subId.isNotBlank() }.associateBy { it.subId }
+        val incomingById = subs.mapNotNull { entry ->
+            val resolvedId = entry.subId.takeIf { it.isNotBlank() }
+                ?: rows.firstOrNull { it.url == entry.url }?.subId
+            resolvedId?.let { it to entry }
+        }.toMap()
         rows.forEach { row ->
             incomingById[row.subId]?.appearanceJson?.takeIf { it.isNotBlank() }?.let {
                 SubscriptionAppearanceManager.saveConfig(context, row.subId, it)
