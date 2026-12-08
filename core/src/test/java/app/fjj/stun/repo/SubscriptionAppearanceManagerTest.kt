@@ -71,6 +71,11 @@ class SubscriptionAppearanceManagerTest {
         assertEquals("https://cdn.example.com/card.webp", effective!!.background!!.url)
         assertEquals("https://cdn.example.com/local.png", effective.icon!!.url)
 
+        assertTrue(SubscriptionAppearanceManager.saveConfig(context, subId, """{"reset":true}"""))
+        val afterReset = SubscriptionAppearanceManager.getEffectiveAppearance(context, subId, "")
+        assertNull(afterReset!!.background)
+        assertEquals("https://cdn.example.com/local.png", afterReset.icon!!.url)
+
         SubscriptionAppearanceManager.remove(context, subId)
     }
 }
