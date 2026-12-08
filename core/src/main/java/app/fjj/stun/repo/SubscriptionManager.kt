@@ -96,7 +96,9 @@ object SubscriptionManager {
         /** profile-web-page-url 解析出的首页地址（仅 http/https，无则为空） */
         val homePage: String = "",
         /** profile-update-interval 解析出的自动更新间隔（小时；0=未指定） */
-        val updateIntervalHours: Int = 0
+        val updateIntervalHours: Int = 0,
+        /** 可选订阅卡片外观 JSON；图片 URL/Base64 元数据随订阅备份，不直接存图片字节。 */
+        val appearanceJson: String = ""
     )
 
     /** [Subscription]（表行）→ [SubEntry]（对外模型）。附属数据（用量/计时/提醒标记）不对外。 */
@@ -262,7 +264,9 @@ object SubscriptionManager {
 
     /** 订阅列表（按面板展示顺序，即 `sortIndex`）。 */
     fun getSubscriptions(context: Context): List<SubEntry> =
-        dao(context).getAll().map { it.toEntry() }
+        dao(context).getAll().map { row ->
+            row.toEntry().copy(appearanceJson = SubscriptionAppearanceManager.getConfig(context, row.subId))
+        }
 
     /**
      * 覆盖式保存整个订阅列表：**入参顺序即展示顺序**；返回真正落库的列表（含补齐的 [SubEntry.subId]）。
@@ -310,16 +314,29 @@ object SubscriptionManager {
         }
 
         val rows = kept.values.toList()
+        val keptIds = kept.keys
         if (rows.isEmpty()) {
             d.deleteAll()
         } else {
             d.upsertAll(rows)
             d.deleteNotIn(kept.keys.toList())
         }
+        // 外观元数据按稳定 subId 单独存储，不增加 Room schema 迁移，也不与节点外观混用。
+        val incomingById = subs.filter { it.subId.isNotBlank() }.associateBy { it.subId }
+        rows.forEach { row ->
+            incomingById[row.subId]?.appearanceJson?.takeIf { it.isNotBlank() }?.let {
+                SubscriptionAppearanceManager.saveConfig(context, row.subId, it)
+            }
+        }
+        existing.filter { it.subId !in keptIds }.forEach {
+            SubscriptionAppearanceManager.remove(context, it.subId)
+        }
         // 名称缓存就地重建成最新快照，而不是置空等懒加载：增/删/改名都从这里过，
         // 置空的话下一次节点列表 bind（主线程）就得查一次库 —— 正是要避开的那个卡顿。
         subNameCache = rows.associate { it.subId to it.name.trim() }
-        return rows.map { it.toEntry() }
+        return rows.map { row ->
+            row.toEntry().copy(appearanceJson = SubscriptionAppearanceManager.getConfig(context, row.subId))
+        }
     }
 
     /**
@@ -726,7 +743,13 @@ object SubscriptionManager {
      *    "没找到就 `subs.add(0, …)`" 同义：同步一个不在列表里的链接就等于把它加进列表）。
      */
     private fun ensureSubscription(context: Context, entry: SubEntry): SubEntry {
-        if (entry.subId.isNotBlank()) return entry
+        if (entry.subId.isNotBlank()) {
+            return entry.copy(
+                appearanceJson = entry.appearanceJson.ifBlank {
+                    SubscriptionAppearanceManager.getConfig(context, entry.subId)
+                }
+            )
+        }
         val d = dao(context)
         d.getByUrl(entry.url)?.let { return entry.copy(subId = it.subId) }
         val front = (d.getAll().minOfOrNull { it.sortIndex } ?: 0) - 1
@@ -739,7 +762,12 @@ object SubscriptionManager {
             sortIndex = front
         )
         d.upsert(row)
-        return entry.copy(subId = row.subId)
+        return entry.copy(
+            subId = row.subId,
+            appearanceJson = entry.appearanceJson.ifBlank {
+                SubscriptionAppearanceManager.getConfig(context, row.subId)
+            }
+        )
     }
 
     /**
@@ -835,6 +863,8 @@ object SubscriptionManager {
                 // 文件内自带的 `#头名: 值` 声明（静态托管没法自定义响应头时的兜底）。
                 // 优先级：真响应头 > 文件内声明 > 上次已存值（后者由 mergeHeaderMeta 兜）。
                 val inline = parseInlineHeaders(body)
+                val httpAppearance = resp.header("subscription-appearance")?.trim().orEmpty()
+                val appearanceJson = httpAppearance.ifBlank { inline.headers["subscription-appearance"].orEmpty() }
                 val meta = resolveHeaderMeta(httpName, httpHomePage, httpIntervalHours, inline)
                 val name = meta.name
                 val homePage = meta.homePage
@@ -919,6 +949,13 @@ object SubscriptionManager {
 
                 // 持久化订阅链接 + 响应头解析出的元信息（名称/首页/更新间隔）
                 persistSubscriptionMeta(context, sub, name, homePage, intervalHours)
+                if (appearanceJson.isNotBlank()) {
+                    if (SubscriptionAppearanceManager.saveConfig(context, sub.subId, appearanceJson)) {
+                        StunLogger.i(TAG, "Subscription appearance metadata updated for subId=${sub.subId}")
+                    } else {
+                        StunLogger.w(TAG, "Ignoring invalid subscription-appearance metadata for subId=${sub.subId}")
+                    }
+                }
                 StunLogger.d(
                     TAG,
                     "Sync finished [$subUrl]: ${importedProfiles.size} parsed -> +$imported ~$updated -$removed; " +
@@ -1306,7 +1343,8 @@ object SubscriptionManager {
         "content-disposition",
         "profile-web-page-url",
         "profile-update-interval",
-        "subscription-userinfo"
+        "subscription-userinfo",
+        "subscription-appearance"
     )
 
     /**
