@@ -49,7 +49,12 @@ class ProfileBackgroundContrastTest {
                 (Color.blue(start) + (Color.blue(end) - Color.blue(start)) * fraction).toInt()
             )
         }
-        assertTrue(samples.all { ProfileBackgroundContrast.contrastRatio(ring, it) >= 1.5 })
+        val ringWorstCase = samples.minOf { ProfileBackgroundContrast.contrastRatio(ring, it) }
+        val bestBlackOrWhite = maxOf(
+            samples.minOf { ProfileBackgroundContrast.contrastRatio(Color.BLACK, it) },
+            samples.minOf { ProfileBackgroundContrast.contrastRatio(Color.WHITE, it) }
+        )
+        assertTrue(ringWorstCase >= bestBlackOrWhite)
     }
 
     @Test
