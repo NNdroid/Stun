@@ -77,6 +77,8 @@ object SubscriptionAppearanceManager {
         val url = obj.get("url")?.asString?.trim().orEmpty()
         val data = obj.get("data")?.asString?.trim().orEmpty()
         val format = obj.get("format")?.asString?.lowercase().orEmpty()
+        val encoding = obj.get("encoding")?.asString?.lowercase().orEmpty()
+        if (encoding.isNotBlank() && encoding != "base64") return null
         if (url.isNotBlank() && !isSafeImageUrl(url)) return null
         if (data.isNotBlank() && data.length > ((MAX_SOURCE_BYTES + 2) / 3) * 4 + 128) return null
         if (url.isBlank() && data.isBlank()) return null
