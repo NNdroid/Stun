@@ -13,6 +13,9 @@
     <string name="about_telegram">Telegram-Kanal</string>
     <string name="about_privacy_policy">Datenschutzerklärung</string>
     <string name="about_version_format">%1$s (Core %2$s)</string>
+    <string name="about_device_id">Geräte-ID (devId)</string>
+    <string name="about_device_id_copy">Geräte-ID kopieren</string>
+    <string name="about_device_id_copied">Geräte-ID kopiert</string>
 
     <string name="status_disconnected">Getrennt</string>
     <string name="status_connected">Verbunden</string>
