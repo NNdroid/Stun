@@ -89,6 +89,8 @@ class MainActivity : FragmentActivity() {
     private var tvTrafficTotalView: TextView? = null
     private var lastEngineError: String? = null
     private var remoteVpnDisclosurePromptVisible = false
+    private var optionsDrawerClosing = false
+    private var restoreNodeFocusAfterDrawerClose = false
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -579,6 +581,7 @@ class MainActivity : FragmentActivity() {
             binding.sidebarDimOverlay.visibility = View.GONE
         }.start()
 
+        optionsDrawerClosing = true
         binding.profileOptionsSidebar.animate().cancel()
         binding.profileOptionsSidebar.animate()
             .translationX(binding.profileOptionsSidebar.width
@@ -587,7 +590,9 @@ class MainActivity : FragmentActivity() {
             .setDuration(200)
             .withEndAction {
                 binding.profileOptionsSidebar.visibility = View.GONE
-                if (restoreFocus) {
+                optionsDrawerClosing = false
+                if (restoreFocus || restoreNodeFocusAfterDrawerClose) {
+                    restoreNodeFocusAfterDrawerClose = false
                     focusProfileCard(
                         adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
                     )
@@ -759,9 +764,13 @@ class MainActivity : FragmentActivity() {
             .also { dialog ->
                 dialog.setOnDismissListener {
                     if (!isFinishing && !isDestroyed) {
-                        focusProfileCard(
-                            adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
-                        )
+                        if (optionsDrawerClosing) {
+                            restoreNodeFocusAfterDrawerClose = true
+                        } else {
+                            focusProfileCard(
+                                adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                            )
+                        }
                     }
                 }
             }
