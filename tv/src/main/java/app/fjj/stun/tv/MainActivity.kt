@@ -540,7 +540,8 @@ class MainActivity : FragmentActivity() {
             testSingleProfileLatency(profile)
         }
         binding.btnOptionDelete.setOnClickListener {
-            hideOptionsSidebar()
+            // The confirmation dialog owns focus while the drawer closes.
+            hideOptionsSidebar(restoreFocus = false)
             confirmDeleteProfile(profile)
         }
         binding.sidebarDimOverlay.setOnClickListener { hideOptionsSidebar() }
@@ -571,7 +572,7 @@ class MainActivity : FragmentActivity() {
             .start()
     }
 
-    private fun hideOptionsSidebar(): Boolean {
+    private fun hideOptionsSidebar(restoreFocus: Boolean = true): Boolean {
         if (binding.profileOptionsSidebar.visibility != View.VISIBLE) return false
 
         binding.sidebarDimOverlay.animate().alpha(0f).setDuration(250).withEndAction {
@@ -586,9 +587,11 @@ class MainActivity : FragmentActivity() {
             .setDuration(200)
             .withEndAction {
                 binding.profileOptionsSidebar.visibility = View.GONE
-                focusProfileCard(
-                    adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
-                )
+                if (restoreFocus) {
+                    focusProfileCard(
+                        adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                    )
+                }
             }
             .start()
         return true
@@ -752,6 +755,16 @@ class MainActivity : FragmentActivity() {
                 }
             }
             .setNegativeButton(getString(CoreR.string.cancel), null)
+            .create()
+            .also { dialog ->
+                dialog.setOnDismissListener {
+                    if (!isFinishing && !isDestroyed) {
+                        focusProfileCard(
+                            adapter.lastFocusedProfileId ?: SettingsManager.getSelectedProfileId(this)
+                        )
+                    }
+                }
+            }
             .show()
     }
 
