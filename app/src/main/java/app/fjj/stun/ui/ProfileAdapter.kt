@@ -112,7 +112,7 @@ class ProfileAdapter(
             }
             if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
                 val remote = profile.iconType == Profile.ICON_TYPE_URL
-                val iconSource = if (remote) profile.iconUrl else profile.iconValue
+                val iconSource = if (remote) profile.iconValue else profile.iconValue
                 ProfileImageLoader.load(
                     ivAvatarImage,
                     "avatar:${profile.id}:$iconSource",
@@ -361,7 +361,7 @@ class ProfileAdapter(
             Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val context = binding.root.context
                 val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                val imageSource = if (remote) profile.backgroundImageUrl else profile.backgroundImageHash
+                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                 binding.cardView.setCardBackgroundColor(fallbackColor)
                 image.setImageDrawable(null)
                 image.clearColorFilter()
