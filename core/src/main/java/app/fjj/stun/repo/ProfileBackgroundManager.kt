@@ -92,7 +92,10 @@ object ProfileBackgroundManager {
         val dir = directory(context)
         if (!dir.exists() && !dir.mkdirs()) error("Unable to create background storage")
         val target = File(dir, "$hash.webp")
-        if (!target.isFile || target.length() != bytes.size.toLong()) {
+        val targetMatches = target.isFile &&
+            target.length() == bytes.size.toLong() &&
+            runCatching { target.readBytes().contentEquals(bytes) }.getOrDefault(false)
+        if (!targetMatches) {
             val temp = File(dir, ".$hash.tmp")
             try {
                 FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
