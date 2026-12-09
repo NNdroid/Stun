@@ -194,18 +194,15 @@ abstract class AppDatabase : RoomDatabase() {
                 "`sortIndex` INTEGER NOT NULL, `extensionMetadataJson` TEXT NOT NULL, " +
                 "PRIMARY KEY(`subId`))"
 
+        private val SUBSCRIPTIONS_V30_TEMP_TABLE_DDL =
+            SUBSCRIPTIONS_V30_TABLE_DDL.replace(
+                "CREATE TABLE IF NOT EXISTS `subscriptions`",
+                "CREATE TABLE `subscriptions_new_v30`"
+            )
+
         val MIGRATION_29_30 = object : Migration(29, 30) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    "CREATE TABLE `subscriptions_new_v30` (" +
-                        "`subId` TEXT NOT NULL, `url` TEXT NOT NULL, `pin` TEXT NOT NULL, " +
-                        "`name` TEXT NOT NULL, `homePage` TEXT NOT NULL, " +
-                        "`updateIntervalHours` INTEGER NOT NULL, `lastSyncTime` INTEGER NOT NULL, " +
-                        "`syncCount` INTEGER NOT NULL, `usageJson` TEXT NOT NULL, " +
-                        "`notifiedOverquota` INTEGER NOT NULL, `notifiedExpiring` INTEGER NOT NULL, " +
-                        "`sortIndex` INTEGER NOT NULL, `extensionMetadataJson` TEXT NOT NULL, " +
-                        "PRIMARY KEY(`subId`))"
-                )
+                db.execSQL(SUBSCRIPTIONS_V30_TEMP_TABLE_DDL)
                 db.execSQL(
                     "INSERT INTO `subscriptions_new_v30` " +
                         "(`subId`, `url`, `pin`, `name`, `homePage`, `updateIntervalHours`, " +
