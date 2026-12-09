@@ -180,7 +180,7 @@ object ProfileValidation {
                 backgroundType = Profile.BACKGROUND_TYPE_DEFAULT,
                 backgroundImageHash = ""
             )
-            cleanedIcon.backgroundType != Profile.BACKGROUND_TYPE_IMAGE && cleanedIcon.backgroundImageHash.isNotEmpty() ->
+            cleanedIcon.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) && cleanedIcon.backgroundImageHash.isNotEmpty() ->
                 cleanedIcon.copy(backgroundImageHash = "")
             else -> cleanedIcon
         }
