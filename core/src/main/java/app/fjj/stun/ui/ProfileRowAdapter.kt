@@ -11,6 +11,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileImageLoader
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -188,7 +189,11 @@ abstract class ProfileRowAdapter(
                     ProfileImageLoader.load(
                         image,
                         "background:${profile.id}:$hash",
-                        { ProfileBackgroundManager.loadBitmap(context, hash) }
+                        {
+                            if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                                context, hash, profile.backgroundFocusX, profile.backgroundFocusY
+                            ) else ProfileBackgroundManager.loadBitmap(context, hash)
+                        }
                     ) { bitmap ->
                         if (bitmap != null) {
                             views.card.setCardBackgroundColor(Color.TRANSPARENT)
