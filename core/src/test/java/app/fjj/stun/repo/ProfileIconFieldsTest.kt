@@ -37,9 +37,9 @@ class ProfileIconFieldsTest {
             profile
         )
         assertEquals(Profile.ICON_TYPE_URL, profile.iconType)
-        assertEquals(url, profile.iconUrl)
+        assertEquals(url, profile.iconValue)
         assertEquals(Profile.BACKGROUND_TYPE_URL, profile.backgroundType)
-        assertEquals(url, profile.backgroundImageUrl)
+        assertEquals(url, profile.backgroundImageHash)
 
         val created = ProfileFields.createFrom(
             ProfileArgReader.of(mapOf(
@@ -52,9 +52,9 @@ class ProfileIconFieldsTest {
             "remote"
         )
         assertEquals(Profile.ICON_TYPE_URL, created.iconType)
-        assertEquals(url, created.iconUrl)
+        assertEquals(url, created.iconValue)
         assertEquals(Profile.BACKGROUND_TYPE_URL, created.backgroundType)
-        assertEquals(url, created.backgroundImageUrl)
+        assertEquals(url, created.backgroundImageHash)
     }
 
     @Test
