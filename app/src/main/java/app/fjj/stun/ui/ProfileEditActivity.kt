@@ -2044,17 +2044,21 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             previewTitle.setTextColor(textColor)
             previewAddress.setTextColor(textColor)
         }
-        if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue.isNotBlank()) {
-            val iconDigest = currentProfile.iconValue
+        if ((currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue.isNotBlank()) ||
+            (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconUrl.isNotBlank())
+        ) {
+            val remoteIcon = currentProfile.iconType == Profile.ICON_TYPE_URL
+            val iconSource = if (remoteIcon) currentProfile.iconUrl else currentProfile.iconValue
             lifecycleScope.launch {
                 val bitmap = withContext(Dispatchers.IO) {
-                    ProfileIconManager.loadWebp(this@ProfileEditActivity, iconDigest)?.let {
+                    if (remoteIcon) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, iconSource)
+                    else ProfileIconManager.loadWebp(this@ProfileEditActivity, iconSource)?.let {
                         BitmapFactory.decodeByteArray(it, 0, it.size)
                     }
                 }
-                if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
-                    currentProfile.iconValue == iconDigest && bitmap != null
-                ) {
+                val stillSelected = if (remoteIcon) currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconUrl == iconSource
+                    else currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue == iconSource
+                if (stillSelected && bitmap != null) {
                     previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
                         android.widget.ImageView.ScaleType.FIT_CENTER
                     } else {
@@ -2121,8 +2125,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 backgroundDraft = draft.copy(backgroundImageUrl = it?.toString()?.trim().orEmpty())
                 loadedBackgroundHash = null
                 requestedBackgroundHash = null
-                updatePreview()
             }
+        }
+        backgroundUrlInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                updatePreview()
+                true
+            } else false
+        }
+        backgroundUrlInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) updatePreview()
         }
         angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
