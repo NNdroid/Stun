@@ -344,13 +344,13 @@ object ProfileFields {
         p.favorite = bool(r, "favorite") ?: d.favorite
         p.iconType = enum(
             r, "iconType",
-            setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
+            setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
         ) ?: d.iconType
         p.iconValue = str(r, "iconValue") ?: d.iconValue
         p.iconUrl = str(r, "iconUrl") ?: d.iconUrl
         p.backgroundType = enum(
             r, "backgroundType",
-            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE)
+            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)
         ) ?: d.backgroundType
         p.backgroundColor = str(r, "backgroundColor") ?: d.backgroundColor
         p.backgroundColorEnd = str(r, "backgroundColorEnd") ?: d.backgroundColorEnd
