@@ -192,8 +192,8 @@
                 app:layout_constraintBottom_toBottomOf="parent">
 
                 <FrameLayout
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/bg_connection_avatar"
                     android:clipToOutline="true">
 
