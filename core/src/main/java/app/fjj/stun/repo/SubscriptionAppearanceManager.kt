@@ -63,7 +63,8 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:icon:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
-        }.toSet()
+        }.toSet() + prefs.all.keys.filter { it.startsWith("image:icon:") }
+            .mapNotNull { prefs.getString(it, null)?.takeIf(imageHashPattern::matches) }.toSet()
     }
 
     /**
@@ -90,7 +91,8 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:background:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
-        }.toSet()
+        }.toSet() + prefs.all.keys.filter { it.startsWith("image:background:") }
+            .mapNotNull { prefs.getString(it, null)?.takeIf(imageHashPattern::matches) }.toSet()
     }
 
     data class ImageSource(
@@ -267,6 +269,14 @@ object SubscriptionAppearanceManager {
         val source = appearance.icon ?: return null
         return loadImage(context, source, background = false)
     }
+
+    /** Load a node-level HTTPS image URL through the same bounded downloader and cache. */
+    fun loadProfileIconBitmap(context: Context, url: String): Bitmap? =
+        if (isSafeImageUrl(url)) loadImage(context, ImageSource(url = url), background = false) else null
+
+    /** Load a node-level HTTPS background URL through the same bounded downloader and cache. */
+    fun loadProfileBackgroundBitmap(context: Context, url: String, focusX: Float = 0.5f, focusY: Float = 0.5f): Bitmap? =
+        if (isSafeImageUrl(url)) loadImage(context, ImageSource(url = url), background = true, focusX, focusY) else null
 
     private fun loadImage(
         context: Context,
