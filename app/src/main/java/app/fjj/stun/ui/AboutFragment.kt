@@ -250,7 +250,7 @@ class AboutFragment : Fragment() {
         val currentVersion = AppUtils.getAppVersion(requireContext())
         updateCheckJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(currentVersion) }
+                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(requireContext(), currentVersion) }
             }
             val currentBinding = _binding ?: return@launch
             currentBinding.btnCheckUpdates.isEnabled = true
@@ -259,7 +259,7 @@ class AboutFragment : Fragment() {
                     when (checked.updateAvailable) {
                         true -> {
                             currentBinding.tvUpdateStatus.text = getString(
-                                CoreR.string.update_available_format, checked.release.tagName
+                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_available_format, checked.release.tagName
                             )
                             androidx.appcompat.app.AlertDialog.Builder(requireContext())
                                 .setTitle(CoreR.string.update_available_title)
@@ -278,7 +278,7 @@ class AboutFragment : Fragment() {
                         }
                         false -> {
                             currentBinding.tvUpdateStatus.text = getString(
-                                CoreR.string.update_latest_format, checked.release.tagName
+                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_latest_format, checked.release.tagName
                             )
                             if (showNoUpdate) android.widget.Toast.makeText(
                                 requireContext(), CoreR.string.update_already_latest,
