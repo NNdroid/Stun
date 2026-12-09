@@ -184,8 +184,10 @@ object ProfileValidation {
                 cleanedIcon.copy(backgroundImageHash = "")
             else -> cleanedIcon
         }
-        val focusX = cleanedBackground.backgroundFocusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-        val focusY = cleanedBackground.backgroundFocusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val focusX = if (cleanedBackground.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f
+            else cleanedBackground.backgroundFocusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
+        val focusY = if (cleanedBackground.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f
+            else cleanedBackground.backgroundFocusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
         val cleaned = if (focusX != cleanedBackground.backgroundFocusX || focusY != cleanedBackground.backgroundFocusY) {
             cleanedBackground.copy(backgroundFocusX = focusX, backgroundFocusY = focusY)
         } else cleanedBackground
