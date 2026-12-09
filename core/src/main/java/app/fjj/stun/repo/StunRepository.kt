@@ -161,7 +161,7 @@ object StunRepository {
         val loss = attempts.count { it == null } * 100.0 / attempts.size
         if (samples.isEmpty()) {
             // A measured window with no successful probes is 100% loss, not "unknown".
-            connectionQuality.postValue(QualityCalculator.compute(-1L, -1L, loss, changes))
+            connectionQuality.postValue(QualityCalculator.compute(p95Ms = -1L, httpP95Ms = -1L, totalJitterMs = -1L, httpJitterMs = -1L, lossPercent = loss, exitChanges = changes))
             connectionQualityStats.postValue(ConnectionQualityStats.unknown.copy(
                 totalSamples = attempts.size,
                 successfulSamples = 0,
