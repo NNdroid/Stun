@@ -1372,7 +1372,6 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (ProfileValidation.isSafeAppearanceUrl(url)) {
                     currentProfile = currentProfile.copy(
                         iconType = Profile.ICON_TYPE_URL,
-                        iconValue = "",
                         iconValue = url
                     )
                     renderProfileIcon(currentProfile)
@@ -1387,8 +1386,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private fun applyProfileIcon(type: String, value: String) {
         currentProfile = currentProfile.copy(
             iconType = type,
-            iconValue = value,
-            iconValue = if (type == Profile.ICON_TYPE_URL) currentProfile.iconValue else ""
+            iconValue = value
         )
         renderProfileIcon(currentProfile)
     }
@@ -2202,8 +2200,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundColor = start.ifBlank { draft.backgroundColor },
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
                     backgroundGradientAngle = angle.progress,
-                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else "",
-                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash else "",
+                    backgroundImageHash = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) draft.backgroundImageHash else "",
                     backgroundFocusX = draft.backgroundFocusX.coerceIn(0f, 1f),
                     backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f)
                 )
