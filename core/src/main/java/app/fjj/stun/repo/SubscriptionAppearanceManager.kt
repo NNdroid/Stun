@@ -43,12 +43,27 @@ object SubscriptionAppearanceManager {
      */
     internal fun referencedIconHashes(context: Context): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.all.asSequence()
-            .filter { (key, value) ->
-                key.startsWith("image:icon:") && value is String && imageHashPattern.matches(value)
+        val subIds = prefs.all.keys.mapNotNull { key ->
+            when {
+                key.startsWith("config:") -> key.removePrefix("config:")
+                key.startsWith("override:") -> key.removePrefix("override:")
+                else -> null
             }
-            .map { it.value as String }
-            .toSet()
+        }.filter { it.isNotBlank() }.toSet()
+
+        // Resolve references from the current effective configuration rather than every historical
+        // image cache entry. Removed/replaced subscription images can then become collectible.
+        return subIds.mapNotNull { subId ->
+            val effective = mergeAppearance(
+                parse(prefs.getString("config:$subId", null)),
+                parse(prefs.getString("override:$subId", null))
+            )
+            val source = effective?.icon ?: return@mapNotNull null
+            val identity = if (source.url.isNotBlank()) source.url else source.data
+            if (identity.isBlank()) return@mapNotNull null
+            val cacheKey = "image:icon:" + sha256(identity.toByteArray())
+            prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
+        }.toSet()
     }
 
     data class ImageSource(
