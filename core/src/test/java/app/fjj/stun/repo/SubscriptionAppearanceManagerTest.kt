@@ -51,6 +51,17 @@ class SubscriptionAppearanceManagerTest {
     }
 
     @Test
+    fun rejectsSpecialPurposeAndTranslationAddressRanges() {
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[64:ff9b::a00:1]/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[64:ff9b:1::a00:1]/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[2002:c0a8:0101::1]/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://192.0.0.8/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://192.88.99.1/image.webp"))
+        assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://100.64.0.1/image.webp"))
+    }
+
+    @Test
     fun rejectsUnsafeOrOversizedImageSources() {
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("http://cdn.example.com/a.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://user:pass@cdn.example.com/a.webp"))
