@@ -136,6 +136,19 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun subEntry提供统一扩展元数据读取入口并容忍损坏快照() {
+        val entry = SubscriptionManager.SubEntry(
+            extensionMetadataJson = """{"x-provider-theme":"dark","x-provider-options":"compact"}"""
+        )
+        assertEquals(
+            mapOf("x-provider-theme" to "dark", "x-provider-options" to "compact"),
+            entry.extensions
+        )
+        assertTrue(SubscriptionManager.SubEntry().extensions.isEmpty())
+        assertTrue(SubscriptionManager.SubEntry(extensionMetadataJson = "not-json").extensions.isEmpty())
+    }
+
+    @Test
     fun 未知声明大小写不敏感_保留冒号与JSON值() {
         val value = """{"endpoint":"https://cdn.example.com/a:b","enabled":true}"""
         val inline = parse("# X-Subscription-Theme : $value\n$NODES")
