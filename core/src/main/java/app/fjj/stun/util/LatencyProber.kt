@@ -83,7 +83,7 @@ object LatencyProber {
                         // pingNodes is synchronous and may finish after stop() cancelled this job.
                         // Never let that stale result repopulate a cleared session history.
                         if (!isActive) return@launch
-                        StunRepository.recordLatencyAttempt(result?.totalMs)
+                        StunRepository.recordLatencyAttempt(result)
                         if (result != null) {
                             latestSuccess = result
                             lastBreakdown = result
