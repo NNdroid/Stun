@@ -92,12 +92,21 @@ object ProfileBackgroundManager {
         val dir = directory(context)
         if (!dir.exists() && !dir.mkdirs()) error("Unable to create background storage")
         val target = File(dir, "$hash.webp")
-        if (!target.isFile || target.length() != bytes.size.toLong()) {
+        val targetMatches = target.isFile &&
+            target.length() == bytes.size.toLong() &&
+            runCatching { target.readBytes().contentEquals(bytes) }.getOrDefault(false)
+        if (!targetMatches) {
             val temp = File(dir, ".$hash.tmp")
             try {
                 FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
-                if (target.exists()) target.delete()
-                check(temp.renameTo(target)) { "Unable to save background image" }
+                // Same-directory rename atomically replaces the previous cache entry.
+                // Deleting first would expose a window where concurrent readers see no file.
+                java.nio.file.Files.move(
+                    temp.toPath(),
+                    target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
             } finally { if (temp.exists()) temp.delete() }
         }
         return hash
