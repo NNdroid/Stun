@@ -27,25 +27,48 @@ object ReleaseUpdateChecker {
         val fromCache: Boolean = false,
     )
 
+    private data class ParsedVersion(val scheme: String, val parts: List<Long>)
+
     /**
-     * Stun's CI release versions are v1.0.YYYYMMDD.commitCount-shortHash.
-     * Local/dev versions (currently 1.12) are intentionally incomparable rather than
-     * being guessed from unrelated version-name components.
+     * Supports CI-generated tags and manually supplied semantic versions.
+     * Mixed schemes are deliberately incomparable.
      */
     fun isNewerRelease(currentVersion: String, releaseTag: String): Boolean? {
-        val current = parseCiVersion(currentVersion) ?: return null
-        val latest = parseCiVersion(releaseTag) ?: return null
-        for (i in current.indices) {
-            if (latest[i] != current[i]) return latest[i] > current[i]
+        val current = parseVersion(currentVersion) ?: return null
+        val latest = parseVersion(releaseTag) ?: return null
+        if (current.scheme != latest.scheme) return null
+        for (i in current.parts.indices) {
+            if (latest.parts[i] != current.parts[i]) return latest.parts[i] > current.parts[i]
         }
         return false
     }
 
-    private fun parseCiVersion(value: String): List<Long>? {
-        val match = Regex("^v?1\\.0\\.(\\d{8})\\.(\\d+)-[0-9a-fA-F]{7,}$")
-            .matchEntire(value.trim()) ?: return null
-        return listOf(1L, 0L, match.groupValues[1].toLongOrNull() ?: return null,
-            match.groupValues[2].toLongOrNull() ?: return null)
+    private fun parseVersion(value: String): ParsedVersion? {
+        val normalized = value.trim()
+        val ci = Regex("^v?1\\.0\\.(\\d{8})\\.(\\d+)-[0-9a-fA-F]{7,}$")
+            .matchEntire(normalized)
+        if (ci != null) {
+            return ParsedVersion(
+                "ci",
+                listOf(
+                    ci.groupValues[1].toLongOrNull() ?: return null,
+                    ci.groupValues[2].toLongOrNull() ?: return null,
+                ),
+            )
+        }
+
+        // Local debug/release suffixes do not change the underlying app version.
+        val semantic = Regex(
+            "^v?(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-(?:debug|release)\\+[0-9a-fA-F]+)?$",
+        ).matchEntire(normalized) ?: return null
+        return ParsedVersion(
+            "semver",
+            listOf(
+                semantic.groupValues[1].toLongOrNull() ?: return null,
+                semantic.groupValues[2].toLongOrNull() ?: return null,
+                semantic.groupValues[3].ifEmpty { "0" }.toLongOrNull() ?: return null,
+            ),
+        )
     }
 
     @Throws(Exception::class)
