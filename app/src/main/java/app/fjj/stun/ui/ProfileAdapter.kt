@@ -371,7 +371,9 @@ class ProfileAdapter(
                     "background:${profile.id}:$imageSource",
                     {
                         if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
-                            context, imageSource, profile.backgroundFocusX, profile.backgroundFocusY
+                            context, imageSource,
+                            if (remote) 0.5f else profile.backgroundFocusX,
+                            if (remote) 0.5f else profile.backgroundFocusY
                         ) else ProfileBackgroundManager.loadBitmap(context, imageSource)
                     }
                 ) { bitmap ->
