@@ -35,6 +35,21 @@ object SubscriptionAppearanceManager {
         val value: Appearance?
     )
     private val appearanceCache = ConcurrentHashMap<String, CachedAppearance>()
+    private val imageHashPattern = Regex("^[0-9a-f]{64}$")
+
+    /**
+     * Subscription icons share ProfileIconManager's content-addressed directory with node icons.
+     * Include their persisted cache references when the profile collector sweeps orphaned files.
+     */
+    internal fun referencedIconHashes(context: Context): Set<String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.all.asSequence()
+            .filter { (key, value) ->
+                key.startsWith("image:icon:") && value is String && imageHashPattern.matches(value)
+            }
+            .map { it.value as String }
+            .toSet()
+    }
 
     data class ImageSource(
         val url: String = "",
