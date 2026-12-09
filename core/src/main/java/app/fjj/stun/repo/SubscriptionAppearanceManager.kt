@@ -41,7 +41,7 @@ object SubscriptionAppearanceManager {
      * Subscription icons share ProfileIconManager's content-addressed directory with node icons.
      * Include their persisted cache references when the profile collector sweeps orphaned files.
      */
-    internal fun referencedIconHashes(context: Context): Set<String> {
+    internal fun referencedIconHashes(context: Context, profileUrls: Set<String> = emptySet()): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val subIds = prefs.all.keys.mapNotNull { key ->
             when {
@@ -63,15 +63,17 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:icon:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
-        }.toSet() + prefs.all.keys.filter { it.startsWith("image:icon:") }
-            .mapNotNull { prefs.getString(it, null)?.takeIf(imageHashPattern::matches) }.toSet()
+        }.toSet() + profileUrls.mapNotNull { url ->
+            val key = "image:icon:" + sha256(url.toByteArray())
+            prefs.getString(key, null)?.takeIf(imageHashPattern::matches)
+        }.toSet()
     }
 
     /**
      * Backgrounds use a separate content-addressed directory from node/subscription icons.
      * Keep active subscription background cache entries alive during profile asset collection.
      */
-    internal fun referencedBackgroundHashes(context: Context): Set<String> {
+    internal fun referencedBackgroundHashes(context: Context, profileUrls: Set<String> = emptySet()): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val subIds = prefs.all.keys.mapNotNull { key ->
             when {
@@ -91,8 +93,10 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:background:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
-        }.toSet() + prefs.all.keys.filter { it.startsWith("image:background:") }
-            .mapNotNull { prefs.getString(it, null)?.takeIf(imageHashPattern::matches) }.toSet()
+        }.toSet() + profileUrls.mapNotNull { url ->
+            val key = "image:background:" + sha256(url.toByteArray())
+            prefs.getString(key, null)?.takeIf(imageHashPattern::matches)
+        }.toSet()
     }
 
     data class ImageSource(
