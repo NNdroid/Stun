@@ -280,9 +280,9 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
      * 编辑中的输入回写到草稿。只改内存、不 submit —— submit 会触发重绑，
      * 打断正在进行的输入（光标跳动、拼音组合被打断）。
      */
-    private fun onDraftChanged(id: Long, url: String, pin: String, name: String) {
+    private fun onDraftChanged(id: Long, url: String, pin: String, name: String, intervalHours: Int) {
         if (rows.none { it.id == id }) return
-        drafts[id] = Draft(url, pin, name)
+        drafts[id] = Draft(url, pin, name, intervalHours)
     }
 
     /**
@@ -293,7 +293,7 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
      * 换域名只是这一行的 url 列换了个值 —— 用量历史、同步计时、节点归属一个都不该丢，
      * 这正是本次重构的目的。顺带也就没有了"改 URL 时要在主线程查一次库取新元信息"。
      */
-    private fun saveRow(id: Long, url: String, pin: String, name: String) {
+    private fun saveRow(id: Long, url: String, pin: String, name: String, intervalHours: Int) {
         val index = rows.indexOfFirst { it.id == id }
         if (index < 0) return
         val old = rows[index]
@@ -308,7 +308,8 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
         val newEntry = old.entry.copy(
             url = trimmedUrl,
             pin = pin.trim(),
-            name = name.trim().ifBlank { if (urlChanged) "" else old.entry.name }
+            name = name.trim().ifBlank { if (urlChanged) "" else old.entry.name },
+            updateIntervalHours = intervalHours.coerceAtLeast(0)
         )
         rows[index] = old.copy(
             entry = newEntry,
@@ -668,7 +669,7 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
     )
 
     /** 未保存的编辑内容（不参与落库，只用于回收后还原输入框）。 */
-    private data class Draft(val url: String, val pin: String, val name: String)
+    private data class Draft(val url: String, val pin: String, val name: String, val intervalHours: Int)
 
     /** 流量卡的可绑定数据：文本与配色已在构建时本地化，绑定只做赋值。 */
     private data class UsageUi(
@@ -691,9 +692,9 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
         private val onToggleExpand: (Long) -> Unit,
         private val onSyncOne: (Long) -> Unit,
         private val onMore: (Long, View) -> Unit,
-        private val onSave: (Long, String, String, String) -> Unit,
+        private val onSave: (Long, String, String, String, Int) -> Unit,
         private val onRemove: (Long) -> Unit,
-        private val onDraftChanged: (Long, String, String, String) -> Unit,
+        private val onDraftChanged: (Long, String, String, String, Int) -> Unit,
         private val draftProvider: (Long) -> Draft?,
         private val onAdd: () -> Unit,
         private val onPaste: () -> Unit,
@@ -862,13 +863,26 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                             rowId,
                             urlInput.text?.toString().orEmpty(),
                             pinInput.text?.toString().orEmpty(),
-                            nameInput.text?.toString().orEmpty()
+                            nameInput.text?.toString().orEmpty(),
+                            interval.tag as? Int ?: 0
                         )
                     }
                 }
                 urlInput.addTextChangedListener(draftWatcher)
                 pinInput.addTextChangedListener(draftWatcher)
                 nameInput.addTextChangedListener(draftWatcher)
+                interval.setOnItemClickListener { _, _, position, _ ->
+                    if (suppressDraft || rowId < 0) return@setOnItemClickListener
+                    val hours = INTERVAL_HOURS.getOrNull(position) ?: return@setOnItemClickListener
+                    interval.tag = hours
+                    onDraftChanged(
+                        rowId,
+                        urlInput.text?.toString().orEmpty(),
+                        pinInput.text?.toString().orEmpty(),
+                        nameInput.text?.toString().orEmpty(),
+                        hours
+                    )
+                }
 
                 // 输入框被键盘挡住时把它滚进可视区。用 requestRectangleOnScreen 而不是
                 // scrollToPosition：后者会把整张卡粗暴地对齐到顶端。
@@ -1025,12 +1039,14 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                     val urlText = draft?.url ?: entry.url
                     val pinText = draft?.pin ?: entry.pin
                     val nameText = draft?.name ?: entry.name
+                    val intervalHours = draft?.intervalHours ?: entry.updateIntervalHours
                     suppressDraft = true
                     if (urlInput.text?.toString() != urlText) urlInput.setText(urlText)
                     if (pinInput.text?.toString() != pinText) pinInput.setText(pinText)
                     if (nameInput.text?.toString() != nameText) nameInput.setText(nameText)
                     suppressDraft = false
-                    val idx = INTERVAL_HOURS.indexOf(entry.updateIntervalHours)
+                    interval.tag = intervalHours
+                    val idx = INTERVAL_HOURS.indexOf(intervalHours)
                     interval.setText(if (idx >= 0) interval.adapter.getItem(idx).toString() else "", false)
                 }
                 urlLayout.error = if (row.urlInvalid) ctx.getString(CoreR.string.error_invalid_subscription_url) else null
@@ -1039,7 +1055,13 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 itemView.findViewById<ImageButton>(R.id.btn_row_sync).setOnClickListener { onSyncOne(row.id) }
                 itemView.findViewById<ImageButton>(R.id.btn_row_more).setOnClickListener { onMore(row.id, it) }
                 itemView.findViewById<MaterialButton>(R.id.btn_row_save).setOnClickListener {
-                    onSave(row.id, urlInput.text?.toString().orEmpty(), pinInput.text?.toString().orEmpty(), nameInput.text?.toString().orEmpty())
+                    onSave(
+                        row.id,
+                        urlInput.text?.toString().orEmpty(),
+                        pinInput.text?.toString().orEmpty(),
+                        nameInput.text?.toString().orEmpty(),
+                        interval.tag as? Int ?: 0
+                    )
                 }
                 itemView.findViewById<MaterialButton>(R.id.btn_row_remove).setOnClickListener { onRemove(row.id) }
             }
