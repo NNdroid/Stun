@@ -1630,9 +1630,17 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     setMargins(dp(4), dp(4), dp(4), dp(4))
                 }
                 setOnClickListener {
-                    backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundType = type)
+                    val previous = backgroundDraft ?: currentProfile
+                    val source = when (type) {
+                        Profile.BACKGROUND_TYPE_IMAGE ->
+                            previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_URL }.orEmpty()
+                        Profile.BACKGROUND_TYPE_URL ->
+                            previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
+                        else -> previous.backgroundImageHash
+                    }
+                    backgroundDraft = previous.copy(backgroundType = type, backgroundImageHash = source)
                     updatePreview()
-                    if (type == Profile.BACKGROUND_TYPE_IMAGE && backgroundDraft?.backgroundImageHash.isNullOrBlank()) {
+                    if (type == Profile.BACKGROUND_TYPE_IMAGE && source.isBlank()) {
                         launchProfileBackgroundPicker()
                     }
                 }
