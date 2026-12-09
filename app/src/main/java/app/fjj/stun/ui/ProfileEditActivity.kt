@@ -2033,7 +2033,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     if (bitmap != null) {
                         previewCard.setCardBackgroundColor(Color.TRANSPARENT)
                         ProfileBackgroundManager.setFocusCrop(
-                            previewImage, bitmap, draft.backgroundFocusX, draft.backgroundFocusY
+                            previewImage, bitmap,
+                            if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f else draft.backgroundFocusX,
+                            if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f else draft.backgroundFocusY
                         )
                         previewImage.visibility = View.VISIBLE
                         scrim.visibility = View.VISIBLE
