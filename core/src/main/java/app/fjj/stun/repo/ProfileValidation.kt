@@ -105,6 +105,9 @@ object ProfileValidation {
             Profile.ICON_TYPE_IMAGE -> if (!isValidIconHash(profile.iconValue)) {
                 out += "iconValue: image reference must be a 64-character SHA-256 hex digest"
             }
+            Profile.ICON_TYPE_URL -> if (!isSafeAppearanceUrl(profile.iconUrl)) {
+                out += "iconUrl: expected a public HTTPS image URL"
+            }
             else -> out += "iconType: unsupported icon type"
         }
         when (profile.backgroundType) {
@@ -120,6 +123,9 @@ object ProfileValidation {
             }
             Profile.BACKGROUND_TYPE_IMAGE -> if (!isValidIconHash(profile.backgroundImageHash)) {
                 out += "backgroundImageHash: expected a 64-character SHA-256 hex digest"
+            }
+            Profile.BACKGROUND_TYPE_URL -> if (!isSafeAppearanceUrl(profile.backgroundImageUrl)) {
+                out += "backgroundImageUrl: expected a public HTTPS image URL"
             }
             else -> out += "backgroundType: unsupported background type"
         }
@@ -153,6 +159,7 @@ object ProfileValidation {
             Profile.ICON_TYPE_DEFAULT -> profile.iconValue.isEmpty()
             Profile.ICON_TYPE_EMOJI -> isValidEmoji(profile.iconValue)
             Profile.ICON_TYPE_IMAGE -> isValidIconHash(profile.iconValue)
+            Profile.ICON_TYPE_URL -> isSafeAppearanceUrl(profile.iconUrl)
             else -> false
         }
         val cleanedIcon = if (iconValid) profile else profile.copy(
@@ -165,6 +172,7 @@ object ProfileValidation {
             Profile.BACKGROUND_TYPE_GRADIENT -> isValidHexColor(cleanedIcon.backgroundColor) &&
                 isValidHexColor(cleanedIcon.backgroundColorEnd) && cleanedIcon.backgroundGradientAngle in 0..360
             Profile.BACKGROUND_TYPE_IMAGE -> isValidIconHash(cleanedIcon.backgroundImageHash)
+            Profile.BACKGROUND_TYPE_URL -> isSafeAppearanceUrl(cleanedIcon.backgroundImageUrl)
             else -> false
         }
         val cleanedBackground = when {
@@ -225,6 +233,9 @@ object ProfileValidation {
         }
         return hasEmojiSymbol || hasKeycap
     }
+
+    fun isSafeAppearanceUrl(value: String): Boolean =
+        SubscriptionAppearanceManager.isSafeImageUrl(value)
 
     fun isValidIconHash(value: String): Boolean =
         value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
