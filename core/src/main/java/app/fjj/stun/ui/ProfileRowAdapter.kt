@@ -181,8 +181,9 @@ abstract class ProfileRowAdapter(
                     )
                     ProfileBackgroundContrast.textColor(start, end, gradient = true)
                 }
-                Profile.BACKGROUND_TYPE_IMAGE -> {
-                    val hash = profile.backgroundImageHash
+                Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
+                    val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
+                    val hash = if (remote) profile.backgroundImageUrl else profile.backgroundImageHash
                     views.card.setCardBackgroundColor(fallback)
                     image.setImageDrawable(null)
                     image.clearColorFilter()
