@@ -1455,6 +1455,14 @@ class HomeFragment : Fragment() {
             stats.p95Ms.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
             stats.successfulSamples,
             stats.totalSamples,
+        ) + getString(
+            R.string.connection_quality_segments_format,
+            stats.sshHandshakeAverageMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.sshHandshakeP95Ms.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.sshHandshakeJitterMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.httpAverageMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.httpP95Ms.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
+            stats.httpJitterMs.takeIf { it >= 0L }?.let { "$it ms" } ?: EMPTY_VALUE,
         )
     }
 
