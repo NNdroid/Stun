@@ -1207,8 +1207,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }
         }
         collect(binding.root)
-        values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}"
-        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundFocusX}:${currentProfile.backgroundFocusY}"
+        values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}:${currentProfile.iconUrl}"
+        values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundImageUrl}:${currentProfile.backgroundFocusX}:${currentProfile.backgroundFocusY}"
         return values.sorted().joinToString("\\u0000")
     }
 
@@ -1272,6 +1272,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         content.addView(optionButton(getString(CoreR.string.profile_icon_image)) {
             dialog.dismiss()
             profileIconPicker.launch("image/*")
+        })
+        content.addView(optionButton("图片 URL…") {
+            dialog.dismiss()
+            showProfileIconUrlDialog()
         })
         content.addView(optionButton(getString(CoreR.string.profile_icon_use_default)) {
             dialog.dismiss()
@@ -1346,8 +1350,45 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         input.requestFocus()
     }
 
+    private fun showProfileIconUrlDialog() {
+        val input = TextInputEditText(this).apply {
+            hint = "https://example.com/avatar.webp"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+            setText(currentProfile.iconUrl)
+        }
+        val wrapper = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = "HTTPS 图片地址"
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setPadding(24, 8, 24, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("设置节点头像 URL")
+            .setView(wrapper)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val url = input.text?.toString()?.trim().orEmpty()
+                if (ProfileValidation.isSafeAppearanceUrl(url)) {
+                    currentProfile = currentProfile.copy(
+                        iconType = Profile.ICON_TYPE_URL,
+                        iconValue = "",
+                        iconUrl = url
+                    )
+                    renderProfileIcon(currentProfile)
+                } else {
+                    Toast.makeText(this, "只接受公网 HTTPS 图片 URL", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun applyProfileIcon(type: String, value: String) {
-        currentProfile = currentProfile.copy(iconType = type, iconValue = value)
+        currentProfile = currentProfile.copy(
+            iconType = type,
+            iconValue = value,
+            iconUrl = if (type == Profile.ICON_TYPE_URL) currentProfile.iconUrl else ""
+        )
         renderProfileIcon(currentProfile)
     }
 
@@ -1381,6 +1422,24 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 binding.tvProfileIconSummary.text = getString(
                     CoreR.string.profile_icon_emoji_selected, profile.iconValue
                 )
+            }
+            Profile.ICON_TYPE_URL -> {
+                val url = profile.iconUrl
+                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconSummary.text = "远程图片：$url"
+                lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, url)
+                    }
+                    if (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconUrl == url && bitmap != null) {
+                        binding.ivProfileIconPreview.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            android.widget.ImageView.ScaleType.FIT_CENTER
+                        } else android.widget.ImageView.ScaleType.CENTER_CROP
+                        binding.tvProfileIconPreview.isVisible = false
+                        binding.ivProfileIconPreview.setImageBitmap(bitmap)
+                        binding.ivProfileIconPreview.isVisible = true
+                    }
+                }
             }
             Profile.ICON_TYPE_IMAGE -> {
                 val digest = profile.iconValue
@@ -1534,7 +1593,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         }
         val modeGrid = android.widget.GridLayout(this).apply {
             columnCount = 2
-            rowCount = 2
+            rowCount = 3
             setPadding(dp(10), dp(10), dp(10), dp(10))
             useDefaultMargins = false
         }
@@ -1542,7 +1601,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
             Profile.BACKGROUND_TYPE_SOLID to getString(CoreR.string.profile_background_solid),
             Profile.BACKGROUND_TYPE_GRADIENT to getString(CoreR.string.profile_background_gradient),
-            Profile.BACKGROUND_TYPE_IMAGE to getString(CoreR.string.profile_background_image)
+            Profile.BACKGROUND_TYPE_IMAGE to getString(CoreR.string.profile_background_image),
+            Profile.BACKGROUND_TYPE_URL to "网络图片 URL"
         )
         val modeButtons = mutableMapOf<String, com.google.android.material.button.MaterialButton>()
         modes.forEachIndexed { index, (type, label) ->
@@ -1551,6 +1611,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     Profile.BACKGROUND_TYPE_DEFAULT -> "◉  $label"
                     Profile.BACKGROUND_TYPE_SOLID -> "●  $label"
                     Profile.BACKGROUND_TYPE_GRADIENT -> "◒  $label"
+                    Profile.BACKGROUND_TYPE_URL -> "↗  $label"
                     else -> "▧  $label"
                 }
                 textSize = 13f
@@ -1726,6 +1787,17 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
         }
+        val backgroundUrlInput = TextInputEditText(this).apply {
+            hint = "https://example.com/background.webp"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+            setText(backgroundDraft?.backgroundImageUrl.orEmpty())
+        }
+        val backgroundUrlField = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = "HTTPS 背景图片地址"
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            addView(backgroundUrlInput)
+        }
         val imageStatus = android.widget.TextView(this).apply {
             textSize = 13f
             setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
@@ -1739,6 +1811,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         imageDetails.addView(imageStatus)
         imageDetails.addView(imageProgress)
         imageDetails.addView(chooseImage)
+        imageDetails.addView(backgroundUrlField)
         val clearImage = com.google.android.material.button.MaterialButton(
             this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
         ).apply {
@@ -1797,8 +1870,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         var loadedBackgroundHash: String? = null
         var loadedBackgroundBitmap: Bitmap? = null
 
-        fun requestBackgroundBitmap(hash: String) {
-            if (hash.isBlank()) {
+        fun requestBackgroundBitmap(source: String, remote: Boolean) {
+            if (source.isBlank()) {
                 backgroundBitmapGeneration++
                 backgroundBitmapJob?.cancel()
                 backgroundBitmapJob = null
@@ -1807,20 +1880,23 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 loadedBackgroundBitmap = null
                 return
             }
-            if (loadedBackgroundHash == hash || requestedBackgroundHash == hash) return
+            if (loadedBackgroundHash == source || requestedBackgroundHash == source) return
             backgroundBitmapGeneration++
             val generation = backgroundBitmapGeneration
             backgroundBitmapJob?.cancel()
-            requestedBackgroundHash = hash
+            requestedBackgroundHash = source
             backgroundBitmapJob = lifecycleScope.launch {
                 val bitmap = withContext(Dispatchers.IO) {
-                    ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, hash)
+                    if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(this@ProfileEditActivity, source)
+                    else ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, source)
                 }
+                val draft = backgroundDraft ?: currentProfile
+                val stillSelected = if (remote) draft.backgroundType == Profile.BACKGROUND_TYPE_URL && draft.backgroundImageUrl == source
+                    else draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash == source
                 if (generation == backgroundBitmapGeneration &&
-                    backgroundEditorActive &&
-                    (backgroundDraft ?: currentProfile).backgroundImageHash == hash
+                    backgroundEditorActive && stillSelected
                 ) {
-                    loadedBackgroundHash = hash
+                    loadedBackgroundHash = source
                     loadedBackgroundBitmap = bitmap
                     requestedBackgroundHash = null
                     updatePreview()
@@ -1831,9 +1907,12 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         lateinit var updateImagePanel: () -> Unit
         updateImagePanel = {
             val draft = backgroundDraft ?: currentProfile
-            val hash = draft.backgroundImageHash
+            val remote = draft.backgroundType == Profile.BACKGROUND_TYPE_URL
+            val hash = if (remote) draft.backgroundImageUrl else draft.backgroundImageHash
             val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == hash }
-            imagePanel.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
+            imagePanel.visibility = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) View.VISIBLE else View.GONE
+            backgroundUrlField.visibility = if (remote) View.VISIBLE else View.GONE
+            chooseImage.visibility = if (remote) View.GONE else View.VISIBLE
             imageThumb.setImageBitmap(bitmap)
             imageThumb.visibility = if (bitmap != null) View.VISIBLE else View.INVISIBLE
             imageStatus.text = when {
@@ -1850,7 +1929,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         updatePreview = {
             val draft = backgroundDraft ?: currentProfile
             requestBackgroundBitmap(
-                draft.backgroundImageHash.takeIf { draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
+                if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageUrl
+                else draft.backgroundImageHash.takeIf { draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty(),
+                draft.backgroundType == Profile.BACKGROUND_TYPE_URL
             )
             updateImagePanel()
             previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
@@ -1916,7 +1997,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }.getOrDefault(Color.DKGRAY)
             val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
             val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
-            focusControls.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
+            focusControls.visibility = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) View.VISIBLE else View.GONE
             focusXLabel.text = getString(CoreR.string.profile_background_focus_horizontal, focusX.progress)
             focusYLabel.text = getString(CoreR.string.profile_background_focus_vertical, focusY.progress)
             ProfileBackgroundManager.setFocusCrop(previewImage, null)
@@ -1932,8 +2013,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     previewImage.visibility = View.VISIBLE
                     scrim.visibility = View.GONE
                 }
-                Profile.BACKGROUND_TYPE_IMAGE -> {
-                    val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == draft.backgroundImageHash }
+                Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
+                    val imageSource = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageUrl else draft.backgroundImageHash
+                    val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == imageSource }
                     if (bitmap != null) {
                         previewCard.setCardBackgroundColor(Color.TRANSPARENT)
                         ProfileBackgroundManager.setFocusCrop(
@@ -1954,8 +2036,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 }
             }
             val gradientMode = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            val imageReady = draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE &&
-                loadedBackgroundHash == draft.backgroundImageHash && loadedBackgroundBitmap != null
+            val imageReady = draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) &&
+                loadedBackgroundHash == (if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageUrl else draft.backgroundImageHash) &&
+                loadedBackgroundBitmap != null
             val textColor = if (imageReady) Color.WHITE
                 else ProfileBackgroundContrast.textColor(start, end, gradientMode)
             previewTitle.setTextColor(textColor)
@@ -2032,6 +2115,15 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             focusX.progress = 50
             focusY.progress = 50
         }
+        backgroundUrlInput.doAfterTextChanged {
+            val draft = backgroundDraft ?: currentProfile
+            if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) {
+                backgroundDraft = draft.copy(backgroundImageUrl = it?.toString()?.trim().orEmpty())
+                loadedBackgroundHash = null
+                requestedBackgroundHash = null
+                updatePreview()
+            }
+        }
         angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
                 backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
@@ -2074,9 +2166,13 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val draft = backgroundDraft ?: currentProfile
+                val draft = (backgroundDraft ?: currentProfile).copy(backgroundImageUrl = backgroundUrlInput.text?.toString()?.trim().orEmpty())
                 if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash.isBlank()) {
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL && !ProfileValidation.isSafeAppearanceUrl(draft.backgroundImageUrl)) {
+                    Toast.makeText(this, "请输入有效的公网 HTTPS 图片 URL", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
                 val start = startColor.text?.toString()?.trim().orEmpty()
@@ -2094,6 +2190,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
                     backgroundGradientAngle = angle.progress,
                     backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else "",
+                    backgroundImageUrl = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageUrl else "",
                     backgroundFocusX = draft.backgroundFocusX.coerceIn(0f, 1f),
                     backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f)
                 )
