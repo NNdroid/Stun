@@ -28,8 +28,17 @@ class PinnedSocks5RelayTest {
                     val output = socket.getOutputStream()
                     assertEquals(5, input.read())
                     assertEquals(1, input.read())
-                    assertEquals(0, input.read())
-                    output.write(byteArrayOf(5, 0))
+                    assertEquals(2, input.read())
+                    output.write(byteArrayOf(5, 2))
+                    output.flush()
+                    assertEquals(1, input.read()) // RFC 1929
+                    val userLength = input.read()
+                    val user = ByteArray(userLength).also { readFully(input, it) }.toString(Charsets.UTF_8)
+                    val passLength = input.read()
+                    val pass = ByteArray(passLength).also { readFully(input, it) }.toString(Charsets.UTF_8)
+                    assertEquals("relay-user", user)
+                    assertEquals("relay-password", pass)
+                    output.write(byteArrayOf(1, 0))
                     output.flush()
 
                     assertEquals(5, input.read())
@@ -56,8 +65,8 @@ class PinnedSocks5RelayTest {
             expectedHost = "cdn.example.com",
             expectedPort = 443,
             addresses = listOf(pinned),
-            username = null,
-            password = null
+            username = "relay-user",
+            password = "relay-password"
         ).use { relay ->
             Socket(
                 Proxy(
