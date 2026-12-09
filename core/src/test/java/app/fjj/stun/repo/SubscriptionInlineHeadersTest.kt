@@ -112,6 +112,15 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun 旧版订阅保存调用缺少扩展字段时保留已存元数据() {
+        val existing = """{"x-provider-theme":"dark"}"""
+        val incoming = """{"x-provider-theme":"light"}"""
+
+        assertEquals(existing, SubscriptionManager.mergeExtensionMetadataJson(existing, ""))
+        assertEquals(incoming, SubscriptionManager.mergeExtensionMetadataJson(existing, incoming))
+    }
+
+    @Test
     fun 扩展元数据可以序列化并恢复为备份快照() {
         val extensions = linkedMapOf(
             "x-provider-theme" to "dark",
