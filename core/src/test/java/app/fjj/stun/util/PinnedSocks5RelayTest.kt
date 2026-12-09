@@ -83,6 +83,7 @@ class PinnedSocks5RelayTest {
         upstream.close()
         upstreamFailure.get()?.let { throw AssertionError("upstream SOCKS exchange failed", it) }
         assertTrue(observedAddress.get()!!.contentEquals(byteArrayOf(8, 8, 8, 8)))
+        upstreamThread.join(1_000)
         assertFalse(upstreamThread.isAlive)
     }
 
