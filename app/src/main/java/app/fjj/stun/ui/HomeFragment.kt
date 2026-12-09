@@ -2323,7 +2323,7 @@ class HomeFragment : Fragment() {
                 )
                 if (testConnected) {
                     val sample = PingResults.breakdown(response, profileId)
-                    StunRepository.recordLatencyAttempt(sample?.totalMs)
+                    StunRepository.recordLatencyAttempt(sample)
                     if (sample != null) StunRepository.latencyMs.postValue(sample.totalMs)
                 }
                 val result = parsePingResults(response)[profileId]
