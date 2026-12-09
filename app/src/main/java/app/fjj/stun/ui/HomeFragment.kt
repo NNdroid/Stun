@@ -588,7 +588,7 @@ class HomeFragment : Fragment() {
             Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
             else -> initial
         }
-        if (profile?.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)) {
+        if (profile != null && profile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)) {
             val remote = profile.iconType == Profile.ICON_TYPE_URL
             val iconSource = if (remote) profile.iconUrl else profile.iconValue
             val profileId = profile.id
