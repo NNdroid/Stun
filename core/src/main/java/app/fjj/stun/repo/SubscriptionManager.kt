@@ -320,7 +320,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
-                extensionMetadataJson = mergeExtensionMetadataJson(base.extensionMetadataJson, entry.extensionMetadataJson),
+                extensionMetadataJson = mergeExtensionMetadataJson(base.extensionMetadataJson.orEmpty(), entry.extensionMetadataJson.orEmpty()),
                 sortIndex = kept.size
             ) ?: Subscription(
                 subId = id,
@@ -329,7 +329,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
-                extensionMetadataJson = entry.extensionMetadataJson,
+                extensionMetadataJson = entry.extensionMetadataJson.orEmpty(),
                 sortIndex = kept.size
             )
         }
