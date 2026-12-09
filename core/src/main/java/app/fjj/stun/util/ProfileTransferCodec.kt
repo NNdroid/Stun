@@ -303,7 +303,6 @@ object ProfileTransferCodec {
                         val url = icon.get("url")?.asString.orEmpty()
                         require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile icon URL" }
                         objectCopy.addProperty("iconType", Profile.ICON_TYPE_URL)
-                        objectCopy.addProperty("iconValue", "")
                         objectCopy.addProperty("iconValue", url)
                     }
                     Profile.ICON_TYPE_IMAGE -> {
@@ -341,7 +340,6 @@ object ProfileTransferCodec {
                         val url = objectCopy.get("iconValue")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
-                            objectCopy.addProperty("iconValue", "")
                             objectCopy.addProperty("iconValue", "")
                         }
                     }
@@ -404,7 +402,6 @@ object ProfileTransferCodec {
                         val url = background.get("url")?.asString.orEmpty()
                         require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile background URL" }
                         objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_URL)
-                        objectCopy.addProperty("backgroundImageHash", "")
                         objectCopy.addProperty("backgroundImageHash", url)
                     }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
@@ -450,7 +447,6 @@ object ProfileTransferCodec {
                         val url = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
-                            objectCopy.addProperty("backgroundImageHash", "")
                             objectCopy.addProperty("backgroundImageHash", "")
                         }
                     }
