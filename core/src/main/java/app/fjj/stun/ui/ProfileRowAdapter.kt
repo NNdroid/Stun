@@ -183,7 +183,7 @@ abstract class ProfileRowAdapter(
                 }
                 Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                     val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                    val hash = if (remote) profile.backgroundImageUrl else profile.backgroundImageHash
+                    val hash = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                     views.card.setCardBackgroundColor(fallback)
                     image.setImageDrawable(null)
                     image.clearColorFilter()
