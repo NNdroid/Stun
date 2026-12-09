@@ -109,7 +109,7 @@ object ProfileManager {
         // from SharedPreferences rather than Profile rows. Never collect them as node orphans.
         referencedIcons += SubscriptionAppearanceManager.referencedIconHashes(
             context,
-            profiles.filter { it.iconType == Profile.ICON_TYPE_URL }.map { it.iconUrl }.toSet()
+            profiles.filter { it.iconType == Profile.ICON_TYPE_URL }.map { it.iconValue }.toSet()
         )
         ProfileIconManager.collectUnreferenced(context, referencedIcons)
 
@@ -120,7 +120,7 @@ object ProfileManager {
         // Subscription backgrounds have their own storage directory and cache references.
         referencedBackgrounds += SubscriptionAppearanceManager.referencedBackgroundHashes(
             context,
-            profiles.filter { it.backgroundType == Profile.BACKGROUND_TYPE_URL }.map { it.backgroundImageUrl }.toSet()
+            profiles.filter { it.backgroundType == Profile.BACKGROUND_TYPE_URL }.map { it.backgroundImageHash }.toSet()
         )
         ProfileBackgroundManager.collectUnreferenced(context, referencedBackgrounds)
     }
