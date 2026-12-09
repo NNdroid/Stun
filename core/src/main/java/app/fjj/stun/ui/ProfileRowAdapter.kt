@@ -192,7 +192,9 @@ abstract class ProfileRowAdapter(
                         "background:${profile.id}:$hash",
                         {
                             if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
-                                context, hash, profile.backgroundFocusX, profile.backgroundFocusY
+                                context, hash,
+                                if (remote) 0.5f else profile.backgroundFocusX,
+                                if (remote) 0.5f else profile.backgroundFocusY
                             ) else ProfileBackgroundManager.loadBitmap(context, hash)
                         }
                     ) { bitmap ->
