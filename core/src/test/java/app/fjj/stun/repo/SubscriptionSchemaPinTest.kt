@@ -208,7 +208,7 @@ class SubscriptionSchemaPinTest {
             .filterNot { it.isSynthetic }
             .map { it.name }
             .sorted()
-        assertEquals(schemaColumns(25, "subscriptions").sorted(), fields)
+        assertEquals(schemaColumns(30, "subscriptions").sorted(), fields)
     }
 
     /** 反事实：Profile 实体确实已经不再有 sourceSubscriptionUrl 字段。 */
@@ -217,6 +217,17 @@ class SubscriptionSchemaPinTest {
         val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
         assertTrue("Profile 缺 subId", "subId" in fields)
         assertFalse("Profile 仍有 sourceSubscriptionUrl", "sourceSubscriptionUrl" in fields)
+    }
+
+    @Test
+    fun `v30 subscriptions schema and extension metadata migration stay aligned`() {
+        assertEquals(createSql(30, "subscriptions"), AppDatabase.SUBSCRIPTIONS_V30_TABLE_DDL)
+        assertEquals(
+            schemaColumns(29, "subscriptions") + "extensionMetadataJson",
+            schemaColumns(30, "subscriptions")
+        )
+        val fields = Subscription::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Subscription 缺 extensionMetadataJson", "extensionMetadataJson" in fields)
     }
 
     @Test
