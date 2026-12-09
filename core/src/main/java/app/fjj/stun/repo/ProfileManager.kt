@@ -99,15 +99,24 @@ object ProfileManager {
         return cleaned
     }
 
-    private fun collectUnreferencedIcons(context: Context) {
-        val referenced = getProfiles(context)
+    private fun collectUnreferencedAssets(context: Context) {
+        val profiles = getProfiles(context)
+        val referencedIcons = profiles
             .filter { it.iconType == Profile.ICON_TYPE_IMAGE }
             .map { it.iconValue }
             .toMutableSet()
         // Subscription icons live in the same content-addressed directory but are referenced
         // from SharedPreferences rather than Profile rows. Never collect them as node orphans.
-        referenced += SubscriptionAppearanceManager.referencedIconHashes(context)
-        ProfileIconManager.collectUnreferenced(context, referenced)
+        referencedIcons += SubscriptionAppearanceManager.referencedIconHashes(context)
+        ProfileIconManager.collectUnreferenced(context, referencedIcons)
+
+        val referencedBackgrounds = profiles
+            .filter { it.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }
+            .map { it.backgroundImageHash }
+            .toMutableSet()
+        // Subscription backgrounds have their own storage directory and cache references.
+        referencedBackgrounds += SubscriptionAppearanceManager.referencedBackgroundHashes(context)
+        ProfileBackgroundManager.collectUnreferenced(context, referencedBackgrounds)
     }
 
     fun getProfilesLiveData(context: Context): LiveData<List<Profile>> {
@@ -126,6 +135,7 @@ object ProfileManager {
 
     fun addProfile(context: Context, profile: Profile) {
         AppDatabase.getDatabase(context).profileDao().insert(encryptProfile(normalizeForWrite(context, profile)))
+        collectUnreferencedAssets(context)
     }
 
     /**
@@ -140,33 +150,33 @@ object ProfileManager {
             // decodeProfiles may already have materialized portable images even when every
             // imported profile is a duplicate. Run collection so those unreferenced files
             // do not accumulate on disk.
-            collectUnreferencedIcons(context)
+            collectUnreferencedAssets(context)
             return
         }
         val normalized = profiles.map { normalizeForWrite(context, it) }
         val encrypted = normalized.map(::encryptProfile)
         val dao = AppDatabase.getDatabase(context).profileDao()
         dao.insertAll(encrypted)
-        collectUnreferencedIcons(context)
+        collectUnreferencedAssets(context)
     }
 
     fun updateProfile(context: Context, profile: Profile): Int {
         val updatedRows = AppDatabase.getDatabase(context).profileDao()
             .update(encryptProfile(normalizeForWrite(context, profile)))
-        collectUnreferencedIcons(context)
+        collectUnreferencedAssets(context)
         return updatedRows
     }
 
     fun deleteProfile(context: Context, profile: Profile) {
         AppDatabase.getDatabase(context).profileDao().delete(profile)
-        collectUnreferencedIcons(context)
+        collectUnreferencedAssets(context)
     }
 
     fun saveProfiles(context: Context, profiles: List<Profile>) {
         val dao = AppDatabase.getDatabase(context).profileDao()
         dao.deleteAll()
         profiles.forEach { dao.insert(encryptProfile(normalizeForWrite(context, it))) }
-        collectUnreferencedIcons(context)
+        collectUnreferencedAssets(context)
     }
 
     fun getSelectedProfile(context: Context): Profile {
