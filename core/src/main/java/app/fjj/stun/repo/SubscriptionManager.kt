@@ -320,7 +320,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
-                extensionMetadataJson = entry.extensionMetadataJson.ifBlank { base.extensionMetadataJson },
+                extensionMetadataJson = mergeExtensionMetadataJson(base.extensionMetadataJson, entry.extensionMetadataJson),
                 sortIndex = kept.size
             ) ?: Subscription(
                 subId = id,
@@ -1122,6 +1122,10 @@ object SubscriptionManager {
             subNameCache = cache.toMutableMap().apply { this[sub.subId] = merged.name.trim() }
         }
     }
+
+    /** Older UI/backup callers may omit this field; an omitted value must not erase stored metadata. */
+    internal fun mergeExtensionMetadataJson(existing: String, incoming: String): String =
+        incoming.ifBlank { existing }
 
     /** Serialize the latest successful provider metadata snapshot for backup and durable storage. */
     internal fun serializeExtensionMetadata(extensions: Map<String, String>): String =
