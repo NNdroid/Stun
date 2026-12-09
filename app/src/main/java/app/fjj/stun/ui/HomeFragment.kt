@@ -578,7 +578,40 @@ class HomeFragment : Fragment() {
             ?.uppercaseChar()
             ?.toString()
             ?: "S"
-        binding.tvBottomAvatarLetter.text = initial
+        val avatarLetter = binding.tvBottomAvatarLetter
+        val avatarImage = binding.ivBottomAvatarImage
+        ProfileImageLoader.cancel(avatarImage)
+        avatarImage.setImageDrawable(null)
+        avatarImage.visibility = View.GONE
+        avatarLetter.visibility = View.VISIBLE
+        avatarLetter.text = when (profile?.iconType) {
+            Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
+            else -> initial
+        }
+        if (profile?.iconType == Profile.ICON_TYPE_IMAGE && profile.iconValue.isNotBlank()) {
+            val iconHash = profile.iconValue
+            val profileId = profile.id
+            val appContext = requireContext().applicationContext
+            ProfileImageLoader.load(
+                avatarImage,
+                "bottom-avatar:$profileId:$iconHash",
+                { ProfileIconManager.loadBitmap(appContext, iconHash) }
+            ) { bitmap ->
+                // A late decode from the previous selection must never replace the current avatar.
+                if (_binding != null && activeBottomProfile?.id == profileId) {
+                    if (bitmap != null) {
+                        avatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            ImageView.ScaleType.FIT_CENTER
+                        } else {
+                            ImageView.ScaleType.CENTER_CROP
+                        }
+                        avatarImage.setImageBitmap(bitmap)
+                        avatarImage.visibility = View.VISIBLE
+                        avatarLetter.visibility = View.GONE
+                    }
+                }
+            }
+        }
 
         val connected = StunRepository.vpnState.value == VpnState.CONNECTED
         val reconnecting = StunRepository.vpnState.value == VpnState.RECONNECTING
