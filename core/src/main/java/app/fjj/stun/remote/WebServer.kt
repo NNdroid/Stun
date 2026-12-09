@@ -343,6 +343,12 @@ object WebServer {
                     "sshBanner" to (handshake?.banner ?: ""),
                     "qualityStats" to mapOf(
                         "currentMs" to (StunRepository.connectionQualityStats.value?.currentMs ?: -1L),
+                        "sshHandshakeAverageMs" to (StunRepository.connectionQualityStats.value?.sshHandshakeAverageMs ?: -1L),
+                        "sshHandshakeP95Ms" to (StunRepository.connectionQualityStats.value?.sshHandshakeP95Ms ?: -1L),
+                        "sshHandshakeJitterMs" to (StunRepository.connectionQualityStats.value?.sshHandshakeJitterMs ?: -1L),
+                        "httpAverageMs" to (StunRepository.connectionQualityStats.value?.httpAverageMs ?: -1L),
+                        "httpP95Ms" to (StunRepository.connectionQualityStats.value?.httpP95Ms ?: -1L),
+                        "httpJitterMs" to (StunRepository.connectionQualityStats.value?.httpJitterMs ?: -1L),
                         "averageMs" to (StunRepository.connectionQualityStats.value?.averageMs ?: -1L),
                         "minMs" to (StunRepository.connectionQualityStats.value?.minMs ?: -1L),
                         "maxMs" to (StunRepository.connectionQualityStats.value?.maxMs ?: -1L),
