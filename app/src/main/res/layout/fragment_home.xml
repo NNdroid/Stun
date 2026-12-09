@@ -192,8 +192,8 @@
                 app:layout_constraintBottom_toBottomOf="parent">
 
                 <FrameLayout
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:background="@drawable/bg_connection_avatar"
                     android:clipToOutline="true">
 
@@ -222,7 +222,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="6dp"
                     android:orientation="vertical">
 
                     <TextView
@@ -280,7 +280,7 @@
 
                 <LinearLayout
                     android:id="@+id/dock_up_column"
-                    android:layout_width="68dp"
+                    android:layout_width="62dp"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical">
@@ -303,9 +303,9 @@
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/dock_down_column"
-                    android:layout_width="68dp"
+                    android:layout_width="62dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:gravity="center"
                     android:orientation="vertical">
                     <app.fjj.stun.ui.view.TrafficBarChartView
