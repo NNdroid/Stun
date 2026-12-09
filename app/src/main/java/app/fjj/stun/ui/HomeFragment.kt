@@ -588,14 +588,18 @@ class HomeFragment : Fragment() {
             Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
             else -> initial
         }
-        if (profile?.iconType == Profile.ICON_TYPE_IMAGE && profile.iconValue.isNotBlank()) {
-            val iconHash = profile.iconValue
+        if (profile?.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)) {
+            val remote = profile.iconType == Profile.ICON_TYPE_URL
+            val iconSource = if (remote) profile.iconUrl else profile.iconValue
             val profileId = profile.id
             val appContext = requireContext().applicationContext
             ProfileImageLoader.load(
                 avatarImage,
-                "bottom-avatar:$profileId:$iconHash",
-                { ProfileIconManager.loadBitmap(appContext, iconHash) }
+                "bottom-avatar:$profileId:$iconSource",
+                {
+                    if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(appContext, iconSource)
+                    else ProfileIconManager.loadBitmap(appContext, iconSource)
+                }
             ) { bitmap ->
                 // A late decode from the previous selection must never replace the current avatar.
                 if (_binding != null && activeBottomProfile?.id == profileId) {
