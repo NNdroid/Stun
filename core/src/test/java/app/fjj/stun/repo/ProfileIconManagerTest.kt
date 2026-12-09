@@ -163,6 +163,53 @@ class ProfileIconManagerTest {
     }
 
     @Test
+    fun backgroundOrphanCollectionPreservesReferencedFilesAndRemovesOldOrphans() {
+        val digest = ProfileBackgroundManager.saveWebp(context, createWebp())
+        val background = File(File(context.filesDir, "profile_backgrounds"), "$digest.webp")
+        background.setLastModified(System.currentTimeMillis() - 48L * 60 * 60 * 1000)
+
+        assertEquals(0, ProfileBackgroundManager.collectUnreferenced(context, setOf(digest)))
+        assertTrue(background.exists())
+        assertEquals(1, ProfileBackgroundManager.collectUnreferenced(context, emptySet()))
+        assertFalse(background.exists())
+        assertNull(ProfileBackgroundManager.loadWebp(context, digest))
+    }
+
+    @Test
+    fun subscriptionCachedBackgroundsAreIncludedInOrphanCollectionReferences() {
+        val digest = ProfileBackgroundManager.saveWebp(context, createWebp())
+        val background = File(File(context.filesDir, "profile_backgrounds"), "$digest.webp")
+        background.setLastModified(System.currentTimeMillis() - 48L * 60 * 60 * 1000)
+
+        val subId = "background-cache-cleanup-test"
+        val sourceUrl = "https://cdn.example.com/subscription-background.webp"
+        val config = """{"background":{"type":"image","url":"$sourceUrl"}}"""
+        assertTrue(SubscriptionAppearanceManager.saveConfig(context, subId, config))
+        val sourceHash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(sourceUrl.toByteArray())
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val cacheKey = "image:background:$sourceHash"
+        val prefs = context.getSharedPreferences("subscription_appearance_v1", Context.MODE_PRIVATE)
+        prefs.edit().putString(cacheKey, digest).commit()
+        try {
+            val referenced = SubscriptionAppearanceManager.referencedBackgroundHashes(context)
+            assertTrue(digest in referenced)
+            assertEquals(0, ProfileBackgroundManager.collectUnreferenced(context, referenced))
+            assertTrue(background.exists())
+
+            SubscriptionAppearanceManager.remove(context, subId)
+            val afterRemoval = SubscriptionAppearanceManager.referencedBackgroundHashes(context)
+            assertFalse(digest in afterRemoval)
+            assertEquals(1, ProfileBackgroundManager.collectUnreferenced(context, afterRemoval))
+            assertFalse(background.exists())
+        } finally {
+            SubscriptionAppearanceManager.remove(context, subId)
+            prefs.edit().remove(cacheKey).commit()
+            ProfileBackgroundManager.delete(context, digest)
+        }
+    }
+
+    @Test
     fun subscriptionCachedIconsAreIncludedInOrphanCollectionReferences() {
         val digest = ProfileIconManager.saveWebp(context, createWebp())
         val icon = File(File(context.filesDir, "profile_icons"), "$digest.webp")
