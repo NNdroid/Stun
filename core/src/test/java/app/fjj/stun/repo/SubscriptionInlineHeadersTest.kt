@@ -136,6 +136,38 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun 扩展快照解码会规范键名并过滤非法声明() {
+        val decoded = SubscriptionManager.parseExtensionMetadataJson(
+            """{"X-Provider-Theme":"dark","x-provider-theme":"light","bad key":"ignored","x-provider-count":12,"content-disposition":"ignored"}"""
+        )
+
+        assertEquals(mapOf("x-provider-theme" to "dark"), decoded)
+    }
+
+    @Test
+    fun 扩展快照解码限制声明数量和值长度() {
+        val tooLong = "a".repeat(16 * 1024 + 1)
+        val oversizedValue = SubscriptionManager.parseExtensionMetadataJson(
+            """{"x-provider-valid":"ok","x-provider-long":"$tooLong"}"""
+        )
+        assertEquals(mapOf("x-provider-valid" to "ok"), oversizedValue)
+
+        val manyEntries = (0 until 70).associate { "x-provider-$it" to it.toString() }
+        val bounded = SubscriptionManager.parseExtensionMetadataJson(
+            SubscriptionManager.serializeExtensionMetadata(manyEntries)
+        )
+        assertEquals(64, bounded.size)
+    }
+
+    @Test
+    fun 损坏或无效备份扩展数据不会覆盖本地快照() {
+        val local = """{"x-provider-theme":"local"}"""
+        assertEquals(local, SubscriptionManager.mergeExtensionMetadataJson(local, "not-json"))
+        assertEquals(local, SubscriptionManager.mergeExtensionMetadataJson(local, """{"invalid key":"value"}"""))
+        assertEquals(local, SubscriptionManager.mergeExtensionMetadataJson(local, """[]"""))
+    }
+
+    @Test
     fun subEntry提供统一扩展元数据读取入口并容忍损坏快照() {
         val entry = SubscriptionManager.SubEntry(
             extensionMetadataJson = """{"x-provider-theme":"dark","x-provider-options":"compact"}"""
