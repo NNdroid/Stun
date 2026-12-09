@@ -107,7 +107,10 @@ object ProfileManager {
             .toMutableSet()
         // Subscription icons live in the same content-addressed directory but are referenced
         // from SharedPreferences rather than Profile rows. Never collect them as node orphans.
-        referencedIcons += SubscriptionAppearanceManager.referencedIconHashes(context)
+        referencedIcons += SubscriptionAppearanceManager.referencedIconHashes(
+            context,
+            profiles.filter { it.iconType == Profile.ICON_TYPE_URL }.map { it.iconUrl }.toSet()
+        )
         ProfileIconManager.collectUnreferenced(context, referencedIcons)
 
         val referencedBackgrounds = profiles
@@ -115,7 +118,10 @@ object ProfileManager {
             .map { it.backgroundImageHash }
             .toMutableSet()
         // Subscription backgrounds have their own storage directory and cache references.
-        referencedBackgrounds += SubscriptionAppearanceManager.referencedBackgroundHashes(context)
+        referencedBackgrounds += SubscriptionAppearanceManager.referencedBackgroundHashes(
+            context,
+            profiles.filter { it.backgroundType == Profile.BACKGROUND_TYPE_URL }.map { it.backgroundImageUrl }.toSet()
+        )
         ProfileBackgroundManager.collectUnreferenced(context, referencedBackgrounds)
     }
 
