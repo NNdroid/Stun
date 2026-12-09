@@ -188,7 +188,7 @@ internal class PinnedSocks5Relay private constructor(
         clientToUpstream.start()
         runCatching { upstream.getInputStream().copyTo(client.getOutputStream()) }
         runCatching { client.shutdownOutput() }
-        runCatching { clientToUpstream.join(RELAY_JOIN_TIMEOUT_MS) }
+        runCatching { clientToUpstream.join(RELAY_JOIN_TIMEOUT_MS.toLong()) }
     }
 
     private fun sameHost(actual: String, expected: String): Boolean {
