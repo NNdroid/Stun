@@ -57,7 +57,7 @@ class SubscriptionBackupSectionTest {
         val local = listOf(
             SubscriptionManager.SubEntry(subId = "local-id", url = "https://sub.example/list")
         )
-        val extensionJson = """{"x-provider-theme":"dark","x-provider-options":"{\\"density\\":\\"compact\\"}"}"""
+        val extensionJson = """{"x-provider-theme":"dark","x-provider-options":"density=compact"}"""
         val incoming = listOf(
             SubscriptionManager.SubEntry(
                 subId = "backup-id",
