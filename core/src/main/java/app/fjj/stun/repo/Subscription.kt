@@ -87,5 +87,9 @@ data class Subscription(
 
     /** 订阅面板的展示顺序（越小越靠前）。 */
     @SerializedName("sortIndex")
-    var sortIndex: Int = 0
+    var sortIndex: Int = 0,
+
+    /** Latest provider-defined inline metadata declarations, stored as a JSON object. */
+    @SerializedName("extensionMetadataJson")
+    var extensionMetadataJson: String = ""
 )

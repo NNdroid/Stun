@@ -114,13 +114,16 @@ object SubscriptionManager {
         /** profile-update-interval 解析出的自动更新间隔（小时；0=未指定） */
         val updateIntervalHours: Int = 0,
         /** 可选订阅卡片外观 JSON；图片 URL/Base64 元数据随订阅备份，不直接存图片字节。 */
-        val appearanceJson: String = ""
+        val appearanceJson: String = "",
+        /** Provider-defined # key: value declarations, serialized as a JSON object. */
+        val extensionMetadataJson: String = ""
     )
 
     /** [Subscription]（表行）→ [SubEntry]（对外模型）。附属数据（用量/计时/提醒标记）不对外。 */
     private fun Subscription.toEntry() = SubEntry(
         subId = subId, url = url, pin = pin,
-        name = name, homePage = homePage, updateIntervalHours = updateIntervalHours
+        name = name, homePage = homePage, updateIntervalHours = updateIntervalHours,
+        extensionMetadataJson = extensionMetadataJson
     )
 
     /** 同步错误码（供 UI/WebUI 做本地化映射；message 只用于日志，不再直接上屏）。 */
@@ -317,6 +320,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
+                extensionMetadataJson = mergeExtensionMetadataJson(base.extensionMetadataJson.orEmpty(), entry.extensionMetadataJson.orEmpty()),
                 sortIndex = kept.size
             ) ?: Subscription(
                 subId = id,
@@ -325,6 +329,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
+                extensionMetadataJson = entry.extensionMetadataJson.orEmpty(),
                 sortIndex = kept.size
             )
         }
@@ -337,7 +342,7 @@ object SubscriptionManager {
             d.upsertAll(rows)
             d.deleteNotIn(kept.keys.toList())
         }
-        // 外观元数据按稳定 subId 单独存储，不增加 Room schema 迁移，也不与节点外观混用。
+        // 外观元数据按稳定 subId 单独存储，不与节点外观混用；扩展元数据保存在订阅行中。
         val incomingById = subs.mapNotNull { entry ->
             val resolvedId = entry.subId.takeIf { it.isNotBlank() }
                 ?: rows.firstOrNull { it.url == entry.url }?.subId
@@ -974,6 +979,7 @@ object SubscriptionManager {
 
                 // 持久化订阅链接 + 响应头解析出的元信息（名称/首页/更新间隔）
                 persistSubscriptionMeta(context, sub, name, homePage, intervalHours)
+                persistSubscriptionExtensions(context, sub.subId, parsedSubscription.inlineHeaders.extensions)
                 if (appearanceJson.isNotBlank()) {
                     if (SubscriptionAppearanceManager.saveConfig(context, sub.subId, appearanceJson)) {
                         StunLogger.i(TAG, "Subscription appearance metadata updated for subId=${sub.subId}")
@@ -1115,6 +1121,32 @@ object SubscriptionManager {
         subNameCache?.let { cache ->
             subNameCache = cache.toMutableMap().apply { this[sub.subId] = merged.name.trim() }
         }
+    }
+
+    /** Older UI/backup callers may omit this field; an omitted value must not erase stored metadata. */
+    internal fun mergeExtensionMetadataJson(existing: String, incoming: String): String =
+        incoming.ifBlank { existing }
+
+    /** Serialize the latest successful provider metadata snapshot for backup and durable storage. */
+    internal fun serializeExtensionMetadata(extensions: Map<String, String>): String =
+        if (extensions.isEmpty()) "" else gson.toJson(extensions)
+
+    /** Decode extension metadata defensively; malformed legacy/backup JSON is treated as empty. */
+    internal fun parseExtensionMetadataJson(raw: String): Map<String, String> {
+        if (raw.isBlank()) return emptyMap()
+        val type = object : TypeToken<Map<String, String>>() {}.type
+        return runCatching { gson.fromJson<Map<String, String>>(raw, type) ?: emptyMap() }
+            .getOrDefault(emptyMap())
+    }
+
+    private fun persistSubscriptionExtensions(
+        context: Context,
+        subId: String,
+        extensions: Map<String, String>
+    ) {
+        if (subId.isBlank()) return
+        // Replace the snapshot, including clearing it when a successful payload no longer declares extensions.
+        dao(context).updateExtensionMetadataJson(subId, serializeExtensionMetadata(extensions))
     }
 
     @Deprecated("Use syncAllSubscriptions", ReplaceWith("syncAllSubscriptions(context)"))

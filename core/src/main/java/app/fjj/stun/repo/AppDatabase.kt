@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Profile::class, Subscription::class], version = 29, exportSchema = true)
+@Database(entities = [Profile::class, Subscription::class], version = 30, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun subscriptionDao(): SubscriptionDao
@@ -177,6 +177,43 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE `profiles`")
                 db.execSQL("ALTER TABLE `profiles_new_v29` RENAME TO `profiles`")
+            }
+        }
+
+        /**
+         * v29 → v30: keep provider-defined inline subscription metadata with the stable subscription row.
+         * Rebuild only the subscriptions table so legacy rows receive an empty JSON snapshot.
+         */
+        val SUBSCRIPTIONS_V30_TABLE_DDL =
+            "CREATE TABLE IF NOT EXISTS `subscriptions` (" +
+                "`subId` TEXT NOT NULL, `url` TEXT NOT NULL, `pin` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `homePage` TEXT NOT NULL, " +
+                "`updateIntervalHours` INTEGER NOT NULL, `lastSyncTime` INTEGER NOT NULL, " +
+                "`syncCount` INTEGER NOT NULL, `usageJson` TEXT NOT NULL, " +
+                "`notifiedOverquota` INTEGER NOT NULL, `notifiedExpiring` INTEGER NOT NULL, " +
+                "`sortIndex` INTEGER NOT NULL, `extensionMetadataJson` TEXT NOT NULL, " +
+                "PRIMARY KEY(`subId`))"
+
+        private val SUBSCRIPTIONS_V30_TEMP_TABLE_DDL =
+            SUBSCRIPTIONS_V30_TABLE_DDL.replace(
+                "CREATE TABLE IF NOT EXISTS `subscriptions`",
+                "CREATE TABLE `subscriptions_new_v30`"
+            )
+
+        val MIGRATION_29_30 = object : Migration(29, 30) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(SUBSCRIPTIONS_V30_TEMP_TABLE_DDL)
+                db.execSQL(
+                    "INSERT INTO `subscriptions_new_v30` " +
+                        "(`subId`, `url`, `pin`, `name`, `homePage`, `updateIntervalHours`, " +
+                        "`lastSyncTime`, `syncCount`, `usageJson`, `notifiedOverquota`, " +
+                        "`notifiedExpiring`, `sortIndex`, `extensionMetadataJson`) " +
+                        "SELECT `subId`, `url`, `pin`, `name`, `homePage`, `updateIntervalHours`, " +
+                        "`lastSyncTime`, `syncCount`, `usageJson`, `notifiedOverquota`, " +
+                        "`notifiedExpiring`, `sortIndex`, '' FROM `subscriptions`"
+                )
+                db.execSQL("DROP TABLE `subscriptions`")
+                db.execSQL("ALTER TABLE `subscriptions_new_v30` RENAME TO `subscriptions`")
             }
         }
 
@@ -427,7 +464,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
                     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
                     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
-                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29
+                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30
                 )
                 .fallbackToDestructiveMigration(true)
                 .build()

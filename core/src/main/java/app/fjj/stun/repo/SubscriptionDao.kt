@@ -60,6 +60,17 @@ interface SubscriptionDao {
     @Query("UPDATE subscriptions SET usageJson = :json WHERE subId = :subId")
     fun updateUsageJson(subId: String, json: String)
 
+    /**
+     * Update the extension snapshot through the entity adapter instead of a hand-written SQL
+     * statement. This keeps Room's generated column mapping authoritative across schema changes.
+     */
+    @Transaction
+    fun updateExtensionMetadataJson(subId: String, json: String) {
+        val subscription = getById(subId) ?: return
+        subscription.extensionMetadataJson = json
+        upsert(subscription)
+    }
+
     @Query("UPDATE subscriptions SET notifiedOverquota = :over, notifiedExpiring = :expiring WHERE subId = :subId")
     fun updateNotifiedFlags(subId: String, over: Boolean, expiring: Boolean)
 
