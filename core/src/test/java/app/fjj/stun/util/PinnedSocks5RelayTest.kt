@@ -82,26 +82,33 @@ class PinnedSocks5RelayTest {
         val upstream = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply {
             soTimeout = 300
         }
-        PinnedSocks5Relay.start(
-            upstreamPort = upstream.localPort,
-            expectedHost = "cdn.example.com",
-            expectedPort = 443,
-            addresses = listOf(InetAddress.getByAddress(byteArrayOf(8, 8, 8, 8))),
-            username = null,
-            password = null
-        ).use { relay ->
-            Socket(
-                Proxy(
-                    Proxy.Type.SOCKS,
-                    InetSocketAddress(InetAddress.getByName("127.0.0.1"), relay.port)
-                )
-            ).use { client ->
-                client.soTimeout = 2_000
-                client.connect(InetSocketAddress.createUnresolved("attacker.example", 443), 2_000)
-                // Java's SOCKS client reports a failed CONNECT as a SocketException.
-                // Reaching this point would mean the bridge accepted the wrong origin.
+        try {
+            PinnedSocks5Relay.start(
+                upstreamPort = upstream.localPort,
+                expectedHost = "cdn.example.com",
+                expectedPort = 443,
+                addresses = listOf(InetAddress.getByAddress(byteArrayOf(8, 8, 8, 8))),
+                username = null,
+                password = null
+            ).use { relay ->
+                Socket(
+                    Proxy(
+                        Proxy.Type.SOCKS,
+                        InetSocketAddress(InetAddress.getByName("127.0.0.1"), relay.port)
+                    )
+                ).use { client ->
+                    client.soTimeout = 2_000
+                    val rejected = runCatching {
+                        client.connect(InetSocketAddress.createUnresolved("attacker.example", 443), 2_000)
+                    }.isFailure
+                    assertTrue("unexpected SOCKS origin must be rejected", rejected)
+                }
             }
-        }.also {
+            assertTrue(
+                "the bridge must reject an unexpected origin before contacting upstream",
+                runCatching { upstream.accept() }.isFailure
+            )
+        } finally {
             upstream.close()
         }
     }
