@@ -41,8 +41,8 @@ class LatencyQualityTest {
     }
     @Test
     fun qualityUsesP95JitterLossAndRouteStabilityTogether() {
-        val clean = QualityCalculator.compute(p95Ms = 45L, jitterMs = 3L, lossPercent = 0.0, exitChanges = 0)
-        val degraded = QualityCalculator.compute(p95Ms = 260L, jitterMs = 80L, lossPercent = 5.0, exitChanges = 4)
+        val clean = QualityCalculator.compute(p95Ms = 145L, httpP95Ms = 45L, totalJitterMs = 12L, httpJitterMs = 3L, lossPercent = 0.0, exitChanges = 0)
+        val degraded = QualityCalculator.compute(p95Ms = 700L, httpP95Ms = 350L, totalJitterMs = 100L, httpJitterMs = 80L, lossPercent = 5.0, exitChanges = 4)
 
         assertEquals(5, clean.stars)
         assertEquals(100, clean.score)
@@ -53,7 +53,7 @@ class LatencyQualityTest {
 
     @Test
     fun allFailedProbesAreBadRatherThanUnknown() {
-        val score = QualityCalculator.compute(p95Ms = -1L, jitterMs = -1L, lossPercent = 100.0, exitChanges = 0)
+        val score = QualityCalculator.compute(p95Ms = -1L, httpP95Ms = -1L, totalJitterMs = -1L, httpJitterMs = -1L, lossPercent = 100.0, exitChanges = 0)
 
         assertEquals(1, score.stars)
         assertEquals(0, score.score)
@@ -62,7 +62,7 @@ class LatencyQualityTest {
 
     @Test
     fun missingJitterDoesNotPenalizeSingleSuccessfulProbe() {
-        val score = QualityCalculator.compute(p95Ms = 40L, jitterMs = -1L, lossPercent = 0.0, exitChanges = 0)
+        val score = QualityCalculator.compute(p95Ms = 40L, httpP95Ms = 20L, totalJitterMs = -1L, httpJitterMs = -1L, lossPercent = 0.0, exitChanges = 0)
 
         assertEquals(5, score.stars)
         assertEquals(100, score.score)
@@ -72,7 +72,9 @@ class LatencyQualityTest {
     fun noMeasurementsRemainUnknown() {
         val score = QualityCalculator.compute(
             p95Ms = -1L,
-            jitterMs = -1L,
+            httpP95Ms = -1L,
+            totalJitterMs = -1L,
+            httpJitterMs = -1L,
             lossPercent = 0.0,
             exitChanges = 0,
         )
