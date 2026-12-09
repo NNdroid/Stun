@@ -91,7 +91,8 @@ class MainActivity : FragmentActivity() {
     private var selectedNodeUiGeneration = 0
     private var pendingProfileFocusListener: RecyclerView.OnChildAttachStateChangeListener? = null
     private var optionsDrawerClosing = false
-    private var restoreNodeFocusAfterDrawerClose = false\n    private var updateCheckJob: Job? = null
+    private var restoreNodeFocusAfterDrawerClose = false
+    private var updateCheckJob: Job? = null
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -126,7 +127,8 @@ class MainActivity : FragmentActivity() {
 
         // 明文凭据迁移已挪到 AppBootstrap（覆盖 phone/tv/car/wear/xr 全部入口），这里不再重复触发。
 
-        setupUI()\n        setupVersionAndUpdateCheck()
+        setupUI()
+        setupVersionAndUpdateCheck()
         setupBootAutoStartControl()
         setupProxyBootAutoStartControl()
         setupRemoteCallbacks()
@@ -259,7 +261,7 @@ class MainActivity : FragmentActivity() {
                                 .setMessage(buildString {
                                     append(checked.release.title)
                                     if (checked.release.notes.isNotBlank()) {
-                                        append("\\n\\n")
+                                        append("\n\n")
                                         append(checked.release.notes.take(2500))
                                     }
                                 })
@@ -1216,7 +1218,8 @@ class MainActivity : FragmentActivity() {
         startBluetoothSyncServer(prompt = false)
     }
 
-    override fun onDestroy() {\n        updateCheckJob?.cancel()
+    override fun onDestroy() {
+        updateCheckJob?.cancel()
         super.onDestroy()
         publicIpJob?.cancel()
         clearRemoteCallbacks()
