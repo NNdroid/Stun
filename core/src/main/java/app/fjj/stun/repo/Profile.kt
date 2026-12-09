@@ -258,10 +258,8 @@ data class Profile(
     // Presentation metadata only; image bytes are stored outside SQLite.
     @SerializedName("iconType")
     var iconType: String = ICON_TYPE_DEFAULT,
-    @SerializedName("iconValue")
+    @SerializedName(value = "iconValue", alternate = ["iconUrl"])
     var iconValue: String = "",
-    @SerializedName("iconUrl")
-    var iconUrl: String = "",
 
     // Per-node card appearance. Image bytes are stored in app-private content-addressed files.
     @SerializedName("backgroundType")
@@ -272,10 +270,8 @@ data class Profile(
     var backgroundColorEnd: String = "#111827",
     @SerializedName("backgroundGradientAngle")
     var backgroundGradientAngle: Int = 135,
-    @SerializedName("backgroundImageHash")
+    @SerializedName(value = "backgroundImageHash", alternate = ["backgroundImageUrl"])
     var backgroundImageHash: String = "",
-    @SerializedName("backgroundImageUrl")
-    var backgroundImageUrl: String = "",
     // Normalized image focal point; 0.5/0.5 keeps the historical centerCrop behavior.
     @SerializedName("backgroundFocusX")
     var backgroundFocusX: Float = 0.5f,
