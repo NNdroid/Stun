@@ -56,12 +56,9 @@ object ProfileIconManager {
                 output.write(bytes)
                 output.fd.sync()
             }
-            if (target.exists() && !target.delete()) {
-                throw IllegalStateException("Unable to replace invalid icon file")
-            }
-            if (!temporary.renameTo(target)) {
-                throw IllegalStateException("Unable to commit icon file")
-            }
+            // POSIX rename within the same directory atomically replaces an existing
+            // target. Do not delete first: readers must never observe a missing cache file.
+            android.system.Os.rename(temporary.absolutePath, target.absolutePath)
         } finally {
             if (temporary.exists()) temporary.delete()
         }
