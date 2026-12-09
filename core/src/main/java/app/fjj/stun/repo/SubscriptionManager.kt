@@ -125,7 +125,7 @@ object SubscriptionManager {
          * independently. Malformed or legacy-empty snapshots safely resolve to an empty map.
          */
         val extensions: Map<String, String>
-            get() = parseExtensionMetadataJson(extensionMetadataJson)
+            get() = SubscriptionManager.parseExtensionMetadataJson(extensionMetadataJson)
     }
 
     /** [Subscription]（表行）→ [SubEntry]（对外模型）。附属数据（用量/计时/提醒标记）不对外。 */
