@@ -58,7 +58,12 @@ object ProfileIconManager {
             }
             // POSIX rename within the same directory atomically replaces an existing
             // target. Do not delete first: readers must never observe a missing cache file.
-            android.system.Os.rename(temporary.absolutePath, target.absolutePath)
+            java.nio.file.Files.move(
+                temporary.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
         } finally {
             if (temporary.exists()) temporary.delete()
         }
