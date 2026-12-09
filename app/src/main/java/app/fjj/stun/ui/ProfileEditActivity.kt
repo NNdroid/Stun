@@ -1884,8 +1884,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         var loadedBackgroundHash: String? = null
         var loadedBackgroundBitmap: Bitmap? = null
 
-        fun requestBackgroundBitmap(source: String, remote: Boolean) {
-            if (source.isBlank()) {
+        fun requestBackgroundBitmap(hash: String, remote: Boolean) {
+            if (hash.isBlank()) {
                 backgroundBitmapGeneration++
                 backgroundBitmapJob?.cancel()
                 backgroundBitmapJob = null
@@ -1894,23 +1894,23 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 loadedBackgroundBitmap = null
                 return
             }
-            if (loadedBackgroundHash == source || requestedBackgroundHash == source) return
+            if (loadedBackgroundHash == hash || requestedBackgroundHash == hash) return
             backgroundBitmapGeneration++
             val generation = backgroundBitmapGeneration
             backgroundBitmapJob?.cancel()
-            requestedBackgroundHash = source
+            requestedBackgroundHash = hash
             backgroundBitmapJob = lifecycleScope.launch {
                 val bitmap = withContext(Dispatchers.IO) {
-                    if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(this@ProfileEditActivity, source)
-                    else ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, source)
+                    if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(this@ProfileEditActivity, hash)
+                    else ProfileBackgroundManager.loadBitmap(this@ProfileEditActivity, hash)
                 }
                 val draft = backgroundDraft ?: currentProfile
-                val stillSelected = if (remote) draft.backgroundType == Profile.BACKGROUND_TYPE_URL && draft.backgroundImageHash == source
-                    else draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash == source
+                val stillSelected = if (remote) draft.backgroundType == Profile.BACKGROUND_TYPE_URL && draft.backgroundImageHash == hash
+                    else draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash == hash
                 if (generation == backgroundBitmapGeneration &&
                     backgroundEditorActive && stillSelected
                 ) {
-                    loadedBackgroundHash = source
+                    loadedBackgroundHash = hash
                     loadedBackgroundBitmap = bitmap
                     requestedBackgroundHash = null
                     updatePreview()
