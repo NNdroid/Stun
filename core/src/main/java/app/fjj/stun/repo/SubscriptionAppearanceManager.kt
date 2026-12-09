@@ -318,7 +318,30 @@ object SubscriptionAppearanceManager {
         val ipv6UniqueLocal = bytes.size == 16 && (bytes[0].toInt() and 0xFE) == 0xFC
         val ipv4Mapped = bytes.size == 16 && bytes.take(10).all { it.toInt() == 0 } &&
             bytes[10].toInt() == -1 && bytes[11].toInt() == -1
-        if (bytes.size == 16 && bytes.take(4).map { it.toInt() and 0xff } == listOf(0x20, 0x01, 0x0d, 0xb8)) return false
+        if (bytes.size == 16) {
+            val first = bytes[0].toInt() and 0xff
+            val second = bytes[1].toInt() and 0xff
+            val third = bytes[2].toInt() and 0xff
+            val fourth = bytes[3].toInt() and 0xff
+
+            // Only accept IPv6 global-unicast space (2000::/3). This also excludes
+            // IPv4-compatible, unique-local, link-local, multicast and NAT64 prefixes
+            // that can otherwise provide a path to private IPv4 destinations.
+            if ((first and 0xe0) != 0x20) return false
+
+            // Documentation, protocol-assignment and transition ranges are not ordinary
+            // public image origins.
+            if ((first == 0x20 && second == 0x01 &&
+                    ((third == 0x00 && (fourth and 0xfe) == 0x00) ||
+                        (third == 0x0d && fourth == 0xb8))) ||
+                (first == 0x20 && second == 0x02) ||
+                // Well-known NAT64 (64:ff9b::/96) and local-use NAT64 (64:ff9b:1::/48).
+                (first == 0x00 && second == 0x64 && third == 0xff && fourth == 0x9b &&
+                    bytes.slice(4..11).all { it.toInt() == 0 }) ||
+                (first == 0x00 && second == 0x64 && third == 0xff && fourth == 0x9b &&
+                    bytes[4].toInt() == 0x00 && bytes[5].toInt() == 0x01)
+            ) return false
+        }
         if (bytes.size == 4) {
             val a = bytes[0].toInt() and 0xff
             val b = bytes[1].toInt() and 0xff
@@ -327,7 +350,8 @@ object SubscriptionAppearanceManager {
                 (a == 100 && b in 64..127) ||
                 (a == 169 && b == 254) ||
                 (a == 172 && b in 16..31) ||
-                (a == 192 && (b == 168 || (b == 0 && c == 0) || (b == 0 && c == 2))) ||
+                (a == 192 && (b == 0 || b == 168)) ||
+                (a == 192 && b == 88 && c == 99) ||
                 (a == 198 && (b == 18 || b == 19 || b == 51)) ||
                 (a == 203 && b == 0 && c == 113)
             ) return false
