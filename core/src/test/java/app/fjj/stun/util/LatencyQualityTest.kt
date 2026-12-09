@@ -39,4 +39,41 @@ class LatencyQualityTest {
                 assertEquals("input=$it", LatencyQuality.Level.UNKNOWN, LatencyQuality.classify(it))
             }
     }
+    @Test
+    fun qualityUsesP95JitterLossAndRouteStabilityTogether() {
+        val clean = QualityCalculator.compute(p95Ms = 45L, jitterMs = 3L, lossPercent = 0.0, exitChanges = 0)
+        val degraded = QualityCalculator.compute(p95Ms = 260L, jitterMs = 80L, lossPercent = 5.0, exitChanges = 4)
+
+        assertEquals(5, clean.stars)
+        assertEquals(100, clean.score)
+        assertEquals(1, degraded.stars)
+        assertEquals(0xFFEF4444.toInt(), degraded.colorInt)
+    }
+
+    @Test
+    fun allFailedProbesAreBadRatherThanUnknown() {
+        val score = QualityCalculator.compute(p95Ms = -1L, jitterMs = -1L, lossPercent = 100.0, exitChanges = 0)
+
+        assertEquals(1, score.stars)
+        assertEquals(0, score.score)
+        assertEquals(0xFFEF4444.toInt(), score.colorInt)
+    }
+
+    @Test
+    fun missingJitterDoesNotPenalizeSingleSuccessfulProbe() {
+        val score = QualityCalculator.compute(p95Ms = 40L, jitterMs = -1L, lossPercent = 0.0, exitChanges = 0)
+
+        assertEquals(5, score.stars)
+        assertEquals(100, score.score)
+    }
+
+    @Test
+    fun noMeasurementsRemainUnknown() {
+        assertEquals(QualityScore.unknown, QualityScore.unknown)
+        assertEquals(QualityScore.unknown, QualityCalculatorScoreForNoData())
+    }
+
+    private fun QualityCalculatorScoreForNoData(): QualityScore =
+        QualityCalculator.compute(p95Ms = -1L, jitterMs = -1L, lossPercent = 0.0, exitChanges = 0)
+
 }
