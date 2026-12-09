@@ -99,8 +99,9 @@ object ProfileBackgroundManager {
             val temp = File(dir, ".$hash.tmp")
             try {
                 FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
-                if (target.exists()) target.delete()
-                check(temp.renameTo(target)) { "Unable to save background image" }
+                // Same-directory rename atomically replaces the previous cache entry.
+                // Deleting first would expose a window where concurrent readers see no file.
+                android.system.Os.rename(temp.absolutePath, target.absolutePath)
             } finally { if (temp.exists()) temp.delete() }
         }
         return hash
