@@ -266,7 +266,7 @@ class AboutFragment : Fragment() {
                                 .setMessage(buildString {
                                     append(checked.release.title)
                                     if (checked.release.notes.isNotBlank()) {
-                                        append("\\n\\n")
+                                        append("\n\n")
                                         append(checked.release.notes.take(2500))
                                     }
                                 })
@@ -352,6 +352,8 @@ class AboutFragment : Fragment() {
     override fun onDestroyView() {
         licenseJob?.cancel()
         licenseJob = null
+        updateCheckJob?.cancel()
+        updateCheckJob = null
         licenseDialog?.dismiss()
         licenseDialog = null
         super.onDestroyView()
