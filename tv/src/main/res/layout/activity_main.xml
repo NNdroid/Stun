@@ -532,6 +532,31 @@
                 android:textColor="@color/tv_text_secondary"
                 android:textSize="14sp"
                 tools:text="2 nodes" />
+
+            <TextView
+                android:id="@+id/tvVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/tv_focus_ring"
+                android:padding="6dp"
+                android:textColor="@color/tv_text_secondary"
+                android:textSize="13sp"
+                tools:text="Version 1.0.20261209.250-abcdef0" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdate"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:minHeight="40dp"
+                android:visibility="gone"
+                android:text="@string/tv_update_available"
+                tools:visibility="visible"
+                tools:text="New version · v1.0.20261209.251-abcdef0" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

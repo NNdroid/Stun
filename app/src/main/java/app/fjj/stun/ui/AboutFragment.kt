@@ -45,6 +45,7 @@ class AboutFragment : Fragment() {
     private val binding get() = _binding!!
     private var licenseDialog: AlertDialog? = null
     private var licenseJob: Job? = null
+    private var updateCheckJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = ActivityAboutBinding.inflate(inflater, container, false)
@@ -91,6 +92,10 @@ class AboutFragment : Fragment() {
         val libVersion = AppUtils.getLibVersion()
         binding.tvVersionInfo.text = getString(CoreR.string.about_version_format, appVersion, libVersion)
         binding.tvPackageName.text = requireContext().packageName
+
+        binding.btnCheckUpdates.setOnClickListener { checkForUpdates(showNoUpdate = true) }
+        binding.tvUpdateStatus.text = getString(CoreR.string.update_check_not_checked)
+        checkForUpdates(showNoUpdate = false)
 
         val androidVersion = Build.VERSION.RELEASE.orEmpty().ifBlank { "Unknown" }
         val apiLevel = Build.VERSION.SDK_INT
@@ -237,6 +242,77 @@ class AboutFragment : Fragment() {
         }
     }
 
+
+    private fun checkForUpdates(showNoUpdate: Boolean) {
+        updateCheckJob?.cancel()
+        binding.btnCheckUpdates.isEnabled = false
+        binding.tvUpdateStatus.text = getString(CoreR.string.update_checking)
+        val appContext = requireContext().applicationContext
+        val currentVersion = AppUtils.getAppVersion(appContext)
+        updateCheckJob = viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(appContext, currentVersion, forceNetwork = showNoUpdate) }
+            }
+            val currentBinding = _binding ?: return@launch
+            currentBinding.btnCheckUpdates.isEnabled = true
+            result.fold(
+                onSuccess = { checked ->
+                    when (checked.updateAvailable) {
+                        true -> {
+                            currentBinding.tvUpdateStatus.text = getString(
+                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_available_format,
+                                checked.release.tagName
+                            )
+                            val preferences = appContext.getSharedPreferences(
+                                "release_update_checker", Context.MODE_PRIVATE
+                            )
+                            val shouldPrompt = showNoUpdate ||
+                                preferences.getString("last_prompted_tag", null) != checked.release.tagName
+                            if (shouldPrompt) {
+                                preferences.edit().putString("last_prompted_tag", checked.release.tagName).apply()
+                                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                    .setTitle(CoreR.string.update_available_title)
+                                    .setMessage(buildString {
+                                        append(checked.release.title)
+                                        if (checked.release.notes.isNotBlank()) {
+                                            append("\n\n")
+                                            append(checked.release.notes.take(2500))
+                                        }
+                                    })
+                                    .setNegativeButton(CoreR.string.close, null)
+                                    .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
+                                        startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
+                                    }
+                                    .show()
+                            }
+                        }
+                        false -> {
+                            currentBinding.tvUpdateStatus.text = getString(
+                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_latest_format, checked.release.tagName
+                            )
+                            if (showNoUpdate) android.widget.Toast.makeText(
+                                requireContext(), CoreR.string.update_already_latest,
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        null -> {
+                            currentBinding.tvUpdateStatus.text = getString(CoreR.string.update_version_uncomparable)
+                            if (showNoUpdate) startActivity(Intent(Intent.ACTION_VIEW,
+                                checked.release.pageUrl.toUri()))
+                        }
+                    }
+                },
+                onFailure = {
+                    currentBinding.tvUpdateStatus.text = getString(CoreR.string.update_check_failed)
+                    if (showNoUpdate) android.widget.Toast.makeText(
+                        requireContext(), CoreR.string.update_check_failed,
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
+    }
+
     private fun showLicenseDialog() {
         licenseDialog?.dismiss()
         val dialog = AlertDialog.Builder(requireContext())
@@ -286,6 +362,8 @@ class AboutFragment : Fragment() {
     override fun onDestroyView() {
         licenseJob?.cancel()
         licenseJob = null
+        updateCheckJob?.cancel()
+        updateCheckJob = null
         licenseDialog?.dismiss()
         licenseDialog = null
         super.onDestroyView()

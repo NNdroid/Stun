@@ -908,4 +908,18 @@
     <string name="webdav_qr_import_success">WebDAV configuration imported</string>
 
     <string name="webdav_qr_done">Done</string>
+
+    <string name="update_check_now">Check for updates</string>
+    <string name="update_cached_format">Cached release: %1$s</string>
+    <string name="update_check_not_checked">Update status not checked yet.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_check_failed">Could not check for updates. Check your network and retry.</string>
+    <string name="update_available_title">New version available</string>
+    <string name="update_available_format">New version available: %1$s</string>
+    <string name="update_latest_format">Latest version: %1$s</string>
+    <string name="update_already_latest">You are using the latest version.</string>
+    <string name="update_version_uncomparable">This build cannot be compared automatically. Open Releases to check manually.</string>
+    <string name="update_view_release">View release</string>
+    <string name="tv_version_format">Version %1$s</string>
+    <string name="tv_update_available">New version · %1$s</string>
 </resources>

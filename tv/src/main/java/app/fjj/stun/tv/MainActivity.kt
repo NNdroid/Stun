@@ -92,6 +92,7 @@ class MainActivity : FragmentActivity() {
     private var pendingProfileFocusListener: RecyclerView.OnChildAttachStateChangeListener? = null
     private var optionsDrawerClosing = false
     private var restoreNodeFocusAfterDrawerClose = false
+    private var updateCheckJob: Job? = null
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -127,6 +128,7 @@ class MainActivity : FragmentActivity() {
         // 明文凭据迁移已挪到 AppBootstrap（覆盖 phone/tv/car/wear/xr 全部入口），这里不再重复触发。
 
         setupUI()
+        setupVersionAndUpdateCheck()
         setupBootAutoStartControl()
         setupProxyBootAutoStartControl()
         setupRemoteCallbacks()
@@ -225,6 +227,62 @@ class MainActivity : FragmentActivity() {
             if (enabled) CoreR.string.tv_proxy_boot_autostart_on else CoreR.string.tv_proxy_boot_autostart_off
         )
         binding.tvProxyBootAutoStartHint.text = getString(CoreR.string.tv_proxy_boot_autostart_hint)
+    }
+
+
+    private fun setupVersionAndUpdateCheck() {
+        binding.tvVersion.text = getString(CoreR.string.tv_version_format, AppUtils.getAppVersion(this))
+        binding.tvVersion.setOnClickListener { checkForUpdates(showErrors = true) }
+        binding.btnUpdate.setOnClickListener { checkForUpdates(showErrors = true) }
+        checkForUpdates(showErrors = false)
+    }
+
+    private fun checkForUpdates(showErrors: Boolean) {
+        updateCheckJob?.cancel()
+        updateCheckJob = lifecycleScope.launch {
+            val currentVersion = AppUtils.getAppVersion(this@MainActivity)
+            val result = withContext(Dispatchers.IO) {
+                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(this@MainActivity, currentVersion, forceNetwork = showErrors) }
+            }
+            if (isFinishing || isDestroyed) return@launch
+            result.fold(
+                onSuccess = { checked ->
+                    if (checked.updateAvailable == true) {
+                        binding.btnUpdate.visibility = View.VISIBLE
+                        binding.btnUpdate.text = getString(
+                            CoreR.string.tv_update_available, checked.release.tagName
+                        )
+                        binding.btnUpdate.contentDescription = getString(
+                            CoreR.string.tv_update_available, checked.release.tagName
+                        )
+                        binding.btnUpdate.setOnClickListener {
+                            MaterialAlertDialogBuilder(this@MainActivity)
+                                .setTitle(CoreR.string.update_available_title)
+                                .setMessage(buildString {
+                                    append(checked.release.title)
+                                    if (checked.release.notes.isNotBlank()) {
+                                        append("\n\n")
+                                        append(checked.release.notes.take(2500))
+                                    }
+                                })
+                                .setNegativeButton(CoreR.string.close, null)
+                                .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(checked.release.pageUrl)))
+                                }
+                                .show()
+                        }
+                    } else {
+                        binding.btnUpdate.visibility = View.GONE
+                    }
+                },
+                onFailure = {
+                    binding.btnUpdate.visibility = View.GONE
+                    if (showErrors) Toast.makeText(
+                        this@MainActivity, CoreR.string.update_check_failed, Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -1161,6 +1219,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        updateCheckJob?.cancel()
         super.onDestroy()
         publicIpJob?.cancel()
         clearRemoteCallbacks()
