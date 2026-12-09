@@ -910,7 +910,7 @@
     <string name="webdav_qr_done">Done</string>
 
     <string name="update_check_now">Check for updates</string>
-    <string name="update_cached_format">Last known release: %1$s (offline cache)</string>
+    <string name="update_cached_format">Cached release: %1$s</string>
     <string name="update_check_not_checked">Update status not checked yet.</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_check_failed">Could not check for updates. Check your network and retry.</string>
