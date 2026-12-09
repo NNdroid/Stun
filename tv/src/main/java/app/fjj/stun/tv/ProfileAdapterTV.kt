@@ -21,6 +21,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.LatencyQuality
