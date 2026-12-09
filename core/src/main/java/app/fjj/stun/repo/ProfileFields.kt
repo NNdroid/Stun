@@ -346,7 +346,6 @@ object ProfileFields {
             r, "iconType",
             setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
         ) ?: d.iconType
-        p.iconValue = str(r, "iconValue") ?: d.iconValue
         p.iconValue = str(r, "iconUrl") ?: str(r, "iconValue") ?: d.iconValue
         p.backgroundType = enum(
             r, "backgroundType",
@@ -355,7 +354,6 @@ object ProfileFields {
         p.backgroundColor = str(r, "backgroundColor") ?: d.backgroundColor
         p.backgroundColorEnd = str(r, "backgroundColorEnd") ?: d.backgroundColorEnd
         p.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: d.backgroundGradientAngle
-        p.backgroundImageHash = str(r, "backgroundImageHash") ?: d.backgroundImageHash
         p.backgroundImageHash = str(r, "backgroundImageUrl") ?: str(r, "backgroundImageHash") ?: d.backgroundImageHash
         p.backgroundFocusX = r.float("backgroundFocusX")?.coerceIn(0f, 1f) ?: d.backgroundFocusX
         p.backgroundFocusY = r.float("backgroundFocusY")?.coerceIn(0f, 1f) ?: d.backgroundFocusY
