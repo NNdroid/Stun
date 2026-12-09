@@ -5,6 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -16,6 +19,8 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.ImageButton
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
@@ -28,6 +33,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import app.fjj.stun.repo.ProfileImageLoader
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.R
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.SettingsManager
@@ -433,7 +440,13 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 errorCode = state?.result?.let { if (it.success) null else localizeError(it.errorCode) }
             )
             if (result?.success == true) {
+                // Sync may have delivered a new appearance header; refresh the lightweight
+                // SharedPreferences snapshot without performing a Room query on the UI thread.
+                val freshAppearance = SubscriptionAppearanceManager.getConfig(
+                    requireContext(), row.entry.subId
+                )
                 next = next.copy(
+                    entry = row.entry.copy(appearanceJson = freshAppearance),
                     lastSync = System.currentTimeMillis(),
                     nodeCount = result.importedCount + result.updatedCount
                 )
@@ -809,6 +822,11 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
         }
 
         inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val card = itemView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.card_subscription_row)
+            private val artworkFrame = itemView.findViewById<FrameLayout>(R.id.fl_subscription_artwork)
+            private val backgroundImage = itemView.findViewById<ImageView>(R.id.iv_subscription_background)
+            private val backgroundScrim = itemView.findViewById<View>(R.id.view_subscription_background_scrim)
+            private val subscriptionIcon = itemView.findViewById<ImageView>(R.id.iv_row_icon)
             private val title = itemView.findViewById<TextView>(R.id.tv_row_title)
             private val header = itemView.findViewById<View>(R.id.ll_header)
             private val syncing = itemView.findViewById<CircularProgressIndicator>(R.id.pi_row_syncing)
@@ -868,6 +886,101 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 val ctx = itemView.context
                 val entry = row.entry
                 rowId = row.id
+
+                // Subscription-level artwork is independent from per-node Profile artwork.
+                card.clipToOutline = true
+                ProfileImageLoader.cancel(backgroundImage)
+                ProfileImageLoader.cancel(subscriptionIcon)
+                backgroundImage.setImageDrawable(null)
+                subscriptionIcon.setImageDrawable(null)
+                backgroundImage.visibility = View.GONE
+                backgroundScrim.visibility = View.GONE
+                subscriptionIcon.visibility = View.GONE
+                artworkFrame.background = null
+
+                val defaultTitleColor = MaterialColors.getColor(
+                    itemView, com.google.android.material.R.attr.colorOnSurface, 0xFF1C1B1F.toInt()
+                )
+                val defaultInfoColor = MaterialColors.getColor(
+                    itemView, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F.toInt()
+                )
+                val syncButton = itemView.findViewById<ImageButton>(R.id.btn_row_sync)
+                val moreButton = itemView.findViewById<ImageButton>(R.id.btn_row_more)
+                fun applyArtworkTextColor(
+                    color: Int,
+                    secondaryColor: Int = color,
+                    controlColor: Int = color
+                ) {
+                    title.setTextColor(color)
+                    info.setTextColor(secondaryColor)
+                    syncButton.imageTintList = ColorStateList.valueOf(controlColor)
+                    moreButton.imageTintList = ColorStateList.valueOf(controlColor)
+                    home.compoundDrawablesRelative.forEach { it?.setTint(controlColor) }
+                }
+                applyArtworkTextColor(defaultTitleColor, defaultInfoColor, defaultInfoColor)
+
+                val appearance = if (entry.subId.isNotBlank()) {
+                    SubscriptionAppearanceManager.getEffectiveAppearance(ctx, entry.subId, entry.appearanceJson.orEmpty())
+                } else null
+                appearance?.let { style ->
+                    val baseColor = runCatching {
+                        when {
+                            style.backgroundColor.isNotBlank() -> Color.parseColor(style.backgroundColor)
+                            style.gradientStart.isNotBlank() && style.gradientEnd.isNotBlank() ->
+                                blendColors(Color.parseColor(style.gradientStart), Color.parseColor(style.gradientEnd))
+                            else -> null
+                        }
+                    }.getOrNull()
+                    if (style.gradientStart.isNotBlank() && style.gradientEnd.isNotBlank()) {
+                        val orientation = when ((style.gradientAngle / 45) % 8) {
+                            0 -> GradientDrawable.Orientation.LEFT_RIGHT
+                            1 -> GradientDrawable.Orientation.BL_TR
+                            2 -> GradientDrawable.Orientation.BOTTOM_TOP
+                            3 -> GradientDrawable.Orientation.BR_TL
+                            4 -> GradientDrawable.Orientation.RIGHT_LEFT
+                            5 -> GradientDrawable.Orientation.TR_BL
+                            6 -> GradientDrawable.Orientation.TOP_BOTTOM
+                            else -> GradientDrawable.Orientation.TL_BR
+                        }
+                        artworkFrame.background = GradientDrawable(
+                            orientation,
+                            intArrayOf(Color.parseColor(style.gradientStart), Color.parseColor(style.gradientEnd))
+                        )
+                    } else if (style.backgroundColor.isNotBlank()) {
+                        artworkFrame.setBackgroundColor(Color.parseColor(style.backgroundColor))
+                    }
+                    baseColor?.let {
+                        val foreground = if (isDarkArtworkColor(it)) Color.WHITE else Color.BLACK
+                        applyArtworkTextColor(foreground, foreground, foreground)
+                    }
+                }
+
+                if (appearance?.background?.isEmpty == false && entry.subId.isNotBlank()) {
+                    val appearanceKey = "subscription:${entry.subId}:${entry.appearanceJson.orEmpty().hashCode()}"
+                    ProfileImageLoader.load(
+                        backgroundImage, appearanceKey,
+                        { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            backgroundImage.setImageBitmap(bitmap)
+                            backgroundImage.visibility = View.VISIBLE
+                            backgroundScrim.visibility = View.VISIBLE
+                            applyArtworkTextColor(Color.WHITE, 0xFFEFEFEF.toInt(), Color.WHITE)
+                        }
+                    }
+                }
+                if (appearance?.icon?.isEmpty == false && entry.subId.isNotBlank()) {
+                    val iconKey = "subscription:${entry.subId}:${entry.appearanceJson.hashCode()}:icon"
+                    ProfileImageLoader.load(
+                        subscriptionIcon, iconKey,
+                        { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            subscriptionIcon.setImageBitmap(bitmap)
+                            subscriptionIcon.visibility = View.VISIBLE
+                        }
+                    }
+                }
 
                 title.text = entry.name.ifBlank {
                     runCatching { Uri.parse(entry.url).host }.getOrNull().orEmpty()
@@ -966,3 +1079,16 @@ private fun resolveThemeColor(anchor: View, attrName: String, fallback: Int): In
     val attrId = anchor.resources.getIdentifier(attrName, "attr", anchor.context.packageName)
     return if (attrId == 0) fallback else MaterialColors.getColor(anchor, attrId, fallback)
 }
+
+/** Choose readable foreground text for a subscription-provided solid/gradient card. */
+private fun isDarkArtworkColor(color: Int): Boolean {
+    val luminance = 0.2126 * Color.red(color) / 255.0 +
+        0.7152 * Color.green(color) / 255.0 + 0.0722 * Color.blue(color) / 255.0
+    return luminance < 0.52
+}
+
+private fun blendColors(start: Int, end: Int): Int = Color.rgb(
+    (Color.red(start) + Color.red(end)) / 2,
+    (Color.green(start) + Color.green(end)) / 2,
+    (Color.blue(start) + Color.blue(end)) / 2
+)

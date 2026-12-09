@@ -18,11 +18,34 @@
     app:strokeColor="?attr/colorOutlineVariant"
     app:strokeWidth="1dp">
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/fl_subscription_artwork"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/space_3">
+        android:clipToPadding="true">
+
+        <ImageView
+            android:id="@+id/iv_subscription_background"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <View
+            android:id="@+id/view_subscription_background_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#66000000"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/space_3">
 
         <!-- 头部：订阅名（无名称回退 URL 域名）+ 同步中指示 + 单独同步 + 更多菜单。
              整行可点，切换下方编辑器展开/收起。 -->
@@ -42,6 +65,16 @@
                 android:layout_height="20dp"
                 android:layout_marginEnd="@dimen/space_2"
                 android:indeterminate="true"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <ImageView
+                android:id="@+id/iv_row_icon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="@dimen/space_2"
+                android:contentDescription="@null"
+                android:scaleType="centerInside"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -261,5 +294,6 @@
             </LinearLayout>
         </LinearLayout>
 
-    </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 </com.google.android.material.card.MaterialCardView>

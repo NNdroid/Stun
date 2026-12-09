@@ -88,6 +88,24 @@ class SubscriptionRowLayoutTest {
     }
 
     @Test
+    fun subscriptionArtworkLayersStayBehindTheExistingRowContent() {
+        val row = inflate()
+        val artwork = row.findViewById<ViewGroup>(R.id.fl_subscription_artwork)
+        val image = row.findViewById<View>(R.id.iv_subscription_background)
+        val scrim = row.findViewById<View>(R.id.view_subscription_background_scrim)
+        val icon = row.findViewById<View>(R.id.iv_row_icon)
+        assertNotNull("订阅卡片必须提供背景图层", image)
+        assertNotNull("图片背景必须有文字对比度遮罩", scrim)
+        assertNotNull("订阅卡片必须提供独立图标位", icon)
+        assertEquals("背景图片应位于卡片内容容器内", artwork, image.parent)
+        assertEquals("遮罩应位于卡片内容容器内", artwork, scrim.parent)
+        assertTrue("背景图层必须排在文字内容之前", artwork.indexOfChild(image) < artwork.indexOfChild(artwork.getChildAt(artwork.childCount - 1)))
+        assertEquals(View.GONE, image.visibility)
+        assertEquals(View.GONE, scrim.visibility)
+        assertEquals(View.GONE, icon.visibility)
+    }
+
+    @Test
     fun infoLineStartsWithEverythingHidden() {
         // 未同步、无响应头元信息时，信息行整段收起，不留空白也不留死链接
         val row = inflate()

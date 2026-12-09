@@ -140,6 +140,30 @@ stun://eyJ2IjoxLCJnIjoi…</code></pre>
   </dd>
 </dl>
 
+
+<h3>訂閱卡片外觀（選用）</h3>
+<p>行內中繼資料統一使用每行一條的 <code># key: value</code> 語法，<code>#</code> 後可有空格，鍵名不區分大小寫。Stun 會驗證並套用已知設定；其他符合鍵名語法的宣告（例如 <code>#x-provider-theme: dark</code>）會保留為擴充中繼資料，供未來功能或整合使用，但目前不會自動生效。沒有鍵值分隔符的 <code>#</code> 行仍視為一般註解。</p>
+
+<p>訂閱可以額外提供卡片背景與圖示，不影響節點本身的頭像和背景。可透過 HTTP 回應標頭 <code>subscription-appearance</code> 提供，也可以寫在訂閱檔案的註解宣告中：</p>
+<pre><code># subscription-appearance: {"background":{"type":"image","url":"https://cdn.example.com/card.webp"},"icon":{"type":"image","url":"https://cdn.example.com/logo.webp"},"backgroundColor":"#172A46","focusX":0.5,"focusY":0.5}</code></pre>
+<p>如果訂閱使用 JSON 物件封裝，也可以直接在 <code>subscription.appearance</code> 中宣告外觀，並將節點陣列放在 <code>profiles</code> 中。原有頂層 Profile 陣列格式仍然相容：</p>
+<pre><code>{
+  "subscription": {
+    "appearance": {
+      "background": {"type": "image", "url": "https://cdn.example.com/card.webp"}
+    }
+  },
+  "profiles": [
+    {"id": "node-1", "name": "東京", "sshAddr": "203.0.113.1:22"}
+  ]
+}</code></pre>
+<p><code>background</code> 和 <code>icon</code> 支援圖片物件：優先使用 <code>url</code>，也可透過 <code>format</code>、<code>encoding</code> 和 <code>data</code> 內嵌 Base64 圖片。URL 僅接受 HTTPS，禁止重新導向；目標主機必須解析為公網 IP。僅接受 PNG、JPEG、WebP，單張來源圖片最大 512 KiB。圖片會在本機壓縮並快取為 WebP，不會把原始圖片位元組寫入訂閱資料庫。</p>
+<pre><code># Base64 範例（適合小圖；會增加訂閱檔案大小）
+# subscription-appearance: {"background":{"type":"image","format":"webp","encoding":"base64","data":"UklGR..."}}
+</code></pre>
+<p>也可以只設定純色或漸層：<code>backgroundColor</code> 使用 <code>#RRGGBB</code> 或 <code>#AARRGGBB</code>；漸層使用 <code>gradientStart</code>、<code>gradientEnd</code> 與 0–360 的 <code>gradientAngle</code>。圖片焦點使用 0–1 的 <code>focusX</code> / <code>focusY</code> 指定，預設置中。</p>
+<p>URL 較適合日常更新的訂閱；Base64 適合必須自包含的小圖。如果本次同步沒有宣告外觀，會保留上次已儲存的訂閱外觀；從未設定時沿用 App 預設樣式。可用 <code>{"reset":true}</code> 明確清除訂閱提供的外觀。無法驗證或下載的圖片會安全回退，不影響節點匯入。既有的本機自訂外觀優先於訂閱提供的預設外觀。</p>
+
 <h3>檔案內宣告的寫法</h3>
 <ul>
   <li>整行第一個非空白字元是 <code>#</code>，後面接 <code>標頭名: 值</code>。<code>#</code> 與標頭名之間可以有空白，標頭名不分大小寫。</li>

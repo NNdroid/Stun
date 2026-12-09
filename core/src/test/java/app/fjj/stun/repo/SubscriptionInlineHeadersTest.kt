@@ -5,6 +5,7 @@ import android.util.Base64
 import app.fjj.stun.util.ShareCryptoUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,11 +102,41 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
-    fun 未知头名当注释丢掉_便于以后加头而不炸老版本() {
+    fun 未知头名保留为扩展元数据_便于以后增加设置() {
         val body = "#x-custom-thing: hi\n#server-info: nginx\n$NODES"
         val inline = parse(body)
-        assertTrue("未知头名不该进 headers", inline.headers.isEmpty())
-        assertEquals("未知头名那一行也要从正文剥掉", NODES, inline.body)
+        assertTrue("未知头名不应冒充标准字段", inline.headers.isEmpty())
+        assertEquals("hi", inline.extensions["x-custom-thing"])
+        assertEquals("nginx", inline.extensions["server-info"])
+        assertEquals("未知声明也必须从节点正文剥掉", NODES, inline.body)
+    }
+
+    @Test
+    fun 未知声明大小写不敏感_保留冒号与JSON值() {
+        val value = """{"endpoint":"https://cdn.example.com/a:b","enabled":true}"""
+        val inline = parse("# X-Subscription-Theme : $value\n$NODES")
+
+        assertEquals(value, inline.extensions["x-subscription-theme"])
+        assertEquals(NODES, inline.body)
+    }
+
+    @Test
+    fun 扩展键允许下划线与点号() {
+        val inline = parse("#x_provider.theme: compact\n$NODES")
+        assertEquals("compact", inline.extensions["x_provider.theme"])
+    }
+
+    @Test
+    fun 扩展声明重复时第一条优先() {
+        val inline = parse("#x-provider: first\n#X-PROVIDER: second\n$NODES")
+        assertEquals("first", inline.extensions["x-provider"])
+    }
+
+    @Test
+    fun 无冒号普通注释不会进入扩展元数据() {
+        val inline = parse("# This is a comment\n#机场专用节点列表\n$NODES")
+        assertTrue(inline.extensions.isEmpty())
+        assertEquals(NODES, inline.body)
     }
 
     @Test
@@ -262,6 +293,81 @@ class SubscriptionInlineHeadersTest {
         // 两者都没有 ⇒ null ⇒ 不动已存快照、UI 显示「暂无用量」
         assertNull(SubscriptionManager.resolveUsage(null, parse(NODES)))
         assertNull(SubscriptionManager.resolveUsage("  ", parse(NODES)))
+    }
+
+    @Test
+    fun subscriptionJsonEnvelopeCarriesAppearanceAndProfiles() {
+        val envelope = """{"subscription":{"appearance":{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}},"profiles":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        val appearance = SubscriptionManager.parseSubscriptionAppearance(envelope)
+        assertNotNull(appearance)
+        assertNotNull(SubscriptionAppearanceManager.parse(appearance))
+        val parsed = SubscriptionManager.parseSubscriptionPayload(envelope)
+        assertEquals(1, parsed.profiles.size)
+        assertEquals("A", parsed.profiles.single().name)
+    }
+
+    @Test
+    fun unifiedParserExposesUnknownInlineMetadataWithoutChangingProfiles() {
+        val parsed = SubscriptionManager.parseSubscription(
+            "#x-provider-theme: dark\n#x-provider-options: {\"density\":\"compact\"}\n$NODES"
+        )
+
+        assertEquals("dark", parsed.inlineHeaders.extensions["x-provider-theme"])
+        assertEquals("{\"density\":\"compact\"}", parsed.inlineHeaders.extensions["x-provider-options"])
+        assertEquals("A", parsed.profiles.single().name)
+    }
+
+    @Test
+    fun unifiedParserReturnsProfilesAppearanceAndDetectedEnvelopeFormat() {
+        val appearance = """{"backgroundColor":"#123456"}"""
+        val envelope = """{"subscription":{"appearance":$appearance},"profiles":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        val parsed = SubscriptionManager.parseSubscription(envelope)
+
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.STUN_JSON_ENVELOPE, parsed.sourceFormat)
+        assertEquals(appearance, parsed.appearanceJson)
+        assertEquals(1, parsed.profiles.size)
+        assertTrue(parsed.inlineHeaders.headers.isEmpty())
+    }
+
+    @Test
+    fun unifiedParserKeepsLegacyArrayAndExtractsInlineAppearance() {
+        val appearance = """{"backgroundColor":"#123456"}"""
+        val parsed = SubscriptionManager.parseSubscription(
+            "#subscription-appearance: $appearance\n$NODES"
+        )
+
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.PROFILE_JSON_ARRAY, parsed.sourceFormat)
+        assertEquals(appearance, parsed.appearanceJson)
+        assertEquals("A", parsed.profiles.single().name)
+    }
+
+    @Test
+    fun unifiedParserDetectsBase64JsonAndPreservesPinStatus() {
+        val b64 = Base64.encodeToString(NODES.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val parsed = SubscriptionManager.parseSubscription(b64)
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.BASE64_JSON, parsed.sourceFormat)
+        assertEquals(1, parsed.profiles.size)
+
+        val encrypted = ShareCryptoUtils.encrypt(NODES, "1234")!!
+        val needsPin = SubscriptionManager.parseSubscription(encrypted)
+        assertEquals(SubscriptionManager.SubscriptionSourceFormat.PIN_ENCRYPTED, needsPin.sourceFormat)
+        assertTrue(needsPin.pinRequired)
+        assertEquals(1, SubscriptionManager.parseSubscription(encrypted, "1234").profiles.size)
+    }
+
+    @Test
+    fun objectWithNodesArrayIsNotAnAcceptedSubscriptionEnvelope() {
+        val wrapped = """{"nodes":[{"id":"a","name":"A","sshAddr":"203.0.113.1:22"}]}"""
+        assertTrue(SubscriptionManager.parseSubscription(wrapped).profiles.isEmpty())
+    }
+
+    @Test
+    fun subscriptionAppearanceInlineHeaderIsRecognizedWithoutChangingNodePayload() {
+        val appearance = """{"background":{"type":"image","url":"https://cdn.example.com/card.webp"}}"""
+        val inline = parse("#subscription-appearance: $appearance\n$NODES")
+        assertEquals(appearance, inline.headers["subscription-appearance"])
+        assertEquals(NODES, inline.body)
+        assertNotNull(SubscriptionAppearanceManager.parse(inline.headers["subscription-appearance"]))
     }
 
     private companion object {

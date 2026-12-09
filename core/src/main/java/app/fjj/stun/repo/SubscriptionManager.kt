@@ -72,6 +72,22 @@ object SubscriptionManager {
         val pinInvalid: Boolean = false
     )
 
+    enum class SubscriptionSourceFormat {
+        PROFILE_JSON_ARRAY, STUN_JSON_ENVELOPE, BASE64_JSON, PIN_ENCRYPTED, STUN_URI, UNKNOWN
+    }
+
+    /** One normalized result for node data and subscription-level metadata. */
+    data class ParsedSubscription(
+        val profiles: List<Profile>,
+        val sourceFormat: SubscriptionSourceFormat,
+        val appearanceJson: String = "",
+        val inlineHeaders: InlineHeaders,
+        val pinRequired: Boolean = false,
+        val pinInvalid: Boolean = false
+    ) {
+        fun toParseResult() = ParseResult(profiles, pinRequired, pinInvalid)
+    }
+
     /**
      * 一条订阅：**稳定的本地 id** + 链接 + 可选 PIN（加密订阅用）+ 响应头解析出的元信息。
      *
@@ -96,7 +112,9 @@ object SubscriptionManager {
         /** profile-web-page-url 解析出的首页地址（仅 http/https，无则为空） */
         val homePage: String = "",
         /** profile-update-interval 解析出的自动更新间隔（小时；0=未指定） */
-        val updateIntervalHours: Int = 0
+        val updateIntervalHours: Int = 0,
+        /** 可选订阅卡片外观 JSON；图片 URL/Base64 元数据随订阅备份，不直接存图片字节。 */
+        val appearanceJson: String = ""
     )
 
     /** [Subscription]（表行）→ [SubEntry]（对外模型）。附属数据（用量/计时/提醒标记）不对外。 */
@@ -262,7 +280,9 @@ object SubscriptionManager {
 
     /** 订阅列表（按面板展示顺序，即 `sortIndex`）。 */
     fun getSubscriptions(context: Context): List<SubEntry> =
-        dao(context).getAll().map { it.toEntry() }
+        dao(context).getAll().map { row ->
+            row.toEntry().copy(appearanceJson = SubscriptionAppearanceManager.getConfig(context, row.subId))
+        }
 
     /**
      * 覆盖式保存整个订阅列表：**入参顺序即展示顺序**；返回真正落库的列表（含补齐的 [SubEntry.subId]）。
@@ -310,16 +330,33 @@ object SubscriptionManager {
         }
 
         val rows = kept.values.toList()
+        val keptIds = kept.keys
         if (rows.isEmpty()) {
             d.deleteAll()
         } else {
             d.upsertAll(rows)
             d.deleteNotIn(kept.keys.toList())
         }
+        // 外观元数据按稳定 subId 单独存储，不增加 Room schema 迁移，也不与节点外观混用。
+        val incomingById = subs.mapNotNull { entry ->
+            val resolvedId = entry.subId.takeIf { it.isNotBlank() }
+                ?: rows.firstOrNull { it.url == entry.url }?.subId
+            resolvedId?.let { it to entry }
+        }.toMap()
+        rows.forEach { row ->
+            incomingById[row.subId]?.appearanceJson?.takeIf { it.isNotBlank() }?.let {
+                SubscriptionAppearanceManager.saveConfig(context, row.subId, it)
+            }
+        }
+        existing.filter { it.subId !in keptIds }.forEach {
+            SubscriptionAppearanceManager.remove(context, it.subId)
+        }
         // 名称缓存就地重建成最新快照，而不是置空等懒加载：增/删/改名都从这里过，
         // 置空的话下一次节点列表 bind（主线程）就得查一次库 —— 正是要避开的那个卡顿。
         subNameCache = rows.associate { it.subId to it.name.trim() }
-        return rows.map { it.toEntry() }
+        return rows.map { row ->
+            row.toEntry().copy(appearanceJson = SubscriptionAppearanceManager.getConfig(context, row.subId))
+        }
     }
 
     /**
@@ -726,7 +763,13 @@ object SubscriptionManager {
      *    "没找到就 `subs.add(0, …)`" 同义：同步一个不在列表里的链接就等于把它加进列表）。
      */
     private fun ensureSubscription(context: Context, entry: SubEntry): SubEntry {
-        if (entry.subId.isNotBlank()) return entry
+        if (entry.subId.isNotBlank()) {
+            return entry.copy(
+                appearanceJson = entry.appearanceJson.orEmpty().ifBlank {
+                    SubscriptionAppearanceManager.getConfig(context, entry.subId)
+                }
+            )
+        }
         val d = dao(context)
         d.getByUrl(entry.url)?.let { return entry.copy(subId = it.subId) }
         val front = (d.getAll().minOfOrNull { it.sortIndex } ?: 0) - 1
@@ -739,7 +782,12 @@ object SubscriptionManager {
             sortIndex = front
         )
         d.upsert(row)
-        return entry.copy(subId = row.subId)
+        return entry.copy(
+            subId = row.subId,
+            appearanceJson = entry.appearanceJson.ifBlank {
+                SubscriptionAppearanceManager.getConfig(context, row.subId)
+            }
+        )
     }
 
     /**
@@ -834,7 +882,14 @@ object SubscriptionManager {
 
                 // 文件内自带的 `#头名: 值` 声明（静态托管没法自定义响应头时的兜底）。
                 // 优先级：真响应头 > 文件内声明 > 上次已存值（后者由 mergeHeaderMeta 兜）。
-                val inline = parseInlineHeaders(body)
+                val parsedSubscription = parseSubscription(
+                    body,
+                    sub.pin.ifBlank { null },
+                    context,
+                    resp.header("subscription-appearance")
+                )
+                val inline = parsedSubscription.inlineHeaders
+                val appearanceJson = parsedSubscription.appearanceJson
                 val meta = resolveHeaderMeta(httpName, httpHomePage, httpIntervalHours, inline)
                 val name = meta.name
                 val homePage = meta.homePage
@@ -859,7 +914,7 @@ object SubscriptionManager {
                     StunLogger.d(TAG, "No usable subscription-userinfo (header or inline); keeping previous snapshot")
                 }
 
-                val parsed = parseSubscriptionPayload(inline.body, sub.pin.ifBlank { null }, context)
+                val parsed = parsedSubscription.toParseResult()
                 StunLogger.d(
                     TAG,
                     "Parse outcome: ${parsed.profiles.size} node(s), " +
@@ -919,6 +974,13 @@ object SubscriptionManager {
 
                 // 持久化订阅链接 + 响应头解析出的元信息（名称/首页/更新间隔）
                 persistSubscriptionMeta(context, sub, name, homePage, intervalHours)
+                if (appearanceJson.isNotBlank()) {
+                    if (SubscriptionAppearanceManager.saveConfig(context, sub.subId, appearanceJson)) {
+                        StunLogger.i(TAG, "Subscription appearance metadata updated for subId=${sub.subId}")
+                    } else {
+                        StunLogger.w(TAG, "Ignoring invalid subscription-appearance metadata for subId=${sub.subId}")
+                    }
+                }
                 StunLogger.d(
                     TAG,
                     "Sync finished [$subUrl]: ${importedProfiles.size} parsed -> +$imported ~$updated -$removed; " +
@@ -1080,7 +1142,7 @@ object SubscriptionManager {
         }
     }
 
-    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult {
+    private fun parseProfilePayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult {
         val totalLines = rawPayload.lineSequence().count()
         StunLogger.d(
             TAG,
@@ -1237,16 +1299,100 @@ object SubscriptionManager {
         )
     }
 
-    /** Plain subscription payloads must be JSON arrays; only decrypted share payloads may be a single Profile. */
+    /**
+     * Parse every supported subscription transport through one entry point.
+     *
+     * Transport detection is intentionally separate from Profile decoding and metadata extraction:
+     * legacy payloads remain valid, while optional subscription metadata can accompany any format
+     * through HTTP/inline headers. JSON envelopes are the only body format that embeds metadata.
+     */
+    fun parseSubscription(
+        rawPayload: String,
+        pin: String? = null,
+        context: Context? = null,
+        httpAppearance: String? = null
+    ): ParsedSubscription {
+        val inline = parseInlineHeaders(rawPayload)
+        val body = inline.body.trim()
+        val compact = body.replace("\\s".toRegex(), "")
+        val decodedBase64 = runCatching {
+            String(Base64.decode(compact, Base64.DEFAULT), Charsets.UTF_8).trim()
+        }.getOrNull()
+        val embeddedPayload = when {
+            body.startsWith("[") || body.startsWith("{") -> body
+            decodedBase64?.startsWith("[") == true || decodedBase64?.startsWith("{") == true -> decodedBase64
+            else -> body
+        }
+        val sourceFormat = when {
+            body.lineSequence().any {
+                val line = it.trim()
+                line.startsWith("stun://", true) || line.startsWith("stun:", true)
+            } -> SubscriptionSourceFormat.STUN_URI
+            ShareCryptoUtils.isEncryptedPayload(compact) -> SubscriptionSourceFormat.PIN_ENCRYPTED
+            body.startsWith("{") && runCatching {
+                val root = com.google.gson.JsonParser.parseString(body)
+                root.isJsonObject && root.asJsonObject.get("profiles")?.isJsonArray == true
+            }.getOrDefault(false) -> SubscriptionSourceFormat.STUN_JSON_ENVELOPE
+            body.startsWith("[") -> SubscriptionSourceFormat.PROFILE_JSON_ARRAY
+            decodedBase64?.let { it.startsWith("[") || it.startsWith("{") } == true ->
+                SubscriptionSourceFormat.BASE64_JSON
+            else -> SubscriptionSourceFormat.UNKNOWN
+        }
+        val appearance = sequenceOf(
+            httpAppearance?.trim().orEmpty(),
+            inline.headers["subscription-appearance"].orEmpty(),
+            parseSubscriptionAppearance(embeddedPayload).orEmpty()
+        ).firstOrNull { SubscriptionAppearanceManager.isValidConfig(it) }.orEmpty()
+        val parsed = parseProfilePayload(body, pin, context)
+        return ParsedSubscription(
+            profiles = parsed.profiles,
+            sourceFormat = sourceFormat,
+            appearanceJson = appearance,
+            inlineHeaders = inline,
+            pinRequired = parsed.pinRequired,
+            pinInvalid = parsed.pinInvalid
+        )
+    }
+
+    /** Backward-compatible node-only API; new sync code should use [parseSubscription]. */
+    fun parseSubscriptionPayload(rawPayload: String, pin: String? = null, context: Context? = null): ParseResult =
+        parseSubscription(rawPayload, pin, context).toParseResult()
+
+    /**
+     * Extract the optional JSON envelope field `subscription.appearance`.
+     * The envelope remains additive: legacy plain Profile arrays are still accepted unchanged.
+     */
+    fun parseSubscriptionAppearance(rawPayload: String): String? {
+        if (rawPayload.isBlank()) return null
+        val root = runCatching { com.google.gson.JsonParser.parseString(rawPayload) }.getOrNull()
+            ?: return null
+        if (!root.isJsonObject) return null
+        val subscription = root.asJsonObject.get("subscription")
+            ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        val appearance = subscription.get("appearance")
+            ?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        return appearance.toString()
+    }
+
+    /** Profile decoding accepts legacy arrays and the explicit Stun {subscription, profiles} envelope. */
     private fun parseProfileArray(jsonStr: String, context: Context? = null): List<Profile> {
         val root = runCatching { com.google.gson.JsonParser.parseString(jsonStr) }.getOrNull()
             ?: return emptyList()
-        if (!root.isJsonArray) return emptyList()
+        val array = when {
+            root.isJsonArray -> root.asJsonArray
+            root.isJsonObject -> {
+                val obj = root.asJsonObject
+                val profiles = obj.get("profiles")
+                if (profiles?.isJsonArray == true) profiles.asJsonArray else null
+            }
+            else -> null
+        } ?: return emptyList()
+        val arrayJson = array.toString()
         return if (context != null) {
-            ProfileTransferCodec.decodeProfiles(context, jsonStr)
+            ProfileTransferCodec.decodeProfiles(context, arrayJson)
         } else {
             try {
-                gson.fromJson<List<Profile>>(jsonStr, object : TypeToken<List<Profile>>() {}.type).orEmpty()
+                gson.fromJson<List<Profile>>(arrayJson, object : TypeToken<List<Profile>>() {}.type).orEmpty()
             } catch (_: Exception) {
                 emptyList()
             }
@@ -1295,19 +1441,25 @@ object SubscriptionManager {
 
     /** [parseInlineHeaders] 的结果：认出来的头 + 剥掉声明行之后的正文。 */
     data class InlineHeaders(
-        /** 已归一小写的头名 → 值。只含 [INLINE_HEADER_KEYS] 里的键。 */
+        /** 已归一小写的标准元数据键 → 值。 */
         val headers: Map<String, String>,
         /** 剥净声明行、可直接喂给 [parseSubscriptionPayload] 的正文。 */
-        val body: String
+        val body: String,
+        /** 未知但语法合法的扩展键 → 值；保留供新功能或上层调用方消费。 */
+        val extensions: Map<String, String> = emptyMap()
     )
 
-    /** 允许在文件里声明的响应头；其余 `#` 行一律当普通注释丢弃。 */
+    /** 已有专用语义与校验逻辑的标准元数据键。其他合法键进入 extensions。 */
     private val INLINE_HEADER_KEYS = setOf(
         "content-disposition",
         "profile-web-page-url",
         "profile-update-interval",
-        "subscription-userinfo"
+        "subscription-userinfo",
+        "subscription-appearance"
     )
+    private const val MAX_INLINE_METADATA_ENTRIES = 64
+    private const val MAX_INLINE_METADATA_VALUE_CHARS = 16 * 1024
+    private val INLINE_HEADER_KEY_REGEX = Regex("[a-z][a-z0-9._-]{0,63}")
 
     /**
      * 从响应体里摘出 `#` 开头的响应头声明，返回 `(headers, 剥净正文)`。
@@ -1316,20 +1468,21 @@ object SubscriptionManager {
      * 允许有空格（`#content-disposition:` ≡ `# content-disposition:`），头名大小写不敏感。
      * 一条声明都没认到时**正文原样返回**，连重新拼接都不做（保住原始换行与缩进）。
      *
-     * 容错三条：
-     * 1. 没带冒号、或头名不在 [INLINE_HEADER_KEYS] 里的 `#` 行 → **当注释丢掉、不报错**。
-     *    这样既能写 `# 七星机场` 这类说明，也不会因为以后加头而让老版本炸掉。
-     * 2. 同一头名出现多次 → **以第一条为准**（自顶向下读符合"文件头"的直觉）。
-     * 3. 值为空（`#x:`）→ 视同没声明，交给下一步沿用已存值。
-     *
+     * 容错规则：
+     * 1. 没带冒号或键名不合法的 `#` 行 → 当普通注释丢掉。
+     * 2. 已知键进入 headers；未知但语法合法的键进入 extensions，不会被静默丢弃。
+     * 3. 同一键出现多次时以第一条为准；值为空时视同未声明。
+     * 4. 最多保留 64 条声明，每个值最多 16 KiB。
      * 只认"行首（允许前导空白）的 `#`"，所以 JSON 字符串值内部的 `#` 不会被误伤；
      * 而三种外壳（裸 JSON / Base64 / PIN 加密）的字符集都不含 `#`，剥行对它们都安全。
      */
     fun parseInlineHeaders(raw: String): InlineHeaders {
         if (raw.isBlank()) return InlineHeaders(emptyMap(), raw)
         val headers = LinkedHashMap<String, String>()
+        val extensions = LinkedHashMap<String, String>()
         val body = StringBuilder(raw.length)
         var sawComment = false
+        var declarationCount = 0
         for (line in raw.lineSequence()) {
             val trimmed = line.trimStart()
             if (!trimmed.startsWith("#")) {
@@ -1337,26 +1490,35 @@ object SubscriptionManager {
                 continue
             }
             sawComment = true
-            val payload = trimmed.removePrefix("#")
+            val payload = trimmed.removePrefix("#").trimStart()
             val sep = payload.indexOf(':')
-            if (sep <= 0) continue // `#` 后没冒号 / 头名为空 → 普通注释
+            if (sep <= 0) continue // 没有键值分隔符：普通注释
             val key = payload.substring(0, sep).trim().lowercase(java.util.Locale.ROOT)
-            if (key !in INLINE_HEADER_KEYS) continue // 不认识的头名 → 普通注释
+            // 限制键名和条数，避免把任意长注释伪装成元数据或制造不必要的内存占用。
+            if (!INLINE_HEADER_KEY_REGEX.matches(key)) continue
             val value = payload.substring(sep + 1).trim()
-            if (value.isNotEmpty() && key !in headers) headers[key] = value
+            if (value.isEmpty() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) continue
+            declarationCount++
+            if (declarationCount > MAX_INLINE_METADATA_ENTRIES) continue
+            if (key in INLINE_HEADER_KEYS) {
+                if (key !in headers) headers[key] = value
+            } else {
+                if (key !in extensions) extensions[key] = value
+            }
         }
-        val result = InlineHeaders(headers, if (sawComment) body.toString().trim() else raw)
+        val result = InlineHeaders(
+            headers = headers,
+            body = if (sawComment) body.toString().trim() else raw,
+            extensions = extensions
+        )
         StunLogger.d(
             TAG,
-            if (result.headers.isEmpty()) {
-                "Inline headers: no recognized `#header: value` declaration in body"
-            } else {
-                "Inline headers recognized: ${result.headers.keys.joinToString(", ")} " +
-                    "(body ${raw.length} chars -> ${result.body.length} chars)"
-            }
+            "Inline metadata: ${result.headers.size} standard, ${result.extensions.size} extension key(s); " +
+                "body ${raw.length} chars -> ${result.body.length} chars"
         )
         return result
     }
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // 订阅流量（subscription-userinfo 响应头，账户级累计 upload/download/total/expire）
