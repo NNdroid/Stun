@@ -88,7 +88,7 @@ class PinnedSocks5RelayTest {
     }
 
     @Test
-    fun rejectsA differentOriginBeforeOpeningUpstreamConnection() {
+    fun rejectsADifferentOriginBeforeOpeningUpstreamConnection() {
         val upstream = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).apply {
             soTimeout = 300
         }
