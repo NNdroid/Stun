@@ -66,6 +66,33 @@ object SubscriptionAppearanceManager {
         }.toSet()
     }
 
+    /**
+     * Backgrounds use a separate content-addressed directory from node/subscription icons.
+     * Keep active subscription background cache entries alive during profile asset collection.
+     */
+    internal fun referencedBackgroundHashes(context: Context): Set<String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val subIds = prefs.all.keys.mapNotNull { key ->
+            when {
+                key.startsWith("config:") -> key.removePrefix("config:")
+                key.startsWith("override:") -> key.removePrefix("override:")
+                else -> null
+            }
+        }.filter { it.isNotBlank() }.toSet()
+
+        return subIds.mapNotNull { subId ->
+            val effective = mergeAppearance(
+                parse(prefs.getString("config:$subId", null)),
+                parse(prefs.getString("override:$subId", null))
+            )
+            val source = effective?.background ?: return@mapNotNull null
+            val identity = if (source.url.isNotBlank()) source.url else source.data
+            if (identity.isBlank()) return@mapNotNull null
+            val cacheKey = "image:background:" + sha256(identity.toByteArray())
+            prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
+        }.toSet()
+    }
+
     data class ImageSource(
         val url: String = "",
         val data: String = "",
