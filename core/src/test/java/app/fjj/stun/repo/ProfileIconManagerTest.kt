@@ -163,6 +163,23 @@ class ProfileIconManagerTest {
     }
 
     @Test
+    fun backgroundSaveRepairsSameLengthCorruptedContentAddressedFile() {
+        val bytes = createWebp()
+        val digest = ProfileBackgroundManager.saveWebp(context, bytes)
+        val background = File(File(context.filesDir, "profile_backgrounds"), "$digest.webp")
+        val corrupted = bytes.copyOf().apply {
+            this[this.lastIndex] = (this.last().toInt() xor 0x01).toByte()
+        }
+        assertEquals(bytes.size, corrupted.size)
+        background.writeBytes(corrupted)
+
+        assertNull(ProfileBackgroundManager.loadWebp(context, digest))
+        assertEquals(digest, ProfileBackgroundManager.saveWebp(context, bytes))
+        assertArrayEquals(bytes, requireNotNull(ProfileBackgroundManager.loadWebp(context, digest)))
+        ProfileBackgroundManager.delete(context, digest)
+    }
+
+    @Test
     fun backgroundOrphanCollectionPreservesReferencedFilesAndRemovesOldOrphans() {
         val digest = ProfileBackgroundManager.saveWebp(context, createWebp())
         val background = File(File(context.filesDir, "profile_backgrounds"), "$digest.webp")
