@@ -168,15 +168,27 @@ class ProfileIconManagerTest {
         val icon = File(File(context.filesDir, "profile_icons"), "$digest.webp")
         icon.setLastModified(System.currentTimeMillis() - 48L * 60 * 60 * 1000)
 
+        val subId = "icon-cache-cleanup-test"
+        val sourceUrl = "https://cdn.example.com/subscription-icon.webp"
+        val config = """{"icon":{"type":"image","url":"$sourceUrl"}}"""
+        assertTrue(SubscriptionAppearanceManager.saveConfig(context, subId, config))
+        val sourceHash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(sourceUrl.toByteArray())
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val cacheKey = "image:icon:$sourceHash"
         val prefs = context.getSharedPreferences("subscription_appearance_v1", Context.MODE_PRIVATE)
-        val cacheKey = "image:icon:${"a".repeat(64)}"
         prefs.edit().putString(cacheKey, digest).commit()
         try {
             val referenced = SubscriptionAppearanceManager.referencedIconHashes(context)
             assertTrue(digest in referenced)
             assertEquals(0, ProfileIconManager.collectUnreferenced(context, referenced))
             assertTrue(icon.exists())
+
+            SubscriptionAppearanceManager.remove(context, subId)
+            val afterRemoval = SubscriptionAppearanceManager.referencedIconHashes(context)
+            assertFalse(digest in afterRemoval)
         } finally {
+            SubscriptionAppearanceManager.remove(context, subId)
             prefs.edit().remove(cacheKey).commit()
             ProfileIconManager.delete(context, digest)
         }
