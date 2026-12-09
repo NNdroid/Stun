@@ -25,7 +25,15 @@ class ReleaseUpdateCheckerTest {
     }
 
     @Test
-    fun localAndCustomVersionsAreNotGuessed() {
+    fun comparesManuallySpecifiedSemanticVersions() {
+        assertEquals(true, ReleaseUpdateChecker.isNewerRelease("1.12", "v1.13"))
+        assertEquals(true, ReleaseUpdateChecker.isNewerRelease("v1.12.9", "1.13.0"))
+        assertEquals(false, ReleaseUpdateChecker.isNewerRelease("1.13", "v1.13.0"))
+        assertEquals(true, ReleaseUpdateChecker.isNewerRelease("1.12-debug+abcdef0", "1.13"))
+    }
+
+    @Test
+    fun mixedVersionSchemesAreNotGuessed() {
         assertEquals(null, ReleaseUpdateChecker.isNewerRelease("1.12", "v1.0.20261201.242-abcdef0"))
         assertEquals(null, ReleaseUpdateChecker.isNewerRelease(
             "v1.0.20261201.242-abcdef0",
