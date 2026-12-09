@@ -37,6 +37,7 @@ object ProfileBackgroundManager {
     const val MAX_ENCODED_BYTES = ((MAX_IMAGE_BYTES + 2) / 3) * 4
     private const val MAX_DIMENSION = 640
     private const val DIRECTORY = "profile_backgrounds"
+    private const val ORPHAN_GRACE_PERIOD_MS = 24L * 60 * 60 * 1000
     private val hashPattern = Regex("^[0-9a-f]{64}$")
     private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
@@ -109,6 +110,24 @@ object ProfileBackgroundManager {
         if (!file.isFile || file.length() !in 1..MAX_IMAGE_BYTES.toLong()) return null
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
         return bytes.takeIf { sha256(it) == hash && isValidWebp(it) }
+    }
+
+    /** Remove only old, validly named backgrounds that have no profile or subscription reference. */
+    @Synchronized
+    fun collectUnreferenced(context: Context, referencedHashes: Set<String>): Int {
+        val files = directory(context).listFiles() ?: return 0
+        var removed = 0
+        files.forEach { file ->
+            val hash = file.name.removeSuffix(".webp")
+            val isRecent = System.currentTimeMillis() - file.lastModified() < ORPHAN_GRACE_PERIOD_MS
+            if (file.name.endsWith(".webp") && hashPattern.matches(hash) &&
+                hash !in referencedHashes && !isRecent && file.delete()
+            ) {
+                bitmapCache.remove(hash)
+                removed++
+            }
+        }
+        return removed
     }
 
     /** Delete a content-addressed background and evict its decoded bitmap. */
