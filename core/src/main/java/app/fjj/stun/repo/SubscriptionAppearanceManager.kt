@@ -234,7 +234,7 @@ object SubscriptionAppearanceManager {
 
         // Do not fetch remote images on every RecyclerView bind. Refresh URL sources at most
         // every six hours; retain the last verified local image if a refresh temporarily fails.
-        val bytes = (if (source.url.isNotBlank()) downloadImage(source.url) else null)
+        val bytes = (if (source.url.isNotBlank()) downloadImage(context, source.url) else null)
             ?: (if (source.data.isNotBlank()) decodeData(source.data) else null)
             ?: return cached
         if (bytes.size !in 1..MAX_SOURCE_BYTES) return cached
@@ -266,7 +266,7 @@ object SubscriptionAppearanceManager {
         Base64.decode(payload, Base64.DEFAULT).takeIf { it.size in 1..MAX_SOURCE_BYTES }
     }.getOrNull()
 
-    private fun downloadImage(raw: String): ByteArray? {
+    private fun downloadImage(context: Context, raw: String): ByteArray? {
         if (!isSafeImageUrl(raw)) return null
         val uri = URI(raw.trim())
         val host = uri.host ?: return null
@@ -274,43 +274,82 @@ object SubscriptionAppearanceManager {
         // so a trusted image host cannot redirect the client to an internal service.
         val addresses = runCatching { InetAddress.getAllByName(host) }.getOrNull() ?: return null
         if (addresses.isEmpty() || addresses.any { !isGloballyRoutable(it) }) return null
-        val client = app.fjj.stun.util.StunHttpClient.client.newBuilder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .callTimeout(12, TimeUnit.SECONDS)
-            .dns(object : Dns {
-                override fun lookup(hostname: String): List<InetAddress> {
-                    if (!hostname.equals(host, ignoreCase = true)) throw java.net.UnknownHostException(hostname)
-                    return addresses.toList()
-                }
-            })
-            .build()
+        // A SOCKS route delegates DNS to the proxy and bypasses OkHttp's Dns interface.
+        // When the tunnel is active, use a loopback bridge that forwards CONNECT with a
+        // validated numeric address while preserving the original URL host for TLS SNI.
+        val tunnelActive = app.fjj.stun.repo.StunRepository.vpnState.value ==
+            app.fjj.stun.repo.VpnState.CONNECTED
+        val relay = if (tunnelActive) {
+            val socksPort = if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
+                app.fjj.stun.service.TProxyPorts.TProxy.SOCKS
+            } else {
+                app.fjj.stun.service.TProxyPorts.VPN.SOCKS
+            }
+            val authEnabled = SettingsManager.isSocks5AuthEnabled(context)
+            runCatching {
+                app.fjj.stun.util.PinnedSocks5Relay.start(
+                    upstreamPort = socksPort,
+                    expectedHost = host,
+                    expectedPort = if (uri.port == -1) 443 else uri.port,
+                    addresses = addresses.toList(),
+                    username = if (authEnabled) SettingsManager.getSocks5AuthUser(context) else null,
+                    password = if (authEnabled) SettingsManager.getSocks5AuthPass(context) else null
+                )
+            }.getOrNull() ?: return null
+        } else null
+        val requestProxy = relay?.let {
+            java.net.Proxy(
+                java.net.Proxy.Type.SOCKS,
+                java.net.InetSocketAddress("127.0.0.1", it.port)
+            )
+        } ?: java.net.Proxy.NO_PROXY
+        val client = try {
+            app.fjj.stun.util.StunHttpClient.client.newBuilder()
+                .proxy(requestProxy)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .callTimeout(12, TimeUnit.SECONDS)
+                .dns(object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> {
+                        if (!hostname.equals(host, ignoreCase = true)) throw java.net.UnknownHostException(hostname)
+                        return addresses.toList()
+                    }
+                })
+                .build()
+        } catch (_: Exception) {
+            relay?.close()
+            return null
+        }
         val request = Request.Builder().url(raw).get()
             .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
             .header("Accept", "image/webp,image/png,image/jpeg")
             .build()
-        return runCatching {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return null
-                val type = response.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
-                if (type !in setOf("image/png", "image/jpeg", "image/webp")) return null
-                val body = response.body ?: return null
-                if (body.contentLength() > MAX_SOURCE_BYTES) return null
-                body.byteStream().use { input ->
-                    val out = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > MAX_SOURCE_BYTES) return null
-                        out.write(buffer, 0, count)
+        return try {
+            runCatching {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return null
+                    val type = response.header("Content-Type").orEmpty().substringBefore(';').trim().lowercase()
+                    if (type !in setOf("image/png", "image/jpeg", "image/webp")) return null
+                    val body = response.body ?: return null
+                    if (body.contentLength() > MAX_SOURCE_BYTES) return null
+                    body.byteStream().use { input ->
+                        val out = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_SOURCE_BYTES) return null
+                            out.write(buffer, 0, count)
+                        }
+                        out.toByteArray().takeIf { it.isNotEmpty() }
                     }
-                    out.toByteArray().takeIf { it.isNotEmpty() }
                 }
-            }
-        }.getOrNull()
+            }.getOrNull()
+        } finally {
+            relay?.close()
+        }
     }
 
     private fun isGloballyRoutable(address: InetAddress): Boolean {
