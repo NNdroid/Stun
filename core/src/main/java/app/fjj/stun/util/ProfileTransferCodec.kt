@@ -331,13 +331,13 @@ object ProfileTransferCodec {
                 // A legacy JSON may carry metadata without embedded bytes. Emoji is portable;
                 // a sender-local image hash is not, so keep it only if this device has the file.
                 val type = objectCopy.get("iconType")?.asString ?: Profile.ICON_TYPE_DEFAULT
-                val value = objectCopy.get("iconValue")?.asString.orEmpty()
+                val value = objectCopy.get("iconValue")?.asString ?: objectCopy.get("iconUrl")?.asString.orEmpty()
                 when (type) {
                     Profile.ICON_TYPE_EMOJI -> require(ProfileValidation.isValidEmoji(value)) {
                         "Invalid emoji metadata"
                     }
                     Profile.ICON_TYPE_URL -> {
-                        val url = objectCopy.get("iconValue")?.asString.orEmpty()
+                        val url = objectCopy.get("iconValue")?.asString ?: objectCopy.get("iconUrl")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
                             objectCopy.addProperty("iconValue", "")
@@ -444,7 +444,7 @@ object ProfileTransferCodec {
                         objectCopy.get("backgroundGradientAngle")?.asInt?.coerceIn(0, 360) ?: 135
                     )
                     Profile.BACKGROUND_TYPE_URL -> {
-                        val url = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
+                        val url = objectCopy.get("backgroundImageHash")?.asString ?: objectCopy.get("backgroundImageUrl")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
                             objectCopy.addProperty("backgroundImageHash", "")
