@@ -103,7 +103,10 @@ object ProfileManager {
         val referenced = getProfiles(context)
             .filter { it.iconType == Profile.ICON_TYPE_IMAGE }
             .map { it.iconValue }
-            .toSet()
+            .toMutableSet()
+        // Subscription icons live in the same content-addressed directory but are referenced
+        // from SharedPreferences rather than Profile rows. Never collect them as node orphans.
+        referenced += SubscriptionAppearanceManager.referencedIconHashes(context)
         ProfileIconManager.collectUnreferenced(context, referenced)
     }
 
