@@ -1357,7 +1357,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_DONE
             setSingleLine(true)
-            setText(currentProfile.iconValue)
+            setText(if (currentProfile.iconType == Profile.ICON_TYPE_URL) currentProfile.iconValue else "")
         }
         val wrapper = com.google.android.material.textfield.TextInputLayout(this).apply {
             hint = "HTTPS 图片地址"
