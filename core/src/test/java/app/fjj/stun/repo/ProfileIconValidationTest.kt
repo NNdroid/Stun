@@ -26,9 +26,9 @@ class ProfileIconValidationTest {
         assertTrue(ProfileValidation.isSafeAppearanceUrl(safe))
         assertTrue(ProfileValidation.errorsOf(Profile().copy(
             iconType = Profile.ICON_TYPE_URL,
-            iconUrl = safe,
+            iconValue = safe,
             backgroundType = Profile.BACKGROUND_TYPE_URL,
-            backgroundImageUrl = safe
+            backgroundImageHash = safe
         )).isEmpty())
         assertFalse(ProfileValidation.isSafeAppearanceUrl("http://cdn.example.com/node.webp"))
         assertFalse(ProfileValidation.isSafeAppearanceUrl("https://127.0.0.1/private.webp"))
