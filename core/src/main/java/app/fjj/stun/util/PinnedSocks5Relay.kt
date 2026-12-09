@@ -197,6 +197,12 @@ internal class PinnedSocks5Relay private constructor(
         val actualNormalized = normalized(actual)
         val expectedNormalized = normalized(expected)
         if (actualNormalized == expectedNormalized) return true
+        // Never resolve a mismatching domain here: this bridge must not perform a second DNS lookup.
+        val actualIsIp = actualNormalized.contains(':') ||
+            (actualNormalized.matches(Regex("[0-9.]+")) && actualNormalized.count { it == '.' } == 3)
+        val expectedIsIp = expectedNormalized.contains(':') ||
+            (expectedNormalized.matches(Regex("[0-9.]+")) && expectedNormalized.count { it == '.' } == 3)
+        if (!actualIsIp || !expectedIsIp) return false
         // Numeric IPv6 literals may have different but equivalent textual forms.
         return runCatching {
             InetAddress.getByName(actualNormalized).address.contentEquals(
