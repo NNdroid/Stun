@@ -55,4 +55,5 @@
     <string name="connection_quality_details_title">连接质量统计</string>
     <string name="connection_quality_stats_format">平均 RTT：%1$s · 最小：%2$s · 最大：%3$s\n抖动：%4$s · 丢包率：%5$.1f%% · P95：%6$s\n成功样本：%7$d/%8$d</string>
     <string name="connection_quality_trend_desc">最近约 30 分钟的 RTT 趋势</string>
+    <string name="connection_quality_segments_format">\nSSH 隧道建立 · 平均：%1$s · P95：%2$s · 抖动：%3$s\n隧道内 HTTP · 平均：%4$s · P95：%5$s · 抖动：%6$s</string>
 </resources>
