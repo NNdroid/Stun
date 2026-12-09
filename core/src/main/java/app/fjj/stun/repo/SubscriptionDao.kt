@@ -60,6 +60,9 @@ interface SubscriptionDao {
     @Query("UPDATE subscriptions SET usageJson = :json WHERE subId = :subId")
     fun updateUsageJson(subId: String, json: String)
 
+    @Query("UPDATE subscriptions SET extensionMetadataJson = :json WHERE subId = :subId")
+    fun updateExtensionMetadataJson(subId: String, json: String)
+
     @Query("UPDATE subscriptions SET notifiedOverquota = :over, notifiedExpiring = :expiring WHERE subId = :subId")
     fun updateNotifiedFlags(subId: String, over: Boolean, expiring: Boolean)
 
