@@ -280,7 +280,9 @@ object SubscriptionAppearanceManager {
 
     /** Load a node-level HTTPS background URL through the same bounded downloader and cache. */
     fun loadProfileBackgroundBitmap(context: Context, url: String, focusX: Float = 0.5f, focusY: Float = 0.5f): Bitmap? =
-        if (isSafeImageUrl(url)) loadImage(context, ImageSource(url = url), background = true, focusX, focusY) else null
+        if (isSafeImageUrl(url)) loadImage(
+            context, ImageSource(url = url), background = true, focusX = focusX, focusY = focusY
+        ) else null
 
     private fun loadImage(
         context: Context,
