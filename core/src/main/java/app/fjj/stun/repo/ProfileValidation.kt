@@ -235,7 +235,7 @@ object ProfileValidation {
     }
 
     fun isSafeAppearanceUrl(value: String): Boolean =
-        SubscriptionAppearanceManager.isSafeImageUrl(value)
+        value.length in 1..2048 && SubscriptionAppearanceManager.isSafeImageUrl(value)
 
     fun isValidIconHash(value: String): Boolean =
         value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
