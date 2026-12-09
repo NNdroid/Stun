@@ -332,7 +332,7 @@ object SubscriptionAppearanceManager {
             // Documentation, protocol-assignment and transition ranges are not ordinary
             // public image origins.
             if ((first == 0x20 && second == 0x01 &&
-                    ((third == 0x00 && (fourth and 0xfe) == 0x00) ||
+                    (((third and 0xfe) == 0x00) ||
                         (third == 0x0d && fourth == 0xb8))) ||
                 (first == 0x20 && second == 0x02) ||
                 // Well-known NAT64 (64:ff9b::/96) and local-use NAT64 (64:ff9b:1::/48).
