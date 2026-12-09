@@ -1638,7 +1638,12 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                             previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
                         else -> previous.backgroundImageHash
                     }
-                    backgroundDraft = previous.copy(backgroundType = type, backgroundImageHash = source)
+                    backgroundDraft = previous.copy(
+                        backgroundType = type,
+                        backgroundImageHash = source,
+                        backgroundFocusX = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusX,
+                        backgroundFocusY = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusY
+                    )
                     updatePreview()
                     if (type == Profile.BACKGROUND_TYPE_IMAGE && source.isBlank()) {
                         launchProfileBackgroundPicker()
@@ -2006,7 +2011,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }.getOrDefault(Color.DKGRAY)
             val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
             val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
-            focusControls.visibility = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) View.VISIBLE else View.GONE
+            focusControls.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
             focusXLabel.text = getString(CoreR.string.profile_background_focus_horizontal, focusX.progress)
             focusYLabel.text = getString(CoreR.string.profile_background_focus_vertical, focusY.progress)
             ProfileBackgroundManager.setFocusCrop(previewImage, null)
