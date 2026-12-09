@@ -179,7 +179,7 @@ class ProfileAdapterTV(
         }
         if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
             val remote = profile.iconType == Profile.ICON_TYPE_URL
-            val iconSource = if (remote) profile.iconUrl else profile.iconValue
+            val iconSource = if (remote) profile.iconValue else profile.iconValue
             ProfileImageLoader.load(
                 holder.ivAvatarImage,
                 "avatar:${profile.id}:$iconSource",
@@ -324,7 +324,7 @@ class ProfileAdapterTV(
             }
             Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                val imageSource = if (remote) profile.backgroundImageUrl else profile.backgroundImageHash
+                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                 holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
                 view.setImageDrawable(null)
                 view.clearColorFilter()
