@@ -1373,7 +1373,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     currentProfile = currentProfile.copy(
                         iconType = Profile.ICON_TYPE_URL,
                         iconValue = "",
-                        iconUrl = url
+                        iconValue = url
                     )
                     renderProfileIcon(currentProfile)
                 } else {
@@ -1388,7 +1388,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         currentProfile = currentProfile.copy(
             iconType = type,
             iconValue = value,
-            iconUrl = if (type == Profile.ICON_TYPE_URL) currentProfile.iconValue else ""
+            iconValue = if (type == Profile.ICON_TYPE_URL) currentProfile.iconValue else ""
         )
         renderProfileIcon(currentProfile)
     }
@@ -2015,7 +2015,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     scrim.visibility = View.GONE
                 }
                 Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
-                    val imageSource = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash else draft.backgroundImageHash
+                    val imageSource = draft.backgroundImageHash
                     val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == imageSource }
                     if (bitmap != null) {
                         previewCard.setCardBackgroundColor(Color.TRANSPARENT)
@@ -2038,7 +2038,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }
             val gradientMode = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
             val imageReady = draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) &&
-                loadedBackgroundHash == (if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash else draft.backgroundImageHash) &&
+                loadedBackgroundHash == draft.backgroundImageHash &&
                 loadedBackgroundBitmap != null
             val textColor = if (imageReady) Color.WHITE
                 else ProfileBackgroundContrast.textColor(start, end, gradientMode)
@@ -2123,7 +2123,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         backgroundUrlInput.doAfterTextChanged {
             val draft = backgroundDraft ?: currentProfile
             if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) {
-                backgroundDraft = draft.copy(backgroundImageUrl = it?.toString()?.trim().orEmpty())
+                backgroundDraft = draft.copy(backgroundImageHash = it?.toString()?.trim().orEmpty())
                 loadedBackgroundHash = null
                 requestedBackgroundHash = null
             }
@@ -2179,7 +2179,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val draft = (backgroundDraft ?: currentProfile).copy(backgroundImageUrl = backgroundUrlInput.text?.toString()?.trim().orEmpty())
+                val draft = (backgroundDraft ?: currentProfile).copy(backgroundImageHash = backgroundUrlInput.text?.toString()?.trim().orEmpty())
                 if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash.isBlank()) {
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
@@ -2203,7 +2203,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
                     backgroundGradientAngle = angle.progress,
                     backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) draft.backgroundImageHash else "",
-                    backgroundImageUrl = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash else "",
+                    backgroundImageHash = if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash else "",
                     backgroundFocusX = draft.backgroundFocusX.coerceIn(0f, 1f),
                     backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f)
                 )
