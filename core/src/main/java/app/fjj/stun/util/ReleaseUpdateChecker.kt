@@ -12,6 +12,7 @@ import java.net.URL
 object ReleaseUpdateChecker {
     const val RELEASES_URL = "https://github.com/NNdroid/Stun/releases"
     private const val LATEST_API_URL = "https://api.github.com/repos/NNdroid/Stun/releases/latest"
+    private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
 
     data class Release(
         val tagName: String,
@@ -72,9 +73,13 @@ object ReleaseUpdateChecker {
     }
 
     @Throws(Exception::class)
-    fun check(context: Context, currentVersion: String): Result {
+    fun check(context: Context, currentVersion: String, forceNetwork: Boolean = false): Result {
         val preferences = context.getSharedPreferences("release_update_checker", Context.MODE_PRIVATE)
         val cachedJson = preferences.getString("latest_release_json", null)
+        val lastSuccessAt = preferences.getLong("last_success_at", 0L)
+        if (!forceNetwork && cachedJson != null && System.currentTimeMillis() - lastSuccessAt < CACHE_TTL_MS) {
+            return parseRelease(cachedJson, currentVersion, fromCache = true)
+        }
         return try {
             val connection = URL(LATEST_API_URL).openConnection() as HttpURLConnection
             val json = try {
@@ -91,7 +96,10 @@ object ReleaseUpdateChecker {
                 connection.disconnect()
             }
             val result = parseRelease(json, currentVersion, fromCache = false)
-            preferences.edit().putString("latest_release_json", json).apply()
+            preferences.edit()
+                .putString("latest_release_json", json)
+                .putLong("last_success_at", System.currentTimeMillis())
+                .apply()
             result
         } catch (error: Exception) {
             val cached = cachedJson ?: throw error
