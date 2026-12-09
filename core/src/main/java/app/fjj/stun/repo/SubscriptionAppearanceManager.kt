@@ -307,8 +307,12 @@ object SubscriptionAppearanceManager {
                 java.net.InetSocketAddress("127.0.0.1", it.port)
             )
         } ?: java.net.Proxy.NO_PROXY
+        // Never reuse a connection created through the shared client's original SOCKS route:
+        // it may have performed remote DNS before this per-request pinning relay existed.
+        val imageConnectionPool = okhttp3.ConnectionPool()
         val client = try {
             app.fjj.stun.util.StunHttpClient.client.newBuilder()
+                .connectionPool(imageConnectionPool)
                 .proxy(requestProxy)
                 .followRedirects(false)
                 .followSslRedirects(false)
@@ -321,6 +325,7 @@ object SubscriptionAppearanceManager {
                 })
                 .build()
         } catch (_: Exception) {
+            imageConnectionPool.evictAll()
             relay?.close()
             return null
         }
@@ -348,6 +353,7 @@ object SubscriptionAppearanceManager {
                 }
             }.getOrNull()
         } finally {
+            imageConnectionPool.evictAll()
             relay?.close()
         }
     }
