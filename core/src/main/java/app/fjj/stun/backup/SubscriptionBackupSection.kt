@@ -60,12 +60,16 @@ object SubscriptionBackupSection : BackupSection {
                 continue
             }
             val existing = merged.getValue(existingKey)
-            val missingAppearance = existing.appearanceJson.isBlank() && entry.appearanceJson.isNotBlank()
-            val missingExtensions = existing.extensionMetadataJson.isBlank() && entry.extensionMetadataJson.isNotBlank()
+            val localAppearance = existing.appearanceJson.orEmpty()
+            val backupAppearance = entry.appearanceJson.orEmpty()
+            val localExtensions = existing.extensionMetadataJson.orEmpty()
+            val backupExtensions = entry.extensionMetadataJson.orEmpty()
+            val missingAppearance = localAppearance.isBlank() && backupAppearance.isNotBlank()
+            val missingExtensions = localExtensions.isBlank() && backupExtensions.isNotBlank()
             if (missingAppearance || missingExtensions) {
                 merged[existingKey] = existing.copy(
-                    appearanceJson = if (missingAppearance) entry.appearanceJson else existing.appearanceJson,
-                    extensionMetadataJson = if (missingExtensions) entry.extensionMetadataJson else existing.extensionMetadataJson
+                    appearanceJson = if (missingAppearance) backupAppearance else localAppearance,
+                    extensionMetadataJson = if (missingExtensions) backupExtensions else localExtensions
                 )
             }
         }
