@@ -144,21 +144,26 @@ object StunRepository {
         val samples = attempts.filterNotNull()
         val lat = samples.lastOrNull() ?: -1L
         latencyTrend.postValue(samples)
-        if (lat < 0L || samples.isEmpty()) {
+        if (attempts.isEmpty()) {
             connectionQuality.postValue(QualityScore.unknown)
+            connectionQualityStats.postValue(ConnectionQualityStats.unknown)
+            return
+        }
+        val loss = attempts.count { it == null } * 100.0 / attempts.size
+        if (samples.isEmpty()) {
+            // A measured window with no successful probes is 100% loss, not "unknown".
+            connectionQuality.postValue(QualityCalculator.compute(-1L, -1L, loss, changes))
             connectionQualityStats.postValue(ConnectionQualityStats.unknown.copy(
                 totalSamples = attempts.size,
-                successfulSamples = samples.size,
-                lossPercent = if (attempts.isEmpty()) 0.0 else
-                    (attempts.count { it == null } * 100.0 / attempts.size),
+                successfulSamples = 0,
+                lossPercent = loss,
+                updatedAtMs = System.currentTimeMillis(),
             ))
             return
         }
         val sorted = samples.sorted()
         val jitter = QualityCalculator.jitter(samples)
         val p95Index = (kotlin.math.ceil(sorted.size * 0.95).toInt() - 1).coerceAtLeast(0)
-        val loss = if (attempts.isEmpty()) 0.0 else
-            attempts.count { it == null } * 100.0 / attempts.size
         connectionQualityStats.postValue(ConnectionQualityStats(
             currentMs = lat,
             averageMs = samples.average().toLong(),
@@ -172,7 +177,12 @@ object StunRepository {
             totalSamples = attempts.size,
             updatedAtMs = System.currentTimeMillis(),
         ))
-        connectionQuality.postValue(QualityCalculator.compute(lat, jitter, changes))
+        connectionQuality.postValue(QualityCalculator.compute(
+            p95Ms = sorted[p95Index],
+            jitterMs = if (samples.size >= 2) jitter else -1L,
+            lossPercent = loss,
+            exitChanges = changes,
+        ))
     }
     // Go 引擎对象句柄：gomobile 绑定的唯一公开入口，所有控制调用（load/start/stop/ping/回调）走它
     val proxy: myssh.SshTProxy = myssh.Myssh.newSshTProxy()
