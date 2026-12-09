@@ -274,6 +274,10 @@ object SubscriptionAppearanceManager {
         // so a trusted image host cannot redirect the client to an internal service.
         val addresses = runCatching { InetAddress.getAllByName(host) }.getOrNull() ?: return null
         if (addresses.isEmpty() || addresses.any { !isGloballyRoutable(it) }) return null
+        val request = Request.Builder().url(raw).get()
+            .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
+            .header("Accept", "image/webp,image/png,image/jpeg")
+            .build()
         // A SOCKS route delegates DNS to the proxy and bypasses OkHttp's Dns interface.
         // When the tunnel is active, use a loopback bridge that forwards CONNECT with a
         // validated numeric address while preserving the original URL host for TLS SNI.
@@ -320,10 +324,6 @@ object SubscriptionAppearanceManager {
             relay?.close()
             return null
         }
-        val request = Request.Builder().url(raw).get()
-            .header("User-Agent", app.fjj.stun.util.StunHttpClient.userAgent)
-            .header("Accept", "image/webp,image/png,image/jpeg")
-            .build()
         return try {
             runCatching {
                 client.newCall(request).execute().use { response ->
