@@ -162,6 +162,26 @@ class ProfileIconManagerTest {
         ProfileIconManager.delete(context, digest)
     }
 
+    @Test
+    fun subscriptionCachedIconsAreIncludedInOrphanCollectionReferences() {
+        val digest = ProfileIconManager.saveWebp(context, createWebp())
+        val icon = File(File(context.filesDir, "profile_icons"), "$digest.webp")
+        icon.setLastModified(System.currentTimeMillis() - 48L * 60 * 60 * 1000)
+
+        val prefs = context.getSharedPreferences("subscription_appearance_v1", Context.MODE_PRIVATE)
+        val cacheKey = "image:icon:${"a".repeat(64)}"
+        prefs.edit().putString(cacheKey, digest).commit()
+        try {
+            val referenced = SubscriptionAppearanceManager.referencedIconHashes(context)
+            assertTrue(digest in referenced)
+            assertEquals(0, ProfileIconManager.collectUnreferenced(context, referenced))
+            assertTrue(icon.exists())
+        } finally {
+            prefs.edit().remove(cacheKey).commit()
+            ProfileIconManager.delete(context, digest)
+        }
+    }
+
     private fun oversizedStaticWebp(width: Int, height: Int): ByteArray {
         fun writeU16(out: ByteArrayOutputStream, value: Int) {
             out.write(value and 0xff)
