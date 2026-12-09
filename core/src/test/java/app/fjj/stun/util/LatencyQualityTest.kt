@@ -46,8 +46,9 @@ class LatencyQualityTest {
 
         assertEquals(5, clean.stars)
         assertEquals(100, clean.score)
-        assertEquals(1, degraded.stars)
-        assertEquals(0xFFEF4444.toInt(), degraded.colorInt)
+        assertEquals(2, degraded.stars)
+        assertEquals(0xFFF59E0B.toInt(), degraded.colorInt)
+        assertEquals(true, degraded.score in 40..59)
     }
 
     @Test
@@ -69,11 +70,14 @@ class LatencyQualityTest {
 
     @Test
     fun noMeasurementsRemainUnknown() {
-        assertEquals(QualityScore.unknown, QualityScore.unknown)
-        assertEquals(QualityScore.unknown, QualityCalculatorScoreForNoData())
+        val score = QualityCalculator.compute(
+            p95Ms = -1L,
+            jitterMs = -1L,
+            lossPercent = 0.0,
+            exitChanges = 0,
+        )
+        assertEquals(0, score.stars)
+        assertEquals(-1, score.score)
     }
-
-    private fun QualityCalculatorScoreForNoData(): QualityScore =
-        QualityCalculator.compute(p95Ms = -1L, jitterMs = -1L, lossPercent = 0.0, exitChanges = 0)
 
 }
