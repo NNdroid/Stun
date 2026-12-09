@@ -117,7 +117,16 @@ object SubscriptionManager {
         val appearanceJson: String = "",
         /** Provider-defined # key: value declarations, serialized as a JSON object. */
         val extensionMetadataJson: String = ""
-    )
+    ) {
+        /**
+         * Decoded, read-only provider extension snapshot.
+         *
+         * All consumers should use this accessor instead of decoding the persisted JSON
+         * independently. Malformed or legacy-empty snapshots safely resolve to an empty map.
+         */
+        val extensions: Map<String, String>
+            get() = parseExtensionMetadataJson(extensionMetadataJson)
+    }
 
     /** [Subscription]（表行）→ [SubEntry]（对外模型）。附属数据（用量/计时/提醒标记）不对外。 */
     private fun Subscription.toEntry() = SubEntry(
