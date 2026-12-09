@@ -342,7 +342,7 @@ object SubscriptionManager {
             d.upsertAll(rows)
             d.deleteNotIn(kept.keys.toList())
         }
-        // 外观元数据按稳定 subId 单独存储，不增加 Room schema 迁移，也不与节点外观混用。
+        // 外观元数据按稳定 subId 单独存储，不与节点外观混用；扩展元数据保存在订阅行中。
         val incomingById = subs.mapNotNull { entry ->
             val resolvedId = entry.subId.takeIf { it.isNotBlank() }
                 ?: rows.firstOrNull { it.url == entry.url }?.subId
