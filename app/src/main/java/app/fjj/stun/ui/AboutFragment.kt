@@ -260,22 +260,31 @@ class AboutFragment : Fragment() {
                     when (checked.updateAvailable) {
                         true -> {
                             currentBinding.tvUpdateStatus.text = getString(
-                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_available_format, checked.release.tagName
+                                if (checked.fromCache) CoreR.string.update_cached_format else CoreR.string.update_available_format,
+                                checked.release.tagName
                             )
-                            androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                                .setTitle(CoreR.string.update_available_title)
-                                .setMessage(buildString {
-                                    append(checked.release.title)
-                                    if (checked.release.notes.isNotBlank()) {
-                                        append("\n\n")
-                                        append(checked.release.notes.take(2500))
+                            val preferences = appContext.getSharedPreferences(
+                                "release_update_checker", Context.MODE_PRIVATE
+                            )
+                            val shouldPrompt = showNoUpdate ||
+                                preferences.getString("last_prompted_tag", null) != checked.release.tagName
+                            if (shouldPrompt) {
+                                preferences.edit().putString("last_prompted_tag", checked.release.tagName).apply()
+                                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                    .setTitle(CoreR.string.update_available_title)
+                                    .setMessage(buildString {
+                                        append(checked.release.title)
+                                        if (checked.release.notes.isNotBlank()) {
+                                            append("\n\n")
+                                            append(checked.release.notes.take(2500))
+                                        }
+                                    })
+                                    .setNegativeButton(CoreR.string.close, null)
+                                    .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
+                                        startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
                                     }
-                                })
-                                .setNegativeButton(CoreR.string.close, null)
-                                .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
-                                    startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
-                                }
-                                .show()
+                                    .show()
+                            }
                         }
                         false -> {
                             currentBinding.tvUpdateStatus.text = getString(
