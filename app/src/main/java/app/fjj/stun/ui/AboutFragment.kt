@@ -251,7 +251,7 @@ class AboutFragment : Fragment() {
         val currentVersion = AppUtils.getAppVersion(appContext)
         updateCheckJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(appContext, currentVersion) }
+                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(appContext, currentVersion, forceNetwork = showNoUpdate) }
             }
             val currentBinding = _binding ?: return@launch
             currentBinding.btnCheckUpdates.isEnabled = true
