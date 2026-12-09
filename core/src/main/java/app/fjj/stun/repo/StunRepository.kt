@@ -121,7 +121,7 @@ object StunRepository {
     /** Record every attempt, including failures, so packet loss is not hidden. */
     fun recordLatencyAttempt(result: PingResults.Breakdown?) {
         synchronized(qualityLock) {
-            latencyAttempts.addLast(result?.takeIf { it.totalMs > 0L && it.hasBreakdown })
+            latencyAttempts.addLast(result?.takeIf { it.totalMs > 0L })
             while (latencyAttempts.size > LATENCY_ATTEMPTS_MAX) latencyAttempts.removeFirst()
         }
         recomputeConnectionQuality()
@@ -149,8 +149,8 @@ object StunRepository {
         }
         val samples = attempts.filterNotNull()
         val totals = samples.map { it.totalMs }
-        val handshakes = samples.map { it.handshakeMs }
-        val http = samples.map { it.httpMs }
+        val handshakes = samples.map { it.handshakeMs }.filter { it >= 0L }
+        val http = samples.map { it.httpMs }.filter { it >= 0L }
         val lat = totals.lastOrNull() ?: -1L
         latencyTrend.postValue(totals)
         if (attempts.isEmpty()) {
@@ -180,11 +180,11 @@ object StunRepository {
         val httpP95Index = (kotlin.math.ceil(sortedHttp.size * 0.95).toInt() - 1).coerceAtLeast(0)
         connectionQualityStats.postValue(ConnectionQualityStats(
             currentMs = lat,
-            sshHandshakeAverageMs = handshakes.average().toLong(),
-            sshHandshakeP95Ms = sortedHandshake[handshakeP95Index],
+            sshHandshakeAverageMs = handshakes.average().takeIf { handshakes.isNotEmpty() }?.toLong() ?: -1L,
+            sshHandshakeP95Ms = sortedHandshake.getOrNull(handshakeP95Index) ?: -1L,
             sshHandshakeJitterMs = if (handshakes.size >= 2) QualityCalculator.jitter(handshakes) else -1L,
-            httpAverageMs = http.average().toLong(),
-            httpP95Ms = sortedHttp[httpP95Index],
+            httpAverageMs = http.average().takeIf { http.isNotEmpty() }?.toLong() ?: -1L,
+            httpP95Ms = sortedHttp.getOrNull(httpP95Index) ?: -1L,
             httpJitterMs = if (http.size >= 2) httpJitter else -1L,
             averageMs = totals.average().toLong(),
             minMs = sorted.first(),
@@ -199,7 +199,7 @@ object StunRepository {
         ))
         connectionQuality.postValue(QualityCalculator.compute(
             p95Ms = sorted[p95Index],
-            httpP95Ms = sortedHttp[httpP95Index],
+            httpP95Ms = sortedHttp.getOrNull(httpP95Index) ?: -1L,
             totalJitterMs = if (samples.size >= 2) jitter else -1L,
             httpJitterMs = if (http.size >= 2) httpJitter else -1L,
             lossPercent = loss,
