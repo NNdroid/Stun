@@ -13,6 +13,7 @@ import app.fjj.stun.util.ShareCryptoUtils
 import app.fjj.stun.util.ProfileTransferCodec
 import app.fjj.stun.util.StunHttpClient
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1133,19 +1134,50 @@ object SubscriptionManager {
     }
 
     /** Older UI/backup callers may omit this field; an omitted value must not erase stored metadata. */
-    internal fun mergeExtensionMetadataJson(existing: String, incoming: String): String =
-        incoming.ifBlank { existing }
+    internal fun mergeExtensionMetadataJson(existing: String, incoming: String): String {
+        if (incoming.isBlank()) return existing
+        // A malformed backup must not replace a valid local snapshot.
+        return sanitizeExtensionMetadataJson(incoming) ?: existing
+    }
 
     /** Serialize the latest successful provider metadata snapshot for backup and durable storage. */
     internal fun serializeExtensionMetadata(extensions: Map<String, String>): String =
         if (extensions.isEmpty()) "" else gson.toJson(extensions)
 
-    /** Decode extension metadata defensively; malformed legacy/backup JSON is treated as empty. */
+    /**
+     * Decode extension metadata as untrusted input.
+     *
+     * Enforce the same key/value/count limits as the inline parser, normalize keys to ROOT
+     * lowercase, and keep the first case-insensitive duplicate. Non-string values and invalid
+     * declarations are ignored. The returned map cannot be mutated through Java interop.
+     */
     internal fun parseExtensionMetadataJson(raw: String): Map<String, String> {
-        if (raw.isBlank()) return emptyMap()
-        val type = object : TypeToken<Map<String, String>>() {}.type
-        return runCatching { gson.fromJson<Map<String, String>>(raw, type) ?: emptyMap() }
-            .getOrDefault(emptyMap())
+        if (raw.isBlank() || raw.length > MAX_EXTENSION_METADATA_JSON_CHARS) return emptyMap()
+        return runCatching {
+            val root = JsonParser.parseString(raw)
+            if (!root.isJsonObject) return emptyMap()
+            val normalized = LinkedHashMap<String, String>()
+            root.asJsonObject.entrySet().forEach { (rawKey, element) ->
+                val key = rawKey.lowercase(java.util.Locale.ROOT)
+                if (!INLINE_HEADER_KEY_REGEX.matches(key) || key in INLINE_HEADER_KEYS) {
+                    return@forEach
+                }
+                if (!element.isJsonPrimitive || !element.asJsonPrimitive.isString) return@forEach
+                val value = element.asString.trim()
+                if (value.isBlank() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) return@forEach
+                if (normalized.size < MAX_INLINE_METADATA_ENTRIES) normalized.putIfAbsent(key, value)
+            }
+            java.util.Collections.unmodifiableMap(normalized)
+        }.getOrDefault(emptyMap())
+    }
+
+    /** Canonicalize a persisted/backup JSON snapshot; null means malformed or oversized input. */
+    private fun sanitizeExtensionMetadataJson(raw: String): String? {
+        if (raw.isBlank()) return ""
+        if (raw.length > MAX_EXTENSION_METADATA_JSON_CHARS) return null
+        val root = runCatching { JsonParser.parseString(raw) }.getOrNull() ?: return null
+        if (!root.isJsonObject) return null
+        return serializeExtensionMetadata(parseExtensionMetadataJson(raw))
     }
 
     private fun persistSubscriptionExtensions(
@@ -1500,6 +1532,8 @@ object SubscriptionManager {
     )
     private const val MAX_INLINE_METADATA_ENTRIES = 64
     private const val MAX_INLINE_METADATA_VALUE_CHARS = 16 * 1024
+    // 64 values × 16 KiB plus worst-case JSON escaping and object/key overhead.
+    private const val MAX_EXTENSION_METADATA_JSON_CHARS = 7 * 1024 * 1024
     private val INLINE_HEADER_KEY_REGEX = Regex("[a-z][a-z0-9._-]{0,63}")
 
     /**
