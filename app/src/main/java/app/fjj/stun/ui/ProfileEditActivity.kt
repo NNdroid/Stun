@@ -2179,7 +2179,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val draft = (backgroundDraft ?: currentProfile).copy(backgroundImageHash = backgroundUrlInput.text?.toString()?.trim().orEmpty())
+                val baseDraft = backgroundDraft ?: currentProfile
+                val draft = if (baseDraft.backgroundType == Profile.BACKGROUND_TYPE_URL) {
+                    baseDraft.copy(backgroundImageHash = backgroundUrlInput.text?.toString()?.trim().orEmpty())
+                } else baseDraft
                 if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE && draft.backgroundImageHash.isBlank()) {
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
