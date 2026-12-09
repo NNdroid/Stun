@@ -135,7 +135,6 @@ object ProfileManager {
 
     fun addProfile(context: Context, profile: Profile) {
         AppDatabase.getDatabase(context).profileDao().insert(encryptProfile(normalizeForWrite(context, profile)))
-        collectUnreferencedAssets(context)
     }
 
     /**
