@@ -1355,6 +1355,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val input = TextInputEditText(this).apply {
             hint = "https://example.com/avatar.webp"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_DONE
             setSingleLine(true)
             setText(currentProfile.iconValue)
         }
@@ -1789,8 +1790,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val backgroundUrlInput = TextInputEditText(this).apply {
             hint = "https://example.com/background.webp"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_DONE
             setSingleLine(true)
-            setText(backgroundDraft?.backgroundImageHash.orEmpty())
+            setText(if (backgroundDraft?.backgroundType == Profile.BACKGROUND_TYPE_URL) backgroundDraft?.backgroundImageHash.orEmpty() else "")
         }
         val backgroundUrlField = com.google.android.material.textfield.TextInputLayout(this).apply {
             hint = "HTTPS 背景图片地址"
