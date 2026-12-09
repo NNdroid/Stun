@@ -53,6 +53,51 @@ class SubscriptionBackupSectionTest {
     }
 
     @Test
+    fun backupExtensionMetadataFillsMissingLocalMetadataForSameUrl() {
+        val local = listOf(
+            SubscriptionManager.SubEntry(subId = "local-id", url = "https://sub.example/list")
+        )
+        val extensionJson = """{"x-provider-theme":"dark","x-provider-options":"{\\"density\\":\\"compact\\"}"}"""
+        val incoming = listOf(
+            SubscriptionManager.SubEntry(
+                subId = "backup-id",
+                url = "https://sub.example/list",
+                extensionMetadataJson = extensionJson
+            )
+        )
+
+        val merged = SubscriptionBackupSection.mergeSubscriptionEntries(local, incoming)
+
+        assertEquals(1, merged.size)
+        assertEquals("local-id", merged.single().subId)
+        assertEquals(extensionJson, merged.single().extensionMetadataJson)
+    }
+
+    @Test
+    fun localExtensionMetadataWinsOverBackupMetadata() {
+        val localJson = """{"x-provider-theme":"local"}"""
+        val backupJson = """{"x-provider-theme":"provider"}"""
+        val local = listOf(
+            SubscriptionManager.SubEntry(
+                subId = "local-id",
+                url = "https://sub.example/list",
+                extensionMetadataJson = localJson
+            )
+        )
+        val incoming = listOf(
+            SubscriptionManager.SubEntry(
+                subId = "backup-id",
+                url = "https://sub.example/list",
+                extensionMetadataJson = backupJson
+            )
+        )
+
+        val merged = SubscriptionBackupSection.mergeSubscriptionEntries(local, incoming)
+
+        assertEquals(localJson, merged.single().extensionMetadataJson)
+    }
+
+    @Test
     fun legacyBackupWithoutAppearanceKeepsExistingLocalAppearance() {
         val localAppearance = """{"backgroundColor":"#112233"}"""
         val local = listOf(
