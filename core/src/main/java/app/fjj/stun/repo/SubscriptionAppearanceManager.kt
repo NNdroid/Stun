@@ -35,6 +35,36 @@ object SubscriptionAppearanceManager {
         val value: Appearance?
     )
     private val appearanceCache = ConcurrentHashMap<String, CachedAppearance>()
+    private val imageHashPattern = Regex("^[0-9a-f]{64}$")
+
+    /**
+     * Subscription icons share ProfileIconManager's content-addressed directory with node icons.
+     * Include their persisted cache references when the profile collector sweeps orphaned files.
+     */
+    internal fun referencedIconHashes(context: Context): Set<String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val subIds = prefs.all.keys.mapNotNull { key ->
+            when {
+                key.startsWith("config:") -> key.removePrefix("config:")
+                key.startsWith("override:") -> key.removePrefix("override:")
+                else -> null
+            }
+        }.filter { it.isNotBlank() }.toSet()
+
+        // Resolve references from the current effective configuration rather than every historical
+        // image cache entry. Removed/replaced subscription images can then become collectible.
+        return subIds.mapNotNull { subId ->
+            val effective = mergeAppearance(
+                parse(prefs.getString("config:$subId", null)),
+                parse(prefs.getString("override:$subId", null))
+            )
+            val source = effective?.icon ?: return@mapNotNull null
+            val identity = if (source.url.isNotBlank()) source.url else source.data
+            if (identity.isBlank()) return@mapNotNull null
+            val cacheKey = "image:icon:" + sha256(identity.toByteArray())
+            prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
+        }.toSet()
+    }
 
     data class ImageSource(
         val url: String = "",
