@@ -191,17 +191,31 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent">
 
-                <TextView
-                    android:id="@+id/tv_bottom_avatar_letter"
+                <FrameLayout
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:background="@drawable/bg_connection_avatar"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    android:textSize="23sp"
-                    android:textStyle="bold"
-                    tools:text="G" />
+                    android:clipToOutline="true">
+
+                    <TextView
+                        android:id="@+id/tv_bottom_avatar_letter"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:textSize="23sp"
+                        android:textStyle="bold"
+                        tools:text="G" />
+
+                    <ImageView
+                        android:id="@+id/iv_bottom_avatar_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/dock_identity_text"
