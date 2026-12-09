@@ -112,6 +112,21 @@ class SubscriptionInlineHeadersTest {
     }
 
     @Test
+    fun 扩展元数据可以序列化并恢复为备份快照() {
+        val extensions = linkedMapOf(
+            "x-provider-theme" to "dark",
+            "x-provider-options" to """{"density":"compact","endpoint":"https://cdn.example/a:b"}"""
+        )
+
+        val encoded = SubscriptionManager.serializeExtensionMetadata(extensions)
+        val decoded = SubscriptionManager.parseExtensionMetadataJson(encoded)
+
+        assertEquals(extensions, decoded)
+        assertTrue(SubscriptionManager.serializeExtensionMetadata(emptyMap()).isEmpty())
+        assertTrue(SubscriptionManager.parseExtensionMetadataJson("not-json").isEmpty())
+    }
+
+    @Test
     fun 未知声明大小写不敏感_保留冒号与JSON值() {
         val value = """{"endpoint":"https://cdn.example.com/a:b","enabled":true}"""
         val inline = parse("# X-Subscription-Theme : $value\n$NODES")
