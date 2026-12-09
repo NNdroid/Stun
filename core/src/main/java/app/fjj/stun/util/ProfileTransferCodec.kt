@@ -193,9 +193,9 @@ object ProfileTransferCodec {
                 icon.addProperty("value", profile.iconValue)
             }
             Profile.ICON_TYPE_URL -> {
-                require(ProfileValidation.isSafeAppearanceUrl(profile.iconUrl)) { "Invalid profile icon URL" }
+                require(ProfileValidation.isSafeAppearanceUrl(profile.iconValue)) { "Invalid profile icon URL" }
                 icon.addProperty("type", Profile.ICON_TYPE_URL)
-                icon.addProperty("url", profile.iconUrl)
+                icon.addProperty("url", profile.iconValue)
             }
             Profile.ICON_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.iconValue)) { "Invalid profile icon reference" }
@@ -234,9 +234,9 @@ object ProfileTransferCodec {
                 background.addProperty("angle", profile.backgroundGradientAngle.coerceIn(0, 360))
             }
             Profile.BACKGROUND_TYPE_URL -> {
-                require(ProfileValidation.isSafeAppearanceUrl(profile.backgroundImageUrl)) { "Invalid profile background URL" }
+                require(ProfileValidation.isSafeAppearanceUrl(profile.backgroundImageHash)) { "Invalid profile background URL" }
                 background.addProperty("type", Profile.BACKGROUND_TYPE_URL)
-                background.addProperty("url", profile.backgroundImageUrl)
+                background.addProperty("url", profile.backgroundImageHash)
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.backgroundImageHash)) { "Invalid profile background reference" }
@@ -304,7 +304,7 @@ object ProfileTransferCodec {
                         require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile icon URL" }
                         objectCopy.addProperty("iconType", Profile.ICON_TYPE_URL)
                         objectCopy.addProperty("iconValue", "")
-                        objectCopy.addProperty("iconUrl", url)
+                        objectCopy.addProperty("iconValue", url)
                     }
                     Profile.ICON_TYPE_IMAGE -> {
                         require(icon.get("format")?.asString == "webp") { "Unsupported profile icon format" }
@@ -338,11 +338,11 @@ object ProfileTransferCodec {
                         "Invalid emoji metadata"
                     }
                     Profile.ICON_TYPE_URL -> {
-                        val url = objectCopy.get("iconUrl")?.asString.orEmpty()
+                        val url = objectCopy.get("iconValue")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
                             objectCopy.addProperty("iconValue", "")
-                            objectCopy.addProperty("iconUrl", "")
+                            objectCopy.addProperty("iconValue", "")
                         }
                     }
                     Profile.ICON_TYPE_IMAGE -> {
@@ -405,7 +405,7 @@ object ProfileTransferCodec {
                         require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile background URL" }
                         objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_URL)
                         objectCopy.addProperty("backgroundImageHash", "")
-                        objectCopy.addProperty("backgroundImageUrl", url)
+                        objectCopy.addProperty("backgroundImageHash", url)
                     }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
@@ -447,11 +447,11 @@ object ProfileTransferCodec {
                         objectCopy.get("backgroundGradientAngle")?.asInt?.coerceIn(0, 360) ?: 135
                     )
                     Profile.BACKGROUND_TYPE_URL -> {
-                        val url = objectCopy.get("backgroundImageUrl")?.asString.orEmpty()
+                        val url = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
                         if (!ProfileValidation.isSafeAppearanceUrl(url)) {
                             objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
                             objectCopy.addProperty("backgroundImageHash", "")
-                            objectCopy.addProperty("backgroundImageUrl", "")
+                            objectCopy.addProperty("backgroundImageHash", "")
                         }
                     }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
