@@ -339,7 +339,7 @@ object SubscriptionManager {
                 name = entry.name,
                 homePage = entry.homePage,
                 updateIntervalHours = entry.updateIntervalHours,
-                extensionMetadataJson = entry.extensionMetadataJson.orEmpty(),
+                extensionMetadataJson = sanitizeExtensionMetadataJson(entry.extensionMetadataJson.orEmpty()) ?: "",
                 sortIndex = kept.size
             )
         }
@@ -1137,7 +1137,8 @@ object SubscriptionManager {
     internal fun mergeExtensionMetadataJson(existing: String, incoming: String): String {
         if (incoming.isBlank()) return existing
         // A malformed backup must not replace a valid local snapshot.
-        return sanitizeExtensionMetadataJson(incoming) ?: existing
+        val sanitized = sanitizeExtensionMetadataJson(incoming) ?: return existing
+        return sanitized.ifBlank { existing }
     }
 
     /** Serialize the latest successful provider metadata snapshot for backup and durable storage. */
@@ -1165,7 +1166,7 @@ object SubscriptionManager {
                 if (!element.isJsonPrimitive || !element.asJsonPrimitive.isString) return@forEach
                 val value = element.asString.trim()
                 if (value.isBlank() || value.length > MAX_INLINE_METADATA_VALUE_CHARS) return@forEach
-                if (normalized.size < MAX_INLINE_METADATA_ENTRIES) normalized.putIfAbsent(key, value)
+                if (normalized.size < MAX_INLINE_METADATA_ENTRIES && key !in normalized) normalized[key] = value
             }
             java.util.Collections.unmodifiableMap(normalized)
         }.getOrDefault(emptyMap())
