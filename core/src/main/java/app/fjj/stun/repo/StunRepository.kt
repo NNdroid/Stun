@@ -18,6 +18,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Rolling connection-quality statistics for the active VPN session. */
 data class ConnectionQualityStats(
     val currentMs: Long = -1L,
+    val sshHandshakeAverageMs: Long = -1L,
+    val sshHandshakeP95Ms: Long = -1L,
+    val sshHandshakeJitterMs: Long = -1L,
+    val httpAverageMs: Long = -1L,
+    val httpP95Ms: Long = -1L,
+    val httpJitterMs: Long = -1L,
     val averageMs: Long = -1L,
     val minMs: Long = -1L,
     val maxMs: Long = -1L,
@@ -104,7 +110,7 @@ object StunRepository {
     // ── 连接质量综合评分（②功能）──
     // 最近 N 个延迟样本（环形）+ 本会话出口变化次数，供 QualityCalculator 算 jitter / 出口稳定性。
     private val qualityLock = Any()
-    private val latencyAttempts = ArrayDeque<Long?>()
+    private val latencyAttempts = ArrayDeque<PingResults.Breakdown?>()
     // 5 attempts per round × 30 rounds = approximately 30 minutes of history.
     private const val LATENCY_ATTEMPTS_MAX = 150
     private var exitChangeCount = 0
@@ -113,9 +119,9 @@ object StunRepository {
     val latencyTrend = MutableLiveData<List<Long>>(emptyList())
 
     /** Record every attempt, including failures, so packet loss is not hidden. */
-    fun recordLatencyAttempt(ms: Long?) {
+    fun recordLatencyAttempt(result: PingResults.Breakdown?) {
         synchronized(qualityLock) {
-            latencyAttempts.addLast(ms?.takeIf { it > 0L })
+            latencyAttempts.addLast(result?.takeIf { it.totalMs > 0L && it.hasBreakdown })
             while (latencyAttempts.size > LATENCY_ATTEMPTS_MAX) latencyAttempts.removeFirst()
         }
         recomputeConnectionQuality()
@@ -142,8 +148,11 @@ object StunRepository {
             latencyAttempts.toList() to exitChangeCount
         }
         val samples = attempts.filterNotNull()
-        val lat = samples.lastOrNull() ?: -1L
-        latencyTrend.postValue(samples)
+        val totals = samples.map { it.totalMs }
+        val handshakes = samples.map { it.handshakeMs }
+        val http = samples.map { it.httpMs }
+        val lat = totals.lastOrNull() ?: -1L
+        latencyTrend.postValue(totals)
         if (attempts.isEmpty()) {
             connectionQuality.postValue(QualityScore.unknown)
             connectionQualityStats.postValue(ConnectionQualityStats.unknown)
@@ -161,12 +170,23 @@ object StunRepository {
             ))
             return
         }
-        val sorted = samples.sorted()
-        val jitter = QualityCalculator.jitter(samples)
+        val sorted = totals.sorted()
+        val sortedHandshake = handshakes.sorted()
+        val sortedHttp = http.sorted()
+        val jitter = QualityCalculator.jitter(totals)
+        val httpJitter = QualityCalculator.jitter(http)
         val p95Index = (kotlin.math.ceil(sorted.size * 0.95).toInt() - 1).coerceAtLeast(0)
+        val handshakeP95Index = (kotlin.math.ceil(sortedHandshake.size * 0.95).toInt() - 1).coerceAtLeast(0)
+        val httpP95Index = (kotlin.math.ceil(sortedHttp.size * 0.95).toInt() - 1).coerceAtLeast(0)
         connectionQualityStats.postValue(ConnectionQualityStats(
             currentMs = lat,
-            averageMs = samples.average().toLong(),
+            sshHandshakeAverageMs = handshakes.average().toLong(),
+            sshHandshakeP95Ms = sortedHandshake[handshakeP95Index],
+            sshHandshakeJitterMs = if (handshakes.size >= 2) QualityCalculator.jitter(handshakes) else -1L,
+            httpAverageMs = http.average().toLong(),
+            httpP95Ms = sortedHttp[httpP95Index],
+            httpJitterMs = if (http.size >= 2) httpJitter else -1L,
+            averageMs = totals.average().toLong(),
             minMs = sorted.first(),
             maxMs = sorted.last(),
             // One successful sample cannot establish variation; keep jitter unknown until a pair exists.
@@ -179,7 +199,9 @@ object StunRepository {
         ))
         connectionQuality.postValue(QualityCalculator.compute(
             p95Ms = sorted[p95Index],
-            jitterMs = if (samples.size >= 2) jitter else -1L,
+            httpP95Ms = sortedHttp[httpP95Index],
+            totalJitterMs = if (samples.size >= 2) jitter else -1L,
+            httpJitterMs = if (http.size >= 2) httpJitter else -1L,
             lossPercent = loss,
             exitChanges = changes,
         ))
