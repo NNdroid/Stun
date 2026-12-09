@@ -526,6 +526,31 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:fontFamily="monospace"
+                android:textColor="@color/tv_text_secondary"
+                android:textSize="12sp"
+                android:focusable="true"
+                tools:text="v1.0.20261209.250-abcdef0" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUpdate"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="10dp"
+                android:minWidth="0dp"
+                android:visibility="gone"
+                android:textSize="12sp"
+                android:foreground="@drawable/tv_focus_ring"
+                app:cornerRadius="10dp"
+                tools:visibility="visible"
+                tools:text="New version" />
+
+            <TextView
                 android:id="@+id/tv_list_count"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
