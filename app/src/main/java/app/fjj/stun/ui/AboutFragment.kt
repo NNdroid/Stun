@@ -247,10 +247,11 @@ class AboutFragment : Fragment() {
         updateCheckJob?.cancel()
         binding.btnCheckUpdates.isEnabled = false
         binding.tvUpdateStatus.text = getString(CoreR.string.update_checking)
-        val currentVersion = AppUtils.getAppVersion(requireContext())
+        val appContext = requireContext().applicationContext
+        val currentVersion = AppUtils.getAppVersion(appContext)
         updateCheckJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(requireContext(), currentVersion) }
+                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(appContext, currentVersion) }
             }
             val currentBinding = _binding ?: return@launch
             currentBinding.btnCheckUpdates.isEnabled = true
