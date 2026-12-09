@@ -52,6 +52,8 @@ class SubscriptionAppearanceManagerTest {
 
     @Test
     fun rejectsSpecialPurposeAndTranslationAddressRanges() {
+        assertTrue(SubscriptionAppearanceManager.isSafeImageUrl("https://8.8.8.8/image.webp"))
+        assertTrue(SubscriptionAppearanceManager.isSafeImageUrl("https://[2001:4860:4860::8888]/image.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[64:ff9b::a00:1]/image.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[64:ff9b:1::a00:1]/image.webp"))
         assertFalse(SubscriptionAppearanceManager.isSafeImageUrl("https://[2002:c0a8:0101::1]/image.webp"))
