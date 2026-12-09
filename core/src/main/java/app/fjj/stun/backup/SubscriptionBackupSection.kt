@@ -41,9 +41,8 @@ object SubscriptionBackupSection : BackupSection {
     }
 
     /**
-     * Merge by URL with local settings taking precedence, but fill missing subscription appearance
-     * metadata from the backup. This lets an older local row acquire the artwork from a newer backup
-     * without overwriting a locally configured appearance.
+     * Merge by URL with local settings taking precedence, but fill missing appearance and provider
+     * extension metadata from the backup. Existing local metadata is never overwritten.
      */
     internal fun mergeSubscriptionEntries(
         local: List<SubscriptionManager.SubEntry>,
@@ -61,8 +60,13 @@ object SubscriptionBackupSection : BackupSection {
                 continue
             }
             val existing = merged.getValue(existingKey)
-            if (existing.appearanceJson.orEmpty().isBlank() && entry.appearanceJson.orEmpty().isNotBlank()) {
-                merged[existingKey] = existing.copy(appearanceJson = entry.appearanceJson.orEmpty())
+            val missingAppearance = existing.appearanceJson.isBlank() && entry.appearanceJson.isNotBlank()
+            val missingExtensions = existing.extensionMetadataJson.isBlank() && entry.extensionMetadataJson.isNotBlank()
+            if (missingAppearance || missingExtensions) {
+                merged[existingKey] = existing.copy(
+                    appearanceJson = if (missingAppearance) entry.appearanceJson else existing.appearanceJson,
+                    extensionMetadataJson = if (missingExtensions) entry.extensionMetadataJson else existing.extensionMetadataJson
+                )
             }
         }
         return merged.values.toList()
