@@ -258,6 +258,7 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="40dp"
                         android:layout_height="40dp"
+                        android:visibility="gone"
                         app:cardBackgroundColor="?attr/colorPrimaryContainer"
                         app:cardCornerRadius="@dimen/corner_xl"
                         app:cardElevation="0dp">
@@ -275,7 +276,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_marginStart="0dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
