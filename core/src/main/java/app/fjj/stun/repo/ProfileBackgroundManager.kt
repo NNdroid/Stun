@@ -101,7 +101,12 @@ object ProfileBackgroundManager {
                 FileOutputStream(temp).use { out -> out.write(bytes); out.fd.sync() }
                 // Same-directory rename atomically replaces the previous cache entry.
                 // Deleting first would expose a window where concurrent readers see no file.
-                android.system.Os.rename(temp.absolutePath, target.absolutePath)
+                java.nio.file.Files.move(
+                    temp.toPath(),
+                    target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
             } finally { if (temp.exists()) temp.delete() }
         }
         return hash
