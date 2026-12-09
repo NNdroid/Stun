@@ -2662,6 +2662,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        _binding?.ivBottomAvatarImage?.let(ProfileImageLoader::cancel)
         latencyTestJob?.cancel()
         cancelExitProbe()
         latencyTestJob = null
