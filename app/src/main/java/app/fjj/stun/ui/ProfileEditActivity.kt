@@ -33,6 +33,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.ProfileValidation
 import app.fjj.stun.ui.viewmodel.ProfileEditViewModel
