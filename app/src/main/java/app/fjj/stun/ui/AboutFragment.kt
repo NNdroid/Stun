@@ -280,8 +280,11 @@ class AboutFragment : Fragment() {
                                         }
                                     })
                                     .setNegativeButton(CoreR.string.close, null)
-                                    .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
-                                        startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
+                                    .setPositiveButton(
+                                        if (checked.selectedAsset != null) CoreR.string.update_download_apk
+                                        else CoreR.string.update_view_release
+                                    ) { _, _ ->
+                                        startActivity(Intent(Intent.ACTION_VIEW, (checked.selectedAsset?.downloadUrl ?: checked.release.pageUrl).toUri()))
                                     }
                                     .show()
                             }
