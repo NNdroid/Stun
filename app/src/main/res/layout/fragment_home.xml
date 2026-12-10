@@ -191,24 +191,38 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent">
 
-                <TextView
-                    android:id="@+id/tv_bottom_avatar_letter"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="@drawable/bg_connection_avatar"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    android:textSize="23sp"
-                    android:textStyle="bold"
-                    tools:text="G" />
+                    android:clipToOutline="true">
+
+                    <TextView
+                        android:id="@+id/tv_bottom_avatar_letter"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:textSize="23sp"
+                        android:textStyle="bold"
+                        tools:text="G" />
+
+                    <ImageView
+                        android:id="@+id/iv_bottom_avatar_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/dock_identity_text"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="6dp"
                     android:orientation="vertical">
 
                     <TextView
@@ -266,7 +280,7 @@
 
                 <LinearLayout
                     android:id="@+id/dock_up_column"
-                    android:layout_width="68dp"
+                    android:layout_width="62dp"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="vertical">
@@ -289,9 +303,9 @@
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/dock_down_column"
-                    android:layout_width="68dp"
+                    android:layout_width="62dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:gravity="center"
                     android:orientation="vertical">
                     <app.fjj.stun.ui.view.TrafficBarChartView

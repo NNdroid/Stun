@@ -41,7 +41,7 @@ object SubscriptionAppearanceManager {
      * Subscription icons share ProfileIconManager's content-addressed directory with node icons.
      * Include their persisted cache references when the profile collector sweeps orphaned files.
      */
-    internal fun referencedIconHashes(context: Context): Set<String> {
+    internal fun referencedIconHashes(context: Context, profileUrls: Set<String> = emptySet()): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val subIds = prefs.all.keys.mapNotNull { key ->
             when {
@@ -63,6 +63,9 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:icon:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
+        }.toSet() + profileUrls.mapNotNull { url ->
+            val key = "image:icon:" + sha256(url.toByteArray())
+            prefs.getString(key, null)?.takeIf(imageHashPattern::matches)
         }.toSet()
     }
 
@@ -70,7 +73,7 @@ object SubscriptionAppearanceManager {
      * Backgrounds use a separate content-addressed directory from node/subscription icons.
      * Keep active subscription background cache entries alive during profile asset collection.
      */
-    internal fun referencedBackgroundHashes(context: Context): Set<String> {
+    internal fun referencedBackgroundHashes(context: Context, profileUrls: Set<String> = emptySet()): Set<String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val subIds = prefs.all.keys.mapNotNull { key ->
             when {
@@ -90,6 +93,9 @@ object SubscriptionAppearanceManager {
             if (identity.isBlank()) return@mapNotNull null
             val cacheKey = "image:background:" + sha256(identity.toByteArray())
             prefs.getString(cacheKey, null)?.takeIf { imageHashPattern.matches(it) }
+        }.toSet() + profileUrls.mapNotNull { url ->
+            val key = "image:background:" + sha256(url.toByteArray())
+            prefs.getString(key, null)?.takeIf(imageHashPattern::matches)
         }.toSet()
     }
 
@@ -267,6 +273,16 @@ object SubscriptionAppearanceManager {
         val source = appearance.icon ?: return null
         return loadImage(context, source, background = false)
     }
+
+    /** Load a node-level HTTPS image URL through the same bounded downloader and cache. */
+    fun loadProfileIconBitmap(context: Context, url: String): Bitmap? =
+        if (isSafeImageUrl(url)) loadImage(context, ImageSource(url = url), background = false) else null
+
+    /** Load a node-level HTTPS background URL through the same bounded downloader and cache. */
+    fun loadProfileBackgroundBitmap(context: Context, url: String, focusX: Float = 0.5f, focusY: Float = 0.5f): Bitmap? =
+        if (isSafeImageUrl(url)) loadImage(
+            context, ImageSource(url = url), background = true, focusX = focusX, focusY = focusY
+        ) else null
 
     private fun loadImage(
         context: Context,
