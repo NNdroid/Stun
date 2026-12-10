@@ -195,7 +195,6 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="@drawable/bg_connection_avatar"
-                    android:backgroundTint="?attr/colorPrimaryContainer"
                     android:clipToOutline="true">
 
                     <TextView
