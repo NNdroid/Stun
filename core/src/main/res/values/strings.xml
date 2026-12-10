@@ -919,6 +919,7 @@
     <string name="update_latest_format">Latest version: %1$s</string>
     <string name="update_already_latest">You are using the latest version.</string>
     <string name="update_version_uncomparable">This build cannot be compared automatically. Open Releases to check manually.</string>
+    <string name="update_download_apk">Download APK</string>
     <string name="update_view_release">View release</string>
     <string name="tv_version_format">Version %1$s</string>
     <string name="tv_update_available">New version · %1$s</string>
