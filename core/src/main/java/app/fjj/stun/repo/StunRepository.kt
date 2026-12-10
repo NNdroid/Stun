@@ -144,9 +144,11 @@ object StunRepository {
 
     /** Rebuild the rolling statistics and composite score from the same bounded sample window. */
     fun recomputeConnectionQuality() {
-        val (attempts, changes) = synchronized(qualityLock) {
-            latencyAttempts.toList() to exitChangeCount
+        val snapshot: Pair<List<PingResults.Breakdown?>, Int> = synchronized(qualityLock) {
+            Pair(latencyAttempts.toList(), exitChangeCount)
         }
+        val attempts: List<PingResults.Breakdown?> = snapshot.first
+        val changes: Int = snapshot.second
         val samples = attempts.filterNotNull()
         val totals = samples.map { it.totalMs }
         val handshakes = samples.map { it.handshakeMs }.filter { it >= 0L }
