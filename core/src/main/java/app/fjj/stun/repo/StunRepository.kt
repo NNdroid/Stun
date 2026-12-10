@@ -9,6 +9,7 @@ import myssh.TunnelEventCallback
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.QualityCalculator
 import app.fjj.stun.util.QualityScore
+import app.fjj.stun.util.PingResults
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
@@ -18,6 +19,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** Rolling connection-quality statistics for the active VPN session. */
 data class ConnectionQualityStats(
     val currentMs: Long = -1L,
+    val sshHandshakeAverageMs: Long = -1L,
+    val sshHandshakeP95Ms: Long = -1L,
+    val sshHandshakeJitterMs: Long = -1L,
+    val httpAverageMs: Long = -1L,
+    val httpP95Ms: Long = -1L,
+    val httpJitterMs: Long = -1L,
     val averageMs: Long = -1L,
     val minMs: Long = -1L,
     val maxMs: Long = -1L,
@@ -104,7 +111,7 @@ object StunRepository {
     // ── 连接质量综合评分（②功能）──
     // 最近 N 个延迟样本（环形）+ 本会话出口变化次数，供 QualityCalculator 算 jitter / 出口稳定性。
     private val qualityLock = Any()
-    private val latencyAttempts = ArrayDeque<Long?>()
+    private val latencyAttempts = ArrayDeque<PingResults.Breakdown?>()
     // 5 attempts per round × 30 rounds = approximately 30 minutes of history.
     private const val LATENCY_ATTEMPTS_MAX = 150
     private var exitChangeCount = 0
@@ -113,9 +120,9 @@ object StunRepository {
     val latencyTrend = MutableLiveData<List<Long>>(emptyList())
 
     /** Record every attempt, including failures, so packet loss is not hidden. */
-    fun recordLatencyAttempt(ms: Long?) {
+    fun recordLatencyAttempt(result: PingResults.Breakdown?) {
         synchronized(qualityLock) {
-            latencyAttempts.addLast(ms?.takeIf { it > 0L })
+            latencyAttempts.addLast(result?.takeIf { it.totalMs > 0L })
             while (latencyAttempts.size > LATENCY_ATTEMPTS_MAX) latencyAttempts.removeFirst()
         }
         recomputeConnectionQuality()
@@ -138,30 +145,51 @@ object StunRepository {
 
     /** Rebuild the rolling statistics and composite score from the same bounded sample window. */
     fun recomputeConnectionQuality() {
-        val (attempts, changes) = synchronized(qualityLock) {
-            latencyAttempts.toList() to exitChangeCount
+        val snapshot: Pair<List<PingResults.Breakdown?>, Int> = synchronized(qualityLock) {
+            Pair(latencyAttempts.toList(), exitChangeCount)
         }
+        val attempts: List<PingResults.Breakdown?> = snapshot.first
+        val changes: Int = snapshot.second
         val samples = attempts.filterNotNull()
-        val lat = samples.lastOrNull() ?: -1L
-        latencyTrend.postValue(samples)
-        if (lat < 0L || samples.isEmpty()) {
+        val totals = samples.map { it.totalMs }
+        val handshakes = samples.map { it.handshakeMs }.filter { it >= 0L }
+        val http = samples.map { it.httpMs }.filter { it >= 0L }
+        val lat = totals.lastOrNull() ?: -1L
+        latencyTrend.postValue(totals)
+        if (attempts.isEmpty()) {
             connectionQuality.postValue(QualityScore.unknown)
+            connectionQualityStats.postValue(ConnectionQualityStats.unknown)
+            return
+        }
+        val loss = attempts.count { it == null } * 100.0 / attempts.size
+        if (samples.isEmpty()) {
+            // A measured window with no successful probes is 100% loss, not "unknown".
+            connectionQuality.postValue(QualityCalculator.compute(p95Ms = -1L, httpP95Ms = -1L, totalJitterMs = -1L, httpJitterMs = -1L, lossPercent = loss, exitChanges = changes))
             connectionQualityStats.postValue(ConnectionQualityStats.unknown.copy(
                 totalSamples = attempts.size,
-                successfulSamples = samples.size,
-                lossPercent = if (attempts.isEmpty()) 0.0 else
-                    (attempts.count { it == null } * 100.0 / attempts.size),
+                successfulSamples = 0,
+                lossPercent = loss,
+                updatedAtMs = System.currentTimeMillis(),
             ))
             return
         }
-        val sorted = samples.sorted()
-        val jitter = QualityCalculator.jitter(samples)
+        val sorted = totals.sorted()
+        val sortedHandshake = handshakes.sorted()
+        val sortedHttp = http.sorted()
+        val jitter = QualityCalculator.jitter(totals)
+        val httpJitter = QualityCalculator.jitter(http)
         val p95Index = (kotlin.math.ceil(sorted.size * 0.95).toInt() - 1).coerceAtLeast(0)
-        val loss = if (attempts.isEmpty()) 0.0 else
-            attempts.count { it == null } * 100.0 / attempts.size
+        val handshakeP95Index = (kotlin.math.ceil(sortedHandshake.size * 0.95).toInt() - 1).coerceAtLeast(0)
+        val httpP95Index = (kotlin.math.ceil(sortedHttp.size * 0.95).toInt() - 1).coerceAtLeast(0)
         connectionQualityStats.postValue(ConnectionQualityStats(
             currentMs = lat,
-            averageMs = samples.average().toLong(),
+            sshHandshakeAverageMs = handshakes.average().takeIf { handshakes.isNotEmpty() }?.toLong() ?: -1L,
+            sshHandshakeP95Ms = sortedHandshake.getOrNull(handshakeP95Index) ?: -1L,
+            sshHandshakeJitterMs = if (handshakes.size >= 2) QualityCalculator.jitter(handshakes) else -1L,
+            httpAverageMs = http.average().takeIf { http.isNotEmpty() }?.toLong() ?: -1L,
+            httpP95Ms = sortedHttp.getOrNull(httpP95Index) ?: -1L,
+            httpJitterMs = if (http.size >= 2) httpJitter else -1L,
+            averageMs = totals.average().toLong(),
             minMs = sorted.first(),
             maxMs = sorted.last(),
             // One successful sample cannot establish variation; keep jitter unknown until a pair exists.
@@ -172,7 +200,14 @@ object StunRepository {
             totalSamples = attempts.size,
             updatedAtMs = System.currentTimeMillis(),
         ))
-        connectionQuality.postValue(QualityCalculator.compute(lat, jitter, changes))
+        connectionQuality.postValue(QualityCalculator.compute(
+            p95Ms = sorted[p95Index],
+            httpP95Ms = sortedHttp.getOrNull(httpP95Index) ?: -1L,
+            totalJitterMs = if (samples.size >= 2) jitter else -1L,
+            httpJitterMs = if (http.size >= 2) httpJitter else -1L,
+            lossPercent = loss,
+            exitChanges = changes,
+        ))
     }
     // Go 引擎对象句柄：gomobile 绑定的唯一公开入口，所有控制调用（load/start/stop/ping/回调）走它
     val proxy: myssh.SshTProxy = myssh.Myssh.newSshTProxy()

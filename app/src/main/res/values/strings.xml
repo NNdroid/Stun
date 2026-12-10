@@ -78,4 +78,5 @@
     <string name="connection_quality_details_title">Connection quality statistics</string>
     <string name="connection_quality_stats_format">Average RTT: %1$s · Min: %2$s · Max: %3$s\nJitter: %4$s · Loss: %5$.1f%% · P95: %6$s\nSamples: %7$d/%8$d</string>
     <string name="connection_quality_trend_desc">RTT trend over the rolling 30-minute window</string>
+    <string name="connection_quality_segments_format">\nSSH handshake · Avg: %1$s · P95: %2$s · Jitter: %3$s\nTunneled HTTP · Avg: %4$s · P95: %5$s · Jitter: %6$s</string>
 </resources>
