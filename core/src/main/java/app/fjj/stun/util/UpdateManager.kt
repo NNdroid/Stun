@@ -102,7 +102,8 @@ object UpdateManager {
         var connection: HttpURLConnection? = null
         try {
             var responseCode = -1
-            repeat(MAX_REDIRECTS + 1) { redirect ->
+            var redirects = 0
+            while (true) {
                 require(isAllowedDownloadHost(currentUrl.host)) { "Untrusted redirect host" }
                 connection = (currentUrl.openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -113,14 +114,15 @@ object UpdateManager {
                     setRequestProperty("Accept", "application/vnd.android.package-archive")
                 }
                 responseCode = connection!!.responseCode
-                if (responseCode in 200..299) return@repeat
+                if (responseCode in 200..299) break
                 if (responseCode in 300..399) {
                     val location = connection!!.getHeaderField("Location")
                         ?: throw IllegalStateException("Missing redirect location")
-                    if (redirect == MAX_REDIRECTS) throw IllegalStateException("Too many redirects")
+                    if (redirects >= MAX_REDIRECTS) throw IllegalStateException("Too many redirects")
                     currentUrl = URI(currentUrl.toString()).resolve(location).toURL()
                     connection!!.disconnect()
                     connection = null
+                    redirects++
                 } else {
                     throw IllegalStateException("APK download HTTP $responseCode")
                 }
