@@ -67,8 +67,44 @@ object UpdateManager {
         return apkAssets.firstOrNull { it.name == "${product.assetPrefix}-universal-release.apk" }
     }
 
-    fun isNewerRelease(currentVersion: String, releaseTag: String): Boolean? =
-        ReleaseUpdateChecker.isNewerRelease(currentVersion, releaseTag)
+    private data class ParsedVersion(val scheme: String, val parts: List<Long>)
+
+    /** Supports CI tags and semantic versions; mixed schemes are never guessed. */
+    fun isNewerRelease(currentVersion: String, releaseTag: String): Boolean? {
+        val current = parseVersion(currentVersion) ?: return null
+        val latest = parseVersion(releaseTag) ?: return null
+        if (current.scheme != latest.scheme) return null
+        for (i in current.parts.indices) {
+            if (latest.parts[i] != current.parts[i]) return latest.parts[i] > current.parts[i]
+        }
+        return false
+    }
+
+    private fun parseVersion(value: String): ParsedVersion? {
+        val normalized = value.trim()
+        val ci = Regex("^v?1\\.0\\.(\\d{8})\\.(\\d+)-[0-9a-fA-F]{7,}$")
+            .matchEntire(normalized)
+        if (ci != null) {
+            return ParsedVersion(
+                "ci",
+                listOf(
+                    ci.groupValues[1].toLongOrNull() ?: return null,
+                    ci.groupValues[2].toLongOrNull() ?: return null,
+                ),
+            )
+        }
+        val semantic = Regex(
+            "^v?(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-(?:debug|release)\\+[0-9a-fA-F]+)?$",
+        ).matchEntire(normalized) ?: return null
+        return ParsedVersion(
+            "semver",
+            listOf(
+                semantic.groupValues[1].toLongOrNull() ?: return null,
+                semantic.groupValues[2].toLongOrNull() ?: return null,
+                semantic.groupValues[3].ifEmpty { "0" }.toLongOrNull() ?: return null,
+            ),
+        )
+    }
 
     @Throws(Exception::class)
     fun check(
