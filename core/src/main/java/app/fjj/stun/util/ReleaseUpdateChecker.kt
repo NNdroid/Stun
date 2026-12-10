@@ -1,33 +1,12 @@
 package app.fjj.stun.util
 
-import android.content.Context
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-
 /**
- * Reads the latest stable GitHub Release. A network failure is returned to the caller and
- * must never block normal app startup or tunnel operation.
+ * Compatibility home for the existing version-tag comparison contract.
+ *
+ * Release retrieval, caching, metadata parsing and asset selection now belong to [UpdateManager].
  */
+@Deprecated("Use UpdateManager for release checks; this object remains for version-comparison compatibility.")
 object ReleaseUpdateChecker {
-    const val RELEASES_URL = "https://github.com/NNdroid/Stun/releases"
-    private const val LATEST_API_URL = "https://api.github.com/repos/NNdroid/Stun/releases/latest"
-    private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
-
-    data class Release(
-        val tagName: String,
-        val title: String,
-        val notes: String,
-        val pageUrl: String,
-        val publishedAt: String,
-    )
-
-    data class Result(
-        val release: Release,
-        val updateAvailable: Boolean?,
-        val fromCache: Boolean = false,
-    )
-
     private data class ParsedVersion(val scheme: String, val parts: List<Long>)
 
     /**
@@ -70,55 +49,5 @@ object ReleaseUpdateChecker {
                 semantic.groupValues[3].ifEmpty { "0" }.toLongOrNull() ?: return null,
             ),
         )
-    }
-
-    @Throws(Exception::class)
-    fun check(context: Context, currentVersion: String, forceNetwork: Boolean = false): Result {
-        val preferences = context.getSharedPreferences("release_update_checker", Context.MODE_PRIVATE)
-        val cachedJson = preferences.getString("latest_release_json", null)
-        val lastSuccessAt = preferences.getLong("last_success_at", 0L)
-        if (!forceNetwork && cachedJson != null && System.currentTimeMillis() - lastSuccessAt < CACHE_TTL_MS) {
-            return parseRelease(cachedJson, currentVersion, fromCache = true)
-        }
-        return try {
-            val connection = URL(LATEST_API_URL).openConnection() as HttpURLConnection
-            val json = try {
-                connection.requestMethod = "GET"
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 10_000
-                connection.setRequestProperty("Accept", "application/vnd.github+json")
-                connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-                connection.setRequestProperty("User-Agent", "Stun-Android-UpdateChecker")
-                val code = connection.responseCode
-                if (code !in 200..299) throw IllegalStateException("GitHub API HTTP $code")
-                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } finally {
-                connection.disconnect()
-            }
-            val result = parseRelease(json, currentVersion, fromCache = false)
-            preferences.edit()
-                .putString("latest_release_json", json)
-                .putLong("last_success_at", System.currentTimeMillis())
-                .apply()
-            result
-        } catch (error: Exception) {
-            val cached = cachedJson ?: throw error
-            runCatching { parseRelease(cached, currentVersion, fromCache = true) }.getOrElse { throw error }
-        }
-    }
-
-    private fun parseRelease(json: String, currentVersion: String, fromCache: Boolean): Result {
-        val releaseJson = JSONObject(json)
-        val tag = releaseJson.getString("tag_name")
-        val page = releaseJson.optString("html_url").takeIf { it.startsWith("https://github.com/") }
-            ?: RELEASES_URL
-        val release = Release(
-            tagName = tag,
-            title = releaseJson.optString("name").ifBlank { tag },
-            notes = releaseJson.optString("body"),
-            pageUrl = page,
-            publishedAt = releaseJson.optString("published_at"),
-        )
-        return Result(release, isNewerRelease(currentVersion, tag), fromCache)
     }
 }
