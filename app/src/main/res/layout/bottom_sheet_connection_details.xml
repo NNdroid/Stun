@@ -241,10 +241,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <!-- 卡内身份头：效果图里拓扑卡自带"这是谁在连"的上下文 —— 面板滚到地球这一段时，
-                     不必再往回翻才想起自己看的是哪个节点。内容刻意精简：头像/节点名、落地服务器、
-                     时延 · 上次连接 · 累计收发。协议/标记魔数这类协议细节已在下方「节点详情」卡里
-                     出现，这里不再重复第二遍。 -->
+                <!-- 卡内信息区：保留节点名、落地服务器、时延、上次连接与累计收发；
+                     节点头像已统一由顶部身份头展示，避免重复。协议/标记魔数等细节
+                     已在下方「节点详情」卡中展示，这里不再重复。 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -258,6 +257,7 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="40dp"
                         android:layout_height="40dp"
+                        android:visibility="gone"
                         app:cardBackgroundColor="?attr/colorPrimaryContainer"
                         app:cardCornerRadius="@dimen/corner_xl"
                         app:cardElevation="0dp">
@@ -275,7 +275,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_marginStart="0dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
