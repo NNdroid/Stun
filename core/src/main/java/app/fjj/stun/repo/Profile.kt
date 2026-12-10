@@ -258,7 +258,7 @@ data class Profile(
     // Presentation metadata only; image bytes are stored outside SQLite.
     @SerializedName("iconType")
     var iconType: String = ICON_TYPE_DEFAULT,
-    @SerializedName("iconValue")
+    @SerializedName(value = "iconValue", alternate = ["iconUrl"])
     var iconValue: String = "",
 
     // Per-node card appearance. Image bytes are stored in app-private content-addressed files.
@@ -270,7 +270,7 @@ data class Profile(
     var backgroundColorEnd: String = "#111827",
     @SerializedName("backgroundGradientAngle")
     var backgroundGradientAngle: Int = 135,
-    @SerializedName("backgroundImageHash")
+    @SerializedName(value = "backgroundImageHash", alternate = ["backgroundImageUrl"])
     var backgroundImageHash: String = "",
     // Normalized image focal point; 0.5/0.5 keeps the historical centerCrop behavior.
     @SerializedName("backgroundFocusX")
@@ -299,11 +299,13 @@ data class Profile(
         const val ICON_TYPE_DEFAULT = "default"
         const val ICON_TYPE_EMOJI = "emoji"
         const val ICON_TYPE_IMAGE = "image"
+        const val ICON_TYPE_URL = "url"
 
         const val BACKGROUND_TYPE_DEFAULT = "default"
         const val BACKGROUND_TYPE_SOLID = "solid"
         const val BACKGROUND_TYPE_GRADIENT = "gradient"
         const val BACKGROUND_TYPE_IMAGE = "image"
+        const val BACKGROUND_TYPE_URL = "url"
 
         const val AUTH_TYPE_PASSWORD = "password"
         const val AUTH_TYPE_PRIVATEKEY = "privatekey"

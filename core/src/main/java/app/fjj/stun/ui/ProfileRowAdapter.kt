@@ -11,6 +11,7 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileBackgroundManager
 import app.fjj.stun.repo.ProfileImageLoader
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.LatencyQuality
 import com.google.android.material.card.MaterialCardView
@@ -180,15 +181,22 @@ abstract class ProfileRowAdapter(
                     )
                     ProfileBackgroundContrast.textColor(start, end, gradient = true)
                 }
-                Profile.BACKGROUND_TYPE_IMAGE -> {
-                    val hash = profile.backgroundImageHash
+                Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
+                    val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
+                    val hash = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                     views.card.setCardBackgroundColor(fallback)
                     image.setImageDrawable(null)
                     image.clearColorFilter()
                     ProfileImageLoader.load(
                         image,
                         "background:${profile.id}:$hash",
-                        { ProfileBackgroundManager.loadBitmap(context, hash) }
+                        {
+                            if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                                context, hash,
+                                if (remote) 0.5f else profile.backgroundFocusX,
+                                if (remote) 0.5f else profile.backgroundFocusY
+                            ) else ProfileBackgroundManager.loadBitmap(context, hash)
+                        }
                     ) { bitmap ->
                         if (bitmap != null) {
                             views.card.setCardBackgroundColor(Color.TRANSPARENT)

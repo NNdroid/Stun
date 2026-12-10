@@ -21,6 +21,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.LatencyQuality
@@ -176,12 +177,16 @@ class ProfileAdapterTV(
         } else {
             getFlagOrMonogram(profile.name)
         }
-        if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-            val iconHash = profile.iconValue
+        if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
+            val remote = profile.iconType == Profile.ICON_TYPE_URL
+            val iconSource = if (remote) profile.iconValue else profile.iconValue
             ProfileImageLoader.load(
                 holder.ivAvatarImage,
-                "avatar:${profile.id}:$iconHash",
-                { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
+                "avatar:${profile.id}:$iconSource",
+                {
+                    (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
+                    else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
+                }
             ) { bitmap ->
                 if (bitmap != null) {
                     holder.tvAvatar.visibility = View.GONE
@@ -317,16 +322,23 @@ class ProfileAdapterTV(
                 view.visibility = View.VISIBLE
                 renderedCustom = true
             }
-            Profile.BACKGROUND_TYPE_IMAGE -> {
-                val hash = profile.backgroundImageHash
+            Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
+                val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
+                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                 holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
                 view.setImageDrawable(null)
                 view.clearColorFilter()
                 view.visibility = View.GONE
                 ProfileImageLoader.load(
                     view,
-                    "background:${profile.id}:$hash",
-                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                    "background:${profile.id}:$imageSource",
+                    {
+                        if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                            context, imageSource,
+                            if (remote) 0.5f else profile.backgroundFocusX,
+                            if (remote) 0.5f else profile.backgroundFocusY
+                        ) else ProfileBackgroundManager.loadBitmap(context, imageSource)
+                    }
                 ) { bitmap ->
                     if (bitmap != null) {
                         holder.card.setCardBackgroundColor(Color.TRANSPARENT)
@@ -345,7 +357,7 @@ class ProfileAdapterTV(
             else -> { view.visibility = View.GONE; view.clearColorFilter() }
         }
         if (renderedCustom) {
-            val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) Color.WHITE else {
+            val contrast = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || profile.backgroundType == Profile.BACKGROUND_TYPE_URL) Color.WHITE else {
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(context.getColor(R.color.tv_card_bg))
                 val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
                 val end = if (gradient) runCatching {
@@ -368,8 +380,9 @@ class ProfileAdapterTV(
         val custom = profile.backgroundType in setOf(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
-            Profile.BACKGROUND_TYPE_IMAGE
-        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || holder.cardBackground.visibility == View.VISIBLE)
+            Profile.BACKGROUND_TYPE_IMAGE,
+            Profile.BACKGROUND_TYPE_URL
+        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || holder.cardBackground.visibility == View.VISIBLE)
         if (!custom) {
             holder.tvType.setTextColor(holder.defaultTypeColor)
             holder.tvType.backgroundTintList = holder.defaultTypeTint

@@ -17,6 +17,7 @@ import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileIconManager
 import app.fjj.stun.repo.ProfileImageLoader
 import app.fjj.stun.repo.ProfileBackgroundManager
+import app.fjj.stun.repo.SubscriptionAppearanceManager
 import app.fjj.stun.repo.ProfileBackgroundContrast
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.SubscriptionManager
@@ -109,12 +110,16 @@ class ProfileAdapter(
                 Profile.ICON_TYPE_EMOJI -> profile.iconValue
                 else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
             }
-            if (profile.iconType == Profile.ICON_TYPE_IMAGE) {
-                val iconHash = profile.iconValue
+            if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
+                val remote = profile.iconType == Profile.ICON_TYPE_URL
+                val iconSource = if (remote) profile.iconValue else profile.iconValue
                 ProfileImageLoader.load(
                     ivAvatarImage,
-                    "avatar:${profile.id}:$iconHash",
-                    { ProfileIconManager.loadBitmap(context, iconHash)?.also { ProfileIconManager.shouldFitCenter(it) } }
+                    "avatar:${profile.id}:$iconSource",
+                    {
+                        (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
+                        else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
+                    }
                 ) { bitmap ->
                     if (bitmap != null) {
                         tvAvatarLetter.visibility = View.GONE
@@ -353,17 +358,24 @@ class ProfileAdapter(
                 image.visibility = View.VISIBLE
                 renderedCustom = true
             }
-            Profile.BACKGROUND_TYPE_IMAGE -> {
+            Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val context = binding.root.context
-                val hash = profile.backgroundImageHash
+                val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
+                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
                 binding.cardView.setCardBackgroundColor(fallbackColor)
                 image.setImageDrawable(null)
                 image.clearColorFilter()
                 image.visibility = View.GONE
                 ProfileImageLoader.load(
                     image,
-                    "background:${profile.id}:$hash",
-                    { ProfileBackgroundManager.loadBitmap(context, hash) }
+                    "background:${profile.id}:$imageSource",
+                    {
+                        if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                            context, imageSource,
+                            if (remote) 0.5f else profile.backgroundFocusX,
+                            if (remote) 0.5f else profile.backgroundFocusY
+                        ) else ProfileBackgroundManager.loadBitmap(context, imageSource)
+                    }
                 ) { bitmap ->
                     if (bitmap != null) {
                         binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
@@ -392,7 +404,7 @@ class ProfileAdapter(
     }
 
     private fun cardContrastColor(profile: Profile, fallback: Int): Int {
-        if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) return Color.WHITE
+        if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || profile.backgroundType == Profile.BACKGROUND_TYPE_URL) return Color.WHITE
         val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
         val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
         val end = if (gradient) runCatching {
@@ -413,8 +425,9 @@ class ProfileAdapter(
         val custom = profile.backgroundType in setOf(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
-            Profile.BACKGROUND_TYPE_IMAGE
-        ) && (profile.backgroundType != Profile.BACKGROUND_TYPE_IMAGE || binding.ivCardBackground.visibility == View.VISIBLE)
+            Profile.BACKGROUND_TYPE_IMAGE,
+            Profile.BACKGROUND_TYPE_URL
+        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || binding.ivCardBackground.visibility == View.VISIBLE)
         val context = binding.root.context
         if (!custom) {
             restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)

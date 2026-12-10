@@ -192,6 +192,11 @@ object ProfileTransferCodec {
                 icon.addProperty("type", Profile.ICON_TYPE_EMOJI)
                 icon.addProperty("value", profile.iconValue)
             }
+            Profile.ICON_TYPE_URL -> {
+                require(ProfileValidation.isSafeAppearanceUrl(profile.iconValue)) { "Invalid profile icon URL" }
+                icon.addProperty("type", Profile.ICON_TYPE_URL)
+                icon.addProperty("url", profile.iconValue)
+            }
             Profile.ICON_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.iconValue)) { "Invalid profile icon reference" }
                 val storedBytes = ProfileIconManager.loadWebp(context, profile.iconValue)
@@ -227,6 +232,11 @@ object ProfileTransferCodec {
                 background.addProperty("color", profile.backgroundColor)
                 background.addProperty("colorEnd", profile.backgroundColorEnd)
                 background.addProperty("angle", profile.backgroundGradientAngle.coerceIn(0, 360))
+            }
+            Profile.BACKGROUND_TYPE_URL -> {
+                require(ProfileValidation.isSafeAppearanceUrl(profile.backgroundImageHash)) { "Invalid profile background URL" }
+                background.addProperty("type", Profile.BACKGROUND_TYPE_URL)
+                background.addProperty("url", profile.backgroundImageHash)
             }
             Profile.BACKGROUND_TYPE_IMAGE -> {
                 require(ProfileValidation.isValidIconHash(profile.backgroundImageHash)) { "Invalid profile background reference" }
@@ -289,6 +299,12 @@ object ProfileTransferCodec {
                         objectCopy.addProperty("iconType", Profile.ICON_TYPE_EMOJI)
                         objectCopy.addProperty("iconValue", value)
                     }
+                    Profile.ICON_TYPE_URL -> {
+                        val url = icon.get("url")?.asString.orEmpty()
+                        require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile icon URL" }
+                        objectCopy.addProperty("iconType", Profile.ICON_TYPE_URL)
+                        objectCopy.addProperty("iconValue", url)
+                    }
                     Profile.ICON_TYPE_IMAGE -> {
                         require(icon.get("format")?.asString == "webp") { "Unsupported profile icon format" }
                         require(icon.get("encoding")?.asString == "base64") { "Unsupported profile icon encoding" }
@@ -315,10 +331,17 @@ object ProfileTransferCodec {
                 // A legacy JSON may carry metadata without embedded bytes. Emoji is portable;
                 // a sender-local image hash is not, so keep it only if this device has the file.
                 val type = objectCopy.get("iconType")?.asString ?: Profile.ICON_TYPE_DEFAULT
-                val value = objectCopy.get("iconValue")?.asString.orEmpty()
+                val value = objectCopy.get("iconValue")?.asString ?: objectCopy.get("iconUrl")?.asString.orEmpty()
                 when (type) {
                     Profile.ICON_TYPE_EMOJI -> require(ProfileValidation.isValidEmoji(value)) {
                         "Invalid emoji metadata"
+                    }
+                    Profile.ICON_TYPE_URL -> {
+                        val url = objectCopy.get("iconValue")?.asString ?: objectCopy.get("iconUrl")?.asString.orEmpty()
+                        if (!ProfileValidation.isSafeAppearanceUrl(url)) {
+                            objectCopy.addProperty("iconType", Profile.ICON_TYPE_DEFAULT)
+                            objectCopy.addProperty("iconValue", "")
+                        }
                     }
                     Profile.ICON_TYPE_IMAGE -> {
                         val storedBytes = ProfileIconManager.loadWebp(context, value)
@@ -375,6 +398,12 @@ object ProfileTransferCodec {
                         objectCopy.addProperty("backgroundGradientAngle", background.get("angle")?.asInt?.coerceIn(0, 360) ?: 135)
                         objectCopy.addProperty("backgroundImageHash", "")
                     }
+                    Profile.BACKGROUND_TYPE_URL -> {
+                        val url = background.get("url")?.asString.orEmpty()
+                        require(ProfileValidation.isSafeAppearanceUrl(url)) { "Invalid profile background URL" }
+                        objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_URL)
+                        objectCopy.addProperty("backgroundImageHash", url)
+                    }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         require(background.get("format")?.asString == "webp" && background.get("encoding")?.asString == "base64") { "Unsupported background image format" }
                         val encoded = background.get("data")?.asString.orEmpty()
@@ -414,6 +443,13 @@ object ProfileTransferCodec {
                         "backgroundGradientAngle",
                         objectCopy.get("backgroundGradientAngle")?.asInt?.coerceIn(0, 360) ?: 135
                     )
+                    Profile.BACKGROUND_TYPE_URL -> {
+                        val url = objectCopy.get("backgroundImageHash")?.asString ?: objectCopy.get("backgroundImageUrl")?.asString.orEmpty()
+                        if (!ProfileValidation.isSafeAppearanceUrl(url)) {
+                            objectCopy.addProperty("backgroundType", Profile.BACKGROUND_TYPE_DEFAULT)
+                            objectCopy.addProperty("backgroundImageHash", "")
+                        }
+                    }
                     Profile.BACKGROUND_TYPE_IMAGE -> {
                         val hash = objectCopy.get("backgroundImageHash")?.asString.orEmpty()
                         val storedBytes = ProfileBackgroundManager.loadWebp(context, hash)

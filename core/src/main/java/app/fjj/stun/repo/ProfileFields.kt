@@ -246,18 +246,20 @@ object ProfileFields {
         if (r.has("iconType")) {
             existing.iconType = enum(
                 r, "iconType",
-                setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
+                setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
             ) ?: existing.iconType
         }
         if (r.has("iconValue")) existing.iconValue = str(r, "iconValue") ?: existing.iconValue
+        if (r.has("iconUrl")) existing.iconValue = str(r, "iconUrl") ?: existing.iconValue
         if (r.has("backgroundType")) existing.backgroundType = enum(
             r, "backgroundType",
-            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE)
+            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)
         ) ?: existing.backgroundType
         if (r.has("backgroundColor")) existing.backgroundColor = str(r, "backgroundColor") ?: existing.backgroundColor
         if (r.has("backgroundColorEnd")) existing.backgroundColorEnd = str(r, "backgroundColorEnd") ?: existing.backgroundColorEnd
         if (r.has("backgroundGradientAngle")) existing.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: existing.backgroundGradientAngle
         if (r.has("backgroundImageHash")) existing.backgroundImageHash = str(r, "backgroundImageHash") ?: existing.backgroundImageHash
+        if (r.has("backgroundImageUrl")) existing.backgroundImageHash = str(r, "backgroundImageUrl") ?: existing.backgroundImageHash
         if (r.has("backgroundFocusX")) existing.backgroundFocusX = r.float("backgroundFocusX")?.coerceIn(0f, 1f) ?: existing.backgroundFocusX
         if (r.has("backgroundFocusY")) existing.backgroundFocusY = r.float("backgroundFocusY")?.coerceIn(0f, 1f) ?: existing.backgroundFocusY
         if (r.has("proxyAuthRequired")) existing.proxyAuthRequired = bool(r, "proxyAuthRequired") ?: existing.proxyAuthRequired
@@ -342,17 +344,17 @@ object ProfileFields {
         p.favorite = bool(r, "favorite") ?: d.favorite
         p.iconType = enum(
             r, "iconType",
-            setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE)
+            setOf(Profile.ICON_TYPE_DEFAULT, Profile.ICON_TYPE_EMOJI, Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
         ) ?: d.iconType
-        p.iconValue = str(r, "iconValue") ?: d.iconValue
+        p.iconValue = str(r, "iconUrl") ?: str(r, "iconValue") ?: d.iconValue
         p.backgroundType = enum(
             r, "backgroundType",
-            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE)
+            setOf(Profile.BACKGROUND_TYPE_DEFAULT, Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT, Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)
         ) ?: d.backgroundType
         p.backgroundColor = str(r, "backgroundColor") ?: d.backgroundColor
         p.backgroundColorEnd = str(r, "backgroundColorEnd") ?: d.backgroundColorEnd
         p.backgroundGradientAngle = r.int("backgroundGradientAngle")?.coerceIn(0, 360) ?: d.backgroundGradientAngle
-        p.backgroundImageHash = str(r, "backgroundImageHash") ?: d.backgroundImageHash
+        p.backgroundImageHash = str(r, "backgroundImageUrl") ?: str(r, "backgroundImageHash") ?: d.backgroundImageHash
         p.backgroundFocusX = r.float("backgroundFocusX")?.coerceIn(0f, 1f) ?: d.backgroundFocusX
         p.backgroundFocusY = r.float("backgroundFocusY")?.coerceIn(0f, 1f) ?: d.backgroundFocusY
         p.serverName = str(r, "serverName") ?: d.serverName

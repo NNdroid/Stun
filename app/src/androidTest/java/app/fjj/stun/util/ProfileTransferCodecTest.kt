@@ -202,6 +202,30 @@ class ProfileTransferCodecTest {
     }
 
     @Test
+    fun remoteAppearanceUrlsRoundTripWithoutDownloadingOrAddingRoomColumns() {
+        val iconUrl = "https://cdn.example.com/nodes/tokyo-avatar.webp"
+        val backgroundUrl = "https://cdn.example.com/nodes/tokyo-card.webp"
+        val profile = Profile(
+            name = "Remote artwork",
+            sshAddr = "192.0.2.20:22",
+            iconType = Profile.ICON_TYPE_URL,
+            iconValue = iconUrl,
+            backgroundType = Profile.BACKGROUND_TYPE_URL,
+            backgroundImageHash = backgroundUrl
+        )
+        val json = ProfileTransferCodec.encodeProfile(context, profile)
+        assertTrue(json.contains("\"type\":\"url\""))
+        assertTrue(json.contains(iconUrl))
+        assertTrue(json.contains(backgroundUrl))
+
+        val restored = ProfileTransferCodec.decodeProfiles(context, json).single()
+        assertEquals(Profile.ICON_TYPE_URL, restored.iconType)
+        assertEquals(iconUrl, restored.iconValue)
+        assertEquals(Profile.BACKGROUND_TYPE_URL, restored.backgroundType)
+        assertEquals(backgroundUrl, restored.backgroundImageHash)
+    }
+
+    @Test
     fun legacyProfileJsonWithoutIconStillImportsWithDefault() {
         val legacy = com.google.gson.Gson().toJson(Profile(name = "Legacy", sshAddr = "192.0.2.12:22"))
         val restored = ProfileTransferCodec.decodeProfiles(context, legacy).single()
