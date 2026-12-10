@@ -242,7 +242,7 @@ class MainActivity : FragmentActivity() {
         updateCheckJob = lifecycleScope.launch {
             val currentVersion = AppUtils.getAppVersion(this@MainActivity)
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(this@MainActivity, currentVersion, forceNetwork = showErrors) }
+                runCatching { app.fjj.stun.util.UpdateManager.check(this@MainActivity, currentVersion, forceNetwork = showErrors) }
             }
             if (isFinishing || isDestroyed) return@launch
             result.fold(
