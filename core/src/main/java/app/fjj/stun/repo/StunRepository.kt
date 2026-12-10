@@ -9,6 +9,7 @@ import myssh.TunnelEventCallback
 import app.fjj.stun.util.CrashHistoryStore
 import app.fjj.stun.util.QualityCalculator
 import app.fjj.stun.util.QualityScore
+import app.fjj.stun.util.PingResults
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
