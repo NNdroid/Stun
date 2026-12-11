@@ -568,14 +568,14 @@ class HomeFragment : Fragment() {
     }
 
     private fun showNextFeedbackSnackbar() {
-        if (activeFeedbackSnackbar != null || connectionDetailsDialog?.isShowing == true) return
+        if (activeFeedbackSnackbar != null || connectionDetailsDialog != null) return
         val b = _binding ?: return
         val next = pendingFeedbackSnackbars.pollFirst() ?: return
         val snackbar = Snackbar.make(b.root, next.first, next.second)
             .setAnchorView(b.bottomContainer)
         activeFeedbackSnackbar = snackbar
         snackbar.addCallback(object : Snackbar.Callback() {
-            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+            override fun onDismissed(transientBottomBar: com.google.android.material.snackbar.BaseTransientBottomBar<*>?, event: Int) {
                 if (activeFeedbackSnackbar === snackbar) activeFeedbackSnackbar = null
                 showNextFeedbackSnackbar()
             }
@@ -1260,6 +1260,8 @@ class HomeFragment : Fragment() {
         val dialog = BottomSheetDialog(requireContext(), CoreR.style.Theme_App_BottomSheetDialog)
         connectionDetailsBinding = details
         connectionDetailsDialog = dialog
+        // 收起主窗口中已经显示的提示；其回调会看到 dialog 引用并暂停队列。
+        activeFeedbackSnackbar?.dismiss()
 
         // 拓扑星空模式：初始态取持久化设置，按钮翻转即落库 + 应用到 GlobeView。
         applyGlobeMode(details, SettingsManager.isGlobeStarryMode(requireContext()))
