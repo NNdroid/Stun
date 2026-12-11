@@ -24,6 +24,11 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <application>
+        <receiver
+            android:name="app.fjj.stun.util.UpdateInstallStatusReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <!-- Direct-Boot-aware receiver: WorkManager is touched only after CE storage unlocks. -->
         <receiver
             android:name="app.fjj.stun.util.UserUnlockedReceiver"

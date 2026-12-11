@@ -242,7 +242,7 @@ class MainActivity : FragmentActivity() {
         updateCheckJob = lifecycleScope.launch {
             val currentVersion = AppUtils.getAppVersion(this@MainActivity)
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(this@MainActivity, currentVersion, forceNetwork = showErrors) }
+                runCatching { app.fjj.stun.util.UpdateManager.check(this@MainActivity, currentVersion, forceNetwork = showErrors) }
             }
             if (isFinishing || isDestroyed) return@launch
             result.fold(
@@ -266,8 +266,16 @@ class MainActivity : FragmentActivity() {
                                     }
                                 })
                                 .setNegativeButton(CoreR.string.close, null)
-                                .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(checked.release.pageUrl)))
+                                .setPositiveButton(
+                                        if (checked.selectedAsset != null) CoreR.string.update_download_apk
+                                        else CoreR.string.update_view_release
+                                    ) { _, _ ->
+                                    val asset = checked.selectedAsset
+                                    if (asset != null) {
+                                        downloadAndInstallUpdate(asset)
+                                    } else {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(checked.release.pageUrl)))
+                                    }
                                 }
                                 .show()
                         }
@@ -282,6 +290,54 @@ class MainActivity : FragmentActivity() {
                     ).show()
                 }
             )
+        }
+    }
+
+    /**
+     * TV keeps the update flow remote-control friendly: explicit focusable dialogs,
+     * a blocking download indicator, and Android TV's system confirmation UI.
+     */
+    private fun downloadAndInstallUpdate(asset: app.fjj.stun.util.UpdateManager.Asset) {
+        if (!app.fjj.stun.util.UpdateInstaller.canInstallPackages(this)) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(CoreR.string.update_available_title)
+                .setMessage(CoreR.string.update_install_permission_required)
+                .setNegativeButton(CoreR.string.close, null)
+                .setPositiveButton(CoreR.string.update_allow_install) { _, _ ->
+                    startActivity(app.fjj.stun.util.UpdateInstaller.createPermissionSettingsIntent(this))
+                }
+                .show()
+            return
+        }
+
+        val progress = android.app.ProgressDialog(this).apply {
+            setMessage(getString(CoreR.string.update_downloading_apk))
+            setCancelable(false)
+            show()
+        }
+        lifecycleScope.launch {
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    app.fjj.stun.util.UpdateManager.downloadApk(this@MainActivity, asset)
+                }
+                progress.dismiss()
+                withContext(Dispatchers.IO) {
+                    app.fjj.stun.util.UpdateInstaller.install(this@MainActivity, apk)
+                }
+                Toast.makeText(
+                    this@MainActivity,
+                    CoreR.string.update_install_started,
+                    Toast.LENGTH_LONG,
+                ).show()
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    CoreR.string.update_download_failed,
+                    Toast.LENGTH_LONG,
+                ).show()
+            } finally {
+                if (progress.isShowing) progress.dismiss()
+            }
         }
     }
 

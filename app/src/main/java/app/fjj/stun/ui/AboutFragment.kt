@@ -251,7 +251,7 @@ class AboutFragment : Fragment() {
         val currentVersion = AppUtils.getAppVersion(appContext)
         updateCheckJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { app.fjj.stun.util.ReleaseUpdateChecker.check(appContext, currentVersion, forceNetwork = showNoUpdate) }
+                runCatching { app.fjj.stun.util.UpdateManager.check(appContext, currentVersion, forceNetwork = showNoUpdate) }
             }
             val currentBinding = _binding ?: return@launch
             currentBinding.btnCheckUpdates.isEnabled = true
@@ -280,8 +280,16 @@ class AboutFragment : Fragment() {
                                         }
                                     })
                                     .setNegativeButton(CoreR.string.close, null)
-                                    .setPositiveButton(CoreR.string.update_view_release) { _, _ ->
-                                        startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
+                                    .setPositiveButton(
+                                        if (checked.selectedAsset != null) CoreR.string.update_download_apk
+                                        else CoreR.string.update_view_release
+                                    ) { _, _ ->
+                                        val asset = checked.selectedAsset
+                                        if (asset != null) {
+                                            downloadAndInstallUpdate(asset)
+                                        } else {
+                                            startActivity(Intent(Intent.ACTION_VIEW, checked.release.pageUrl.toUri()))
+                                        }
                                     }
                                     .show()
                             }
@@ -310,6 +318,51 @@ class AboutFragment : Fragment() {
                     ).show()
                 }
             )
+        }
+    }
+
+    private fun downloadAndInstallUpdate(asset: app.fjj.stun.util.UpdateManager.Asset) {
+        val appContext = requireContext().applicationContext
+        if (!app.fjj.stun.util.UpdateInstaller.canInstallPackages(appContext)) {
+            AlertDialog.Builder(requireContext())
+                .setTitle(CoreR.string.update_available_title)
+                .setMessage(CoreR.string.update_install_permission_required)
+                .setNegativeButton(CoreR.string.close, null)
+                .setPositiveButton(CoreR.string.update_allow_install) { _, _ ->
+                    startActivity(app.fjj.stun.util.UpdateInstaller.createPermissionSettingsIntent(appContext))
+                }
+                .show()
+            return
+        }
+
+        val progress = android.app.ProgressDialog(requireContext()).apply {
+            setMessage(getString(CoreR.string.update_downloading_apk))
+            setCancelable(false)
+            show()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    app.fjj.stun.util.UpdateManager.downloadApk(appContext, asset)
+                }
+                progress.dismiss()
+                withContext(Dispatchers.IO) {
+                    app.fjj.stun.util.UpdateInstaller.install(appContext, apk)
+                }
+                android.widget.Toast.makeText(
+                    appContext,
+                    CoreR.string.update_install_started,
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(
+                    appContext,
+                    CoreR.string.update_download_failed,
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            } finally {
+                if (progress.isShowing) progress.dismiss()
+            }
         }
     }
 
