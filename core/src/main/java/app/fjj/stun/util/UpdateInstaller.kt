@@ -40,8 +40,16 @@ object UpdateInstaller {
         check(canInstallPackages(context)) { "Allow installs from this app in Android settings first" }
 
         val installer = context.packageManager.packageInstaller
+        val archiveInfo = context.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            ?: throw IllegalArgumentException("Downloaded file is not a valid APK")
+        require(archiveInfo.packageName == context.packageName) {
+            "APK package does not match the installed Stun application"
+        }
+
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(context.packageName)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            params.setAppPackageName(context.packageName)
+        }
         val sessionId = installer.createSession(params)
         try {
             installer.openSession(sessionId).use { session ->
@@ -59,7 +67,12 @@ object UpdateInstaller {
                     context,
                     sessionId,
                     callback,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                            PendingIntent.FLAG_MUTABLE
+                        } else {
+                            0
+                        },
                 )
                 session.commit(pendingIntent.intentSender)
             }
