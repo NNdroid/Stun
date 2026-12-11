@@ -32,7 +32,10 @@ class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication 
             WorkManager.initialize(this, workManagerConfiguration)
         } catch (error: Exception) {
             workManagerInitialized.set(false)
-            StunLogger.e("TVApp", "WorkManager initialization failed", error)
+            // WorkManager is initialized before initLogger() during Application.onCreate().
+            // Use logcat directly here so an early initialization failure is not sent to an
+            // uninitialized StunLogger (which could hide the original startup failure).
+            android.util.Log.e("TVApp", "WorkManager initialization failed", error)
         }
     }
 
