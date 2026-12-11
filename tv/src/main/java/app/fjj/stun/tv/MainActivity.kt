@@ -349,31 +349,21 @@ class MainActivity : FragmentActivity() {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
-                        val path = info.outputData.getString(UpdateDownloadWorker.KEY_OUTPUT_PATH)
-                        if (path.isNullOrBlank()) {
-                            Toast.makeText(appContext, CoreR.string.update_download_failed, Toast.LENGTH_LONG).show()
-                            return
-                        }
-                        lifecycleScope.launch {
-                            try {
-                                withContext(Dispatchers.IO) {
-                                    app.fjj.stun.util.UpdateInstaller.install(appContext, File(path))
-                                }
-                                Toast.makeText(appContext, CoreR.string.update_install_started, Toast.LENGTH_LONG).show()
-                            } catch (error: Exception) {
-                                Toast.makeText(
-                                    appContext,
-                                    getString(CoreR.string.update_install_failed_format, error.localizedMessage ?: error.message ?: ""),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        }
+                        // The worker has committed the PackageInstaller session. User confirmation
+                        // and the actual install result are delivered separately by Android.
+                        Toast.makeText(
+                            appContext, CoreR.string.update_install_started,
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                     WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
-                        Toast.makeText(appContext, CoreR.string.update_download_failed, Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            appContext, CoreR.string.update_download_failed,
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                 }
             }
