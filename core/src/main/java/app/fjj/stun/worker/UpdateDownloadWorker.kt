@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Durable release APK download. WorkManager owns execution, so leaving About or recreating
- * the Activity does not cancel the transfer. The APK remains in app-private cache.
+ * the Activity does not cancel the transfer. The APK remains in app-private no-backup storage
+ * until PackageInstaller has copied it into an installation session.
  */
 class UpdateDownloadWorker(
     appContext: Context,

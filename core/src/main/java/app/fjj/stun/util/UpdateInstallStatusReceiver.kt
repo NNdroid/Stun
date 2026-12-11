@@ -46,6 +46,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         private const val KEY_STATUS = "status"
         private const val KEY_MESSAGE = "message"
         private const val KEY_RECORDED_AT = "recorded_at"
+        private const val MAX_RESULT_AGE_MS = 24L * 60L * 60L * 1000L
 
         data class InstallResult(val status: Int, val message: String)
 
@@ -53,6 +54,17 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         fun consumePendingResult(context: Context): InstallResult? {
             val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             if (!preferences.contains(KEY_STATUS)) return null
+            val recordedAt = preferences.getLong(KEY_RECORDED_AT, 0L)
+            val ageMs = System.currentTimeMillis() - recordedAt
+            if (recordedAt <= 0L || ageMs !in 0L..MAX_RESULT_AGE_MS) {
+                // Do not surface an old install result long after the user next opens the app.
+                preferences.edit()
+                    .remove(KEY_STATUS)
+                    .remove(KEY_MESSAGE)
+                    .remove(KEY_RECORDED_AT)
+                    .apply()
+                return null
+            }
             val result = InstallResult(
                 status = preferences.getInt(KEY_STATUS, PackageInstaller.STATUS_FAILURE),
                 message = preferences.getString(KEY_MESSAGE, "").orEmpty(),
