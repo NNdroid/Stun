@@ -549,7 +549,7 @@ class HomeFragment : Fragment() {
 
         StunLogger.errorListener = { tag, msg, _ ->
             activity?.runOnUiThread {
-                val b = _binding ?: return@runOnUiThread
+                if (_binding == null) return@runOnUiThread
                 showFeedbackSnackbar(
                     if (app.fjj.stun.BuildConfig.DEBUG) "[$tag] $msg" else msg
                 )
