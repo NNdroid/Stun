@@ -333,7 +333,7 @@ class MainActivity : FragmentActivity() {
             show()
         }
         val liveData = WorkManager.getInstance(appContext).getWorkInfoByIdLiveData(workId)
-        val observer = object : Observer<WorkInfo> {
+        val observer = object : Observer<WorkInfo?> {
             override fun onChanged(info: WorkInfo?) {
                 if (info == null || isFinishing || isDestroyed) return
                 when (info.state) {
