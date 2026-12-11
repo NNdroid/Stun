@@ -1,0 +1,111 @@
+package app.fjj.stun.worker
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import app.fjj.stun.util.UpdateManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/**
+ * Durable release APK download. WorkManager owns execution, so leaving About or recreating
+ * the Activity does not cancel the transfer. The APK remains in app-private cache.
+ */
+class UpdateDownloadWorker(
+    appContext: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(appContext, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val name = inputData.getString(KEY_NAME) ?: return Result.failure()
+        val url = inputData.getString(KEY_URL) ?: return Result.failure()
+        val size = inputData.getLong(KEY_SIZE, -1L)
+        val sha256 = inputData.getString(KEY_SHA256)
+        if (size !in 1..MAX_APK_SIZE_BYTES) return Result.failure()
+
+        return try {
+            val apk = withContext(Dispatchers.IO) {
+                UpdateManager.downloadApk(
+                    applicationContext,
+                    UpdateManager.Asset(
+                        name = name,
+                        downloadUrl = url,
+                        sizeBytes = size,
+                        contentType = "application/vnd.android.package-archive",
+                        sha256 = sha256,
+                    ),
+                ) { downloaded, total ->
+                    val percent = if (total > 0L) {
+                        ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                    } else 0
+                    setProgressAsync(
+                        Data.Builder()
+                            .putLong(KEY_DOWNLOADED, downloaded)
+                            .putLong(KEY_TOTAL, total)
+                            .putInt(KEY_PROGRESS, percent)
+                            .build(),
+                    )
+                }
+            }
+            Result.success(Data.Builder().putString(KEY_OUTPUT_PATH, apk.absolutePath).build())
+        } catch (error: Exception) {
+            if (isStopped) return Result.failure()
+            Result.failure(
+                Data.Builder()
+                    .putString(KEY_ERROR, error.message ?: error.javaClass.simpleName)
+                    .build(),
+            )
+        }
+    }
+
+    companion object {
+        const val KEY_PROGRESS = "progress"
+        const val KEY_DOWNLOADED = "downloaded"
+        const val KEY_TOTAL = "total"
+        const val KEY_OUTPUT_PATH = "output_path"
+        const val KEY_ERROR = "error"
+
+        private const val KEY_NAME = "asset_name"
+        private const val KEY_URL = "asset_url"
+        private const val KEY_SIZE = "asset_size"
+        private const val KEY_SHA256 = "asset_sha256"
+        private const val MAX_APK_SIZE_BYTES = 250L * 1024L * 1024L
+
+        fun enqueue(context: Context, asset: UpdateManager.Asset): UUID {
+            val request = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+                .setInputData(
+                    Data.Builder()
+                        .putString(KEY_NAME, asset.name)
+                        .putString(KEY_URL, asset.downloadUrl)
+                        .putLong(KEY_SIZE, asset.sizeBytes)
+                        .putString(KEY_SHA256, asset.sha256)
+                        .build(),
+                )
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build(),
+                )
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "stun-update-download-${asset.name}",
+                ExistingWorkPolicy.REPLACE,
+                request,
+            )
+            return request.id
+        }
+    }
+}
