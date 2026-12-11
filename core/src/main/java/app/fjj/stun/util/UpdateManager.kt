@@ -95,7 +95,9 @@ object UpdateManager {
         }
         require(asset.sizeBytes in 1..MAX_APK_SIZE_BYTES) { "Invalid APK size" }
 
-        val directory = File(context.cacheDir, "updates").apply { mkdirs() }
+        // Keep a completed APK available across process death and cache eviction until
+        // PackageInstaller has consumed it. noBackupFilesDir is private and not user-visible.
+        val directory = File(context.noBackupFilesDir, "updates").apply { mkdirs() }
         val destination = File(directory, asset.name)
         val temporary = File(directory, "${asset.name}.download")
         var currentUrl = URI(asset.downloadUrl).toURL()
