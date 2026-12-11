@@ -58,7 +58,19 @@ class UpdateDownloadWorker(
                     )
                 }
             }
-            Result.success(Data.Builder().putString(KEY_OUTPUT_PATH, apk.absolutePath).build())
+            // Keep the entire download-to-install handoff inside durable WorkManager work.
+            // Success means PackageInstaller accepted the committed session, not that the
+            // user has confirmed installation or that the package has been installed.
+            val sessionId = withContext(Dispatchers.IO) {
+                app.fjj.stun.util.UpdateInstaller.install(applicationContext, apk)
+            }
+            Result.success(
+                Data.Builder()
+                    .putInt(KEY_SESSION_ID, sessionId)
+                    .build(),
+            )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             if (isStopped) return Result.failure()
             val output = Data.Builder()
@@ -72,7 +84,7 @@ class UpdateDownloadWorker(
         const val KEY_PROGRESS = "progress"
         const val KEY_DOWNLOADED = "downloaded"
         const val KEY_TOTAL = "total"
-        const val KEY_OUTPUT_PATH = "output_path"
+        const val KEY_SESSION_ID = "session_id"
         const val KEY_ERROR = "error"
 
         private const val KEY_NAME = "asset_name"
