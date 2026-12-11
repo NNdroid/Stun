@@ -3,8 +3,6 @@ package app.fjj.stun.tv
 import app.fjj.stun.service.VpnDisclosureManager
 import android.Manifest
 import android.content.Intent
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -71,7 +69,6 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.view.isVisible
-import androidx.core.content.ContextCompat
 import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : FragmentActivity() {
@@ -102,21 +99,6 @@ class MainActivity : FragmentActivity() {
     private var optionsDrawerClosing = false
     private var restoreNodeFocusAfterDrawerClose = false
     private var updateCheckJob: Job? = null
-    private val installResultReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: android.content.Context, intent: Intent) {
-            if (intent.action != app.fjj.stun.util.UpdateInstallStatusReceiver.ACTION_INSTALL_RESULT) return
-            val status = intent.getIntExtra(app.fjj.stun.util.UpdateInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-            val message = if (status == PackageInstaller.STATUS_SUCCESS) {
-                getString(CoreR.string.update_install_completed)
-            } else {
-                getString(
-                    CoreR.string.update_install_failed_status_format,
-                    intent.getStringExtra(app.fjj.stun.util.UpdateInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
-                )
-            }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
-    }
 
     /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
     private val vpnPermissionLauncher = registerForActivityResult(
@@ -1323,17 +1305,14 @@ class MainActivity : FragmentActivity() {
      */
     override fun onStart() {
         super.onStart()
-        ContextCompat.registerReceiver(
-            this,
-            installResultReceiver,
-            IntentFilter(app.fjj.stun.util.UpdateInstallStatusReceiver.ACTION_INSTALL_RESULT),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-    }
-
-    override fun onStop() {
-        runCatching { unregisterReceiver(installResultReceiver) }
-        super.onStop()
+        val result = app.fjj.stun.util.UpdateInstallStatusReceiver.consumePendingResult(this)
+            ?: return
+        val message = if (result.status == PackageInstaller.STATUS_SUCCESS) {
+            getString(CoreR.string.update_install_completed)
+        } else {
+            getString(CoreR.string.update_install_failed_status_format, result.message)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {
