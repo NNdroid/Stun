@@ -361,7 +361,7 @@ class AboutFragment : Fragment() {
         }
         val workManager = WorkManager.getInstance(appContext)
         val liveData = workManager.getWorkInfoByIdLiveData(workId)
-        val observer = object : Observer<WorkInfo> {
+        val observer = object : Observer<WorkInfo?> {
             override fun onChanged(info: WorkInfo?) {
                 if (info == null) return
                 when (info.state) {
