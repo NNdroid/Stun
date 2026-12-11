@@ -1,6 +1,9 @@
 package app.fjj.stun.ui
 
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
@@ -13,6 +16,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -50,6 +54,21 @@ class AboutFragment : Fragment() {
     private var licenseDialog: AlertDialog? = null
     private var licenseJob: Job? = null
     private var updateCheckJob: Job? = null
+    private val installResultReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != app.fjj.stun.util.UpdateInstallStatusReceiver.ACTION_INSTALL_RESULT) return
+            val status = intent.getIntExtra(app.fjj.stun.util.UpdateInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            val message = if (status == PackageInstaller.STATUS_SUCCESS) {
+                getString(CoreR.string.update_install_completed)
+            } else {
+                getString(
+                    CoreR.string.update_install_failed_status_format,
+                    intent.getStringExtra(app.fjj.stun.util.UpdateInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
+                )
+            }
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = ActivityAboutBinding.inflate(inflater, container, false)
@@ -455,6 +474,21 @@ class AboutFragment : Fragment() {
                 }
             )
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            requireContext(),
+            installResultReceiver,
+            IntentFilter(app.fjj.stun.util.UpdateInstallStatusReceiver.ACTION_INSTALL_RESULT),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    override fun onStop() {
+        runCatching { requireContext().unregisterReceiver(installResultReceiver) }
+        super.onStop()
     }
 
     override fun onDestroyView() {
