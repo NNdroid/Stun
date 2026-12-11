@@ -7,7 +7,8 @@ import android.content.pm.PackageInstaller
 
 /**
  * Receives PackageInstaller session status. Android's own confirmation activity is launched
- * only for STATUS_PENDING_USER_ACTION; all terminal outcomes are rebroadcast internally.
+ * only for STATUS_PENDING_USER_ACTION. Terminal status is persisted so the UI can report it
+ * even if the system installer temporarily backgrounds or kills the app process.
  */
 class UpdateInstallStatusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -29,18 +30,39 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             return
         }
 
-        context.sendBroadcast(
-            Intent(ACTION_INSTALL_RESULT)
-                .setPackage(context.packageName)
-                .putExtra(UpdateInstaller.EXTRA_STATUS, status)
-                .putExtra(
-                    UpdateInstaller.EXTRA_STATUS_MESSAGE,
-                    intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
-                ),
-        )
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_STATUS, status)
+            .putString(
+                KEY_MESSAGE,
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty(),
+            )
+            .putLong(KEY_RECORDED_AT, System.currentTimeMillis())
+            .apply()
     }
 
     companion object {
-        const val ACTION_INSTALL_RESULT = "app.fjj.stun.action.UPDATE_INSTALL_RESULT"
+        private const val PREFERENCES = "stun_update_install_result"
+        private const val KEY_STATUS = "status"
+        private const val KEY_MESSAGE = "message"
+        private const val KEY_RECORDED_AT = "recorded_at"
+
+        data class InstallResult(val status: Int, val message: String)
+
+        /** Returns and clears the last terminal result, if any. */
+        fun consumePendingResult(context: Context): InstallResult? {
+            val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            if (!preferences.contains(KEY_STATUS)) return null
+            val result = InstallResult(
+                status = preferences.getInt(KEY_STATUS, PackageInstaller.STATUS_FAILURE),
+                message = preferences.getString(KEY_MESSAGE, "").orEmpty(),
+            )
+            preferences.edit()
+                .remove(KEY_STATUS)
+                .remove(KEY_MESSAGE)
+                .remove(KEY_RECORDED_AT)
+                .apply()
+            return result
+        }
     }
 }
