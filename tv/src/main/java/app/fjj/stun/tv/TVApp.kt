@@ -2,6 +2,7 @@ package app.fjj.stun.tv
 
 import android.app.Application
 import androidx.work.Configuration
+import androidx.work.WorkManager
 import android.os.Process
 import app.fjj.stun.remote.BluetoothSyncManager
 import app.fjj.stun.remote.RemoteControlHost
@@ -16,8 +17,28 @@ import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
 import com.google.android.material.color.DynamicColors
 import myssh.LogReceiver
+import app.fjj.stun.util.UserUnlockAwareApplication
+import app.fjj.stun.util.UserUnlockState
+import java.util.concurrent.atomic.AtomicBoolean
 
-class TVApp : Application(), Configuration.Provider {
+class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication {
+    private val workManagerInitialized = AtomicBoolean(false)
+
+    private fun initializeWorkManagerIfUnlocked() {
+        if (!UserUnlockState.isUserUnlocked(this)) return
+        if (!workManagerInitialized.compareAndSet(false, true)) return
+        try {
+            // WorkManagerInitializer is removed from the merged manifest; initialize explicitly.
+            WorkManager.initialize(this, workManagerConfiguration)
+        } catch (error: Exception) {
+            workManagerInitialized.set(false)
+            StunLogger.e("TVApp", "WorkManager initialization failed", error)
+        }
+    }
+
+    override fun onUserUnlocked() {
+        initializeWorkManagerIfUnlocked()
+    }
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
@@ -27,6 +48,7 @@ class TVApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        initializeWorkManagerIfUnlocked()
 
         runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
 
