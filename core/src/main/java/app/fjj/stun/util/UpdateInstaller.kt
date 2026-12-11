@@ -36,7 +36,8 @@ object UpdateInstaller {
      */
     @Throws(Exception::class)
     fun install(context: Context, apkFile: File): Int {
-        require(apkFile.isFile && apkFile.length() > 0L) { "APK file is missing or empty" }
+        try {
+            require(apkFile.isFile && apkFile.length() > 0L) { "APK file is missing or empty" }
         check(canInstallPackages(context)) { "Allow installs from this app in Android settings first" }
 
         val installer = context.packageManager.packageInstaller
@@ -80,6 +81,11 @@ object UpdateInstaller {
         } catch (error: Exception) {
             runCatching { installer.abandonSession(sessionId) }
             throw error
+        }
+        } finally {
+            // PackageInstaller has copied the APK into its session before commit() returns.
+            // The private download can now be removed on both success and failure.
+            apkFile.delete()
         }
     }
 }
