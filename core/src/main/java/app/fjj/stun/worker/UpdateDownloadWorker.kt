@@ -8,13 +8,11 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.fjj.stun.util.UpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -101,11 +99,31 @@ class UpdateDownloadWorker(
                 .build()
 
             WorkManager.getInstance(context).enqueueUniqueWork(
-                "stun-update-download-${asset.name}",
+                uniqueWorkName(asset.name),
                 ExistingWorkPolicy.REPLACE,
                 request,
             )
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_PENDING_WORK_ID, request.id.toString())
+                .apply()
             return request.id
         }
+
+        fun pendingWorkId(context: Context): UUID? =
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getString(KEY_PENDING_WORK_ID, null)
+                ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+        fun clearPendingWorkId(context: Context, id: UUID) {
+            val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            if (preferences.getString(KEY_PENDING_WORK_ID, null) == id.toString()) {
+                preferences.edit().remove(KEY_PENDING_WORK_ID).apply()
+            }
+        }
+
+        private fun uniqueWorkName(assetName: String) = "stun-update-download-$assetName"
+        private const val PREFERENCES = "stun_update_download"
+        private const val KEY_PENDING_WORK_ID = "pending_work_id"
     }
 }
