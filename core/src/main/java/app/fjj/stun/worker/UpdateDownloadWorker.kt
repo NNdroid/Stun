@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import app.fjj.stun.util.UpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -59,11 +60,10 @@ class UpdateDownloadWorker(
             Result.success(Data.Builder().putString(KEY_OUTPUT_PATH, apk.absolutePath).build())
         } catch (error: Exception) {
             if (isStopped) return Result.failure()
-            Result.failure(
-                Data.Builder()
-                    .putString(KEY_ERROR, error.message ?: error.javaClass.simpleName)
-                    .build(),
-            )
+            val output = Data.Builder()
+                .putString(KEY_ERROR, error.message ?: error.javaClass.simpleName)
+                .build()
+            if (error is IOException) Result.retry() else Result.failure(output)
         }
     }
 
