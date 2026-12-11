@@ -100,6 +100,9 @@ class HomeFragment : Fragment() {
     private var mainBottomSheet: BottomSheetDialog? = null
     private var connectionDetailsDialog: BottomSheetDialog? = null
     private var connectionDetailsBinding: BottomSheetConnectionDetailsBinding? = null
+    /** Snackbar 在详情面板打开期间排队，避免主窗口提示覆盖独立 Dialog 窗口。 */
+    private val pendingFeedbackSnackbars = ArrayDeque<Pair<String, Int>>()
+    private var activeFeedbackSnackbar: Snackbar? = null
     private var activeBottomProfile: Profile? = null
     private var latestLatencyLabel: String? = null
     private var latestExitLocationLabel: String? = null
@@ -177,9 +180,7 @@ class HomeFragment : Fragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            Snackbar.make(binding.root, getString(CoreR.string.notification_permission_denied_continue), Snackbar.LENGTH_LONG)
-                .setAnchorView(binding.bottomContainer)
-                .show()
+            showFeedbackSnackbar(getString(CoreR.string.notification_permission_denied_continue))
         }
         // Android 13+ does not require POST_NOTIFICATIONS to run a foreground
         // service. Continue the user-requested connection even when notification
@@ -549,13 +550,37 @@ class HomeFragment : Fragment() {
         StunLogger.errorListener = { tag, msg, _ ->
             activity?.runOnUiThread {
                 val b = _binding ?: return@runOnUiThread
-                Snackbar.make(
-                    b.root,
-                    if (app.fjj.stun.BuildConfig.DEBUG) "[$tag] $msg" else msg,
-                    Snackbar.LENGTH_LONG
-                ).setAnchorView(b.bottomContainer).show()
+                showFeedbackSnackbar(
+                    if (app.fjj.stun.BuildConfig.DEBUG) "[$tag] $msg" else msg
+                )
             }
         }
+    }
+
+    /**
+     * 统一显示页面反馈。连接详情是独立的 BottomSheetDialog 窗口，主 Activity 窗口里的
+     * Snackbar 即使锚定到底栏也会浮到详情面板上方；面板打开时先排队，关闭后再按序显示。
+     */
+    private fun showFeedbackSnackbar(message: String, duration: Int = Snackbar.LENGTH_LONG) {
+        if (message.isBlank()) return
+        pendingFeedbackSnackbars.addLast(message to duration)
+        showNextFeedbackSnackbar()
+    }
+
+    private fun showNextFeedbackSnackbar() {
+        if (activeFeedbackSnackbar != null || connectionDetailsDialog?.isShowing == true) return
+        val b = _binding ?: return
+        val next = pendingFeedbackSnackbars.pollFirst() ?: return
+        val snackbar = Snackbar.make(b.root, next.first, next.second)
+            .setAnchorView(b.bottomContainer)
+        activeFeedbackSnackbar = snackbar
+        snackbar.addCallback(object : Snackbar.Callback() {
+            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                if (activeFeedbackSnackbar === snackbar) activeFeedbackSnackbar = null
+                showNextFeedbackSnackbar()
+            }
+        })
+        snackbar.show()
     }
 
     private fun handleConnectionBarClick() {
@@ -1365,6 +1390,7 @@ class HomeFragment : Fragment() {
             stopGlobe()
             connectionDetailsBinding = null
             connectionDetailsDialog = null
+            showNextFeedbackSnackbar()
         }
         dialog.show()
     }
@@ -1521,7 +1547,7 @@ class HomeFragment : Fragment() {
         StunRepository.engineError.observe(viewLifecycleOwner) { msg ->
             if (_binding == null || !isAdded) return@observe
             if (!msg.isNullOrEmpty()) {
-                Snackbar.make(binding.root, msg, Snackbar.LENGTH_LONG).show()
+                showFeedbackSnackbar(msg)
                 StunRepository.engineError.postValue(null) // 仅提示一次
             }
         }
@@ -2501,7 +2527,7 @@ class HomeFragment : Fragment() {
                     isStopping = false
                     if (SettingsManager.getServiceMode(requireContext()) == SettingsManager.SERVICE_MODE_TPROXY) {
                         if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
-                            Snackbar.make(binding.root, getString(CoreR.string.error_root_required), Snackbar.LENGTH_LONG).show()
+                            showFeedbackSnackbar(getString(CoreR.string.error_root_required))
                             finishStartRequest()
                             return@launch
                         }
@@ -2558,11 +2584,9 @@ class HomeFragment : Fragment() {
             finishStartRequest()
             StunLogger.e("HomeFragment", "Unable to start service", e)
             if (_binding != null && isAdded) {
-                Snackbar.make(
-                    binding.root,
-                    getString(CoreR.string.error_prefix, e.localizedMessage ?: e.javaClass.simpleName),
-                    Snackbar.LENGTH_LONG
-                ).setAnchorView(binding.bottomContainer).show()
+                showFeedbackSnackbar(
+                    getString(CoreR.string.error_prefix, e.localizedMessage ?: e.javaClass.simpleName)
+                )
             }
         }
     }
@@ -2690,6 +2714,9 @@ class HomeFragment : Fragment() {
         mainSideSheet = null
         mainBottomSheet?.dismiss()
         mainBottomSheet = null
+        pendingFeedbackSnackbars.clear()
+        activeFeedbackSnackbar?.dismiss()
+        activeFeedbackSnackbar = null
         connectionDetailsDialog?.dismiss()
         connectionDetailsDialog = null
         connectionDetailsBinding = null
