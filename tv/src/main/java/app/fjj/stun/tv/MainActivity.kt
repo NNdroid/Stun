@@ -3,6 +3,7 @@ package app.fjj.stun.tv
 import app.fjj.stun.service.VpnDisclosureManager
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.VpnService
@@ -21,6 +22,11 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Observer
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import app.fjj.stun.worker.UpdateDownloadWorker
+import java.io.File
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import app.fjj.stun.core.R as CoreR
@@ -129,6 +135,7 @@ class MainActivity : FragmentActivity() {
 
         setupUI()
         setupVersionAndUpdateCheck()
+        UpdateDownloadWorker.pendingWorkId(this)?.let(::observeUpdateDownload)
         setupBootAutoStartControl()
         setupProxyBootAutoStartControl()
         setupRemoteCallbacks()
@@ -310,35 +317,68 @@ class MainActivity : FragmentActivity() {
             return
         }
 
+        val workId = UpdateDownloadWorker.enqueue(applicationContext, asset)
+        observeUpdateDownload(workId)
+    }
+
+    /** TV keeps the progress dialog focusable and reattaches to downloads after Activity recreation. */
+    private fun observeUpdateDownload(workId: java.util.UUID) {
+        val appContext = applicationContext
         val progress = android.app.ProgressDialog(this).apply {
+            setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL)
+            max = 100
+            progress = 0
             setMessage(getString(CoreR.string.update_downloading_apk))
             setCancelable(false)
             show()
         }
-        lifecycleScope.launch {
-            try {
-                val apk = withContext(Dispatchers.IO) {
-                    app.fjj.stun.util.UpdateManager.downloadApk(this@MainActivity, asset)
+        val liveData = WorkManager.getInstance(appContext).getWorkInfoByIdLiveData(workId)
+        val observer = object : Observer<WorkInfo?> {
+            override fun onChanged(info: WorkInfo?) {
+                if (info == null || isFinishing || isDestroyed) return
+                when (info.state) {
+                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+                        progress.setMessage(getString(CoreR.string.update_download_waiting_network))
+                    }
+                    WorkInfo.State.RUNNING -> {
+                        val percent = info.progress.getInt(UpdateDownloadWorker.KEY_PROGRESS, 0)
+                        progress.progress = percent
+                        progress.setMessage(getString(CoreR.string.update_download_progress_format, percent))
+                    }
+                    WorkInfo.State.SUCCEEDED -> {
+                        liveData.removeObserver(this)
+                        UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
+                        progress.dismiss()
+                        val path = info.outputData.getString(UpdateDownloadWorker.KEY_OUTPUT_PATH)
+                        if (path.isNullOrBlank()) {
+                            Toast.makeText(appContext, CoreR.string.update_download_failed, Toast.LENGTH_LONG).show()
+                            return
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    app.fjj.stun.util.UpdateInstaller.install(appContext, File(path))
+                                }
+                                Toast.makeText(appContext, CoreR.string.update_install_started, Toast.LENGTH_LONG).show()
+                            } catch (error: Exception) {
+                                Toast.makeText(
+                                    appContext,
+                                    getString(CoreR.string.update_install_failed_format, error.localizedMessage ?: error.message ?: ""),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        }
+                    }
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        liveData.removeObserver(this)
+                        UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
+                        progress.dismiss()
+                        Toast.makeText(appContext, CoreR.string.update_download_failed, Toast.LENGTH_LONG).show()
+                    }
                 }
-                progress.dismiss()
-                withContext(Dispatchers.IO) {
-                    app.fjj.stun.util.UpdateInstaller.install(this@MainActivity, apk)
-                }
-                Toast.makeText(
-                    this@MainActivity,
-                    CoreR.string.update_install_started,
-                    Toast.LENGTH_LONG,
-                ).show()
-            } catch (_: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    CoreR.string.update_download_failed,
-                    Toast.LENGTH_LONG,
-                ).show()
-            } finally {
-                if (progress.isShowing) progress.dismiss()
             }
         }
+        liveData.observe(this, observer)
     }
 
     // ── Web 控制台 ────────────────────────────────────────────────
@@ -1263,6 +1303,18 @@ class MainActivity : FragmentActivity() {
      *     server，只能杀掉 App 重来；
      *  ② 用户把系统蓝牙关掉过又打开 —— startServer 当时以 "bluetooth disabled" 收场，之后无人重试。
      */
+    override fun onStart() {
+        super.onStart()
+        val result = app.fjj.stun.util.UpdateInstallStatusReceiver.consumePendingResult(this)
+            ?: return
+        val message = if (result.status == PackageInstaller.STATUS_SUCCESS) {
+            getString(CoreR.string.update_install_completed)
+        } else {
+            getString(CoreR.string.update_install_failed_status_format, result.message)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
     override fun onResume() {
         super.onResume()
         updateBootAutoStartControl()

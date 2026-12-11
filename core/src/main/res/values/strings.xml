@@ -921,10 +921,15 @@
     <string name="update_version_uncomparable">This build cannot be compared automatically. Open Releases to check manually.</string>
     <string name="update_download_apk">Download APK</string>
     <string name="update_downloading_apk">Downloading update…</string>
+    <string name="update_download_waiting_network">Waiting for network connection…</string>
+    <string name="update_download_progress_format">Downloading update… %1$d%%</string>
+    <string name="update_install_failed_format">Downloaded, but installation could not start: %1$s</string>
     <string name="update_install_permission_required">Allow Stun to install APK updates in Android settings, then return and tap Download APK again.</string>
     <string name="update_allow_install">Allow installs</string>
     <string name="update_download_failed">Could not download or start the update. Please retry.</string>
     <string name="update_install_started">Downloaded. Android system installer will ask you to confirm installation.</string>
+    <string name="update_install_completed">Update installed successfully.</string>
+    <string name="update_install_failed_status_format">Android could not install the update: %1$s</string>
     <string name="update_view_release">View release</string>
     <string name="tv_version_format">Version %1$s</string>
     <string name="tv_update_available">New version · %1$s</string>

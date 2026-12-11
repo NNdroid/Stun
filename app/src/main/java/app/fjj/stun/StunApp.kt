@@ -2,6 +2,7 @@ package app.fjj.stun
 
 import android.app.Application
 import androidx.work.Configuration
+import androidx.work.WorkManager
 import android.content.Context
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
@@ -46,6 +47,12 @@ class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplicatio
 
     private fun initializeUnlockedRuntime() {
         if (!startupInitialized.compareAndSet(false, true)) return
+
+        startupStep("WorkManager 初始化") {
+            // The manifest removes WorkManagerInitializer for on-demand startup.
+            // Initialize only after credential-encrypted storage is unlocked.
+            WorkManager.initialize(this@StunApp, workManagerConfiguration)
+        }
 
         startupStep("动态 SOCKS5 HTTP 路由") { app.fjj.stun.util.StunHttpClient.initialize(this@StunApp) }
 

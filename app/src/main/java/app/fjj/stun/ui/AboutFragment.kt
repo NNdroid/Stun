@@ -1,6 +1,7 @@
 package app.fjj.stun.ui
 
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.os.Bundle
 import android.os.Build
 import android.provider.Settings
@@ -18,6 +19,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Observer
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import app.fjj.stun.worker.UpdateDownloadWorker
 import app.fjj.stun.R
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.databinding.ActivityAboutBinding
@@ -96,6 +101,7 @@ class AboutFragment : Fragment() {
         binding.btnCheckUpdates.setOnClickListener { checkForUpdates(showNoUpdate = true) }
         binding.tvUpdateStatus.text = getString(CoreR.string.update_check_not_checked)
         checkForUpdates(showNoUpdate = false)
+        UpdateDownloadWorker.pendingWorkId(requireContext())?.let(::observeUpdateDownload)
 
         val androidVersion = Build.VERSION.RELEASE.orEmpty().ifBlank { "Unknown" }
         val apiLevel = Build.VERSION.SDK_INT
@@ -335,35 +341,75 @@ class AboutFragment : Fragment() {
             return
         }
 
+        val workId = UpdateDownloadWorker.enqueue(appContext, asset)
+        observeUpdateDownload(workId)
+    }
+
+    /**
+     * Observe the durable WorkManager job from the current view. If the view is recreated,
+     * the persisted work ID is reattached and a completed download is still offered for install.
+     */
+    private fun observeUpdateDownload(workId: java.util.UUID) {
+        val appContext = requireContext().applicationContext
         val progress = android.app.ProgressDialog(requireContext()).apply {
+            setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL)
+            max = 100
+            progress = 0
             setMessage(getString(CoreR.string.update_downloading_apk))
             setCancelable(false)
             show()
         }
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val apk = withContext(Dispatchers.IO) {
-                    app.fjj.stun.util.UpdateManager.downloadApk(appContext, asset)
+        val workManager = WorkManager.getInstance(appContext)
+        val liveData = workManager.getWorkInfoByIdLiveData(workId)
+        val observer = object : Observer<WorkInfo?> {
+            override fun onChanged(info: WorkInfo?) {
+                if (info == null) return
+                when (info.state) {
+                    WorkInfo.State.ENQUEUED -> {
+                        progress.setMessage(getString(CoreR.string.update_download_waiting_network))
+                    }
+                    WorkInfo.State.RUNNING -> {
+                        val percent = info.progress.getInt(UpdateDownloadWorker.KEY_PROGRESS, 0)
+                        progress.progress = percent
+                        progress.setMessage(getString(CoreR.string.update_download_progress_format, percent))
+                    }
+                    WorkInfo.State.SUCCEEDED -> {
+                        liveData.removeObserver(this)
+                        UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
+                        progress.dismiss()
+                        val path = info.outputData.getString(UpdateDownloadWorker.KEY_OUTPUT_PATH)
+                        if (path.isNullOrBlank()) {
+                            android.widget.Toast.makeText(appContext, CoreR.string.update_download_failed, android.widget.Toast.LENGTH_LONG).show()
+                            return
+                        }
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    app.fjj.stun.util.UpdateInstaller.install(appContext, File(path))
+                                }
+                                android.widget.Toast.makeText(appContext, CoreR.string.update_install_started, android.widget.Toast.LENGTH_LONG).show()
+                            } catch (error: Exception) {
+                                android.widget.Toast.makeText(
+                                    appContext,
+                                    getString(CoreR.string.update_install_failed_format, error.localizedMessage ?: error.message ?: ""),
+                                    android.widget.Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        }
+                    }
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        liveData.removeObserver(this)
+                        UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
+                        progress.dismiss()
+                        android.widget.Toast.makeText(appContext, CoreR.string.update_download_failed, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    WorkInfo.State.BLOCKED -> {
+                        progress.setMessage(getString(CoreR.string.update_download_waiting_network))
+                    }
                 }
-                progress.dismiss()
-                withContext(Dispatchers.IO) {
-                    app.fjj.stun.util.UpdateInstaller.install(appContext, apk)
-                }
-                android.widget.Toast.makeText(
-                    appContext,
-                    CoreR.string.update_install_started,
-                    android.widget.Toast.LENGTH_LONG,
-                ).show()
-            } catch (_: Exception) {
-                android.widget.Toast.makeText(
-                    appContext,
-                    CoreR.string.update_download_failed,
-                    android.widget.Toast.LENGTH_LONG,
-                ).show()
-            } finally {
-                if (progress.isShowing) progress.dismiss()
             }
         }
+        liveData.observe(viewLifecycleOwner, observer)
     }
 
     private fun showLicenseDialog() {
@@ -410,6 +456,18 @@ class AboutFragment : Fragment() {
                 }
             )
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val result = app.fjj.stun.util.UpdateInstallStatusReceiver.consumePendingResult(requireContext())
+            ?: return
+        val message = if (result.status == PackageInstaller.STATUS_SUCCESS) {
+            getString(CoreR.string.update_install_completed)
+        } else {
+            getString(CoreR.string.update_install_failed_status_format, result.message)
+        }
+        android.widget.Toast.makeText(requireContext(), message, android.widget.Toast.LENGTH_LONG).show()
     }
 
     override fun onDestroyView() {
