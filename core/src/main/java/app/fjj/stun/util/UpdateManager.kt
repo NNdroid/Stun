@@ -124,6 +124,7 @@ object UpdateManager {
                     connection = null
                     redirects++
                 } else {
+                    if (responseCode in 500..599) throw java.io.IOException("APK download HTTP $responseCode")
                     throw IllegalStateException("APK download HTTP $responseCode")
                 }
             }
