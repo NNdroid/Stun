@@ -1,9 +1,18 @@
 package app.fjj.stun.util
 
 import org.junit.Assert.assertEquals
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
+@RunWith(RobolectricTestRunner::class)
 class UpdateManagerTest {
     private fun asset(name: String) = UpdateManager.Asset(
         name = name,
@@ -55,6 +64,64 @@ class UpdateManagerTest {
             listOf("arm64-v8a"),
         )
         assertNull(result)
+    }
+
+
+    @Test
+    fun committedSessionRemainsPendingUntilTerminalCallback() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("stun_update_install_result", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+
+        UpdateInstallStatusReceiver.recordSession(context, 101)
+        UpdateInstallStatusReceiver.markCommitRequested(context, 101)
+        assertTrue(UpdateInstallStatusReceiver.hasPendingSession(context))
+
+        UpdateInstallStatusReceiver.markCommitReturned(context, 101)
+        assertTrue(UpdateInstallStatusReceiver.hasPendingSession(context))
+
+        UpdateInstallStatusReceiver.markSessionFailed(context, 101)
+        assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
+    }
+
+    @Test
+    fun terminalCallbackIsSessionScopedAndDuplicateSafe() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("stun_update_install_result", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+
+        UpdateInstallStatusReceiver.recordSession(context, 201)
+        UpdateInstallStatusReceiver.recordSession(context, 202)
+
+        val receiver = UpdateInstallStatusReceiver()
+        receiver.onReceive(
+            context,
+            Intent(UpdateInstaller.ACTION_INSTALL_STATUS)
+                .putExtra(UpdateInstaller.EXTRA_SESSION_ID, 201)
+                .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_SUCCESS),
+        )
+        // A delayed result for an older session must not become the current UI result.
+        assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
+
+        receiver.onReceive(
+            context,
+            Intent(UpdateInstaller.ACTION_INSTALL_STATUS)
+                .putExtra(UpdateInstaller.EXTRA_SESSION_ID, 202)
+                .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_SUCCESS),
+        )
+        assertEquals(
+            PackageInstaller.STATUS_SUCCESS,
+            UpdateInstallStatusReceiver.consumePendingResult(context)?.status,
+        )
+
+        // A duplicate failure callback cannot overwrite the first terminal success.
+        receiver.onReceive(
+            context,
+            Intent(UpdateInstaller.ACTION_INSTALL_STATUS)
+                .putExtra(UpdateInstaller.EXTRA_SESSION_ID, 202)
+                .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
+        )
+        assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
     }
 
     @Test
