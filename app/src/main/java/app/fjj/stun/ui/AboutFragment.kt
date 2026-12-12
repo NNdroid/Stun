@@ -359,13 +359,12 @@ class AboutFragment : Fragment() {
             setCancelable(false)
             show()
         }
-        val workManager = WorkManager.getInstance(appContext)
-        val liveData = workManager.getWorkInfoByIdLiveData(workId)
+        val liveData = WorkManager.getInstance(appContext).getWorkInfoByIdLiveData(workId)
         val observer = object : Observer<WorkInfo?> {
             override fun onChanged(info: WorkInfo?) {
                 if (info == null) return
                 when (info.state) {
-                    WorkInfo.State.ENQUEUED -> {
+                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
                         progress.setMessage(getString(CoreR.string.update_download_waiting_network))
                     }
                     WorkInfo.State.RUNNING -> {
@@ -377,34 +376,21 @@ class AboutFragment : Fragment() {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
-                        val path = info.outputData.getString(UpdateDownloadWorker.KEY_OUTPUT_PATH)
-                        if (path.isNullOrBlank()) {
-                            android.widget.Toast.makeText(appContext, CoreR.string.update_download_failed, android.widget.Toast.LENGTH_LONG).show()
-                            return
-                        }
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            try {
-                                withContext(Dispatchers.IO) {
-                                    app.fjj.stun.util.UpdateInstaller.install(appContext, File(path))
-                                }
-                                android.widget.Toast.makeText(appContext, CoreR.string.update_install_started, android.widget.Toast.LENGTH_LONG).show()
-                            } catch (error: Exception) {
-                                android.widget.Toast.makeText(
-                                    appContext,
-                                    getString(CoreR.string.update_install_failed_format, error.localizedMessage ?: error.message ?: ""),
-                                    android.widget.Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        }
+                        // The worker has committed the PackageInstaller session. Android may
+                        // still be waiting for explicit user confirmation or installation.
+                        android.widget.Toast.makeText(
+                            appContext, CoreR.string.update_install_started,
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
                     }
                     WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
-                        android.widget.Toast.makeText(appContext, CoreR.string.update_download_failed, android.widget.Toast.LENGTH_LONG).show()
-                    }
-                    WorkInfo.State.BLOCKED -> {
-                        progress.setMessage(getString(CoreR.string.update_download_waiting_network))
+                        android.widget.Toast.makeText(
+                            appContext, CoreR.string.update_download_failed,
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
                     }
                 }
             }

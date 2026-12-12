@@ -14,8 +14,8 @@ import java.net.URL
 /**
  * Shared update metadata and release selection for every Stun Android form factor.
  *
- * The service deliberately does not install packages: app/TV shells own the confirmation,
- * download notification and PackageInstaller UX, while this class owns release metadata.
+ * This class owns release metadata and verified APK download. The durable WorkManager worker
+ * owns the download-to-PackageInstaller-session handoff; Android retains the final user confirmation.
  */
 object UpdateManager {
     const val RELEASES_URL = "https://github.com/NNdroid/Stun/releases"
