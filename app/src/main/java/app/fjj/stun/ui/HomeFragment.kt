@@ -585,7 +585,7 @@ class HomeFragment : Fragment() {
         snackbar.setAnimationMode(com.google.android.material.snackbar.BaseTransientBottomBar.ANIMATION_MODE_FADE)
         activeFeedbackSnackbar = snackbar
         snackbar.addCallback(object : Snackbar.Callback() {
-            override fun onDismissed(transientBottomBar: com.google.android.material.snackbar.BaseTransientBottomBar<*>?, event: Int) {
+            override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
                 if (activeFeedbackSnackbar === snackbar) activeFeedbackSnackbar = null
                 showNextFeedbackSnackbar()
             }
