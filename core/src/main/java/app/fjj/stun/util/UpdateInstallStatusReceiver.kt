@@ -150,10 +150,10 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
          * boundary and has not delivered a terminal callback. Used when WorkManager reports
          * CANCELLED: cancellation alone is not evidence that package installation failed.
          */
-        fun hasPendingSession(context: Context): Boolean {
+        fun pendingSessionId(context: Context): Int? {
             val prefs = preferences(context)
             val sessionId = prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID)
-            if (sessionId == INVALID_SESSION_ID) return false
+            if (sessionId == INVALID_SESSION_ID) return null
             val updatedAt = prefs.getLong(sessionUpdatedKey(sessionId), 0L)
             val age = System.currentTimeMillis() - updatedAt
             if (updatedAt <= 0L || age !in 0L..MAX_RESULT_AGE_MS) {
@@ -162,13 +162,15 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                     .remove(sessionUpdatedKey(sessionId))
                     .remove(KEY_LATEST_SESSION_ID)
                     .commit()
-                return false
+                return null
             }
             return when (prefs.getString(sessionStateKey(sessionId), null)) {
-                STATE_COMMIT_REQUESTED, STATE_COMMIT_RETURNED, STATE_USER_ACTION -> true
-                else -> false
+                STATE_COMMIT_REQUESTED, STATE_COMMIT_RETURNED, STATE_USER_ACTION -> sessionId
+                else -> null
             }
         }
+
+        fun hasPendingSession(context: Context): Boolean = pendingSessionId(context) != null
 
         data class InstallResult(val status: Int, val message: String)
 
