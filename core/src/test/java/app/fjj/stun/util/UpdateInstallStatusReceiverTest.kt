@@ -30,6 +30,10 @@ class UpdateInstallStatusReceiverTest {
         UpdateInstallStatusReceiver.markCommitReturned(context, 101)
         assertTrue(UpdateInstallStatusReceiver.hasPendingSession(context))
 
+        assertTrue(UpdateInstallStatusReceiver.markUserActionRequired(context, 101))
+        assertFalse(UpdateInstallStatusReceiver.markUserActionRequired(context, 101))
+        assertTrue(UpdateInstallStatusReceiver.hasPendingSession(context))
+
         UpdateInstallStatusReceiver.markSessionFailed(context, 101)
         assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
     }
