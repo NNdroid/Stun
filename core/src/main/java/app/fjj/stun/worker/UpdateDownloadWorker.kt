@@ -73,6 +73,20 @@ class UpdateDownloadWorker(
             throw cancelled
         } catch (error: Exception) {
             if (isStopped) return Result.failure()
+            // Session.commit() crosses Binder. If it throws after the commit boundary,
+            // the caller cannot safely infer whether PackageInstaller accepted the request.
+            // Do not retry the APK download or report a false failure while a durable
+            // in-flight session exists; let PackageInstaller's callback settle the result.
+            val pendingSessionId =
+                app.fjj.stun.util.UpdateInstallStatusReceiver.pendingSessionId(applicationContext)
+            if (pendingSessionId != null) {
+                return Result.success(
+                    Data.Builder()
+                        .putInt(KEY_SESSION_ID, pendingSessionId)
+                        .putBoolean(KEY_HANDOFF_UNCERTAIN, true)
+                        .build(),
+                )
+            }
             val output = Data.Builder()
                 .putString(KEY_ERROR, error.message ?: error.javaClass.simpleName)
                 .build()
@@ -86,6 +100,7 @@ class UpdateDownloadWorker(
         const val KEY_TOTAL = "total"
         const val KEY_SESSION_ID = "session_id"
         const val KEY_ERROR = "error"
+        const val KEY_HANDOFF_UNCERTAIN = "handoff_uncertain"
 
         private const val KEY_NAME = "asset_name"
         private const val KEY_URL = "asset_url"
