@@ -80,11 +80,35 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
 
         /** Durably registers the session before any operation that can cross commit(). */
         fun recordSession(context: Context, sessionId: Int) {
-            preferences(context).edit()
+            val prefs = preferences(context)
+            pruneExpiredSessions(prefs)
+            prefs.edit()
                 .putString(sessionStateKey(sessionId), STATE_PREPARED)
                 .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
                 .putInt(KEY_LATEST_SESSION_ID, sessionId)
                 .commit()
+        }
+
+        private fun pruneExpiredSessions(prefs: android.content.SharedPreferences) {
+            val now = System.currentTimeMillis()
+            val editor = prefs.edit()
+            var changed = false
+            prefs.all.keys
+                .filter { it.startsWith("session_") && it.endsWith("_updated_at") }
+                .forEach { updatedKey ->
+                    val sessionId = updatedKey.removePrefix("session_")
+                        .removeSuffix("_updated_at").toIntOrNull() ?: return@forEach
+                    val updatedAt = prefs.getLong(updatedKey, 0L)
+                    if (updatedAt <= 0L || now - updatedAt !in 0L..MAX_RESULT_AGE_MS) {
+                        editor.remove(updatedKey)
+                        editor.remove(sessionStateKey(sessionId))
+                        if (prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID) == sessionId) {
+                            editor.remove(KEY_LATEST_SESSION_ID)
+                        }
+                        changed = true
+                    }
+                }
+            if (changed) editor.commit()
         }
 
         fun markCommitRequested(context: Context, sessionId: Int) {
