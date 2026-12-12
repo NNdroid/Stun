@@ -55,6 +55,7 @@ object UpdateInstaller {
             }
             val sessionId = installer.createSession(params)
             UpdateInstallStatusReceiver.recordSession(context, sessionId)
+            var commitRequested = false
             try {
                 installer.openSession(sessionId).use { session ->
                     FileInputStream(apkFile).use { input ->
@@ -82,13 +83,19 @@ object UpdateInstaller {
                     // Persist the transition before crossing the commit boundary. If the process
                     // is stopped immediately after commit(), recovery still sees an in-flight session.
                     UpdateInstallStatusReceiver.markCommitRequested(context, sessionId)
+                    commitRequested = true
                     session.commit(pendingIntent.intentSender)
                 }
                 UpdateInstallStatusReceiver.markCommitReturned(context, sessionId)
                 return sessionId
             } catch (error: Exception) {
-                runCatching { installer.abandonSession(sessionId) }
-                UpdateInstallStatusReceiver.markSessionFailed(context, sessionId)
+                if (!commitRequested) {
+                    // Before commit() is invoked, abandoning is unambiguous. Once commit() has
+                    // been entered, its outcome may be ambiguous (binder/process interruption):
+                    // do not abandon or mark failure; retain the recovery record for the receiver.
+                    runCatching { installer.abandonSession(sessionId) }
+                    UpdateInstallStatusReceiver.markSessionFailed(context, sessionId)
+                }
                 throw error
             }
         } finally {
