@@ -109,7 +109,12 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         }
 
         private fun updateSessionState(context: Context, sessionId: Int, state: String) {
-            preferences(context).edit()
+            val prefs = preferences(context)
+            val current = prefs.getString(sessionStateKey(sessionId), null)
+            // A callback may arrive before commit() returns to the worker thread. Never let
+            // the worker's later bookkeeping move an already-terminal session backwards.
+            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
+            prefs.edit()
                 .putString(sessionStateKey(sessionId), state)
                 .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
                 .commit()
