@@ -20,7 +20,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         )
         val sessionId = intent.getIntExtra(UpdateInstaller.EXTRA_SESSION_ID, INVALID_SESSION_ID)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            if (sessionId != INVALID_SESSION_ID) markUserActionRequired(context, sessionId)
+            if (sessionId != INVALID_SESSION_ID && !markUserActionRequired(context, sessionId)) return
             val confirmation = if (android.os.Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
             } else {
@@ -119,10 +119,14 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             updateSessionState(context, sessionId, STATE_COMMIT_RETURNED)
         }
 
-        fun markUserActionRequired(context: Context, sessionId: Int) {
+        @Synchronized
+        fun markUserActionRequired(context: Context, sessionId: Int): Boolean {
             val current = preferences(context).getString(sessionStateKey(sessionId), null)
-            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
+            if (current == STATE_SUCCESS || current == STATE_FAILURE || current == STATE_USER_ACTION) {
+                return false
+            }
             updateSessionState(context, sessionId, STATE_USER_ACTION)
+            return true
         }
 
         fun markSessionFailed(context: Context, sessionId: Int) {
