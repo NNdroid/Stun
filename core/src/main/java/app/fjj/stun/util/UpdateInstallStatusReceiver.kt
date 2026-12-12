@@ -114,6 +114,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             // A callback may arrive before commit() returns to the worker thread. Never let
             // the worker's later bookkeeping move an already-terminal session backwards.
             if (current == STATE_SUCCESS || current == STATE_FAILURE) return
+            if (current == STATE_USER_ACTION && state == STATE_COMMIT_RETURNED) return
             prefs.edit()
                 .putString(sessionStateKey(sessionId), state)
                 .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
