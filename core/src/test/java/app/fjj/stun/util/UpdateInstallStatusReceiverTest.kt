@@ -14,7 +14,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [36])
+@Config(manifest = Config.NONE, sdk = [35])
 class UpdateInstallStatusReceiverTest {
     private fun context() = RuntimeEnvironment.getApplication().also {
         it.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit()
