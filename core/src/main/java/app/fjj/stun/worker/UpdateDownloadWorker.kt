@@ -72,11 +72,10 @@ class UpdateDownloadWorker(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            if (isStopped) return Result.failure()
             // Session.commit() crosses Binder. If it throws after the commit boundary,
             // the caller cannot safely infer whether PackageInstaller accepted the request.
-            // Do not retry the APK download or report a false failure while a durable
-            // in-flight session exists; let PackageInstaller's callback settle the result.
+            // Check the durable session before treating a stopped worker as a failure: stop
+            // can race with the commit handoff, and PackageInstaller must settle that session.
             val pendingSessionId =
                 app.fjj.stun.util.UpdateInstallStatusReceiver.pendingSessionId(applicationContext)
             if (pendingSessionId != null) {
@@ -87,6 +86,7 @@ class UpdateDownloadWorker(
                         .build(),
                 )
             }
+            if (isStopped) return Result.failure()
             val output = Data.Builder()
                 .putString(KEY_ERROR, error.message ?: error.javaClass.simpleName)
                 .build()
