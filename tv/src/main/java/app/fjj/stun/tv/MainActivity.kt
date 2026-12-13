@@ -364,7 +364,7 @@ class MainActivity : FragmentActivity() {
                         // with the durable PackageInstaller session before reporting failure.
                         val message = if (
                             app.fjj.stun.util.UpdateInstallStatusReceiver.hasPendingSession(appContext)
-                        ) Core.R.string.update_install_started else Core.R.string.update_download_failed
+                        ) CoreR.string.update_install_started else CoreR.string.update_download_failed
                         Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                     }
                     WorkInfo.State.CANCELLED -> {
