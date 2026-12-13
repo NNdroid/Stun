@@ -356,7 +356,7 @@ class MainActivity : FragmentActivity() {
                             Toast.LENGTH_LONG,
                         ).show()
                     }
-                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                    WorkInfo.State.FAILED -> {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
@@ -364,6 +364,17 @@ class MainActivity : FragmentActivity() {
                             appContext, CoreR.string.update_download_failed,
                             Toast.LENGTH_LONG,
                         ).show()
+                    }
+                    WorkInfo.State.CANCELLED -> {
+                        liveData.removeObserver(this)
+                        UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
+                        progress.dismiss()
+                        // WorkManager cancellation can race with PackageInstaller.commit().
+                        // A durable session record takes precedence over the WorkInfo state.
+                        val message = if (
+                            app.fjj.stun.util.UpdateInstallStatusReceiver.hasPendingSession(appContext)
+                        ) CoreR.string.update_install_started else CoreR.string.update_download_failed
+                        Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                     }
                 }
             }
