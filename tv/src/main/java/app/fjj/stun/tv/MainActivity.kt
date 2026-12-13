@@ -360,10 +360,12 @@ class MainActivity : FragmentActivity() {
                         liveData.removeObserver(this)
                         UpdateDownloadWorker.clearPendingWorkId(appContext, workId)
                         progress.dismiss()
-                        Toast.makeText(
-                            appContext, CoreR.string.update_download_failed,
-                            Toast.LENGTH_LONG,
-                        ).show()
+                        // A worker can fail while commit() has an ambiguous outcome. Reconcile
+                        // with the durable PackageInstaller session before reporting failure.
+                        val message = if (
+                            app.fjj.stun.util.UpdateInstallStatusReceiver.hasPendingSession(appContext)
+                        ) Core.R.string.update_install_started else Core.R.string.update_download_failed
+                        Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
                     }
                     WorkInfo.State.CANCELLED -> {
                         liveData.removeObserver(this)
