@@ -145,7 +145,12 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         fun markUserActionLaunchFailed(context: Context, sessionId: Int) {
             val prefs = preferences(context)
             if (prefs.getString(sessionStateKey(sessionId), null) != STATE_USER_ACTION) return
-            updateSessionState(context, sessionId, STATE_COMMIT_RETURNED)
+            // updateSessionState intentionally blocks COMMIT_RETURNED after user action;
+            // this is the one explicit rollback path for a failed UI handoff.
+            prefs.edit()
+                .putString(sessionStateKey(sessionId), STATE_COMMIT_RETURNED)
+                .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
+                .commit()
         }
 
         fun markSessionFailed(context: Context, sessionId: Int) {
