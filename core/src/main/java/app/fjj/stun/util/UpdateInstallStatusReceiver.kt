@@ -20,7 +20,8 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         )
         val sessionId = intent.getIntExtra(UpdateInstaller.EXTRA_SESSION_ID, INVALID_SESSION_ID)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            if (sessionId != INVALID_SESSION_ID && !markUserActionRequired(context, sessionId)) return
+            // Validate the system-provided confirmation intent before claiming the one-shot
+            // launch. A malformed callback must not consume the retry opportunity.
             val confirmation = if (android.os.Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
             } else {
@@ -28,7 +29,17 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT)
             } ?: return
             confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(confirmation)
+
+            if (sessionId != INVALID_SESSION_ID && !markUserActionRequired(context, sessionId)) return
+            try {
+                context.startActivity(confirmation)
+            } catch (error: RuntimeException) {
+                // A failed launch must be retryable if PackageInstaller redelivers the callback.
+                if (sessionId != INVALID_SESSION_ID) {
+                    markUserActionLaunchFailed(context, sessionId)
+                }
+                android.util.Log.w(TAG, "Unable to launch PackageInstaller confirmation", error)
+            }
             return
         }
 
@@ -57,6 +68,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private const val TAG = "UpdateInstallStatus"
         private const val PREFERENCES = "stun_update_install_result"
         private const val KEY_STATUS = "status"
         private const val KEY_MESSAGE = "message"
@@ -127,6 +139,13 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             }
             updateSessionState(context, sessionId, STATE_USER_ACTION)
             return true
+        }
+
+        @Synchronized
+        fun markUserActionLaunchFailed(context: Context, sessionId: Int) {
+            val prefs = preferences(context)
+            if (prefs.getString(sessionStateKey(sessionId), null) != STATE_USER_ACTION) return
+            updateSessionState(context, sessionId, STATE_COMMIT_RETURNED)
         }
 
         fun markSessionFailed(context: Context, sessionId: Int) {
