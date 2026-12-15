@@ -147,6 +147,27 @@ class UpdateInstallStatusReceiverTest {
         assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
     }
 
+
+    @Test
+    fun lateTerminalCallbackResolvesPreviouslyUnknownSession() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 305, 42L)
+        UpdateInstallStatusReceiver.markCommitReturned(context, 305)
+        UpdateInstallStatusReceiver.reconcileSessions(context, emptySet(), 41L)
+
+        UpdateInstallStatusReceiver().onReceive(
+            context,
+            Intent(UpdateInstaller.ACTION_INSTALL_STATUS)
+                .putExtra(UpdateInstaller.EXTRA_SESSION_ID, 305)
+                .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_SUCCESS),
+        )
+
+        assertEquals(
+            PackageInstaller.STATUS_SUCCESS,
+            UpdateInstallStatusReceiver.consumePendingResult(context)?.status,
+        )
+    }
+
     companion object {
         private const val PREFERENCES = "stun_update_install_result"
     }
