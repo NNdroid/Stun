@@ -48,6 +48,10 @@ class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplicatio
     private fun initializeUnlockedRuntime() {
         if (!startupInitialized.compareAndSet(false, true)) return
 
+        startupStep("PackageInstaller 会话恢复对账") {
+            UpdateInstallStatusReceiver.reconcileWithSystem(this@StunApp)
+        }
+
         startupStep("WorkManager 初始化") {
             // The manifest removes WorkManagerInitializer for on-demand startup.
             // Initialize only after credential-encrypted storage is unlocked.
