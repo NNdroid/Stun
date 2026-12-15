@@ -118,7 +118,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             if (sessionId != INVALID_SESSION_ID) {
                 val stateKey = sessionStateKey(sessionId)
                 val existingState = prefs.getString(stateKey, null)
-                if (existingState == STATE_SUCCESS || existingState == STATE_FAILURE || existingState == STATE_UNKNOWN) return
+                if (existingState == STATE_SUCCESS || existingState == STATE_FAILURE) return
                 editor.putString(stateKey, if (status == PackageInstaller.STATUS_SUCCESS) STATE_SUCCESS else STATE_FAILURE)
                     .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
             }
@@ -145,7 +145,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             installedVersionCode: Long,
         ) {
             val prefs = preferences(context)
-            val pendingStates = setOf(STATE_PREPARED, STATE_COMMIT_REQUESTED, STATE_COMMIT_RETURNED, STATE_USER_ACTION)
+            val pendingStates = setOf(STATE_PREPARED, STATE_COMMIT_REQUESTED, STATE_COMMIT_RETURNED, STATE_USER_ACTION, STATE_UNKNOWN)
             val now = System.currentTimeMillis()
             prefs.all.keys
                 .filter { it.startsWith("session_") && it.endsWith("_state") }
@@ -238,7 +238,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             val current = prefs.getString(sessionStateKey(sessionId), null)
             // A callback may arrive before commit() returns to the worker thread. Never let
             // the worker's later bookkeeping move an already-terminal session backwards.
-            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
+            if (current == STATE_SUCCESS || current == STATE_FAILURE || current == STATE_UNKNOWN) return
             if (current == STATE_USER_ACTION && state == STATE_COMMIT_RETURNED) return
             prefs.edit()
                 .putString(sessionStateKey(sessionId), state)
