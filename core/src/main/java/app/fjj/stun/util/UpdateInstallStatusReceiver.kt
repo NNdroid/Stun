@@ -157,6 +157,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
 
                     val expectedVersion = prefs.getLong(sessionExpectedVersionKey(sessionId), 0L)
                     val recoveredSuccess = expectedVersion > 0L && installedVersionCode >= expectedVersion
+                    if (state == STATE_UNKNOWN && !recoveredSuccess) return@forEach
                     val nextState = if (recoveredSuccess) STATE_SUCCESS else STATE_UNKNOWN
                     val editor = prefs.edit()
                         .putString(stateKey, nextState)
