@@ -168,6 +168,19 @@ class UpdateInstallStatusReceiverTest {
         )
     }
 
+    @Test
+    fun reRecordingSessionWithoutTargetVersionClearsPreviousExpectedVersion() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 306, 42L)
+        UpdateInstallStatusReceiver.recordSession(context, 306)
+        UpdateInstallStatusReceiver.markCommitReturned(context, 306)
+
+        UpdateInstallStatusReceiver.reconcileSessions(context, emptySet(), 999L)
+
+        assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
+        assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
+    }
+
     companion object {
         private const val PREFERENCES = "stun_update_install_result"
     }

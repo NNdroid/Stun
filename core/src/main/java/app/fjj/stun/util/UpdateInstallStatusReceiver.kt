@@ -73,13 +73,20 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
             context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
         /** Durably registers the session before any operation that can cross commit(). */
+        @Synchronized
         fun recordSession(context: Context, sessionId: Int, expectedVersionCode: Long? = null) {
             val prefs = preferences(context)
             pruneExpiredSessions(prefs)
             prefs.edit()
                 .putString(sessionStateKey(sessionId), STATE_PREPARED)
                 .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
-                .apply { if (expectedVersionCode != null && expectedVersionCode > 0L) putLong(sessionExpectedVersionKey(sessionId), expectedVersionCode) }
+                .apply {
+                    if (expectedVersionCode != null && expectedVersionCode > 0L) {
+                        putLong(sessionExpectedVersionKey(sessionId), expectedVersionCode)
+                    } else {
+                        remove(sessionExpectedVersionKey(sessionId))
+                    }
+                }
                 .putInt(KEY_LATEST_SESSION_ID, sessionId)
                 .commit()
         }
@@ -227,13 +234,12 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                 .commit()
         }
 
+        @Synchronized
         fun markSessionFailed(context: Context, sessionId: Int) {
-            val prefs = preferences(context)
-            val current = prefs.getString(sessionStateKey(sessionId), null)
-            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
             updateSessionState(context, sessionId, STATE_FAILURE)
         }
 
+        @Synchronized
         private fun updateSessionState(context: Context, sessionId: Int, state: String) {
             val prefs = preferences(context)
             val current = prefs.getString(sessionStateKey(sessionId), null)
@@ -252,6 +258,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
          * boundary and has not delivered a terminal callback. Used when WorkManager reports
          * CANCELLED: cancellation alone is not evidence that package installation failed.
          */
+        @Synchronized
         fun pendingSessionId(context: Context): Int? {
             val prefs = preferences(context)
             val sessionId = prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID)
@@ -278,6 +285,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         data class InstallResult(val status: Int, val message: String)
 
         /** Returns and clears the last terminal result, if any. */
+        @Synchronized
         fun consumePendingResult(context: Context): InstallResult? {
             val preferences = preferences(context)
             if (!preferences.contains(KEY_STATUS)) return null
