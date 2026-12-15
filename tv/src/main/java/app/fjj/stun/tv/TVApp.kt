@@ -17,6 +17,7 @@ import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
 import com.google.android.material.color.DynamicColors
 import myssh.LogReceiver
+import app.fjj.stun.util.UpdateInstallStatusReceiver
 import app.fjj.stun.util.UserUnlockAwareApplication
 import app.fjj.stun.util.UserUnlockState
 import java.util.concurrent.atomic.AtomicBoolean
