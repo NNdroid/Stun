@@ -39,6 +39,26 @@ class UpdateInstallStatusReceiverTest {
     }
 
     @Test
+    fun missingConfirmationIntentDoesNotConsumeUserActionRetry() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 151)
+        UpdateInstallStatusReceiver.markCommitRequested(context, 151)
+
+        UpdateInstallStatusReceiver().onReceive(
+            context,
+            Intent(UpdateInstaller.ACTION_INSTALL_STATUS)
+                .putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_PENDING_USER_ACTION)
+                .putExtra(UpdateInstaller.EXTRA_SESSION_ID, 151),
+        )
+
+        // Missing EXTRA_INTENT must leave the session eligible for a later valid callback.
+        assertTrue(UpdateInstallStatusReceiver.markUserActionRequired(context, 151))
+        UpdateInstallStatusReceiver.markUserActionLaunchFailed(context, 151)
+        assertTrue(UpdateInstallStatusReceiver.markUserActionRequired(context, 151))
+        assertFalse(UpdateInstallStatusReceiver.markUserActionRequired(context, 151))
+    }
+
+    @Test
     fun terminalCallbackIsSessionScopedAndDuplicateSafe() {
         val context = context()
         UpdateInstallStatusReceiver.recordSession(context, 201)
