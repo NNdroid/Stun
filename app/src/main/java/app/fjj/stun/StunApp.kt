@@ -9,6 +9,7 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import kotlinx.coroutines.launch
 import myssh.LogReceiver
+import app.fjj.stun.util.UpdateInstallStatusReceiver
 import app.fjj.stun.util.UserUnlockAwareApplication
 import app.fjj.stun.util.UserUnlockState
 import java.util.concurrent.atomic.AtomicBoolean
@@ -47,6 +48,10 @@ class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplicatio
 
     private fun initializeUnlockedRuntime() {
         if (!startupInitialized.compareAndSet(false, true)) return
+
+        startupStep("PackageInstaller 会话恢复对账") {
+            UpdateInstallStatusReceiver.reconcileWithSystem(this@StunApp)
+        }
 
         startupStep("WorkManager 初始化") {
             // The manifest removes WorkManagerInitializer for on-demand startup.

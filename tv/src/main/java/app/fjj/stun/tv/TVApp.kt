@@ -17,6 +17,7 @@ import app.fjj.stun.util.KeystoreUtils
 import app.fjj.stun.util.LocaleHelper
 import com.google.android.material.color.DynamicColors
 import myssh.LogReceiver
+import app.fjj.stun.util.UpdateInstallStatusReceiver
 import app.fjj.stun.util.UserUnlockAwareApplication
 import app.fjj.stun.util.UserUnlockState
 import java.util.concurrent.atomic.AtomicBoolean
@@ -40,6 +41,8 @@ class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication 
     }
 
     override fun onUserUnlocked() {
+        if (!UserUnlockState.isUserUnlocked(this)) return
+        UpdateInstallStatusReceiver.reconcileWithSystem(this)
         initializeWorkManagerIfUnlocked()
     }
     override val workManagerConfiguration: Configuration
@@ -52,6 +55,9 @@ class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication 
     override fun onCreate() {
         super.onCreate()
         initializeWorkManagerIfUnlocked()
+        if (UserUnlockState.isUserUnlocked(this)) {
+            UpdateInstallStatusReceiver.reconcileWithSystem(this)
+        }
 
         runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
 

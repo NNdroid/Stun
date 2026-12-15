@@ -44,27 +44,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         }
 
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-        val editor = preferences.edit()
-        if (sessionId != INVALID_SESSION_ID) {
-            val stateKey = sessionStateKey(sessionId)
-            val existingState = preferences.getString(stateKey, null)
-            // Terminal callbacks are idempotent. A duplicate or late callback must not
-            // replace the first terminal result for this exact PackageInstaller session.
-            if (existingState == STATE_SUCCESS || existingState == STATE_FAILURE) return
-            editor.putString(stateKey, if (status == PackageInstaller.STATUS_SUCCESS) STATE_SUCCESS else STATE_FAILURE)
-                .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
-        }
-
-        // Preserve the single-result UI contract, but only let the most recently initiated
-        // session publish to it. Older sessions may finish later without stealing the UI notice.
-        val latestSession = preferences.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID)
-        if (sessionId == INVALID_SESSION_ID || sessionId == latestSession) {
-            editor.putInt(KEY_STATUS, status)
-                .putString(KEY_MESSAGE, message)
-                .putLong(KEY_RECORDED_AT, System.currentTimeMillis())
-        }
-        editor.commit()
+        recordTerminalStatus(context, sessionId, status, message)
     }
 
     companion object {
@@ -83,20 +63,30 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         private const val STATE_USER_ACTION = "user_action_required"
         private const val STATE_SUCCESS = "success"
         private const val STATE_FAILURE = "failure"
+        private const val STATE_UNKNOWN = "unknown"
 
         private fun sessionStateKey(sessionId: Int) = "session_${sessionId}_state"
         private fun sessionUpdatedKey(sessionId: Int) = "session_${sessionId}_updated_at"
+        private fun sessionExpectedVersionKey(sessionId: Int) = "session_${sessionId}_expected_version"
 
         private fun preferences(context: Context) =
             context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
         /** Durably registers the session before any operation that can cross commit(). */
-        fun recordSession(context: Context, sessionId: Int) {
+        @Synchronized
+        fun recordSession(context: Context, sessionId: Int, expectedVersionCode: Long? = null) {
             val prefs = preferences(context)
             pruneExpiredSessions(prefs)
             prefs.edit()
                 .putString(sessionStateKey(sessionId), STATE_PREPARED)
                 .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
+                .apply {
+                    if (expectedVersionCode != null && expectedVersionCode > 0L) {
+                        putLong(sessionExpectedVersionKey(sessionId), expectedVersionCode)
+                    } else {
+                        remove(sessionExpectedVersionKey(sessionId))
+                    }
+                }
                 .putInt(KEY_LATEST_SESSION_ID, sessionId)
                 .commit()
         }
@@ -114,6 +104,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                     if (updatedAt <= 0L || now - updatedAt !in 0L..MAX_RESULT_AGE_MS) {
                         editor.remove(updatedKey)
                         editor.remove(sessionStateKey(sessionId))
+                        editor.remove(sessionExpectedVersionKey(sessionId))
                         if (prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID) == sessionId) {
                             editor.remove(KEY_LATEST_SESSION_ID)
                         }
@@ -121,6 +112,96 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                     }
                 }
             if (changed) editor.commit()
+        }
+
+        /**
+         * Records a PackageInstaller terminal callback atomically with respect to reconciliation.
+         * The first terminal result wins, including a recovered result.
+         */
+        @Synchronized
+        private fun recordTerminalStatus(context: Context, sessionId: Int, status: Int, message: String) {
+            val prefs = preferences(context)
+            val editor = prefs.edit()
+            if (sessionId != INVALID_SESSION_ID) {
+                val stateKey = sessionStateKey(sessionId)
+                val existingState = prefs.getString(stateKey, null)
+                if (existingState == STATE_SUCCESS || existingState == STATE_FAILURE) return
+                editor.putString(stateKey, if (status == PackageInstaller.STATUS_SUCCESS) STATE_SUCCESS else STATE_FAILURE)
+                    .putLong(sessionUpdatedKey(sessionId), System.currentTimeMillis())
+            }
+            val latestSession = prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID)
+            if (sessionId == INVALID_SESSION_ID || sessionId == latestSession) {
+                editor.putInt(KEY_STATUS, status)
+                    .putString(KEY_MESSAGE, message)
+                    .putLong(KEY_RECORDED_AT, System.currentTimeMillis())
+            }
+            editor.commit()
+        }
+
+        /**
+         * Reconciles locally persisted in-flight sessions against PackageInstaller.getMySessions().
+         *
+         * A session still owned by PackageInstaller remains pending. A disappeared session is
+         * considered successful only when the APK's recorded target version is now installed.
+         * Missing/old metadata or a lower installed version is recorded as UNKNOWN, never success.
+         */
+        @Synchronized
+        fun reconcileSessions(
+            context: Context,
+            systemSessionIds: Set<Int>,
+            installedVersionCode: Long,
+        ) {
+            val prefs = preferences(context)
+            val pendingStates = setOf(STATE_PREPARED, STATE_COMMIT_REQUESTED, STATE_COMMIT_RETURNED, STATE_USER_ACTION, STATE_UNKNOWN)
+            val now = System.currentTimeMillis()
+            prefs.all.keys
+                .filter { it.startsWith("session_") && it.endsWith("_state") }
+                .forEach { stateKey ->
+                    val sessionId = stateKey.removePrefix("session_").removeSuffix("_state").toIntOrNull()
+                        ?: return@forEach
+                    val state = prefs.getString(stateKey, null)
+                    if (state !in pendingStates || sessionId in systemSessionIds) return@forEach
+
+                    val expectedVersion = prefs.getLong(sessionExpectedVersionKey(sessionId), 0L)
+                    val recoveredSuccess = expectedVersion > 0L && installedVersionCode >= expectedVersion
+                    if (state == STATE_UNKNOWN && !recoveredSuccess) return@forEach
+                    val nextState = if (recoveredSuccess) STATE_SUCCESS else STATE_UNKNOWN
+                    val editor = prefs.edit()
+                        .putString(stateKey, nextState)
+                        .putLong(sessionUpdatedKey(sessionId), now)
+                    if (prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID) == sessionId && recoveredSuccess) {
+                        editor.putInt(KEY_STATUS, PackageInstaller.STATUS_SUCCESS)
+                            .putString(KEY_MESSAGE, "Installation completion recovered from installed package version")
+                            .putLong(KEY_RECORDED_AT, now)
+                    }
+                    editor.commit()
+                }
+        }
+
+        /**
+         * Reads system state first. If PackageInstaller cannot be queried, leave all records
+         * untouched; a transient query failure must never be interpreted as a missing session.
+         */
+        fun reconcileWithSystem(context: Context) {
+            try {
+                val installer = context.packageManager.packageInstaller
+                val systemSessionIds = installer.mySessions.mapTo(mutableSetOf()) { it.sessionId }
+                val packageInfo = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.packageManager.getPackageInfo(context.packageName, 0)
+                }
+                val installedVersion = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    packageInfo.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageInfo.versionCode.toLong()
+                }
+                reconcileSessions(context, systemSessionIds, installedVersion)
+            } catch (error: Exception) {
+                android.util.Log.w(TAG, "Unable to reconcile PackageInstaller sessions; preserving pending state", error)
+            }
         }
 
         fun markCommitRequested(context: Context, sessionId: Int) {
@@ -153,19 +234,18 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                 .commit()
         }
 
+        @Synchronized
         fun markSessionFailed(context: Context, sessionId: Int) {
-            val prefs = preferences(context)
-            val current = prefs.getString(sessionStateKey(sessionId), null)
-            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
             updateSessionState(context, sessionId, STATE_FAILURE)
         }
 
+        @Synchronized
         private fun updateSessionState(context: Context, sessionId: Int, state: String) {
             val prefs = preferences(context)
             val current = prefs.getString(sessionStateKey(sessionId), null)
             // A callback may arrive before commit() returns to the worker thread. Never let
             // the worker's later bookkeeping move an already-terminal session backwards.
-            if (current == STATE_SUCCESS || current == STATE_FAILURE) return
+            if (current == STATE_SUCCESS || current == STATE_FAILURE || current == STATE_UNKNOWN) return
             if (current == STATE_USER_ACTION && state == STATE_COMMIT_RETURNED) return
             prefs.edit()
                 .putString(sessionStateKey(sessionId), state)
@@ -178,6 +258,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
          * boundary and has not delivered a terminal callback. Used when WorkManager reports
          * CANCELLED: cancellation alone is not evidence that package installation failed.
          */
+        @Synchronized
         fun pendingSessionId(context: Context): Int? {
             val prefs = preferences(context)
             val sessionId = prefs.getInt(KEY_LATEST_SESSION_ID, INVALID_SESSION_ID)
@@ -188,6 +269,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
                 prefs.edit()
                     .remove(sessionStateKey(sessionId))
                     .remove(sessionUpdatedKey(sessionId))
+                    .remove(sessionExpectedVersionKey(sessionId))
                     .remove(KEY_LATEST_SESSION_ID)
                     .commit()
                 return null
@@ -203,6 +285,7 @@ class UpdateInstallStatusReceiver : BroadcastReceiver() {
         data class InstallResult(val status: Int, val message: String)
 
         /** Returns and clears the last terminal result, if any. */
+        @Synchronized
         fun consumePendingResult(context: Context): InstallResult? {
             val preferences = preferences(context)
             if (!preferences.contains(KEY_STATUS)) return null
