@@ -54,7 +54,13 @@ object UpdateInstaller {
                 params.setAppPackageName(context.packageName)
             }
             val sessionId = installer.createSession(params)
-            UpdateInstallStatusReceiver.recordSession(context, sessionId)
+            val targetVersionCode = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                archiveInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                archiveInfo.versionCode.toLong()
+            }
+            UpdateInstallStatusReceiver.recordSession(context, sessionId, targetVersionCode)
             var commitRequested = false
             try {
                 installer.openSession(sessionId).use { session ->
