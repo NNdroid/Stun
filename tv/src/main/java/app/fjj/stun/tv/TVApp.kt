@@ -40,6 +40,8 @@ class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication 
     }
 
     override fun onUserUnlocked() {
+        if (!UserUnlockState.isUserUnlocked(this)) return
+        UpdateInstallStatusReceiver.reconcileWithSystem(this)
         initializeWorkManagerIfUnlocked()
     }
     override val workManagerConfiguration: Configuration
@@ -52,6 +54,9 @@ class TVApp : Application(), Configuration.Provider, UserUnlockAwareApplication 
     override fun onCreate() {
         super.onCreate()
         initializeWorkManagerIfUnlocked()
+        if (UserUnlockState.isUserUnlocked(this)) {
+            UpdateInstallStatusReceiver.reconcileWithSystem(this)
+        }
 
         runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
 
