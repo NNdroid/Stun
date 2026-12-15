@@ -95,6 +95,58 @@ class UpdateInstallStatusReceiverTest {
         assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
     }
 
+ 
+    @Test
+    fun reconciliationKeepsSessionsStillOwnedByPackageInstallerPending() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 301, 42L)
+        UpdateInstallStatusReceiver.markCommitRequested(context, 301)
+
+        UpdateInstallStatusReceiver.reconcileSessions(context, setOf(301), 41L)
+
+        assertEquals(301, UpdateInstallStatusReceiver.pendingSessionId(context))
+        assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
+    }
+
+    @Test
+    fun reconciliationRecoversSuccessOnlyWhenTargetVersionIsInstalled() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 302, 42L)
+        UpdateInstallStatusReceiver.markCommitRequested(context, 302)
+
+        UpdateInstallStatusReceiver.reconcileSessions(context, emptySet(), 42L)
+
+        assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
+        assertEquals(
+            PackageInstaller.STATUS_SUCCESS,
+            UpdateInstallStatusReceiver.consumePendingResult(context)?.status,
+        )
+    }
+
+    @Test
+    fun reconciliationDoesNotReportSuccessWhenTargetVersionIsNotInstalled() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 303, 42L)
+        UpdateInstallStatusReceiver.markCommitRequested(context, 303)
+
+        UpdateInstallStatusReceiver.reconcileSessions(context, emptySet(), 41L)
+
+        assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
+        assertNull("Unknown outcome must not be reported as success", UpdateInstallStatusReceiver.consumePendingResult(context))
+    }
+
+    @Test
+    fun reconciliationTreatsLegacyRecordsWithoutTargetVersionAsUnknown() {
+        val context = context()
+        UpdateInstallStatusReceiver.recordSession(context, 304)
+        UpdateInstallStatusReceiver.markCommitReturned(context, 304)
+
+        UpdateInstallStatusReceiver.reconcileSessions(context, emptySet(), 999L)
+
+        assertFalse(UpdateInstallStatusReceiver.hasPendingSession(context))
+        assertNull(UpdateInstallStatusReceiver.consumePendingResult(context))
+    }
+
     companion object {
         private const val PREFERENCES = "stun_update_install_result"
     }
