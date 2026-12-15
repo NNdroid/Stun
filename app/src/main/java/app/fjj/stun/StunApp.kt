@@ -9,6 +9,7 @@ import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import kotlinx.coroutines.launch
 import myssh.LogReceiver
+import app.fjj.stun.util.UpdateInstallStatusReceiver
 import app.fjj.stun.util.UserUnlockAwareApplication
 import app.fjj.stun.util.UserUnlockState
 import java.util.concurrent.atomic.AtomicBoolean
