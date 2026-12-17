@@ -225,6 +225,9 @@ class MyTransparentProxyService : Service() {
                 if (cfgStatus != 0L) {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
+                // TProxy mode relies on sockmark / UID bypass rather than VpnService.protect().
+                // Clear any protector requirement left behind if a previous VPN session exited abnormally.
+                try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
                 // 必须在 start 之前注册：start 内部立刻拨 SSH，socket 一旦建出来首个 SYN
                 // 就发出去，此时若还没有 mark 通路，SSH 连接会被自己的 TPROXY 抓回本地 socks5。
                 // 探测结果决定 applyRules 走 mark 还是 uid 旁路。

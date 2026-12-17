@@ -187,6 +187,9 @@ object FieldRules {
     /** <=0 = SDK 默认 2000；UI 是数字键盘，负值也直接拒掉。 */
     fun isXhttpMaxConns(value: String): Boolean = ProfileValidation.isXhttpMaxConns(value)
 
+    /** @see ProfileValidation.isXhttpPsk */
+    fun isXhttpPsk(value: String): Boolean = ProfileValidation.isXhttpPsk(value)
+
     /** DNS 上游列表：逗号/空格/换行分隔，允许 scheme 前缀 udp/tcp/tls/dot/https */
     fun isDnsServerList(value: String): Boolean {
         val items = value.split(',', ' ', '\n', '\t').map { it.trim() }.filter { it.isNotEmpty() }
@@ -256,7 +259,13 @@ object FieldRules {
                     require(FieldKey.AUTH_USER, i.authUser.isNotEmpty())
                     require(FieldKey.AUTH_PASS, i.authPass.isNotEmpty())
                 }
-                ProxyAuthMode.BEARER -> require(FieldKey.AUTH_TOKEN, i.authToken.isNotEmpty())
+                ProxyAuthMode.BEARER -> {
+                    if (i.authToken.isEmpty()) {
+                        errors[FieldKey.AUTH_TOKEN] = CoreR.string.error_field_required
+                    } else if (i.spec.proxyAuthAlwaysRequired && !isXhttpPsk(i.authToken)) {
+                        errors[FieldKey.AUTH_TOKEN] = CoreR.string.error_xhttp_psk_format
+                    }
+                }
                 ProxyAuthMode.NONE -> Unit
             }
         }

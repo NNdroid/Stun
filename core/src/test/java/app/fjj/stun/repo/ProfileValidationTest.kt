@@ -59,6 +59,10 @@ class ProfileValidationTest {
         assertPredicate("isXhttpMaxConns", ProfileValidation::isXhttpMaxConns)
 
     @Test
+    fun pskPredicateMatchesSharedTable() =
+        assertPredicate("isXhttpPsk", ProfileValidation::isXhttpPsk)
+
+    @Test
     fun errorsOfReportsAllThreeFieldsOnlyForXhttp() {
         val bad = Profile(id = "x").apply {
             tunnelType = Profile.TUNNEL_TYPE_XHTTP

@@ -1,10 +1,11 @@
 package app.fjj.stun.xr.horizon
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.service.VpnControls
 import app.fjj.stun.service.VpnDisclosureManager
@@ -12,6 +13,26 @@ import app.fjj.stun.service.VpnDisclosureManager
 class HorizonPancakeActivity : ComponentActivity(), HorizonVpnHost {
 
     override val modeSwitchLabelRes: Int = CoreR.string.xr_horizon_switch_to_immersive
+
+    private val vpnLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            checkNotificationAndStart()
+        } else {
+            Toast.makeText(this, getString(CoreR.string.vpn_permission_denied), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startControlsWithConsent()
+        } else {
+            Toast.makeText(this, getString(CoreR.string.notification_permission_required), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,24 +58,24 @@ class HorizonPancakeActivity : ComponentActivity(), HorizonVpnHost {
             )
             return
         }
+        checkNotificationAndStart()
+    }
+
+    private fun checkNotificationAndStart() {
+        if (VpnControls.needsNotificationPermission(this)) {
+            notificationPermissionLauncher.launch(VpnControls.notificationPermission)
+            return
+        }
+        startControlsWithConsent()
+    }
+
+    private fun startControlsWithConsent() {
         VpnControls.start(this) { consentIntent ->
-            startActivityForResult(consentIntent, REQUEST_VPN_PERMISSION)
+            vpnLauncher.launch(consentIntent)
         }
     }
 
     override fun stopVpn() {
         VpnControls.stop(this)
-    }
-
-    @Deprecated("Deprecated in Android, retained for the VPN consent activity result")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_VPN_PERMISSION && resultCode == Activity.RESULT_OK) {
-            VpnControls.start(this) {}
-        }
-    }
-
-    private companion object {
-        const val REQUEST_VPN_PERMISSION = 7102
     }
 }

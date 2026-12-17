@@ -73,10 +73,15 @@ class ProfileAdapter(
             for (payload in payloads) {
                 when (payload) {
                     PAYLOAD_TRAFFIC -> {
+                        val context = holder.binding.root.context
+                        val surfaceLow = getThemeColor(context, "colorSurfaceContainerLow", Color.LTGRAY)
+                        val surfaceHigh = getThemeColor(context, "colorSurfaceContainerHigh", Color.GRAY)
+                        val fallback = if (profile.id == selectedProfileId) surfaceHigh else surfaceLow
                         bindFavorite(holder.binding, profile)
+                        applyFavoriteChromeContrast(holder.binding, profile, fallback)
                         if (profile.totalTx > 0 || profile.totalRx > 0) {
                             holder.binding.tvStats.visibility = View.VISIBLE
-                            holder.binding.tvStats.text = holder.binding.root.context.getString(
+                            holder.binding.tvStats.text = context.getString(
                                 CoreR.string.tv_traffic_total_format,
                                 formatBytes(profile.totalTx),
                                 formatBytes(profile.totalRx)
@@ -86,9 +91,14 @@ class ProfileAdapter(
                         }
                     }
                     PAYLOAD_DELAY -> {
+                        val context = holder.binding.root.context
+                        val surfaceLow = getThemeColor(context, "colorSurfaceContainerLow", Color.LTGRAY)
+                        val surfaceHigh = getThemeColor(context, "colorSurfaceContainerHigh", Color.GRAY)
+                        val fallback = if (profile.id == selectedProfileId) surfaceHigh else surfaceLow
                         val delay = delays[profile.id] ?: ""
                         holder.binding.tvDelay.text = delay
-                        holder.binding.tvDelay.setTextColor(getDelayColor(holder.binding.root.context, delay))
+                        holder.binding.tvDelay.setTextColor(getDelayColor(context, delay))
+                        applyDelayChromeContrast(holder.binding, profile, fallback, delay)
                     }
                 }
             }
@@ -101,35 +111,42 @@ class ProfileAdapter(
             val context = root.context
             tvName.text = profile.name
             
-            // Reset synchronously, then decode custom artwork off the UI thread.
+            // Check memory cache synchronously first so partial rebinds/scrolls never flash the placeholder.
             ProfileImageLoader.cancel(ivAvatarImage)
-            ivAvatarImage.setImageDrawable(null)
-            ivAvatarImage.visibility = View.GONE
-            tvAvatarLetter.visibility = View.VISIBLE
-            tvAvatarLetter.text = when (profile.iconType) {
+            val avatarLetterText = when (profile.iconType) {
                 Profile.ICON_TYPE_EMOJI -> profile.iconValue
                 else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
             }
-            if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
-                val remote = profile.iconType == Profile.ICON_TYPE_URL
-                val iconSource = if (remote) profile.iconValue else profile.iconValue
-                ProfileImageLoader.load(
-                    ivAvatarImage,
-                    "avatar:${profile.id}:$iconSource",
-                    {
-                        (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
-                        else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
-                    }
-                ) { bitmap ->
-                    if (bitmap != null) {
-                        tvAvatarLetter.visibility = View.GONE
-                        ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                            android.widget.ImageView.ScaleType.FIT_CENTER
-                        } else {
-                            android.widget.ImageView.ScaleType.CENTER_CROP
+            tvAvatarLetter.text = avatarLetterText
+            val isImageAvatar = profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL
+            val cachedAvatar = if (isImageAvatar) {
+                if (profile.iconType == Profile.ICON_TYPE_URL) {
+                    SubscriptionAppearanceManager.peekProfileIconBitmap(profile.iconValue)
+                } else {
+                    ProfileIconManager.peekCachedBitmap(profile.iconValue)
+                }
+            } else null
+            if (cachedAvatar != null) {
+                applyAvatarBitmap(this, cachedAvatar)
+            } else {
+                ivAvatarImage.setImageDrawable(null)
+                ivAvatarImage.visibility = View.GONE
+                tvAvatarLetter.visibility = View.VISIBLE
+                if (isImageAvatar) {
+                    val remote = profile.iconType == Profile.ICON_TYPE_URL
+                    val iconSource = profile.iconValue
+                    ProfileImageLoader.load(
+                        ivAvatarImage,
+                        "avatar:${profile.id}:$iconSource",
+                        isRemote = remote,
+                        loader = {
+                            (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
+                            else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
                         }
-                        ivAvatarImage.setImageBitmap(bitmap)
-                        ivAvatarImage.visibility = View.VISIBLE
+                    ) { bitmap ->
+                        if (bitmap != null) {
+                            applyAvatarBitmap(this, bitmap)
+                        }
                     }
                 }
             }
@@ -295,16 +312,18 @@ class ProfileAdapter(
             val primaryColor = getThemeColor(context, "colorPrimary", Color.BLUE)
             val surfaceLow = getThemeColor(context, "colorSurfaceContainerLow", Color.LTGRAY)
             val surfaceHigh = getThemeColor(context, "colorSurfaceContainerHigh", Color.GRAY)
+            val fallbackColor = if (isSelected) surfaceHigh else surfaceLow
 
-            cardView.strokeWidth = if (isSelected) 3 else 0
-            cardView.strokeColor = primaryColor
-            
-            renderCardBackground(this, profile, if (isSelected) surfaceHigh else surfaceLow)
-            applyCardChromeContrast(this, profile, if (isSelected) surfaceHigh else surfaceLow)
-            
             val delay = delays[profile.id] ?: ""
             tvDelay.text = delay
             tvDelay.setTextColor(getDelayColor(context, delay))
+
+            val selectedStrokePx = (2.5f * context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(3)
+            cardView.strokeWidth = if (isSelected) selectedStrokePx else 0
+            cardView.strokeColor = primaryColor
+
+            renderCardBackground(this, profile, fallbackColor, isSelected, primaryColor)
+            applyCardChromeContrast(this, profile, fallbackColor)
 
             if (profile.totalTx > 0 || profile.totalRx > 0) {
                 tvStats.visibility = View.VISIBLE
@@ -336,32 +355,69 @@ class ProfileAdapter(
         }
     }
 
-    private fun renderCardBackground(binding: ItemProfileBinding, profile: Profile, fallbackColor: Int) {
+    private fun applyAvatarBitmap(binding: ItemProfileBinding, bitmap: android.graphics.Bitmap) {
+        binding.tvAvatarLetter.visibility = View.GONE
+        binding.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+            android.widget.ImageView.ScaleType.FIT_CENTER
+        } else {
+            android.widget.ImageView.ScaleType.CENTER_CROP
+        }
+        binding.ivAvatarImage.setImageBitmap(bitmap)
+        binding.ivAvatarImage.visibility = View.VISIBLE
+    }
+
+    private fun renderCardBackground(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        fallbackColor: Int,
+        isSelected: Boolean,
+        primaryColor: Int
+    ) {
         val image = binding.ivCardBackground
         var renderedCustom = false
         ProfileImageLoader.cancel(image)
-        ProfileBackgroundManager.setFocusCrop(image, null)
         when (profile.backgroundType) {
             Profile.BACKGROUND_TYPE_SOLID -> {
+                ProfileBackgroundManager.setFocusCrop(image, null)
+                val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
-                image.setImageDrawable(GradientDrawable().apply { setColor(runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)) })
+                image.setImageDrawable(GradientDrawable().apply { setColor(color) })
                 image.visibility = View.VISIBLE
+                if (isSelected) {
+                    binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(color)
+                }
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_GRADIENT -> {
+                ProfileBackgroundManager.setFocusCrop(image, null)
                 val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
-                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(fallbackColor)
+                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
                 binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
                 image.clearColorFilter()
                 image.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
                 image.visibility = View.VISIBLE
+                if (isSelected) {
+                    binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
+                }
                 renderedCustom = true
             }
             Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val context = binding.root.context
                 val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
+                val imageSource = profile.backgroundImageHash
+                val focusX = if (remote) 0.5f else profile.backgroundFocusX
+                val focusY = if (remote) 0.5f else profile.backgroundFocusY
+                val cached = if (remote) {
+                    SubscriptionAppearanceManager.peekProfileBackgroundBitmap(imageSource)
+                } else {
+                    ProfileBackgroundManager.peekCachedBitmap(imageSource)
+                }
+                if (cached != null) {
+                    applyBackgroundBitmap(binding, profile, cached, focusX, focusY, fallbackColor, isSelected)
+                    return
+                }
+                ProfileBackgroundManager.setFocusCrop(image, null)
                 binding.cardView.setCardBackgroundColor(fallbackColor)
                 image.setImageDrawable(null)
                 image.clearColorFilter()
@@ -369,27 +425,27 @@ class ProfileAdapter(
                 ProfileImageLoader.load(
                     image,
                     "background:${profile.id}:$imageSource",
-                    {
-                        if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
-                            context, imageSource,
-                            if (remote) 0.5f else profile.backgroundFocusX,
-                            if (remote) 0.5f else profile.backgroundFocusY
+                    isRemote = remote,
+                    loader = {
+                        val bmp = if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                            context, imageSource, focusX, focusY
                         ) else ProfileBackgroundManager.loadBitmap(context, imageSource)
+                        bmp?.also { ProfileBackgroundContrast.imageFocusColor(it) }
                     }
                 ) { bitmap ->
                     if (bitmap != null) {
-                        binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                        ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                        image.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                        image.visibility = View.VISIBLE
-                        val contrast = cardContrastColor(profile, fallbackColor)
-                        listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
-                            .forEach { it.setTextColor(contrast) }
+                        applyBackgroundBitmap(binding, profile, bitmap, focusX, focusY, fallbackColor, isSelected)
                         applyCardChromeContrast(binding, profile, fallbackColor)
                     }
                 }
             }
-            else -> { image.visibility = View.GONE; image.clearColorFilter(); binding.cardView.setCardBackgroundColor(fallbackColor) }
+            else -> {
+                ProfileBackgroundManager.setFocusCrop(image, null)
+                image.visibility = View.GONE
+                image.clearColorFilter()
+                binding.cardView.setCardBackgroundColor(fallbackColor)
+                if (isSelected) binding.cardView.strokeColor = primaryColor
+            }
         }
         if (renderedCustom) {
             val contrast = cardContrastColor(profile, fallbackColor)
@@ -401,6 +457,31 @@ class ProfileAdapter(
             listOf(binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
                 .forEach { it.setTextColor(getThemeColor(context, "colorOnSurfaceVariant", Color.LTGRAY)) }
         }
+    }
+
+    private fun applyBackgroundBitmap(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        bitmap: android.graphics.Bitmap,
+        focusX: Float,
+        focusY: Float,
+        fallbackColor: Int,
+        isSelected: Boolean
+    ) {
+        val image = binding.ivCardBackground
+        binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+        ProfileBackgroundManager.setFocusCrop(image, bitmap, focusX, focusY)
+        image.setColorFilter(
+            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+            android.graphics.PorterDuff.Mode.SRC_ATOP
+        )
+        image.visibility = View.VISIBLE
+        if (isSelected) {
+            binding.cardView.strokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
+        }
+        val contrast = cardContrastColor(profile, fallbackColor)
+        listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+            .forEach { it.setTextColor(contrast) }
     }
 
     private fun cardContrastColor(profile: Profile, fallback: Int): Int {
@@ -417,17 +498,76 @@ class ProfileAdapter(
      * Custom card backgrounds must also preserve contrast for chips and corner actions.
      * Badges use a translucent counter-surface; action buttons get a bounded ripple surface.
      */
-    private fun applyCardChromeContrast(
-        binding: ItemProfileBinding,
-        profile: Profile,
-        fallback: Int
-    ) {
-        val custom = profile.backgroundType in setOf(
+    private fun isCustomBackgroundActive(binding: ItemProfileBinding, profile: Profile): Boolean =
+        profile.backgroundType in setOf(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE,
             Profile.BACKGROUND_TYPE_URL
         ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || binding.ivCardBackground.visibility == View.VISIBLE)
+
+    private fun chipSurfaceFor(foreground: Int): Int =
+        if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
+
+    private fun applyFavoriteChromeContrast(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        fallback: Int
+    ) {
+        val context = binding.root.context
+        if (!isCustomBackgroundActive(binding, profile)) {
+            binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
+            return
+        }
+        val foreground = cardContrastColor(profile, fallback)
+        val chipSurface = chipSurfaceFor(foreground)
+        val ripple = android.content.res.ColorStateList.valueOf(
+            if (foreground == Color.WHITE) 0x66FFFFFF else 0x55000000
+        )
+        val content = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(chipSurface)
+        }
+        binding.btnFavorite.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
+        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
+            if (profile.favorite) {
+                androidx.core.content.ContextCompat.getColor(context, R.color.connection_favorite_active)
+            } else {
+                foreground
+            }
+        )
+    }
+
+    private fun applyDelayChromeContrast(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        fallback: Int,
+        delay: String
+    ) {
+        val context = binding.root.context
+        val density = context.resources.displayMetrics.density
+        if (!isCustomBackgroundActive(binding, profile) || delay.isBlank()) {
+            binding.tvDelay.background = null
+            binding.tvDelay.setPadding(0, 0, 0, 0)
+            return
+        }
+        val foreground = cardContrastColor(profile, fallback)
+        val chipSurface = chipSurfaceFor(foreground)
+        val hPad = (6f * density).toInt()
+        val vPad = (1f * density).toInt()
+        binding.tvDelay.setPadding(hPad, vPad, hPad, vPad)
+        binding.tvDelay.background = GradientDrawable().apply {
+            cornerRadius = 6f * density
+            setColor(chipSurface)
+        }
+    }
+
+    private fun applyCardChromeContrast(
+        binding: ItemProfileBinding,
+        profile: Profile,
+        fallback: Int
+    ) {
+        val custom = isCustomBackgroundActive(binding, profile)
         val context = binding.root.context
         if (!custom) {
             restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)
@@ -444,18 +584,19 @@ class ProfileAdapter(
                 binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
                 it.imageTintList = colorStateList(context, "colorSecondary")
             }
+            binding.avatarCard.setCardBackgroundColor(getThemeColor(context, "colorPrimaryContainer", Color.LTGRAY))
+            binding.tvAvatarLetter.setTextColor(getThemeColor(context, "colorOnPrimaryContainer", Color.WHITE))
             binding.btnMore.imageTintList = colorStateList(context, "colorOnSurfaceVariant")
             binding.btnMore.background = themedSelectableBackground(binding.btnMore)
             binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
+            applyDelayChromeContrast(binding, profile, fallback, binding.tvDelay.text?.toString().orEmpty())
             return
         }
 
         val foreground = cardContrastColor(profile, fallback)
-        val chipSurface = if (foreground == Color.WHITE) {
-            Color.argb(150, 0, 0, 0)
-        } else {
-            Color.argb(190, 255, 255, 255)
-        }
+        val chipSurface = chipSurfaceFor(foreground)
+        binding.avatarCard.setCardBackgroundColor(chipSurface)
+        binding.tvAvatarLetter.setTextColor(foreground)
         listOf(binding.tvType, binding.tvSni, binding.tvHost, binding.tvSubBadge).forEach { badge ->
             badge.setTextColor(foreground)
             badge.backgroundTintList = null
@@ -485,9 +626,16 @@ class ProfileAdapter(
             view.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
         }
         binding.btnMore.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
-        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
+            if (profile.favorite) {
+                androidx.core.content.ContextCompat.getColor(context, R.color.connection_favorite_active)
+            } else {
+                foreground
+            }
+        )
         actionSurface(binding.btnMore)
         actionSurface(binding.btnFavorite)
+        applyDelayChromeContrast(binding, profile, fallback, binding.tvDelay.text?.toString().orEmpty())
     }
 
     private fun restoreBadge(view: android.widget.TextView, textAttr: String, backgroundAttr: String?) {

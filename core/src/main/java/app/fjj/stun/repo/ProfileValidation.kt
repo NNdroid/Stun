@@ -86,6 +86,16 @@ object ProfileValidation {
     fun isXhttpMaxConns(value: String): Boolean =
         value.isEmpty() || (value.toIntOrNull()?.let { it >= 0 } == true)
 
+    private val xhttpPskHexPattern = Regex("^[0-9a-fA-F]{64}$")
+    private val xhttpPskBase64UrlPattern = Regex("^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$")
+
+    /**
+     * xhttptunnel v6 requires a 32-byte PSK encoded as either 64 hex characters or
+     * 43 canonical unpadded Base64URL characters (256 bits => last char in [AEIMQUYcgkosw048]).
+     */
+    fun isXhttpPsk(value: String): Boolean =
+        xhttpPskHexPattern.matches(value) || xhttpPskBase64UrlPattern.matches(value)
+
     /**
      * Human-readable errors for a profile that is about to be stored.
      *

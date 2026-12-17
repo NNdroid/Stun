@@ -2,6 +2,7 @@ package app.fjj.stun.repo
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import java.util.WeakHashMap
 
 /**
  * Selects foreground colors that remain legible across a solid background,
@@ -44,6 +45,8 @@ object ProfileBackgroundContrast {
     fun focusColor(startColor: Int, endColor: Int = startColor, gradient: Boolean = false): Int =
         focusColor(if (gradient) sampleGradient(startColor, endColor) else intArrayOf(startColor))
 
+    private val imageFocusCache = WeakHashMap<Bitmap, Int>()
+
     /**
      * Samples the source image across its full area and applies the same black scrim used by
      * the TV ImageView before choosing a ring color. A small fixed grid avoids scanning large
@@ -51,6 +54,9 @@ object ProfileBackgroundContrast {
      */
     fun imageFocusColor(bitmap: Bitmap): Int {
         if (bitmap.width <= 0 || bitmap.height <= 0) return Color.WHITE
+        synchronized(imageFocusCache) {
+            imageFocusCache[bitmap]?.let { return it }
+        }
         val samples = IntArray(9 * 9)
         var index = 0
         for (row in 0 until 9) {
@@ -60,7 +66,11 @@ object ProfileBackgroundContrast {
                 samples[index++] = applyBlackScrim(bitmap.getPixel(x, y), IMAGE_SCRIM_ALPHA)
             }
         }
-        return focusColor(samples)
+        return focusColor(samples).also { resolved ->
+            synchronized(imageFocusCache) {
+                imageFocusCache[bitmap] = resolved
+            }
+        }
     }
 
     fun contrastRatio(firstColor: Int, secondColor: Int): Double {

@@ -363,23 +363,24 @@ private class CarRemoteDeviceScreen(
                 )
             }
             if (CarDeviceRuntime.supports(runtime, DeviceOperation.CONTROL_PAIRED_DEVICE) &&
-                stateAllowsControl && !transitioning && !commandInFlight &&
-                (connected || !remote.currentProfileId.isNullOrBlank())
+                !commandInFlight &&
+                ((stateAllowsControl && (connected || !remote.currentProfileId.isNullOrBlank())) || transitioning)
             ) {
+                val shouldStop = connected || transitioning
+                val actionTitle = when {
+                    connected -> CoreR.string.car_power_button_disconnect
+                    transitioning -> CoreR.string.cancel
+                    else -> CoreR.string.car_power_button_connect
+                }
                 val action = Action.Builder()
-                    .setTitle(
-                        carContext.getString(
-                            if (connected) CoreR.string.car_power_button_disconnect
-                            else CoreR.string.car_power_button_connect
-                        )
-                    )
-                    .setBackgroundColor(if (connected) CarColor.RED else CarColor.GREEN)
+                    .setTitle(carContext.getString(actionTitle))
+                    .setBackgroundColor(if (shouldStop) CarColor.RED else CarColor.GREEN)
                     .setOnClickListener(
                         ParkedOnlyOnClickListener.create {
                             if (!commandInFlight) {
                                 sendRemoteCommand(
-                                    if (connected) "stop_vpn" else "start_vpn",
-                                    if (connected) null else remote.currentProfileId
+                                    if (shouldStop) "stop_vpn" else "start_vpn",
+                                    if (shouldStop) null else remote.currentProfileId
                                 )
                             }
                         }

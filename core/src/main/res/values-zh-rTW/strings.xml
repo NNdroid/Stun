@@ -576,7 +576,8 @@
     <string name="error_xhttp_padding">請填寫 400-600、BELOW:MIN-MAX 分段、off，或留空</string>
     <string name="error_xhttp_window_size">請輸入 0 使用預設值，或輸入 1 到 64 MiB</string>
     <string name="error_xhttp_max_conns">請輸入 0 使用預設值，或輸入正整數上限</string>
-    <string name="xhttp_psk_required">XHTTP 一律需要此權杖作為 PSK</string>
+    <string name="xhttp_psk_required">XHTTP v6 一律需要 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）</string>
+    <string name="error_xhttp_psk_format">請輸入有效的 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）</string>
     <string name="heartbeat_interval_ms">心跳間隔 ms (0 = 預設 25000)</string>
     <string name="error_xhttp_chunk_size">請輸入 0 使用預設值，或輸入 16 到 900 KB</string>
     <string name="error_heartbeat_interval">請輸入 0 使用預設值，或輸入 5000 到 300000 ms</string>

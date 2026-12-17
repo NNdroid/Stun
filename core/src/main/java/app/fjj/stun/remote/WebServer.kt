@@ -381,20 +381,39 @@ object WebServer {
                     )
                     jsonMap["isSelected"] = (p.id == selectedId)
                     jsonMap["subName"] = SubscriptionManager.subscriptionNameFor(appContext, p.subId)
-                    jsonMap["iconUrl"] = if (
+                    jsonMap["iconUrl"] = when {
                         p.iconType == Profile.ICON_TYPE_IMAGE &&
-                        ProfileValidation.isValidIconHash(p.iconValue)
-                    ) "/api/profile-icons/${p.iconValue}" else null
-                    jsonMap["backgroundImageUrl"] = if (
+                            ProfileValidation.isValidIconHash(p.iconValue) -> "/api/profile-icons/${p.iconValue}"
+                        p.iconType == Profile.ICON_TYPE_URL &&
+                            ProfileValidation.isSafeAppearanceUrl(p.iconValue) -> "/api/profile-icons/remote/${p.id}"
+                        else -> null
+                    }
+                    jsonMap["backgroundImageUrl"] = when {
                         p.backgroundType == Profile.BACKGROUND_TYPE_IMAGE &&
-                        ProfileValidation.isValidIconHash(p.backgroundImageHash)
-                    ) "/api/profile-backgrounds/${p.backgroundImageHash}" else null
+                            ProfileValidation.isValidIconHash(p.backgroundImageHash) -> "/api/profile-backgrounds/${p.backgroundImageHash}"
+                        p.backgroundType == Profile.BACKGROUND_TYPE_URL &&
+                            ProfileValidation.isSafeAppearanceUrl(p.backgroundImageHash) -> "/api/profile-backgrounds/remote/${p.id}"
+                        else -> null
+                    }
                     jsonMap
                 }
                 call.respond(HttpStatusCode.OK, profiles)
             }
 
             // Serve images separately instead of inlining Base64 into every profile-list refresh.
+            get("/api/profile-icons/remote/{id}") {
+                if (!call.checkToken(appContext)) return@get
+                val profileId = call.parameters["id"].orEmpty()
+                val profile = ProfileManager.getProfiles(appContext).firstOrNull { it.id == profileId }
+                    ?.takeIf { it.iconType == Profile.ICON_TYPE_URL }
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                val bytes = withContext(Dispatchers.IO) {
+                    app.fjj.stun.repo.SubscriptionAppearanceManager.loadProfileIconWebp(appContext, profile.iconValue)
+                } ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=3600")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
+            }
+
             get("/api/profile-icons/{digest}") {
                 if (!call.checkToken(appContext)) return@get
                 val digest = call.parameters["digest"].orEmpty()
@@ -402,6 +421,19 @@ object WebServer {
                     ?: return@get call.respond(HttpStatusCode.NotFound)
                 call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=86400")
                 call.response.headers.append(HttpHeaders.ETag, "\"$digest\"")
+                call.respondBytes(bytes, ContentType.parse("image/webp"))
+            }
+
+            get("/api/profile-backgrounds/remote/{id}") {
+                if (!call.checkToken(appContext)) return@get
+                val profileId = call.parameters["id"].orEmpty()
+                val profile = ProfileManager.getProfiles(appContext).firstOrNull { it.id == profileId }
+                    ?.takeIf { it.backgroundType == Profile.BACKGROUND_TYPE_URL }
+                    ?: return@get call.respond(HttpStatusCode.NotFound)
+                val bytes = withContext(Dispatchers.IO) {
+                    app.fjj.stun.repo.SubscriptionAppearanceManager.loadProfileBackgroundWebp(appContext, profile.backgroundImageHash)
+                } ?: return@get call.respond(HttpStatusCode.NotFound)
+                call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=3600")
                 call.respondBytes(bytes, ContentType.parse("image/webp"))
             }
 

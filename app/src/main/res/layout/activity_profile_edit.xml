@@ -94,11 +94,13 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <FrameLayout
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="52dp"
                             android:layout_height="52dp"
-                            android:background="@drawable/shape_status_dot"
-                            android:padding="4dp">
+                            app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                            app:cardCornerRadius="26dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
                             <TextView
                                 android:id="@+id/tv_profile_icon_preview"
@@ -106,7 +108,9 @@
                                 android:layout_height="match_parent"
                                 android:gravity="center"
                                 android:text="🌐"
-                                android:textSize="25sp" />
+                                android:textColor="?attr/colorOnPrimaryContainer"
+                                android:textSize="25sp"
+                                android:textStyle="bold" />
 
                             <ImageView
                                 android:id="@+id/iv_profile_icon_preview"
@@ -115,7 +119,7 @@
                                 android:contentDescription="@string/profile_icon"
                                 android:scaleType="fitCenter"
                                 android:visibility="gone" />
-                        </FrameLayout>
+                        </com.google.android.material.card.MaterialCardView>
 
                         <TextView
                             android:id="@+id/tv_profile_icon_summary"

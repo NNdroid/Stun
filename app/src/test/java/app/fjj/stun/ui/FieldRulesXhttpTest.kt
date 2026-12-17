@@ -98,9 +98,33 @@ class FieldRulesXhttpTest {
     }
 
     @Test
+    fun xhttpRequiresCanonical32BytePskWhileH2AllowsArbitraryToken() {
+        val legacyTokenXhttp = baseInputs(TunnelFieldSpecs.forType(Profile.TUNNEL_TYPE_XHTTP))
+            .copy(authEnabled = false, authToken = "sdk-token")
+        assertEquals(
+            app.fjj.stun.core.R.string.error_xhttp_psk_format,
+            FieldRules.compute(legacyTokenXhttp).errors[FieldKey.AUTH_TOKEN],
+        )
+
+        val hexPskXhttp = baseInputs(TunnelFieldSpecs.forType(Profile.TUNNEL_TYPE_XHTTP))
+            .copy(authEnabled = false, authToken = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20")
+        assertFalse(FieldRules.compute(hexPskXhttp).errors.containsKey(FieldKey.AUTH_TOKEN))
+
+        val b64PskXhttp = baseInputs(TunnelFieldSpecs.forType(Profile.TUNNEL_TYPE_XHTTP))
+            .copy(authEnabled = false, authToken = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA")
+        assertFalse(FieldRules.compute(b64PskXhttp).errors.containsKey(FieldKey.AUTH_TOKEN))
+
+        // Counterfactual: non-xhttp bearer tunnels still accept arbitrary tokens when auth is enabled.
+        val h2 = baseInputs(TunnelFieldSpecs.forType(Profile.TUNNEL_TYPE_H2))
+            .copy(authEnabled = true, authToken = "sdk-token")
+        assertFalse(FieldRules.compute(h2).errors.containsKey(FieldKey.AUTH_TOKEN))
+    }
+
+    @Test
     fun xhttpValidatesAllThreeNewFieldsTogether() {
         val verdict = FieldRules.compute(
             baseInputs(TunnelFieldSpecs.forType(Profile.TUNNEL_TYPE_XHTTP)).copy(
+                authToken = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
                 xhttpPadding = "600-400",
                 xhttpWindowSizeMB = "65",
                 xhttpMaxConns = "-3",

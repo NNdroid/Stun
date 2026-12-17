@@ -94,6 +94,7 @@ class WearMainActivity : AppCompatActivity() {
         binding = ActivityWearMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupRoundScreenInsets()
         setupRotaryInput()
         setupRecyclerView()
         setupListeners()
@@ -101,6 +102,23 @@ class WearMainActivity : AppCompatActivity() {
         loadProfiles()
         handleIncomingIntent(intent)
         handleTileAction(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadProfiles()
+    }
+
+    /**
+     * Circular Wear OS displays clip corners of linear content near the top/bottom edges.
+     * Apply proportional chin/bezel insets only on round screens while preserving square watch geometry.
+     */
+    private fun setupRoundScreenInsets() {
+        if (!resources.configuration.isScreenRound) return
+        val insetPx = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.14f).toInt()
+        binding.wearScroll.getChildAt(0)?.let { inner ->
+            inner.setPadding(insetPx, insetPx, insetPx, insetPx)
+        }
     }
 
     /**
@@ -460,6 +478,7 @@ class WearMainActivity : AppCompatActivity() {
                     android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
                 binding.tvWearStatus.text =
                     StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.wear_tile_error)
+                binding.tvWearSpeed.text = ""
             }
             else -> {
                 isVpnRunning = false

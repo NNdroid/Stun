@@ -2,36 +2,54 @@ package app.fjj.stun.xr
 
 import android.app.Application
 import androidx.work.Configuration
-import app.fjj.stun.repo.SettingsManager
-import app.fjj.stun.repo.StunLogger
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.util.AppBootstrap
-import app.fjj.stun.util.KeystoreUtils
+import app.fjj.stun.util.AppRuntimeBootstrap
 import app.fjj.stun.util.LocaleHelper
+import app.fjj.stun.util.UpdateInstallStatusReceiver
+import app.fjj.stun.util.UserUnlockAwareApplication
+import app.fjj.stun.util.UserUnlockState
 import myssh.LogReceiver
+import java.util.concurrent.atomic.AtomicBoolean
 
-class XRApp : Application(), Configuration.Provider {
+class XRApp : Application(), Configuration.Provider, UserUnlockAwareApplication {
+    private val workManagerInitialized = AtomicBoolean(false)
+    private val startupInitialized = AtomicBoolean(false)
+
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.INFO)
-            .build()
+        get() = AppRuntimeBootstrap.workManagerConfiguration(BuildConfig.DEBUG)
 
     private var goLogReceiver: LogReceiver? = null
 
     override fun onCreate() {
         super.onCreate()
+        if (!UserUnlockState.isUserUnlocked(this)) {
+            android.util.Log.i("XRApp", "Direct Boot: deferring CE-backed initialization until user unlock")
+            return
+        }
+        initializeUnlockedRuntime()
+    }
 
+    override fun onUserUnlocked() {
+        if (!UserUnlockState.isUserUnlocked(this)) return
+        initializeUnlockedRuntime()
+    }
+
+    private fun initializeUnlockedRuntime() {
+        if (!startupInitialized.compareAndSet(false, true)) return
+
+        runCatching { UpdateInstallStatusReceiver.reconcileWithSystem(this) }
+        AppRuntimeBootstrap.initializeWorkManagerIfUnlocked(
+            this,
+            workManagerInitialized,
+            workManagerConfiguration,
+            "XRApp",
+        )
         runCatching { app.fjj.stun.util.StunHttpClient.initialize(this) }
-
-        // Guard every step like the phone app (StunApp) does: KeystoreUtils.init throws
-        // RuntimeException on keystore failures and native lib load throws UnsatisfiedLinkError
-        // (an Error, not an Exception) — unguarded, either one crashes the app before the
-        // first activity is ever shown.
         runCatching { app.fjj.stun.util.CrashHandler.init(this) }
         runCatching { LocaleHelper.applyLocale(this) }
-        runCatching { initLogger() }
-        // Keystore 首次生成可达百 ms 级，挪出主线程（与手机端 StunApp 同理）
-        Thread { runCatching { KeystoreUtils.init(this) } }.apply { isDaemon = true; start() }
+        goLogReceiver = AppRuntimeBootstrap.initGoLoggerBridge(this, "XRApp")
+        AppBootstrap.warmUpKeystore(this)
         runCatching {
             StunRepository.setupLogBridge()
             StunRepository.registerEngineCallback(this)
@@ -39,34 +57,7 @@ class XRApp : Application(), Configuration.Provider {
         }
 
         // Multi-MB geo asset copies must not run on the main thread (ANR on XR hardware).
-        // 交给 AppBootstrap：IO + 判定只此一处（规则库不再看 last_update_time，见 needsDeploy），
-        // 规则库更新检查也由它在部署完成后做 —— 部署还在跑时去问「文件在不在」只会白排下载。
         AppBootstrap.start(this)
-    }
-
-    private fun initLogger() {
-        try {
-            StunLogger.init(this)
-            val logPath = StunRepository.getTunnelLogFilePath(this)
-            val logLevel = SettingsManager.getLogLevel(this)
-            StunLogger.setLogLevel(logLevel)
-
-            goLogReceiver = object : LogReceiver {
-                override fun receive(level: Long, tag: String, msg: String) {
-                    StunLogger.receiveGoLog(level.toInt(), tag, msg)
-                }
-            }
-
-            myssh.Myssh.setLogReceiver(goLogReceiver)
-            val res = myssh.Myssh.initLogger(logPath, logLevel)
-
-            if (res == 0L) {
-                StunLogger.i("XRApp", "✅ Go logger initialized successfully.")
-            } else {
-                StunLogger.e("XRApp", "❌ Go logger initialization FAILED with code: $res")
-            }
-        } catch (e: Exception) {
-            StunLogger.e("XRApp", "Error initializing XR logger", e)
-        }
+        AppRuntimeBootstrap.pushInitialGlobalConfig(this, "XRApp")
     }
 }

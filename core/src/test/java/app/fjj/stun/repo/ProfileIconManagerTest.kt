@@ -362,5 +362,29 @@ class ProfileIconManagerTest {
         opaque.recycle()
     }
 
+    @Test
+    fun peekCachedBitmapReturnsWarmCacheOnlyAndEvictsOnDelete() {
+        val bytes = createWebp()
+        val iconDigest = ProfileIconManager.saveWebp(context, bytes)
+        val bgDigest = ProfileBackgroundManager.saveWebp(context, bytes)
+        try {
+            ProfileIconManager.delete(context, iconDigest)
+            ProfileBackgroundManager.delete(context, bgDigest)
+            assertNull(ProfileIconManager.peekCachedBitmap(iconDigest))
+            assertNull(ProfileBackgroundManager.peekCachedBitmap(bgDigest))
 
+            val savedIcon = ProfileIconManager.saveWebp(context, bytes)
+            val savedBg = ProfileBackgroundManager.saveWebp(context, bytes)
+            assertNull(ProfileIconManager.peekCachedBitmap(savedIcon))
+            assertNull(ProfileBackgroundManager.peekCachedBitmap(savedBg))
+
+            val loadedIcon = ProfileIconManager.loadBitmap(context, savedIcon)
+            val loadedBg = ProfileBackgroundManager.loadBitmap(context, savedBg)
+            assertTrue(loadedIcon != null && ProfileIconManager.peekCachedBitmap(savedIcon) === loadedIcon)
+            assertTrue(loadedBg != null && ProfileBackgroundManager.peekCachedBitmap(savedBg) === loadedBg)
+        } finally {
+            ProfileIconManager.delete(context, iconDigest)
+            ProfileBackgroundManager.delete(context, bgDigest)
+        }
+    }
 }

@@ -167,36 +167,57 @@ class ProfileAdapterTV(
 
         holder.tvName.text = profile.name
         holder.tvAddr.text = profile.sshAddr
-        // Keep a deterministic placeholder while the image is decoded off the UI thread.
+        // Keep a deterministic placeholder while the image is decoded off the UI thread,
+        // or bind synchronously when the bitmap is already warm in memory.
         ProfileImageLoader.cancel(holder.ivAvatarImage)
-        holder.ivAvatarImage.setImageDrawable(null)
-        holder.ivAvatarImage.visibility = View.GONE
-        holder.tvAvatar.visibility = View.VISIBLE
         holder.tvAvatar.text = if (profile.iconType == Profile.ICON_TYPE_EMOJI) {
             profile.iconValue
         } else {
             getFlagOrMonogram(profile.name)
         }
-        if (profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL) {
-            val remote = profile.iconType == Profile.ICON_TYPE_URL
-            val iconSource = if (remote) profile.iconValue else profile.iconValue
-            ProfileImageLoader.load(
-                holder.ivAvatarImage,
-                "avatar:${profile.id}:$iconSource",
-                {
-                    (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
-                    else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
-                }
-            ) { bitmap ->
-                if (bitmap != null) {
-                    holder.tvAvatar.visibility = View.GONE
-                    holder.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                        ImageView.ScaleType.FIT_CENTER
-                    } else {
-                        ImageView.ScaleType.CENTER_CROP
+        val isImageAvatar = profile.iconType == Profile.ICON_TYPE_IMAGE || profile.iconType == Profile.ICON_TYPE_URL
+        val cachedAvatar = if (isImageAvatar) {
+            if (profile.iconType == Profile.ICON_TYPE_URL) {
+                SubscriptionAppearanceManager.peekProfileIconBitmap(profile.iconValue)
+            } else {
+                ProfileIconManager.peekCachedBitmap(profile.iconValue)
+            }
+        } else null
+        if (cachedAvatar != null) {
+            holder.tvAvatar.visibility = View.GONE
+            holder.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(cachedAvatar)) {
+                ImageView.ScaleType.FIT_CENTER
+            } else {
+                ImageView.ScaleType.CENTER_CROP
+            }
+            holder.ivAvatarImage.setImageBitmap(cachedAvatar)
+            holder.ivAvatarImage.visibility = View.VISIBLE
+        } else {
+            holder.ivAvatarImage.setImageDrawable(null)
+            holder.ivAvatarImage.visibility = View.GONE
+            holder.tvAvatar.visibility = View.VISIBLE
+            if (isImageAvatar) {
+                val remote = profile.iconType == Profile.ICON_TYPE_URL
+                val iconSource = profile.iconValue
+                ProfileImageLoader.load(
+                    holder.ivAvatarImage,
+                    "avatar:${profile.id}:$iconSource",
+                    isRemote = remote,
+                    loader = {
+                        (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(context, iconSource)
+                        else ProfileIconManager.loadBitmap(context, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
                     }
-                    holder.ivAvatarImage.setImageBitmap(bitmap)
-                    holder.ivAvatarImage.visibility = View.VISIBLE
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        holder.tvAvatar.visibility = View.GONE
+                        holder.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            ImageView.ScaleType.FIT_CENTER
+                        } else {
+                            ImageView.ScaleType.CENTER_CROP
+                        }
+                        holder.ivAvatarImage.setImageBitmap(bitmap)
+                        holder.ivAvatarImage.visibility = View.VISIBLE
+                    }
                 }
             }
         }
@@ -324,7 +345,18 @@ class ProfileAdapterTV(
             }
             Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                val imageSource = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
+                val imageSource = profile.backgroundImageHash
+                val focusX = if (remote) 0.5f else profile.backgroundFocusX
+                val focusY = if (remote) 0.5f else profile.backgroundFocusY
+                val cached = if (remote) {
+                    SubscriptionAppearanceManager.peekProfileBackgroundBitmap(imageSource)
+                } else {
+                    ProfileBackgroundManager.peekCachedBitmap(imageSource)
+                }
+                if (cached != null) {
+                    applyBackgroundBitmap(holder, profile, cached, focusX, focusY)
+                    return
+                }
                 holder.card.setCardBackgroundColor(context.getColor(R.color.tv_card_bg))
                 view.setImageDrawable(null)
                 view.clearColorFilter()
@@ -332,23 +364,16 @@ class ProfileAdapterTV(
                 ProfileImageLoader.load(
                     view,
                     "background:${profile.id}:$imageSource",
-                    {
-                        if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
-                            context, imageSource,
-                            if (remote) 0.5f else profile.backgroundFocusX,
-                            if (remote) 0.5f else profile.backgroundFocusY
+                    isRemote = remote,
+                    loader = {
+                        val bmp = if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                            context, imageSource, focusX, focusY
                         ) else ProfileBackgroundManager.loadBitmap(context, imageSource)
+                        bmp?.also { ProfileBackgroundContrast.imageFocusColor(it) }
                     }
                 ) { bitmap ->
                     if (bitmap != null) {
-                        holder.card.setCardBackgroundColor(Color.TRANSPARENT)
-                        ProfileBackgroundManager.setFocusCrop(view, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                        holder.focusStrokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
-                        view.setColorFilter(Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_ATOP)
-                        view.visibility = View.VISIBLE
-                        holder.tvName.setTextColor(Color.WHITE)
-                        holder.tvAddr.setTextColor(Color.WHITE)
-                        holder.tvTraffic.setTextColor(Color.WHITE)
+                        applyBackgroundBitmap(holder, profile, bitmap, focusX, focusY)
                         applyBadgeContrast(holder, profile)
                         updateSelectionVisuals(holder, profile)
                     }
@@ -396,7 +421,7 @@ class ProfileAdapterTV(
             return
         }
         val context = holder.itemView.context
-        val foreground = if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) {
+        val foreground = if (profile.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) {
             Color.WHITE
         } else {
             val fallback = context.getColor(R.color.tv_card_bg)
@@ -416,6 +441,50 @@ class ProfileAdapterTV(
                 cornerRadius = 6f * context.resources.displayMetrics.density
                 setColor(chipSurface)
             }
+        }
+        applyDelayBadgeSurface(holder, profile, chipSurface)
+    }
+
+    private fun applyBackgroundBitmap(
+        holder: ViewHolder,
+        profile: Profile,
+        bitmap: android.graphics.Bitmap,
+        focusX: Float,
+        focusY: Float
+    ) {
+        val view = holder.cardBackground
+        holder.card.setCardBackgroundColor(Color.TRANSPARENT)
+        ProfileBackgroundManager.setFocusCrop(view, bitmap, focusX, focusY)
+        holder.focusStrokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
+        view.setColorFilter(
+            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+            android.graphics.PorterDuff.Mode.SRC_ATOP
+        )
+        view.visibility = View.VISIBLE
+        holder.tvName.setTextColor(Color.WHITE)
+        holder.tvAddr.setTextColor(Color.WHITE)
+        holder.tvTraffic.setTextColor(Color.WHITE)
+    }
+
+    private fun applyDelayBadgeSurface(holder: ViewHolder, profile: Profile, chipSurface: Int?) {
+        val tv = holder.tvDelay
+        val text = tv.text?.toString().orEmpty()
+        val hasCustomBg = profile.backgroundType in setOf(
+            Profile.BACKGROUND_TYPE_SOLID,
+            Profile.BACKGROUND_TYPE_GRADIENT,
+            Profile.BACKGROUND_TYPE_IMAGE,
+            Profile.BACKGROUND_TYPE_URL
+        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || holder.cardBackground.visibility == View.VISIBLE)
+        if (!hasCustomBg || chipSurface == null || text == DELAY_PLACEHOLDER || text.isBlank()) {
+            tv.background = null
+            tv.setPadding(0, 0, 0, 0)
+            return
+        }
+        val context = holder.itemView.context
+        tv.setPadding(dp(context, 6f), dp(context, 1f), dp(context, 6f), dp(context, 1f))
+        tv.background = GradientDrawable().apply {
+            cornerRadius = 6f * context.resources.displayMetrics.density
+            setColor(chipSurface)
         }
     }
 
@@ -474,6 +543,28 @@ class ProfileAdapterTV(
         val delayStr = delays[profile.id] ?: DELAY_PLACEHOLDER
         holder.tvDelay.text = delayStr
         applyDelayColor(holder.tvDelay, delayStr)
+        val hasCustomBg = profile.backgroundType in setOf(
+            Profile.BACKGROUND_TYPE_SOLID,
+            Profile.BACKGROUND_TYPE_GRADIENT,
+            Profile.BACKGROUND_TYPE_IMAGE,
+            Profile.BACKGROUND_TYPE_URL
+        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || holder.cardBackground.visibility == View.VISIBLE)
+        if (hasCustomBg) {
+            val context = holder.itemView.context
+            val foreground = if (profile.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) {
+                Color.WHITE
+            } else {
+                val fallback = context.getColor(R.color.tv_card_bg)
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+                val end = if (gradient) runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
+                ProfileBackgroundContrast.textColor(start, end, gradient)
+            }
+            val chipSurface = if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
+            applyDelayBadgeSurface(holder, profile, chipSurface)
+        } else {
+            applyDelayBadgeSurface(holder, profile, null)
+        }
     }
 
     private fun trafficText(context: Context, profile: Profile): String =

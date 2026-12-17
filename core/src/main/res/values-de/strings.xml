@@ -586,7 +586,8 @@
     <string name="error_xhttp_padding">400-600, BELOW:MIN-MAX-Bänder, off oder leer eingeben</string>
     <string name="error_xhttp_window_size">0 für Standard eingeben, oder 1 bis 64 MiB</string>
     <string name="error_xhttp_max_conns">0 für Standard eingeben, oder eine positive Obergrenze</string>
-    <string name="xhttp_psk_required">XHTTP benötigt dieses Token immer als PSK</string>
+    <string name="xhttp_psk_required">XHTTP v6 benötigt immer einen 32-Byte-PSK (64 Hex-Zeichen oder 43-stelliges Base64URL)</string>
+    <string name="error_xhttp_psk_format">Gültigen 32-Byte-PSK eingeben (64 Hex-Zeichen oder 43-stelliges Base64URL ohne Padding)</string>
     <string name="heartbeat_interval_ms">Heartbeat-Intervall ms (0 = Standard 25000)</string>
     <string name="search">Suchen</string>
     <string name="share">Teilen</string>

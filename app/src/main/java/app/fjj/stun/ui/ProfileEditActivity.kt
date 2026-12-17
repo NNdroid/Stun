@@ -1232,23 +1232,82 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
         }
-        val preview = android.widget.TextView(this).apply {
-            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE) "🖼️" else "🌐"
-            textSize = 28f
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(24, 127, 127, 127))
-            }
+        val previewAvatarFrame = com.google.android.material.card.MaterialCardView(this).apply {
+            radius = dp(26).toFloat()
+            cardElevation = 0f
+            strokeWidth = 0
+            setCardBackgroundColor(
+                run {
+                    val v = android.util.TypedValue()
+                    if (theme.resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, v, true)) {
+                        if (v.resourceId != 0) androidx.core.content.ContextCompat.getColor(this@ProfileEditActivity, v.resourceId) else v.data
+                    } else Color.argb(24, 127, 127, 127)
+                }
+            )
             layoutParams = android.widget.LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(12) }
+        }
+        val nameInitial = binding.etName.text?.toString()?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
+            ?: currentProfile.name.trim().firstOrNull()?.uppercaseChar()?.toString()
+            ?: "S"
+        val preview = android.widget.TextView(this).apply {
+            text = when (currentProfile.iconType) {
+                Profile.ICON_TYPE_EMOJI -> currentProfile.iconValue
+                else -> nameInitial
+            }
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        val previewImage = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            visibility = View.GONE
+        }
+        previewAvatarFrame.addView(preview, android.widget.FrameLayout.LayoutParams(-1, -1))
+        previewAvatarFrame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
+        fun applyDialogAvatarBitmap(bitmap: Bitmap) {
+            previewImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                android.widget.ImageView.ScaleType.FIT_CENTER
+            } else {
+                android.widget.ImageView.ScaleType.CENTER_CROP
+            }
+            previewImage.setImageBitmap(bitmap)
+            previewImage.visibility = View.VISIBLE
+            preview.visibility = View.GONE
+        }
+        if (currentProfile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL) &&
+            currentProfile.iconValue.isNotBlank()
+        ) {
+            val remoteIcon = currentProfile.iconType == Profile.ICON_TYPE_URL
+            val iconSource = currentProfile.iconValue
+            val cached = if (remoteIcon) {
+                SubscriptionAppearanceManager.peekProfileIconBitmap(iconSource)
+            } else {
+                ProfileIconManager.peekCachedBitmap(iconSource)
+            }
+            if (cached != null) {
+                applyDialogAvatarBitmap(cached)
+            } else {
+                lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        (if (remoteIcon) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, iconSource)
+                        else ProfileIconManager.loadBitmap(this@ProfileEditActivity, iconSource))
+                            ?.also { ProfileIconManager.shouldFitCenter(it) }
+                    }
+                    if (bitmap != null && previewAvatarFrame.isAttachedToWindow) {
+                        applyDialogAvatarBitmap(bitmap)
+                    }
+                }
+            }
         }
         val summary = android.widget.TextView(this).apply {
             text = binding.tvProfileIconSummary.text
             textSize = 14f
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
-        previewRow.addView(preview)
-        previewRow.addView(summary)
+        previewRow.addView(previewAvatarFrame)
+        previewRow.addView(summary, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         previewCard.addView(previewRow)
         content.addView(previewCard)
 
@@ -1413,6 +1472,19 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     }
 
     private fun renderProfileIcon(profile: Profile) {
+        val fallbackInitial = binding.etName.text?.toString()?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
+            ?: profile.name.trim().firstOrNull()?.uppercaseChar()?.toString()
+            ?: "🌐"
+        fun showAvatarBitmap(bitmap: Bitmap) {
+            binding.ivProfileIconPreview.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                android.widget.ImageView.ScaleType.FIT_CENTER
+            } else {
+                android.widget.ImageView.ScaleType.CENTER_CROP
+            }
+            binding.tvProfileIconPreview.isVisible = false
+            binding.ivProfileIconPreview.setImageBitmap(bitmap)
+            binding.ivProfileIconPreview.isVisible = true
+        }
         binding.ivProfileIconPreview.setImageDrawable(null)
         binding.ivProfileIconPreview.isVisible = false
         binding.tvProfileIconPreview.isVisible = true
@@ -1425,51 +1497,46 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             }
             Profile.ICON_TYPE_URL -> {
                 val url = profile.iconValue
-                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconPreview.text = fallbackInitial
                 binding.tvProfileIconSummary.text = "远程图片：$url"
-                lifecycleScope.launch {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, url)
-                    }
-                    if (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue == url && bitmap != null) {
-                        binding.ivProfileIconPreview.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                            android.widget.ImageView.ScaleType.FIT_CENTER
-                        } else android.widget.ImageView.ScaleType.CENTER_CROP
-                        binding.tvProfileIconPreview.isVisible = false
-                        binding.ivProfileIconPreview.setImageBitmap(bitmap)
-                        binding.ivProfileIconPreview.isVisible = true
+                val cached = SubscriptionAppearanceManager.peekProfileIconBitmap(url)
+                if (cached != null) {
+                    showAvatarBitmap(cached)
+                } else {
+                    lifecycleScope.launch {
+                        val bitmap = withContext(Dispatchers.IO) {
+                            SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, url)
+                                ?.also { ProfileIconManager.shouldFitCenter(it) }
+                        }
+                        if (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue == url && bitmap != null) {
+                            showAvatarBitmap(bitmap)
+                        }
                     }
                 }
             }
             Profile.ICON_TYPE_IMAGE -> {
                 val digest = profile.iconValue
-                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconPreview.text = fallbackInitial
                 binding.tvProfileIconSummary.text = getString(CoreR.string.profile_icon_image_selected)
-                lifecycleScope.launch {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        ProfileIconManager.loadWebp(this@ProfileEditActivity, digest)?.let {
-                            BitmapFactory.decodeByteArray(it, 0, it.size)
+                val cached = ProfileIconManager.peekCachedBitmap(digest)
+                if (cached != null) {
+                    showAvatarBitmap(cached)
+                } else {
+                    lifecycleScope.launch {
+                        val bitmap = withContext(Dispatchers.IO) {
+                            ProfileIconManager.loadBitmap(this@ProfileEditActivity, digest)
+                                ?.also { ProfileIconManager.shouldFitCenter(it) }
                         }
-                    }
-                    if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
-                        currentProfile.iconValue == digest && bitmap != null
-                    ) {
-                        binding.ivProfileIconPreview.scaleType =
-                            if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                                android.widget.ImageView.ScaleType.FIT_CENTER
-                            } else {
-                                android.widget.ImageView.ScaleType.CENTER_CROP
-                            }
-                        binding.tvProfileIconPreview.isVisible = false
-                        binding.ivProfileIconPreview.setImageBitmap(bitmap)
-                        binding.ivProfileIconPreview.isVisible = true
-                    } else {
-                        bitmap?.recycle()
+                        if (currentProfile.iconType == Profile.ICON_TYPE_IMAGE &&
+                            currentProfile.iconValue == digest && bitmap != null
+                        ) {
+                            showAvatarBitmap(bitmap)
+                        }
                     }
                 }
             }
             else -> {
-                binding.tvProfileIconPreview.text = "🌐"
+                binding.tvProfileIconPreview.text = fallbackInitial
                 binding.tvProfileIconSummary.text = getString(CoreR.string.profile_icon_default)
             }
         }
@@ -1535,9 +1602,13 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             clipToOutline = true
             layoutParams = android.widget.LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) }
         }
+        val initialAvatarText = binding.etName.text?.toString()?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
+            ?: currentProfile.name.trim().firstOrNull()?.uppercaseChar()?.toString()
+            ?: "S"
         val previewAvatar = android.widget.TextView(this).apply {
-            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
-            textSize = 25f
+            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else initialAvatarText
+            textSize = 22f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
         }
         val previewAvatarImage = android.widget.ImageView(this).apply {
@@ -1734,7 +1805,11 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(2), dp(8), dp(2), dp(8))
         }
-        listOf("#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309", "#111827", "#334155", "#64748B", "#0891B2", "#65A30D").forEach { hex ->
+        listOf(
+            "#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309",
+            "#1E293B", "#0F172A", "#312E81", "#065F46", "#831843",
+            "#334155", "#64748B", "#0891B2", "#65A30D"
+        ).forEach { hex ->
             val swatch = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -1883,6 +1958,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         var requestedBackgroundHash: String? = null
         var loadedBackgroundHash: String? = null
         var loadedBackgroundBitmap: Bitmap? = null
+        var backgroundLoadingRemote = false
+        var backgroundLoadFailed = false
 
         fun requestBackgroundBitmap(hash: String, remote: Boolean) {
             if (hash.isBlank()) {
@@ -1892,13 +1969,33 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 requestedBackgroundHash = null
                 loadedBackgroundHash = null
                 loadedBackgroundBitmap = null
+                backgroundLoadingRemote = false
+                backgroundLoadFailed = false
                 return
             }
             if (loadedBackgroundHash == hash || requestedBackgroundHash == hash) return
+            val cached = if (remote) {
+                SubscriptionAppearanceManager.peekProfileBackgroundBitmap(hash)
+            } else {
+                ProfileBackgroundManager.peekCachedBitmap(hash)
+            }
+            if (cached != null) {
+                backgroundBitmapGeneration++
+                backgroundBitmapJob?.cancel()
+                backgroundBitmapJob = null
+                requestedBackgroundHash = null
+                loadedBackgroundHash = hash
+                loadedBackgroundBitmap = cached
+                backgroundLoadingRemote = false
+                backgroundLoadFailed = false
+                return
+            }
             backgroundBitmapGeneration++
             val generation = backgroundBitmapGeneration
             backgroundBitmapJob?.cancel()
             requestedBackgroundHash = hash
+            backgroundLoadingRemote = remote
+            backgroundLoadFailed = false
             backgroundBitmapJob = lifecycleScope.launch {
                 val bitmap = withContext(Dispatchers.IO) {
                     if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(this@ProfileEditActivity, hash)
@@ -1910,8 +2007,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (generation == backgroundBitmapGeneration &&
                     backgroundEditorActive && stillSelected
                 ) {
-                    loadedBackgroundHash = hash
-                    loadedBackgroundBitmap = bitmap
+                    backgroundLoadingRemote = false
+                    if (bitmap != null) {
+                        loadedBackgroundHash = hash
+                        loadedBackgroundBitmap = bitmap
+                        backgroundLoadFailed = false
+                    } else {
+                        loadedBackgroundHash = null
+                        loadedBackgroundBitmap = null
+                        backgroundLoadFailed = remote
+                    }
                     requestedBackgroundHash = null
                     updatePreview()
                 }
@@ -1922,7 +2027,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         updateImagePanel = {
             val draft = backgroundDraft ?: currentProfile
             val remote = draft.backgroundType == Profile.BACKGROUND_TYPE_URL
-            val hash = if (remote) draft.backgroundImageHash else draft.backgroundImageHash
+            val hash = draft.backgroundImageHash
             val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == hash }
             imagePanel.visibility = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) View.VISIBLE else View.GONE
             backgroundUrlField.visibility = if (remote) View.VISIBLE else View.GONE
@@ -1930,14 +2035,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             imageThumb.setImageBitmap(bitmap)
             imageThumb.visibility = if (bitmap != null) View.VISIBLE else View.INVISIBLE
             imageStatus.text = when {
-                backgroundImportInProgress -> getString(CoreR.string.profile_background_choose_image)
+                backgroundImportInProgress || backgroundLoadingRemote -> "正在加载图片…"
+                remote && backgroundLoadFailed -> "图片加载失败，请检查地址或网络"
                 bitmap != null -> getString(CoreR.string.profile_background_image)
+                remote -> "请输入公网 HTTPS 图片地址"
                 else -> getString(CoreR.string.profile_background_choose_image)
             }
-            imageProgress.visibility = if (backgroundImportInProgress) View.VISIBLE else View.GONE
+            imageProgress.visibility = if (backgroundImportInProgress || backgroundLoadingRemote) View.VISIBLE else View.GONE
             chooseImage.isEnabled = !backgroundImportInProgress
             modeButtons.values.forEach { it.isEnabled = !backgroundImportInProgress }
-            clearImage.visibility = if (bitmap != null) View.VISIBLE else View.INVISIBLE
+            clearImage.visibility = if (bitmap != null || (remote && hash.isNotBlank())) View.VISIBLE else View.INVISIBLE
             backgroundApplyButton?.isEnabled = !backgroundImportInProgress
         }
         updatePreview = {
@@ -1948,9 +2055,14 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 draft.backgroundType == Profile.BACKGROUND_TYPE_URL
             )
             updateImagePanel()
-            previewTitle.text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
+            val liveName = binding.etName.text?.toString().orEmpty()
+            previewTitle.text = liveName.ifBlank { getString(CoreR.string.profile_background_preview) }
             previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
-            previewAvatar.text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "🌐"
+            if (currentProfile.iconType != Profile.ICON_TYPE_EMOJI) {
+                previewAvatar.text = liveName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "S"
+            } else {
+                previewAvatar.text = currentProfile.iconValue
+            }
             val showColorControls = draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID ||
                 draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
             colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE
@@ -2064,27 +2176,36 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue.isNotBlank())
         ) {
             val remoteIcon = currentProfile.iconType == Profile.ICON_TYPE_URL
-            val iconSource = if (remoteIcon) currentProfile.iconValue else currentProfile.iconValue
-            lifecycleScope.launch {
-                val bitmap = withContext(Dispatchers.IO) {
-                    if (remoteIcon) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, iconSource)
-                    else ProfileIconManager.loadWebp(this@ProfileEditActivity, iconSource)?.let {
-                        BitmapFactory.decodeByteArray(it, 0, it.size)
-                    }
-                }
-                val stillSelected = if (remoteIcon) currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue == iconSource
-                    else currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue == iconSource
-                if (stillSelected && bitmap != null) {
-                    previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                        android.widget.ImageView.ScaleType.FIT_CENTER
-                    } else {
-                        android.widget.ImageView.ScaleType.CENTER_CROP
-                    }
-                    previewAvatarImage.setImageBitmap(bitmap)
-                    previewAvatarImage.visibility = View.VISIBLE
-                    previewAvatar.visibility = View.GONE
+            val iconSource = currentProfile.iconValue
+            fun showEditorPreviewAvatar(bitmap: Bitmap) {
+                previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                    android.widget.ImageView.ScaleType.FIT_CENTER
                 } else {
-                    bitmap?.recycle()
+                    android.widget.ImageView.ScaleType.CENTER_CROP
+                }
+                previewAvatarImage.setImageBitmap(bitmap)
+                previewAvatarImage.visibility = View.VISIBLE
+                previewAvatar.visibility = View.GONE
+            }
+            val cachedIcon = if (remoteIcon) {
+                SubscriptionAppearanceManager.peekProfileIconBitmap(iconSource)
+            } else {
+                ProfileIconManager.peekCachedBitmap(iconSource)
+            }
+            if (cachedIcon != null) {
+                showEditorPreviewAvatar(cachedIcon)
+            } else {
+                lifecycleScope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        (if (remoteIcon) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, iconSource)
+                        else ProfileIconManager.loadBitmap(this@ProfileEditActivity, iconSource))
+                            ?.also { ProfileIconManager.shouldFitCenter(it) }
+                    }
+                    val stillSelected = if (remoteIcon) currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue == iconSource
+                        else currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue == iconSource
+                    if (stillSelected && bitmap != null && backgroundEditorActive) {
+                        showEditorPreviewAvatar(bitmap)
+                    }
                 }
             }
         }

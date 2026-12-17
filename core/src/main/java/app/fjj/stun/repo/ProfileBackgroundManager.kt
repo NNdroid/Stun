@@ -39,14 +39,13 @@ object ProfileBackgroundManager {
     private const val DIRECTORY = "profile_backgrounds"
     private const val ORPHAN_GRACE_PERIOD_MS = 24L * 60 * 60 * 1000
     private val hashPattern = Regex("^[0-9a-f]{64}$")
-    private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
+    private val bitmapCache = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
     }
     /**
      * Apply a cover crop around a normalized focal point. The source bitmap is never
      * mutated; focus coordinates are clamped so the image always covers the view.
      */
-    @Synchronized
     fun setFocusCrop(view: ImageView, bitmap: Bitmap?, focusX: Float = 0.5f, focusY: Float = 0.5f) {
         (view.getTag(R.id.profile_background_focus_crop_listener) as? View.OnLayoutChangeListener)
             ?.let(view::removeOnLayoutChangeListener)
@@ -112,7 +111,6 @@ object ProfileBackgroundManager {
         return hash
     }
 
-    @Synchronized
     fun loadWebp(context: Context, hash: String): ByteArray? {
         if (!hashPattern.matches(hash)) return null
         val file = File(directory(context), "$hash.webp")
@@ -148,12 +146,21 @@ object ProfileBackgroundManager {
         return !file.exists() || file.delete()
     }
 
-    @Synchronized
+    /** Fast non-blocking memory cache lookup for UI-thread binding without disk I/O. */
+    fun peekCachedBitmap(hash: String): Bitmap? =
+        if (hashPattern.matches(hash)) bitmapCache.get(hash) else null
+
     fun loadBitmap(context: Context, hash: String): Bitmap? {
         if (!hashPattern.matches(hash)) return null
         bitmapCache.get(hash)?.let { return it }
         val bytes = loadWebp(context, hash) ?: return null
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        ProfileBackgroundContrast.imageFocusColor(bitmap)
+        val cached = bitmapCache.get(hash)
+        if (cached != null) {
+            bitmap.recycle()
+            return cached
+        }
         bitmapCache.put(hash, bitmap)
         return bitmap
     }
@@ -161,13 +168,15 @@ object ProfileBackgroundManager {
     fun gradientDrawable(startColor: Int, endColor: Int, angleDegrees: Int): Drawable =
         object : Drawable() {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val radians = Math.toRadians(angleDegrees.coerceIn(0, 360).toDouble())
+            private val dx = sin(radians).toFloat()
+            private val dy = -cos(radians).toFloat()
 
-            override fun draw(canvas: Canvas) {
-                val rect = bounds
-                if (rect.isEmpty) return
-                val radians = Math.toRadians(angleDegrees.coerceIn(0, 360).toDouble())
-                val dx = sin(radians).toFloat()
-                val dy = -cos(radians).toFloat()
+            private fun updateShader(rect: Rect) {
+                if (rect.isEmpty) {
+                    paint.shader = null
+                    return
+                }
                 val halfLength = (abs(rect.width() * dx) + abs(rect.height() * dy)) / 2f
                 val centerX = rect.exactCenterX()
                 val centerY = rect.exactCenterY()
@@ -180,6 +189,17 @@ object ProfileBackgroundManager {
                     endColor,
                     Shader.TileMode.CLAMP
                 )
+            }
+
+            override fun onBoundsChange(bounds: Rect) {
+                super.onBoundsChange(bounds)
+                updateShader(bounds)
+            }
+
+            override fun draw(canvas: Canvas) {
+                val rect = bounds
+                if (rect.isEmpty) return
+                if (paint.shader == null) updateShader(rect)
                 canvas.drawRect(rect, paint)
             }
 

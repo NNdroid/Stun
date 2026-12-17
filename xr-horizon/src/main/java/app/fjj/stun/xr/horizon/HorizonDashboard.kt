@@ -8,6 +8,7 @@ import app.fjj.stun.remote.TvStatusSource
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
+import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.RootShell
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
 
 interface HorizonVpnHost {
     val modeSwitchLabelRes: Int?
@@ -68,7 +68,9 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
     var loadError by remember { mutableStateOf(false) }
     var selectingProfile by remember { mutableStateOf(false) }
     var hasRoot by remember { mutableStateOf(false) }
+    var rootProbeDenied by remember { mutableStateOf(false) }
     var serviceMode by remember { mutableStateOf(SettingsManager.getServiceMode(context)) }
+    var engineError by remember { mutableStateOf(StunRepository.engineError.value?.takeIf { it.isNotBlank() }) }
     val scope = rememberCoroutineScope()
 
 
@@ -102,13 +104,18 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         val rxObserver = Observer<Long> { rate ->
             status = status?.copy(rxRate = rate)
         }
+        val errObserver = Observer<String?> { err ->
+            engineError = err?.takeIf { it.isNotBlank() }
+        }
         StunRepository.vpnState.observeForever(vpnObserver)
         StunRepository.txRate.observeForever(txObserver)
         StunRepository.rxRate.observeForever(rxObserver)
+        StunRepository.engineError.observeForever(errObserver)
         onDispose {
             StunRepository.vpnState.removeObserver(vpnObserver)
             StunRepository.txRate.removeObserver(txObserver)
             StunRepository.rxRate.removeObserver(rxObserver)
+            StunRepository.engineError.removeObserver(errObserver)
         }
     }
 
@@ -123,17 +130,20 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         HorizonVpnUiState.UNKNOWN -> stringResource(CoreR.string.xr_horizon_status_unknown)
     }
     val canStart = status?.currentProfileId?.isNotBlank() == true
-    val startOperation = if (SettingsManager.getServiceMode(context) == SettingsManager.SERVICE_MODE_TPROXY) {
+    val startOperation = if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY) {
         DeviceOperation.START_TPROXY
     } else {
         DeviceOperation.START_VPN
     }
     val canToggle = status != null && when (vpnUiState) {
-        HorizonVpnUiState.CONNECTED, HorizonVpnUiState.ERROR ->
+        HorizonVpnUiState.CONNECTED, HorizonVpnUiState.CONNECTING ->
             HorizonDeviceRuntime.supports(DeviceOperation.STOP_ACTIVE_SERVICE)
-        HorizonVpnUiState.DISCONNECTED ->
-            canStart && HorizonDeviceRuntime.supports(startOperation, isRooted = hasRoot)
-        HorizonVpnUiState.CONNECTING, HorizonVpnUiState.UNKNOWN -> false
+        HorizonVpnUiState.DISCONNECTED, HorizonVpnUiState.ERROR ->
+            canStart && (
+                HorizonDeviceRuntime.supports(startOperation, isRooted = hasRoot) ||
+                    (startOperation == DeviceOperation.START_TPROXY && !rootProbeDenied)
+                )
+        HorizonVpnUiState.UNKNOWN -> false
     }
     val canSelectProfile = vpnUiState in setOf(
         HorizonVpnUiState.DISCONNECTED,
@@ -211,6 +221,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                             // TProxy; do not trigger a superuser prompt on app launch.
                                             scope.launch {
                                                 hasRoot = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                                                rootProbeDenied = !hasRoot
                                                 if (hasRoot) {
                                                     serviceMode = SettingsManager.SERVICE_MODE_TPROXY
                                                     SettingsManager.saveServiceMode(context, serviceMode)
@@ -225,7 +236,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                     )
                                 }
                             }
-                            if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY && !hasRoot) {
+                            if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY && rootProbeDenied) {
                                 Text(
                                     text = stringResource(CoreR.string.xr_horizon_tproxy_root_required),
                                     color = MaterialTheme.colorScheme.error,
@@ -254,6 +265,13 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                             }
+                            if (vpnUiState == HorizonVpnUiState.ERROR && !engineError.isNullOrBlank()) {
+                                Text(
+                                    text = engineError.orEmpty(),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                             if (loadError) {
                                 Text(
                                     text = stringResource(CoreR.string.error_unknown),
@@ -265,19 +283,36 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                     }
 
                     Button(
-                        onClick = { if (connected || vpnUiState == HorizonVpnUiState.ERROR) host.stopVpn() else host.startVpn() },
+                        onClick = {
+                            if (connected || transitioning) {
+                                host.stopVpn()
+                            } else if (serviceMode == SettingsManager.SERVICE_MODE_TPROXY && !hasRoot) {
+                                scope.launch {
+                                    hasRoot = withContext(Dispatchers.IO) { RootShell.isRoot() }
+                                    rootProbeDenied = !hasRoot
+                                    if (hasRoot && HorizonDeviceRuntime.supports(DeviceOperation.START_TPROXY, isRooted = true)) {
+                                        host.startVpn()
+                                    }
+                                }
+                            } else {
+                                host.startVpn()
+                            }
+                        },
                         enabled = canToggle,
                         modifier = Modifier.fillMaxWidth().height(68.dp),
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (connected) MaterialTheme.colorScheme.error
+                            containerColor = if (connected || transitioning) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.primary
                         )
                     ) {
                         Text(
                             text = stringResource(
-                                if (connected) CoreR.string.car_power_button_disconnect
-                                else CoreR.string.car_power_button_connect
+                                when {
+                                    connected -> CoreR.string.car_power_button_disconnect
+                                    transitioning -> CoreR.string.cancel
+                                    else -> CoreR.string.car_power_button_connect
+                                }
                             ),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
@@ -298,7 +333,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = formatRate(status?.txRate ?: 0L),
+                                text = AppUtils.formatSpeed(status?.txRate ?: 0L),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -309,7 +344,7 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = formatRate(status?.rxRate ?: 0L),
+                                text = AppUtils.formatSpeed(status?.rxRate ?: 0L),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -400,15 +435,4 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
             }
         }
     }
-}
-
-private fun formatRate(bytesPerSecond: Long): String {
-    val units = arrayOf("B/s", "KB/s", "MB/s", "GB/s")
-    var value = bytesPerSecond.coerceAtLeast(0L).toDouble()
-    var unit = 0
-    while (value >= 1024.0 && unit < units.lastIndex) {
-        value /= 1024.0
-        unit++
-    }
-    return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
 }

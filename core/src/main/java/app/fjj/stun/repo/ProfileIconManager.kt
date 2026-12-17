@@ -33,7 +33,7 @@ object ProfileIconManager {
     private const val DIRECTORY = "profile_icons"
     private const val ORPHAN_GRACE_PERIOD_MS = 24L * 60 * 60 * 1000
     private val hashPattern = Regex("^[0-9a-f]{64}$")
-    private val bitmapCache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
+    private val bitmapCache = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
     }
 
@@ -70,7 +70,6 @@ object ProfileIconManager {
         return digest
     }
 
-    @kotlin.jvm.Synchronized
     fun loadWebp(context: Context, digest: String): ByteArray? {
         if (!hashPattern.matches(digest)) return null
         val file = File(iconDirectory(context), "$digest.webp")
@@ -79,12 +78,16 @@ object ProfileIconManager {
         return bytes.takeIf { sha256(it) == digest && hasValidWebpStructure(it) }
     }
 
-    @kotlin.jvm.Synchronized
+    /** Fast non-blocking memory cache lookup for UI-thread binding without disk I/O. */
+    fun peekCachedBitmap(digest: String): Bitmap? =
+        if (hashPattern.matches(digest)) bitmapCache.get(digest) else null
+
     fun loadBitmap(context: Context, digest: String): Bitmap? {
         if (!hashPattern.matches(digest)) return null
         bitmapCache.get(digest)?.let { return it }
         val bytes = loadWebp(context, digest) ?: return null
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        shouldFitCenter(decoded)
         val cached = bitmapCache.get(digest)
         if (cached != null) {
             decoded.recycle()
@@ -425,9 +428,17 @@ object ProfileIconManager {
     /** Detect actual alpha transparency, not just an ARGB decoder configuration. */
     internal fun hasMeaningfulTransparency(bitmap: Bitmap): Boolean {
         if (!bitmap.hasAlpha()) return false
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return pixels.any { (it ushr 24) < 255 }
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0) return false
+        val row = IntArray(width)
+        for (y in 0 until height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            for (x in 0 until width) {
+                if ((row[x] ushr 24) < 255) return true
+            }
+        }
+        return false
     }
 
     // Cache the alpha-bound classification for the lifetime of each decoded bitmap.
@@ -453,16 +464,15 @@ object ProfileIconManager {
         val width = bitmap.width
         val height = bitmap.height
         if (width <= 0 || height <= 0) return false
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val row = IntArray(width)
         var minX = width
         var minY = height
         var maxX = -1
         var maxY = -1
         for (y in 0 until height) {
-            val row = y * width
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
             for (x in 0 until width) {
-                if ((pixels[row + x] ushr 24) > 8) {
+                if ((row[x] ushr 24) > 8) {
                     if (x < minX) minX = x
                     if (x > maxX) maxX = x
                     if (y < minY) minY = y

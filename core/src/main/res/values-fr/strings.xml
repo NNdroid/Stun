@@ -572,7 +572,8 @@
     <string name="error_xhttp_padding">Utiliser 400-600, des bandes BELOW:MIN-MAX, off, ou laisser vide</string>
     <string name="error_xhttp_window_size">Saisir 0 pour le défaut, ou une fenêtre de 1 à 64 Mio</string>
     <string name="error_xhttp_max_conns">Saisir 0 pour le défaut, ou une limite positive</string>
-    <string name="xhttp_psk_required">XHTTP requiert toujours ce jeton comme PSK</string>
+    <string name="xhttp_psk_required">XHTTP v6 requiert toujours une PSK de 32 octets (64 caractères hexadécimaux ou 43 Base64URL)</string>
+    <string name="error_xhttp_psk_format">Saisir une PSK de 32 octets valide (64 caractères hexadécimaux ou 43 Base64URL sans remplissage)</string>
     <string name="heartbeat_interval_ms">Intervalle de heartbeat ms (0 = par défaut 25000)</string>
     <string name="search">Rechercher</string>
     <string name="share">Partager</string>

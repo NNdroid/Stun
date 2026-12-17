@@ -14,6 +14,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.URI
 import java.security.MessageDigest
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -35,6 +36,10 @@ object SubscriptionAppearanceManager {
         val value: Appearance?
     )
     private val appearanceCache = ConcurrentHashMap<String, CachedAppearance>()
+    private val resolvedUrlHashes = ConcurrentHashMap<String, String>()
+    private val inFlightLoads = ConcurrentHashMap<String, CompletableFuture<Bitmap?>>()
+    private val failedCooldownUntil = ConcurrentHashMap<String, Long>()
+    private const val FAILED_COOLDOWN_MS = 60_000L
     private val imageHashPattern = Regex("^[0-9a-f]{64}$")
 
     /**
@@ -274,6 +279,22 @@ object SubscriptionAppearanceManager {
         return loadImage(context, source, background = false)
     }
 
+    /** Non-blocking memory cache lookup for a remote node icon URL. */
+    fun peekProfileIconBitmap(url: String): Bitmap? {
+        if (url.isBlank()) return null
+        val cacheKey = "icon:" + sha256(url.toByteArray())
+        val hash = resolvedUrlHashes[cacheKey] ?: return null
+        return ProfileIconManager.peekCachedBitmap(hash)
+    }
+
+    /** Non-blocking memory cache lookup for a remote node background URL. */
+    fun peekProfileBackgroundBitmap(url: String): Bitmap? {
+        if (url.isBlank()) return null
+        val cacheKey = "background:" + sha256(url.toByteArray())
+        val hash = resolvedUrlHashes[cacheKey] ?: return null
+        return ProfileBackgroundManager.peekCachedBitmap(hash)
+    }
+
     /** Load a node-level HTTPS image URL through the same bounded downloader and cache. */
     fun loadProfileIconBitmap(context: Context, url: String): Bitmap? =
         if (isSafeImageUrl(url)) loadImage(context, ImageSource(url = url), background = false) else null
@@ -283,6 +304,20 @@ object SubscriptionAppearanceManager {
         if (isSafeImageUrl(url)) loadImage(
             context, ImageSource(url = url), background = true, focusX = focusX, focusY = focusY
         ) else null
+
+    /** Resolve a node-level HTTPS icon URL to verified WebP bytes for WebUI serving. */
+    fun loadProfileIconWebp(context: Context, url: String): ByteArray? {
+        if (!isSafeImageUrl(url) || loadProfileIconBitmap(context, url) == null) return null
+        val hash = resolvedUrlHashes["icon:" + sha256(url.toByteArray())] ?: return null
+        return ProfileIconManager.loadWebp(context, hash)
+    }
+
+    /** Resolve a node-level HTTPS background URL to verified WebP bytes for WebUI serving. */
+    fun loadProfileBackgroundWebp(context: Context, url: String): ByteArray? {
+        if (!isSafeImageUrl(url) || loadProfileBackgroundBitmap(context, url) == null) return null
+        val hash = resolvedUrlHashes["background:" + sha256(url.toByteArray())] ?: return null
+        return ProfileBackgroundManager.loadWebp(context, hash)
+    }
 
     private fun loadImage(
         context: Context,
@@ -297,20 +332,58 @@ object SubscriptionAppearanceManager {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = "image:$cacheKey"
         val savedHash = prefs.getString(key, null)
+        if (savedHash != null && imageHashPattern.matches(savedHash)) {
+            resolvedUrlHashes[cacheKey] = savedHash
+        }
         val cached = savedHash?.let {
             if (background) ProfileBackgroundManager.loadBitmap(context, it)
             else ProfileIconManager.loadBitmap(context, it)
         }
+        val now = System.currentTimeMillis()
         val cacheFresh = source.url.isBlank() ||
-            (System.currentTimeMillis() - prefs.getLong("image-time:$cacheKey", 0L)) < 6L * 60 * 60 * 1000
+            (now - prefs.getLong("image-time:$cacheKey", 0L)) < 6L * 60 * 60 * 1000
         if (cached != null && cacheFresh) return cached
+        if (cached == null && (failedCooldownUntil[cacheKey] ?: 0L) > now) return null
 
+        // Deduplicate concurrent fetches of the same remote image URL across multiple node cards.
+        val future = CompletableFuture<Bitmap?>()
+        val existing = inFlightLoads.putIfAbsent(cacheKey, future)
+        if (existing != null) {
+            return runCatching { existing.get() }.getOrDefault(cached)
+        }
+        return try {
+            val result = fetchAndCacheImage(context, prefs, source, cacheKey, key, cached, background, focusX, focusY)
+            future.complete(result)
+            result
+        } catch (t: Throwable) {
+            future.complete(cached)
+            cached
+        } finally {
+            inFlightLoads.remove(cacheKey, future)
+        }
+    }
+
+    private fun fetchAndCacheImage(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        source: ImageSource,
+        cacheKey: String,
+        prefKey: String,
+        cached: Bitmap?,
+        background: Boolean,
+        focusX: Float,
+        focusY: Float
+    ): Bitmap? {
         // Do not fetch remote images on every RecyclerView bind. Refresh URL sources at most
         // every six hours; retain the last verified local image if a refresh temporarily fails.
         val bytes = (if (source.url.isNotBlank()) downloadImage(context, source.url) else null)
             ?: (if (source.data.isNotBlank()) decodeData(source.data) else null)
-            ?: return cached
-        if (bytes.size !in 1..MAX_SOURCE_BYTES) return cached
+        if (bytes == null || bytes.size !in 1..MAX_SOURCE_BYTES) {
+            if (source.url.isNotBlank()) {
+                failedCooldownUntil[cacheKey] = System.currentTimeMillis() + FAILED_COOLDOWN_MS
+            }
+            return cached
+        }
 
         val temp = File.createTempFile("subscription-image-", ".img", context.cacheDir)
         return try {
@@ -320,13 +393,18 @@ object SubscriptionAppearanceManager {
             } else {
                 ProfileIconManager.importImage(context, Uri.fromFile(temp))
             }
+            resolvedUrlHashes[cacheKey] = hash
+            failedCooldownUntil.remove(cacheKey)
             prefs.edit()
-                .putString(key, hash)
+                .putString(prefKey, hash)
                 .putLong("image-time:$cacheKey", System.currentTimeMillis())
                 .apply()
             if (background) ProfileBackgroundManager.loadBitmap(context, hash)
             else ProfileIconManager.loadBitmap(context, hash)
         } catch (_: Exception) {
+            if (source.url.isNotBlank()) {
+                failedCooldownUntil[cacheKey] = System.currentTimeMillis() + FAILED_COOLDOWN_MS
+            }
             cached
         } finally {
             temp.delete()

@@ -20,6 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Observer
@@ -45,6 +46,7 @@ import app.fjj.stun.repo.VpnState
 import app.fjj.stun.service.MyTransparentProxyService
 import app.fjj.stun.service.MyVpnService
 import app.fjj.stun.service.VpnConfigBuilder
+import app.fjj.stun.service.VpnControls
 import app.fjj.stun.ui.UserFeedback
 import app.fjj.stun.util.AppUtils
 import app.fjj.stun.util.CrashHandler
@@ -100,15 +102,29 @@ class MainActivity : FragmentActivity() {
     private var restoreNodeFocusAfterDrawerClose = false
     private var updateCheckJob: Job? = null
 
-    /** VPN 授权弹窗结果：授权成功后才真正 start，否则服务起来也会立刻自毁。 */
+    /** VPN 授权弹窗结果：授权成功后继续通知权限检查并启动。 */
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == RESULT_OK) {
-            startVpn()
+            checkNotificationAndStartVpn()
         } else {
             UserFeedback.error(this@MainActivity, binding.root,
                     getString(CoreR.string.tv_vpn_permission_denied))
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startVpn()
+        } else {
+            UserFeedback.error(
+                this@MainActivity,
+                binding.root,
+                getString(CoreR.string.notification_permission_required)
+            )
         }
     }
 
@@ -619,7 +635,8 @@ class MainActivity : FragmentActivity() {
         // 遥控焦点音：与列表卡片同一套系统导航音，焦点移动时听觉也能定位
         bindFocusSound(
             binding.btnConnect, binding.btnTestLatency, binding.btnToggleSync,
-            binding.btnOptionPing, binding.btnOptionDelete, binding.btnBootAutoStart, binding.btnProxyBootAutoStart
+            binding.btnUpdate, binding.btnOptionPing, binding.btnOptionDelete,
+            binding.btnBootAutoStart, binding.btnProxyBootAutoStart
         )
 
         binding.btnConnect.setOnClickListener { handleConnectClick() }
@@ -1225,14 +1242,22 @@ class MainActivity : FragmentActivity() {
                             getString(CoreR.string.error_root_required), Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                startVpn()
+                checkNotificationAndStartVpn()
             }
         } else {
             VpnDisclosureManager.showIfRequired(this, onAccepted = {
                 val permissionIntent = VpnService.prepare(this)
                 if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
-                else startVpn()
+                else checkNotificationAndStartVpn()
             })
+        }
+    }
+
+    private fun checkNotificationAndStartVpn() {
+        if (VpnControls.needsNotificationPermission(this)) {
+            notificationPermissionLauncher.launch(VpnControls.notificationPermission)
+        } else {
+            startVpn()
         }
     }
 
@@ -1248,7 +1273,10 @@ class MainActivity : FragmentActivity() {
             toastSelectNode()
             return
         }
-        startService(vpnIntent(MyTransparentProxyService.ACTION_START, MyVpnService.ACTION_START))
+        ContextCompat.startForegroundService(
+            this,
+            vpnIntent(MyTransparentProxyService.ACTION_START, MyVpnService.ACTION_START)
+        )
     }
 
     private fun stopVpn() {

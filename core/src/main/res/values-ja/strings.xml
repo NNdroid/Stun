@@ -585,7 +585,8 @@
     <string name="error_xhttp_padding">400-600、BELOW:MIN-MAX 形式、off、または空欄にしてください</string>
     <string name="error_xhttp_window_size">既定は 0、または 1〜64 MiB を入力してください</string>
     <string name="error_xhttp_max_conns">既定は 0、または正の上限を入力してください</string>
-    <string name="xhttp_psk_required">XHTTP はこのトークンを常に PSK として必要とします</string>
+    <string name="xhttp_psk_required">XHTTP v6 には常に 32 バイト PSK（64 文字の hex または 43 文字の Base64URL）が必要です</string>
+    <string name="error_xhttp_psk_format">有効な 32 バイト PSK（64 文字の hex または 43 文字のパディングなし Base64URL）を入力してください</string>
     <string name="heartbeat_interval_ms">ハートビート間隔 ms (0 = デフォルト 25000)</string>
     <string name="search">検索</string>
     <string name="share">共有</string>

@@ -195,13 +195,31 @@
         app:layout_constraintStart_toEndOf="@id/pane_control"
         app:layout_constraintTop_toBottomOf="@id/header_bar">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_car_nodes"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:padding="12dp"
-            tools:listitem="@layout/item_profile_car" />
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_car_nodes"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="12dp"
+                tools:listitem="@layout/item_profile_car" />
+
+            <TextView
+                android:id="@+id/tv_car_empty_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="@string/main_empty_profiles"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </FrameLayout>
 
     </com.google.android.material.card.MaterialCardView>
 

@@ -971,9 +971,11 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
 
                 if (appearance?.background?.isEmpty == false && entry.subId.isNotBlank()) {
                     val appearanceKey = "subscription:${entry.subId}:${entry.appearanceJson.orEmpty().hashCode()}"
+                    val isRemoteBg = appearance.background?.url?.isNotBlank() == true
                     ProfileImageLoader.load(
                         backgroundImage, appearanceKey,
-                        { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
+                        isRemote = isRemoteBg,
+                        loader = { SubscriptionAppearanceManager.loadBackgroundBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
                     ) { bitmap ->
                         if (bitmap != null) {
                             backgroundImage.setImageBitmap(bitmap)
@@ -985,9 +987,11 @@ class SubscriptionBottomSheet : BottomSheetDialogFragment() {
                 }
                 if (appearance?.icon?.isEmpty == false && entry.subId.isNotBlank()) {
                     val iconKey = "subscription:${entry.subId}:${entry.appearanceJson.hashCode()}:icon"
+                    val isRemoteIcon = appearance.icon?.url?.isNotBlank() == true
                     ProfileImageLoader.load(
                         subscriptionIcon, iconKey,
-                        { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
+                        isRemote = isRemoteIcon,
+                        loader = { SubscriptionAppearanceManager.loadIconBitmap(ctx, entry.subId, entry.appearanceJson.orEmpty()) }
                     ) { bitmap ->
                         if (bitmap != null) {
                             subscriptionIcon.setImageBitmap(bitmap)

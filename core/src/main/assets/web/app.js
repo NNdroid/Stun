@@ -144,7 +144,8 @@ active_route_direct: "直连", active_route_proxy: "代理", active_route_direct
     label_edit_xhttp_window_size: "发送窗口 MiB (0 = 默认 8，范围 1-64)：",
     label_edit_xhttp_max_conns: "并发会话上限 (0 = 默认 2000)：",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
-    xhttp_psk_required: "XHTTP 始终需要此令牌作为 PSK",
+    xhttp_psk_required: "XHTTP v6 始终需要 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
+    error_xhttp_psk_format: "请输入有效的 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
     error_invalid_host_only: "请填写对端 IP（ICMP 无端口，格式如 1.1.1.1 或 IPv6）",
     error_invalid_dns_servers: "请填写至少一个 DNS 服务器（逗号或换行分隔，可用 udp/tcp/tls/dot/https:// 前缀）",
     error_invalid_path: "路径必须以 / 开头",
@@ -740,7 +741,8 @@ active_route_direct: "直連", active_route_proxy: "代理", active_route_direct
     label_edit_xhttp_window_size: "傳送視窗 MiB (0 = 預設 8，範圍 1-64)：",
     label_edit_xhttp_max_conns: "並行工作階段上限 (0 = 預設 2000)：",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
-    xhttp_psk_required: "XHTTP 一律需要此權杖作為 PSK",
+    xhttp_psk_required: "XHTTP v6 一律需要 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
+    error_xhttp_psk_format: "請輸入有效的 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
     error_invalid_host_only: "請填寫對端 IP（ICMP 無連接埠，格式如 1.1.1.1 或 IPv6）",
     error_invalid_dns_servers: "請填寫至少一個 DNS 伺服器（逗號或換行分隔，可用 udp/tcp/tls/dot/https:// 前綴）",
     error_invalid_path: "路徑必須以 / 開頭",
@@ -1335,7 +1337,8 @@ active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_
     label_edit_xhttp_window_size: "Send Window MiB (0 = default 8, range 1-64):",
     label_edit_xhttp_max_conns: "Max Sessions (0 = default 2000):",
     note_edit_xhttp_padding: "e.g. 400-600, 23:120-200,400:400-600, off",
-    xhttp_psk_required: "XHTTP always requires this token as its PSK",
+    xhttp_psk_required: "XHTTP v6 always requires a 32-byte PSK (64 hex chars or 43-char Base64URL)",
+    error_xhttp_psk_format: "XHTTP v6 requires a 32-byte PSK (64 hex chars or 43-char unpadded Base64URL)",
     error_invalid_host_only: "Enter the peer IP (ICMP has no port, e.g. 1.1.1.1 or IPv6)",
     error_invalid_dns_servers: "Enter at least one DNS server (comma or newline separated; udp/tcp/tls/dot/https:// prefixes allowed)",
     error_invalid_path: "Path must start with /",
@@ -1956,7 +1959,8 @@ active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_
     label_edit_xhttp_window_size: "送信ウィンドウ MiB (0 = 既定 8、範囲 1-64)：",
     label_edit_xhttp_max_conns: "最大セッション数 (0 = 既定 2000)：",
     note_edit_xhttp_padding: "例: 400-600, 23:120-200,400:400-600, off",
-    xhttp_psk_required: "XHTTP はこのトークンを常に PSK として必要とします",
+    xhttp_psk_required: "XHTTP v6 には常に 32 バイト PSK（64 文字の hex または 43 文字の Base64URL）が必要です",
+    error_xhttp_psk_format: "有効な 32 バイト PSK（64 文字の hex または 43 文字のパディングなし Base64URL）を入力してください",
     error_invalid_host_only: "対向 IP を入力してください（ICMP にポートはありません。例: 1.1.1.1 または IPv6）",
     error_invalid_dns_servers: "DNS サーバーを 1 つ以上入力してください（カンマまたは改行区切り、udp/tcp/tls/dot/https:// 接頭辞可）",
     error_invalid_path: "パスは / で始める必要があります",
@@ -2551,7 +2555,8 @@ active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_
     label_edit_xhttp_window_size: "Sendefenster MiB (0 = Standard 8, Bereich 1-64):",
     label_edit_xhttp_max_conns: "Max. Sitzungen (0 = Standard 2000):",
     note_edit_xhttp_padding: "z. B. 400-600, 23:120-200,400:400-600, off",
-    xhttp_psk_required: "XHTTP benötigt dieses Token immer als PSK",
+    xhttp_psk_required: "XHTTP v6 benötigt immer einen 32-Byte-PSK (64 Hex-Zeichen oder 43-stelliges Base64URL)",
+    error_xhttp_psk_format: "Gültigen 32-Byte-PSK eingeben (64 Hex-Zeichen oder 43-stelliges Base64URL ohne Padding)",
     error_invalid_host_only: "Gegenüber-IP eingeben (ICMP hat keinen Port, z. B. 1.1.1.1 oder IPv6)",
     error_invalid_dns_servers: "Mindestens einen DNS-Server eingeben (durch Komma oder Zeilenumbruch getrennt; Präfixe udp/tcp/tls/dot/https:// erlaubt)",
     error_invalid_path: "Pfad muss mit / beginnen",
@@ -3148,7 +3153,8 @@ active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_
     label_edit_xhttp_window_size: "Fenêtre d'envoi Mio (0 = défaut 8, plage 1-64) :",
     label_edit_xhttp_max_conns: "Sessions max. (0 = défaut 2000) :",
     note_edit_xhttp_padding: "ex. 400-600, 23:120-200,400:400-600, off",
-    xhttp_psk_required: "XHTTP requiert toujours ce jeton comme PSK",
+    xhttp_psk_required: "XHTTP v6 requiert toujours une PSK de 32 octets (64 caractères hexadécimaux ou 43 Base64URL)",
+    error_xhttp_psk_format: "Saisir une PSK de 32 octets valide (64 caractères hexadécimaux ou 43 Base64URL sans remplissage)",
     error_invalid_host_only: "Saisissez l\'IP de la passerelle (ICMP n\'a pas de port, ex. 1.1.1.1 ou IPv6)",
     error_invalid_dns_servers: "Saisissez au moins un serveur DNS (séparés par virgule ou saut de ligne ; préfixes udp/tcp/tls/dot/https:// admis)",
     error_invalid_path: "Le chemin doit commencer par /",
@@ -5180,7 +5186,7 @@ function renderProfiles(profiles) {
     const iconStyle = 'width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;border-radius:50%;overflow:hidden;font-size:21px;vertical-align:middle';
     const profileIcon = p.iconType === 'emoji' && p.iconValue
       ? `<span class="profile-icon" style="${iconStyle}">${escapeHtml(p.iconValue)}</span>`
-      : p.iconType === 'image' && p.iconUrl
+      : (p.iconType === 'image' || p.iconType === 'url') && p.iconUrl
         ? `<img class="profile-icon" src="${escapeHtml(p.iconUrl)}?token=${encodeURIComponent(token)}" alt="" loading="lazy" style="${iconStyle};object-fit:contain">`
         : `<span class="profile-icon" style="${iconStyle}">🌐</span>`;
     const bgColor = /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor || '') ? p.backgroundColor : '';
@@ -5194,14 +5200,15 @@ function renderProfiles(profiles) {
     } else if (p.backgroundType === 'gradient' && bgColor && bgEnd) {
       cardTextColor = getProfileBackgroundTextColor(bgColor, bgEnd, true);
       cardBackgroundStyle = `background:linear-gradient(${bgAngle}deg,${bgColor},${bgEnd});color:${cardTextColor};`;
-    } else if (p.backgroundType === 'image' && p.backgroundImageUrl) {
+    } else if ((p.backgroundType === 'image' || p.backgroundType === 'url') && p.backgroundImageUrl) {
       const imageUrl = `${p.backgroundImageUrl}?token=${encodeURIComponent(token)}`;
       cardTextColor = '#fff';
       cardBackgroundStyle = `background-image:linear-gradient(rgba(0,0,0,.58),rgba(0,0,0,.58)),url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;color:#fff;`;
     }
     const customBackgroundClass = cardBackgroundStyle ? 'custom-bg' : '';
+    const hasBgImage = (p.backgroundType === 'image' || p.backgroundType === 'url') && p.backgroundImageUrl;
     return `
-    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" ${p.backgroundType === 'image' && p.backgroundImageUrl ? `data-background-image-url="${escapeHtml(p.backgroundImageUrl + '?token=' + encodeURIComponent(token))}" data-background-focus-x="${Math.max(0, Math.min(1, Number(p.backgroundFocusX ?? 0.5)))}" data-background-focus-y="${Math.max(0, Math.min(1, Number(p.backgroundFocusY ?? 0.5)))}"` : ''} style="${cardBackgroundStyle}">
+    <div class="profile-card ${p.isSelected ? 'selected' : ''} ${customBackgroundClass}" ${hasBgImage ? `data-background-image-url="${escapeHtml(p.backgroundImageUrl + '?token=' + encodeURIComponent(token))}" data-background-focus-x="${Math.max(0, Math.min(1, Number(p.backgroundFocusX ?? 0.5)))}" data-background-focus-y="${Math.max(0, Math.min(1, Number(p.backgroundFocusY ?? 0.5)))}"` : ''} style="${cardBackgroundStyle}">
       <div class="profile-header">
         ${profileIcon}
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
@@ -5514,6 +5521,7 @@ function isXhttpPaddingJP(v){
 }
 function isXhttpWindowSizeJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=64); }
 function isXhttpMaxConnsJP(v){ return v==='' || (isInt32JP(v) && +v>=0); }
+function isXhttpPskJP(v){ return /^[0-9a-fA-F]{64}$/.test(v) || /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(v); }
 // DNS 上游列表：与 Kotlin isDnsServerList 一致 —— 除了要有条目，
 // 每条在 scheme（udp/tcp/tls/dot/https）前缀之后还必须有 host（udp:// 会放行到 host 为空）
 function isDnsServerListJP(v){
@@ -5687,7 +5695,10 @@ function computeFieldVerdict(s){
   const authRequired = s.authEnabled || s.spec.proxyAuthAlwaysRequired;
   if(s.spec.proxyAuth!=='none' && authRequired){
     if(s.spec.proxyAuth==='userpass'){ need('AUTH_USER', !!s.authUser); need('AUTH_PASS', !!s.authPass); }
-    else need('AUTH_TOKEN', !!s.authToken);
+    else if(s.spec.proxyAuthAlwaysRequired){
+      if(!s.authToken) errors.AUTH_TOKEN=req;
+      else if(!isSecretMask(s.authToken) && !isXhttpPskJP(s.authToken)) errors.AUTH_TOKEN='error_xhttp_psk_format';
+    } else need('AUTH_TOKEN', !!s.authToken);
   }
   if(s.spec.httpPayload) need('HTTP_PAYLOAD', !!s.httpPayload);
   if(s.spec.dnsOptions){

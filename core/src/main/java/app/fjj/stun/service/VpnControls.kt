@@ -44,14 +44,22 @@ object VpnControls {
             ) != PackageManager.PERMISSION_GRANTED
 
     /**
-     * 启停总入口：已连接 -> 停止；正在连接/重连 -> 忽略（防抖）；其余 -> 交给调用方申请通知权限后启动。
+     * 启停总入口：已连接或正在连接/重连 -> 停止（允许随时取消卡住的连接尝试）；
+     * 其余 -> 交给调用方申请通知权限后启动。
      *
      * @param onNeedPermission 需要先申请通知权限时回调（各端用自己的 launcher 处理）
      */
     fun handleStartStop(context: Context, onNeedPermission: () -> Unit) {
-        when (StunRepository.vpnState.value ?: VpnState.DISCONNECTED) {
-            VpnState.CONNECTED -> stop(context)
-            VpnState.CONNECTING, VpnState.RECONNECTING -> Unit
+        handleStartStopForState(context, StunRepository.vpnState.value, onNeedPermission)
+    }
+
+    internal fun handleStartStopForState(
+        context: Context,
+        state: VpnState?,
+        onNeedPermission: () -> Unit
+    ) {
+        when (state ?: VpnState.DISCONNECTED) {
+            VpnState.CONNECTED, VpnState.CONNECTING, VpnState.RECONNECTING -> stop(context)
             else -> onNeedPermission()
         }
     }

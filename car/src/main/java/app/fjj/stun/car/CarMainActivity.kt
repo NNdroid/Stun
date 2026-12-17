@@ -91,7 +91,14 @@ class CarMainActivity : AppCompatActivity() {
         setupListeners()
         observeData()
         loadProfiles()
-        startBluetoothSyncServer()
+        startBluetoothSyncServer(prompt = true)
+        updateBtBadge()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadProfiles()
+        startBluetoothSyncServer(prompt = false)
         updateBtBadge()
     }
 
@@ -109,7 +116,7 @@ class CarMainActivity : AppCompatActivity() {
      * granted yet. The framework reads the local adapter address while creating the RFCOMM server
      * socket, which throws SecurityException on API 31+ without the runtime grant.
      */
-    private fun startBluetoothSyncServer() {
+    private fun startBluetoothSyncServer(prompt: Boolean = true) {
         if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE)) {
             // The phone build is an Android Auto projection client, not the car-side target.
             updateBtBadge()
@@ -117,7 +124,7 @@ class CarMainActivity : AppCompatActivity() {
         }
         if (BluetoothSyncManager.hasBluetoothConnectPermission(this)) {
             BluetoothSyncManager.startServer(this)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        } else if (prompt && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             btConnectPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
         }
     }
@@ -210,6 +217,7 @@ class CarMainActivity : AppCompatActivity() {
             val selectedId = SettingsManager.getSelectedProfileId(this@CarMainActivity)
             withContext(Dispatchers.Main) {
                 adapter.updateProfiles(profiles, selectedId)
+                binding.tvCarEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
             }
         }
     }
@@ -222,19 +230,33 @@ class CarMainActivity : AppCompatActivity() {
                 binding.btnCarPower.isEnabled = true
                 binding.ivCarPowerIcon.setImageResource(CoreR.drawable.ic_pause)
                 binding.tvCarPowerLabel.text = getString(CoreR.string.car_power_button_disconnect)
-                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF4CAF50.toInt())
+                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_connected))
                 binding.tvCarStatus.text = getString(CoreR.string.car_status_protected)
                 binding.layoutCarTraffic.visibility = View.VISIBLE
             }
             VpnState.CONNECTING, VpnState.RECONNECTING -> {
                 isVpnRunning = false
                 isVpnTransitioning = true
-                binding.btnCarPower.isEnabled = false
+                // Allow tapping the power button during CONNECTING/RECONNECTING to cancel a stalled attempt.
+                binding.btnCarPower.isEnabled = true
                 binding.ivCarPowerIcon.setImageResource(CoreR.drawable.ic_sync)
-                binding.tvCarPowerLabel.text = getString(CoreR.string.main_connecting)
-                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFF9800.toInt())
+                binding.tvCarPowerLabel.text = getString(CoreR.string.cancel)
+                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_connecting))
                 binding.tvCarStatus.text = getString(CoreR.string.main_connecting)
                 binding.layoutCarTraffic.visibility = View.GONE
+                resetTrafficLabels()
+            }
+            VpnState.ERROR -> {
+                isVpnRunning = false
+                isVpnTransitioning = false
+                binding.btnCarPower.isEnabled = true
+                binding.ivCarPowerIcon.setImageResource(CoreR.drawable.ic_play)
+                binding.tvCarPowerLabel.text = getString(CoreR.string.car_power_button_connect)
+                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
+                binding.tvCarStatus.text =
+                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.error_unknown)
+                binding.layoutCarTraffic.visibility = View.GONE
+                resetTrafficLabels()
             }
             else -> {
                 isVpnRunning = false
@@ -242,11 +264,17 @@ class CarMainActivity : AppCompatActivity() {
                 binding.btnCarPower.isEnabled = true
                 binding.ivCarPowerIcon.setImageResource(CoreR.drawable.ic_play)
                 binding.tvCarPowerLabel.text = getString(CoreR.string.car_power_button_connect)
-                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFF44336.toInt())
+                binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
                 binding.tvCarStatus.text = getString(CoreR.string.car_status_unprotected)
                 binding.layoutCarTraffic.visibility = View.GONE
+                resetTrafficLabels()
             }
         }
+    }
+
+    private fun resetTrafficLabels() {
+        binding.tvCarUpSpeed.text = getString(CoreR.string.traffic_up_format, AppUtils.formatBytes(0))
+        binding.tvCarDownSpeed.text = getString(CoreR.string.traffic_down_format, AppUtils.formatBytes(0))
     }
 
     private fun handleStartStop() {
@@ -262,6 +290,10 @@ class CarMainActivity : AppCompatActivity() {
         }
         val isActive = state == VpnState.CONNECTED ||
             state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        if (!isActive && SettingsManager.getSelectedProfileId(this).isNullOrBlank()) {
+            Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!isActive &&
             SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
             !hasRootForTProxy

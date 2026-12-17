@@ -121,6 +121,7 @@ abstract class ProfileRowAdapter(
         private val defaultTypeTint = views.type.backgroundTintList
         private val defaultTypeBackground = views.type.background?.constantState
         private val defaultCardBackgroundColor = views.card.cardBackgroundColor?.defaultColor ?: Color.LTGRAY
+        private var adaptiveStrokeColor: Int? = null
 
         fun bind(profile: Profile) {
             val isSelected = profile.id == selectedProfileId
@@ -149,25 +150,27 @@ abstract class ProfileRowAdapter(
             }
 
             views.activeDot.visibility = if (isSelected) View.VISIBLE else View.GONE
-            bindBackground(profile)
+            bindBackground(profile, isSelected)
 
             val primaryColor = MaterialColors.getColor(views.root, AppCompatR.attr.colorPrimary)
-            views.card.strokeColor = if (isSelected) primaryColor else Color.TRANSPARENT
+            views.card.strokeColor = if (isSelected) (adaptiveStrokeColor ?: primaryColor) else Color.TRANSPARENT
             views.card.strokeWidth = if (isSelected) selectedStrokeWidthPx else 0
 
             views.root.setOnClickListener { onProfileClick(profile) }
         }
 
-        private fun bindBackground(profile: Profile) {
+        private fun bindBackground(profile: Profile, isSelected: Boolean) {
             val context = views.root.context
             val image = views.background
             ProfileImageLoader.cancel(image)
             ProfileBackgroundManager.setFocusCrop(image, null)
             image.clearColorFilter()
+            adaptiveStrokeColor = null
             val fallback = defaultCardBackgroundColor
             val custom = when (profile.backgroundType) {
                 Profile.BACKGROUND_TYPE_SOLID -> {
                     val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                    adaptiveStrokeColor = ProfileBackgroundContrast.focusColor(color)
                     views.card.setCardBackgroundColor(Color.TRANSPARENT)
                     image.setImageDrawable(GradientDrawable().apply { setColor(color) })
                     ProfileBackgroundContrast.textColor(color)
@@ -175,6 +178,7 @@ abstract class ProfileRowAdapter(
                 Profile.BACKGROUND_TYPE_GRADIENT -> {
                     val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
                     val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                    adaptiveStrokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
                     views.card.setCardBackgroundColor(Color.TRANSPARENT)
                     image.setImageDrawable(
                         ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle)
@@ -183,38 +187,34 @@ abstract class ProfileRowAdapter(
                 }
                 Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                     val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
-                    val hash = if (remote) profile.backgroundImageHash else profile.backgroundImageHash
+                    val hash = profile.backgroundImageHash
+                    val focusX = if (remote) 0.5f else profile.backgroundFocusX
+                    val focusY = if (remote) 0.5f else profile.backgroundFocusY
+                    val cached = if (remote) {
+                        SubscriptionAppearanceManager.peekProfileBackgroundBitmap(hash)
+                    } else {
+                        ProfileBackgroundManager.peekCachedBitmap(hash)
+                    }
+                    if (cached != null) {
+                        applyBackgroundBitmap(cached, focusX, focusY, isSelected)
+                        return
+                    }
                     views.card.setCardBackgroundColor(fallback)
                     image.setImageDrawable(null)
                     image.clearColorFilter()
                     ProfileImageLoader.load(
                         image,
                         "background:${profile.id}:$hash",
-                        {
-                            if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
-                                context, hash,
-                                if (remote) 0.5f else profile.backgroundFocusX,
-                                if (remote) 0.5f else profile.backgroundFocusY
+                        isRemote = remote,
+                        loader = {
+                            val bmp = if (remote) SubscriptionAppearanceManager.loadProfileBackgroundBitmap(
+                                context, hash, focusX, focusY
                             ) else ProfileBackgroundManager.loadBitmap(context, hash)
+                            bmp?.also { ProfileBackgroundContrast.imageFocusColor(it) }
                         }
                     ) { bitmap ->
                         if (bitmap != null) {
-                            views.card.setCardBackgroundColor(Color.TRANSPARENT)
-                            ProfileBackgroundManager.setFocusCrop(image, bitmap, profile.backgroundFocusX, profile.backgroundFocusY)
-                            image.setColorFilter(
-                                Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
-                                android.graphics.PorterDuff.Mode.SRC_ATOP
-                            )
-                            image.visibility = View.VISIBLE
-                            views.name.setTextColor(Color.WHITE)
-                            views.address?.setTextColor(Color.WHITE)
-                            val chipSurface = Color.argb(150, 0, 0, 0)
-                            views.type.setTextColor(Color.WHITE)
-                            views.type.backgroundTintList = null
-                            views.type.background = GradientDrawable().apply {
-                                cornerRadius = 6f * context.resources.displayMetrics.density
-                                setColor(chipSurface)
-                            }
+                            applyBackgroundBitmap(bitmap, focusX, focusY, isSelected)
                         }
                     }
                     null
@@ -240,6 +240,37 @@ abstract class ProfileRowAdapter(
                 views.type.setTextColor(defaultTypeColor)
                 views.type.backgroundTintList = defaultTypeTint
                 views.type.background = defaultTypeBackground?.newDrawable()?.mutate()
+            }
+        }
+
+        private fun applyBackgroundBitmap(
+            bitmap: android.graphics.Bitmap,
+            focusX: Float,
+            focusY: Float,
+            isSelected: Boolean
+        ) {
+            val context = views.root.context
+            val image = views.background
+            val stroke = ProfileBackgroundContrast.imageFocusColor(bitmap)
+            adaptiveStrokeColor = stroke
+            if (isSelected) {
+                views.card.strokeColor = stroke
+            }
+            views.card.setCardBackgroundColor(Color.TRANSPARENT)
+            ProfileBackgroundManager.setFocusCrop(image, bitmap, focusX, focusY)
+            image.setColorFilter(
+                Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+                android.graphics.PorterDuff.Mode.SRC_ATOP
+            )
+            image.visibility = View.VISIBLE
+            views.name.setTextColor(Color.WHITE)
+            views.address?.setTextColor(Color.WHITE)
+            val chipSurface = Color.argb(150, 0, 0, 0)
+            views.type.setTextColor(Color.WHITE)
+            views.type.backgroundTintList = null
+            views.type.background = GradientDrawable().apply {
+                cornerRadius = 6f * context.resources.displayMetrics.density
+                setColor(chipSurface)
             }
         }
     }

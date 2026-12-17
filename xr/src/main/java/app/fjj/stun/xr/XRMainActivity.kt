@@ -74,6 +74,7 @@ class XRMainActivity : AppCompatActivity() {
     private var spatialRxRate by mutableStateOf(0L)
     private var spatialProfileName by mutableStateOf("")
     private var spatialServiceMode by mutableStateOf(SettingsManager.SERVICE_MODE_VPN)
+    private var spatialEngineError by mutableStateOf<String?>(null)
     private var hasRootForTProxy = false
 
     private val vpnLauncher = registerForActivityResult(
@@ -147,6 +148,7 @@ class XRMainActivity : AppCompatActivity() {
                                 vpnState = spatialVpnState,
                                 profileName = spatialProfileName,
                                 serviceMode = spatialServiceMode,
+                                engineError = spatialEngineError,
                                 txRate = spatialTxRate,
                                 rxRate = spatialRxRate,
                                 onToggle = ::handleStartStop
@@ -162,9 +164,10 @@ class XRMainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // The native 2D settings screen may change VPN/TProxy mode while the spatial panel
-        // remains alive; refresh this small piece of Compose state whenever we return.
+        // The native 2D settings screen may change VPN/TProxy mode or profiles while the
+        // spatial panel remains alive; refresh both whenever we return.
         spatialServiceMode = SettingsManager.getServiceMode(this)
+        loadProfiles()
     }
 
     private fun setupRecyclerView() {
@@ -224,6 +227,7 @@ class XRMainActivity : AppCompatActivity() {
         }
 
         StunRepository.engineError.observe(this) { msg ->
+            spatialEngineError = msg?.takeIf { it.isNotBlank() }
             if (!msg.isNullOrEmpty()) {
                 Snackbar.make(binding.xrRoot, msg, Snackbar.LENGTH_LONG).show()
                 StunRepository.engineError.postValue(null)
@@ -287,14 +291,30 @@ class XRMainActivity : AppCompatActivity() {
                 spatialTxRate = 0L
                 spatialRxRate = 0L
                 isVpnTransitioning = true
-                binding.btnXrPower.isEnabled = false
-                // 禁用态给视觉反馈（原来只挡点击，界面毫无变化）
-                binding.btnXrPower.alpha = 0.5f
+                // Allow tapping power/orb button during CONNECTING/RECONNECTING to cancel.
+                binding.btnXrPower.isEnabled = true
+                binding.btnXrPower.alpha = 1f
                 binding.ivXrPowerIcon.setImageResource(CoreR.drawable.ic_sync)
                 binding.xrStatusDot.backgroundTintList =
                     android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_connecting))
                 binding.tvXrStatus.text = getString(CoreR.string.xr_spatial_status_connecting)
                 binding.layoutXrTraffic.visibility = View.GONE
+            }
+            VpnState.ERROR -> {
+                isVpnRunning = false
+                spatialTxRate = 0L
+                spatialRxRate = 0L
+                isVpnTransitioning = false
+                binding.btnXrPower.isEnabled = true
+                binding.btnXrPower.alpha = 1f
+                binding.ivXrPowerIcon.setImageResource(CoreR.drawable.ic_play)
+                binding.xrStatusDot.backgroundTintList =
+                    android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
+                binding.tvXrStatus.text =
+                    spatialEngineError ?: getString(CoreR.string.error_unknown)
+                binding.layoutXrTraffic.visibility = View.GONE
+                binding.tvXrUpSpeed.text = getString(CoreR.string.traffic_up_format, AppUtils.formatBytes(0))
+                binding.tvXrDownSpeed.text = getString(CoreR.string.traffic_down_format, AppUtils.formatBytes(0))
             }
             else -> {
                 isVpnRunning = false
@@ -328,6 +348,10 @@ class XRMainActivity : AppCompatActivity() {
         }
         val isActive = state == VpnState.CONNECTED ||
             state == VpnState.CONNECTING || state == VpnState.RECONNECTING
+        if (!isActive && SettingsManager.getSelectedProfileId(this).isNullOrBlank()) {
+            Toast.makeText(this, getString(CoreR.string.tv_select_node_hint), Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!isActive &&
             SettingsManager.getServiceMode(this) == SettingsManager.SERVICE_MODE_TPROXY &&
             !hasRootForTProxy
@@ -348,7 +372,11 @@ class XRMainActivity : AppCompatActivity() {
                 operation
             )
         ) {
-            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            UserFeedback.error(
+                this,
+                binding.root,
+                getString(if (operation == DeviceOperation.START_TPROXY) CoreR.string.error_root_required else CoreR.string.error_unknown)
+            )
             return
         }
         VpnControls.handleStartStop(this) { checkAndRequestNotificationPermission() }
@@ -373,7 +401,11 @@ class XRMainActivity : AppCompatActivity() {
                 operation
             )
         ) {
-            UserFeedback.error(this, binding.root, getString(CoreR.string.error_unknown))
+            UserFeedback.error(
+                this,
+                binding.root,
+                getString(if (operation == DeviceOperation.START_TPROXY) CoreR.string.error_root_required else CoreR.string.error_unknown)
+            )
             return
         }
         VpnControls.start(this) { vpnLauncher.launch(it) }
@@ -437,6 +469,7 @@ private fun XRSpatialQuickPanel(
     vpnState: VpnState,
     profileName: String,
     serviceMode: Int,
+    engineError: String?,
     txRate: Long,
     rxRate: Long,
     onToggle: () -> Unit,
@@ -446,10 +479,10 @@ private fun XRSpatialQuickPanel(
     val statusLabel = when (vpnState) {
         VpnState.CONNECTED -> stringResource(CoreR.string.main_connected)
         VpnState.CONNECTING, VpnState.RECONNECTING -> stringResource(CoreR.string.main_connecting)
-        VpnState.ERROR -> stringResource(CoreR.string.error_unknown)
+        VpnState.ERROR -> engineError?.takeIf { it.isNotBlank() } ?: stringResource(CoreR.string.error_unknown)
         else -> stringResource(CoreR.string.main_disconnected)
     }
-    val canToggle = !transitioning && (connected || profileName.isNotBlank())
+    val canToggle = connected || transitioning || profileName.isNotBlank()
 
     MaterialTheme {
         Surface(
@@ -523,8 +556,11 @@ private fun XRSpatialQuickPanel(
                 ) {
                     Text(
                         text = stringResource(
-                            if (connected) CoreR.string.disconnect
-                            else CoreR.string.connect
+                            when {
+                                connected -> CoreR.string.disconnect
+                                transitioning -> CoreR.string.cancel
+                                else -> CoreR.string.connect
+                            }
                         ),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold

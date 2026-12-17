@@ -615,36 +615,56 @@ class HomeFragment : Fragment() {
             ?: "S"
         val avatarLetter = binding.tvBottomAvatarLetter
         val avatarImage = binding.ivBottomAvatarImage
+        val isImageAvatar = profile != null && profile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
+        val cachedAvatar = if (isImageAvatar && profile != null) {
+            if (profile.iconType == Profile.ICON_TYPE_URL) {
+                SubscriptionAppearanceManager.peekProfileIconBitmap(profile.iconValue)
+            } else {
+                ProfileIconManager.peekCachedBitmap(profile.iconValue)
+            }
+        } else null
         ProfileImageLoader.cancel(avatarImage)
-        avatarImage.setImageDrawable(null)
-        avatarImage.visibility = View.GONE
-        avatarLetter.visibility = View.VISIBLE
         avatarLetter.text = when (profile?.iconType) {
             Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
             else -> initial
         }
-        if (profile != null && profile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)) {
-            val remote = profile.iconType == Profile.ICON_TYPE_URL
-            val iconSource = profile.iconValue
-            val profileId = profile.id
-            val appContext = requireContext().applicationContext
-            ProfileImageLoader.load(
-                avatarImage,
-                "bottom-avatar:$profileId:$iconSource",
-                {
-                    if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(appContext, iconSource)
-                    else ProfileIconManager.loadBitmap(appContext, iconSource)
-                }
-            ) { bitmap ->
-                if (_binding != null && activeBottomProfile?.id == profileId && bitmap != null) {
-                    avatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                        ImageView.ScaleType.FIT_CENTER
-                    } else {
-                        ImageView.ScaleType.CENTER_CROP
+        if (cachedAvatar != null) {
+            avatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(cachedAvatar)) {
+                ImageView.ScaleType.FIT_CENTER
+            } else {
+                ImageView.ScaleType.CENTER_CROP
+            }
+            avatarImage.setImageBitmap(cachedAvatar)
+            avatarImage.visibility = View.VISIBLE
+            avatarLetter.visibility = View.GONE
+        } else {
+            avatarImage.setImageDrawable(null)
+            avatarImage.visibility = View.GONE
+            avatarLetter.visibility = View.VISIBLE
+            if (isImageAvatar && profile != null) {
+                val remote = profile.iconType == Profile.ICON_TYPE_URL
+                val iconSource = profile.iconValue
+                val profileId = profile.id
+                val appContext = requireContext().applicationContext
+                ProfileImageLoader.load(
+                    avatarImage,
+                    "bottom-avatar:$profileId:$iconSource",
+                    isRemote = remote,
+                    loader = {
+                        (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(appContext, iconSource)
+                        else ProfileIconManager.loadBitmap(appContext, iconSource))?.also { ProfileIconManager.shouldFitCenter(it) }
                     }
-                    avatarImage.setImageBitmap(bitmap)
-                    avatarImage.visibility = View.VISIBLE
-                    avatarLetter.visibility = View.GONE
+                ) { bitmap ->
+                    if (_binding != null && activeBottomProfile?.id == profileId && bitmap != null) {
+                        avatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                            ImageView.ScaleType.FIT_CENTER
+                        } else {
+                            ImageView.ScaleType.CENTER_CROP
+                        }
+                        avatarImage.setImageBitmap(bitmap)
+                        avatarImage.visibility = View.VISIBLE
+                        avatarLetter.visibility = View.GONE
+                    }
                 }
             }
         }

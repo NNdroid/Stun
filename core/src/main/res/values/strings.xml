@@ -591,7 +591,8 @@
     <string name="error_xhttp_padding">Use 400-600, BELOW:MIN-MAX bands, off, or leave blank</string>
     <string name="error_xhttp_window_size">Enter 0 for default, or a window from 1 to 64 MiB</string>
     <string name="error_xhttp_max_conns">Enter 0 for the default, or a positive session cap</string>
-    <string name="xhttp_psk_required">XHTTP always requires this token as its PSK</string>
+    <string name="xhttp_psk_required">XHTTP v6 always requires a 32-byte PSK (64 hex chars or 43-char Base64URL)</string>
+    <string name="error_xhttp_psk_format">XHTTP v6 requires a 32-byte PSK (64 hex chars or 43-char unpadded Base64URL)</string>
     <string name="heartbeat_interval_ms">Heartbeat Interval ms (0 = default 25000)</string>
     <string name="error_xhttp_chunk_size">Enter 0 for the default, or a value from 16 to 900 KB</string>
     <string name="error_heartbeat_interval">Enter 0 for the default, or a value from 5000 to 300000 ms</string>
