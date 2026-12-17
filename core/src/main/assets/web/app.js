@@ -140,9 +140,11 @@ active_route_direct: "直连", active_route_proxy: "代理", active_route_direct
     error_xhttp_padding: "填充规则请填 400-600、BELOW:MIN-MAX 分段、off，或留空",
     error_xhttp_window_size: "发送窗口只能是 0，或 1 到 64 MiB",
     error_xhttp_max_conns: "会话上限只能是 0 或正整数",
+    error_xhttp_max_concurrent_poll_requests: "并发 Poll 请求数只能是 0（默认 8），或 1 到 32（1 = 串行）",
     label_edit_xhttp_padding: "帧填充规则（留空 = 默认 400-600）：",
     label_edit_xhttp_window_size: "发送窗口 MiB (0 = 默认 8，范围 1-64)：",
     label_edit_xhttp_max_conns: "并发会话上限 (0 = 默认 2000)：",
+    label_edit_xhttp_max_concurrent_poll_requests: "Poll 并发请求数 (0 = 默认 8，范围 1-32)：",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
     xhttp_psk_required: "XHTTP v6 始终需要 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
     error_xhttp_psk_format: "请输入有效的 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
@@ -737,9 +739,11 @@ active_route_direct: "直連", active_route_proxy: "代理", active_route_direct
     error_xhttp_padding: "填充規則請填 400-600、BELOW:MIN-MAX 分段、off，或留空",
     error_xhttp_window_size: "傳送視窗只能是 0，或 1 到 64 MiB",
     error_xhttp_max_conns: "工作階段上限只能是 0 或正整數",
+    error_xhttp_max_concurrent_poll_requests: "並行 Poll 請求數只能是 0（預設 8），或 1 到 32（1 = 串行）",
     label_edit_xhttp_padding: "訊框填充規則（留空 = 預設 400-600）：",
     label_edit_xhttp_window_size: "傳送視窗 MiB (0 = 預設 8，範圍 1-64)：",
     label_edit_xhttp_max_conns: "並行工作階段上限 (0 = 預設 2000)：",
+    label_edit_xhttp_max_concurrent_poll_requests: "Poll 並行請求數 (0 = 預設 8，範圍 1-32)：",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
     xhttp_psk_required: "XHTTP v6 一律需要 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
     error_xhttp_psk_format: "請輸入有效的 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
@@ -1333,9 +1337,11 @@ active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_
     error_xhttp_padding: "Use 400-600, BELOW:MIN-MAX bands, off, or leave blank",
     error_xhttp_window_size: "Window must be 0, or from 1 to 64 MiB",
     error_xhttp_max_conns: "Session cap must be 0 or a positive number",
+    error_xhttp_max_concurrent_poll_requests: "Concurrent Poll requests must be 0 (default 8), or 1 to 32 (1 = serial)",
     label_edit_xhttp_padding: "Frame Padding (blank = default 400-600):",
     label_edit_xhttp_window_size: "Send Window MiB (0 = default 8, range 1-64):",
     label_edit_xhttp_max_conns: "Max Sessions (0 = default 2000):",
+    label_edit_xhttp_max_concurrent_poll_requests: "Max Concurrent Poll Requests (0 = default 8, range 1-32):",
     note_edit_xhttp_padding: "e.g. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 always requires a 32-byte PSK (64 hex chars or 43-char Base64URL)",
     error_xhttp_psk_format: "XHTTP v6 requires a 32-byte PSK (64 hex chars or 43-char unpadded Base64URL)",
@@ -1955,9 +1961,11 @@ active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_
     error_xhttp_padding: "400-600、BELOW:MIN-MAX 形式、off、または空欄にしてください",
     error_xhttp_window_size: "送信ウィンドウは 0、または 1〜64 MiB にしてください",
     error_xhttp_max_conns: "最大セッション数は 0 または正の整数にしてください",
+    error_xhttp_max_concurrent_poll_requests: "最大同時 Poll リクエスト数は 0（既定 8）、または 1〜32（1 = 直列）にしてください",
     label_edit_xhttp_padding: "フレームパディング (空 = 既定 400-600)：",
     label_edit_xhttp_window_size: "送信ウィンドウ MiB (0 = 既定 8、範囲 1-64)：",
     label_edit_xhttp_max_conns: "最大セッション数 (0 = 既定 2000)：",
+    label_edit_xhttp_max_concurrent_poll_requests: "最大同時 Poll リクエスト数 (0 = 既定 8、範囲 1-32)：",
     note_edit_xhttp_padding: "例: 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 には常に 32 バイト PSK（64 文字の hex または 43 文字の Base64URL）が必要です",
     error_xhttp_psk_format: "有効な 32 バイト PSK（64 文字の hex または 43 文字のパディングなし Base64URL）を入力してください",
@@ -2551,9 +2559,11 @@ active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_
     error_xhttp_padding: "400-600, BELOW:MIN-MAX-Bänder, off oder leer eingeben",
     error_xhttp_window_size: "Fenster muss 0 oder zwischen 1 und 64 MiB liegen",
     error_xhttp_max_conns: "Obergrenze muss 0 oder eine positive Zahl sein",
+    error_xhttp_max_concurrent_poll_requests: "Gleichzeitige Poll-Anfragen müssen 0 (Standard 8) oder 1 bis 32 (1 = seriell) sein",
     label_edit_xhttp_padding: "Frame-Padding (leer = Standard 400-600):",
     label_edit_xhttp_window_size: "Sendefenster MiB (0 = Standard 8, Bereich 1-64):",
     label_edit_xhttp_max_conns: "Max. Sitzungen (0 = Standard 2000):",
+    label_edit_xhttp_max_concurrent_poll_requests: "Max. gleichzeitige Poll-Anfragen (0 = Standard 8, Bereich 1-32):",
     note_edit_xhttp_padding: "z. B. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 benötigt immer einen 32-Byte-PSK (64 Hex-Zeichen oder 43-stelliges Base64URL)",
     error_xhttp_psk_format: "Gültigen 32-Byte-PSK eingeben (64 Hex-Zeichen oder 43-stelliges Base64URL ohne Padding)",
@@ -3149,9 +3159,11 @@ active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_
     error_xhttp_padding: "Utiliser 400-600, des bandes BELOW:MIN-MAX, off, ou laisser vide",
     error_xhttp_window_size: "La fenêtre doit être 0, ou entre 1 et 64 Mio",
     error_xhttp_max_conns: "La limite doit être 0 ou un nombre positif",
+    error_xhttp_max_concurrent_poll_requests: "Les requêtes Poll simultanées doivent être 0 (défaut 8), ou 1 à 32 (1 = séquentiel)",
     label_edit_xhttp_padding: "Remplissage de trame (vide = défaut 400-600) :",
     label_edit_xhttp_window_size: "Fenêtre d'envoi Mio (0 = défaut 8, plage 1-64) :",
     label_edit_xhttp_max_conns: "Sessions max. (0 = défaut 2000) :",
+    label_edit_xhttp_max_concurrent_poll_requests: "Requêtes Poll simultanées max. (0 = défaut 8, plage 1-32) :",
     note_edit_xhttp_padding: "ex. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 requiert toujours une PSK de 32 octets (64 caractères hexadécimaux ou 43 Base64URL)",
     error_xhttp_psk_format: "Saisir une PSK de 32 octets valide (64 caractères hexadécimaux ou 43 Base64URL sans remplissage)",
@@ -3976,6 +3988,8 @@ function applyI18n() {
   if (winLabel) winLabel.textContent = t('label_edit_xhttp_window_size');
   const connsLabel = document.getElementById('t-label-edit-xhttp-max-conns');
   if (connsLabel) connsLabel.textContent = t('label_edit_xhttp_max_conns');
+  const pollReqsLabel = document.getElementById('t-label-edit-xhttp-max-concurrent-poll-requests');
+  if (pollReqsLabel) pollReqsLabel.textContent = t('label_edit_xhttp_max_concurrent_poll_requests');
   const pskNote = document.getElementById('t-note-xhttp-psk');
   if (pskNote) pskNote.textContent = t('xhttp_psk_required');
   const bindIfaceLabel = document.getElementById('t-label-edit-bind-interface');
@@ -5451,7 +5465,8 @@ const LV_KEY_TO_ID = {
   PADDING_MIN_BYTES: 'edit-node-padding-min-bytes', MASQUE_ALPN: 'edit-node-masque-alpn',
   XHTTP_PADDING: 'edit-node-xhttp-padding',
   XHTTP_WINDOW_SIZE: 'edit-node-xhttp-window-size-mb',
-  XHTTP_MAX_CONNS: 'edit-node-xhttp-max-conns'
+  XHTTP_MAX_CONNS: 'edit-node-xhttp-max-conns',
+  XHTTP_MAX_CONCURRENT_POLL_REQUESTS: 'edit-node-xhttp-max-concurrent-poll-requests'
 };
 
 // 凭据框（见 SECRET_INPUT_IDS）在**显示态**是「空框 + hint」，服务端给的哨兵暂存在 `dataset.secret`。
@@ -5521,6 +5536,7 @@ function isXhttpPaddingJP(v){
 }
 function isXhttpWindowSizeJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=64); }
 function isXhttpMaxConnsJP(v){ return v==='' || (isInt32JP(v) && +v>=0); }
+function isXhttpMaxConcurrentPollRequestsJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=32); }
 function isXhttpPskJP(v){ return /^[0-9a-fA-F]{64}$/.test(v) || /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(v); }
 // DNS 上游列表：与 Kotlin isDnsServerList 一致 —— 除了要有条目，
 // 每条在 scheme（udp/tcp/tls/dot/https）前缀之后还必须有 host（udp:// 会放行到 host 为空）
@@ -5562,6 +5578,7 @@ function readEditorSnapshot(){
     xhttpPadding: lvVal('edit-node-xhttp-padding'),
     xhttpWindowSizeMB: lvVal('edit-node-xhttp-window-size-mb'),
     xhttpMaxConns: lvVal('edit-node-xhttp-max-conns'),
+    xhttpMaxConcurrentPollRequests: lvVal('edit-node-xhttp-max-concurrent-poll-requests'),
     sshPassFallbackAvailable: lvVal('edit-node-pass') !== ''
   };
 }
@@ -5736,6 +5753,7 @@ function computeFieldVerdict(s){
     need('XHTTP_PADDING', isXhttpPaddingJP(s.xhttpPadding), 'error_xhttp_padding');
     need('XHTTP_WINDOW_SIZE', isXhttpWindowSizeJP(s.xhttpWindowSizeMB), 'error_xhttp_window_size');
     need('XHTTP_MAX_CONNS', isXhttpMaxConnsJP(s.xhttpMaxConns), 'error_xhttp_max_conns');
+    need('XHTTP_MAX_CONCURRENT_POLL_REQUESTS', isXhttpMaxConcurrentPollRequestsJP(s.xhttpMaxConcurrentPollRequests), 'error_xhttp_max_concurrent_poll_requests');
   }
   if(s.spec.heartbeat) need('HEARTBEAT', intOrBlankOrZeroInJP(s.heartbeat,5000,300000), 'error_heartbeat_interval');
   if(s.spec.paddingOptions) need('PADDING_MIN_BYTES', intOrBlankInRangeJP(s.paddingMinBytes,-1,65535), 'error_invalid_number');
@@ -6220,6 +6238,7 @@ async function openEditModal(id) {
   document.getElementById('edit-node-xhttp-padding').value = p.xhttpPadding || '';
   document.getElementById('edit-node-xhttp-window-size-mb').value = p.xhttpWindowSizeMB || '';
   document.getElementById('edit-node-xhttp-max-conns').value = p.xhttpMaxConns || '';
+  document.getElementById('edit-node-xhttp-max-concurrent-poll-requests').value = p.xhttpMaxConcurrentPollRequests || '';
   document.getElementById('edit-node-bind-interface').value = p.bindInterface || '';
   document.getElementById('edit-node-heartbeat-interval').value = p.heartbeatIntervalMs || '';
   document.getElementById('edit-node-padding-min-bytes').value = p.paddingMinBytes || '';
@@ -6758,8 +6777,10 @@ async function submitEditProfileImpl() {
   const xhttpPadding = document.getElementById('edit-node-xhttp-padding').value.trim();
   const xhttpWindowRaw = document.getElementById('edit-node-xhttp-window-size-mb').value.trim();
   const xhttpConnsRaw = document.getElementById('edit-node-xhttp-max-conns').value.trim();
+  const xhttpPollReqsRaw = document.getElementById('edit-node-xhttp-max-concurrent-poll-requests').value.trim();
   const xhttpWindowSizeMB = xhttpWindowRaw === '' ? 0 : (Math.max(0, Number(xhttpWindowRaw)) || 0);
   const xhttpMaxConns = xhttpConnsRaw === '' ? 0 : (Math.max(0, Number(xhttpConnsRaw)) || 0);
+  const xhttpMaxConcurrentPollRequests = xhttpPollReqsRaw === '' ? 0 : (Math.max(0, Number(xhttpPollReqsRaw)) || 0);
   const heartbeatIntervalMs = heartbeatRaw === '' ? 0 : Number(heartbeatRaw);
   const paddingMinBytes = parseInt(document.getElementById('edit-node-padding-min-bytes').value) || 0;
   const masqueAlpn = document.getElementById('edit-node-masque-alpn').value.trim();
@@ -6801,7 +6822,7 @@ async function submitEditProfileImpl() {
     udpCustomPsk, udpCustomMagic, udpCustomPublicKey, udpCustomPaths, udpCustomSockets, udpCustomSendWindow, udpCustomMaxPkt, udpCustomMtuProbe,
     icmpCustomPsk, icmpCustomMagic, icmpCustomPublicKey, icmpCustomMtuMode,
     icmpCustomMaxPayload, icmpCustomPaceMS, icmpCustomIdRange,
-    xhttpChunkSizeKB, xhttpStreamMode, xhttpPadding, xhttpWindowSizeMB, xhttpMaxConns,
+    xhttpChunkSizeKB, xhttpStreamMode, xhttpPadding, xhttpWindowSizeMB, xhttpMaxConns, xhttpMaxConcurrentPollRequests,
     bindInterface, heartbeatIntervalMs, paddingMinBytes, masqueAlpn,
     dnsOverride, remoteDns, localDns, udpgwVersion, udpgwAddr, geositeDirect, geoipDirect,
     appFilterOverride, filterMode, filterApps

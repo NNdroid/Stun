@@ -246,5 +246,19 @@ class SubscriptionSchemaPinTest {
         assertTrue("Profile 缺 backgroundFocusY", "backgroundFocusY" in fields)
     }
 
+    @Test
+    fun `v31 profiles schema and xhttpMaxConcurrentPollRequests migration stay aligned`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V31_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(31, "profiles"), built)
+        assertEquals(schemaColumns(31, "profiles"), parseBackticked(AppDatabase.PROFILES_V31_COLUMN_NAMES))
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES) + "xhttpMaxConcurrentPollRequests",
+            parseBackticked(AppDatabase.PROFILES_V31_COLUMN_NAMES)
+        )
+        val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Profile 缺 xhttpMaxConcurrentPollRequests", "xhttpMaxConcurrentPollRequests" in fields)
+    }
+
 
 }

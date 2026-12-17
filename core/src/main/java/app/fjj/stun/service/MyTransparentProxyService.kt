@@ -47,6 +47,20 @@ class MyTransparentProxyService : Service() {
     private val isRunning = AtomicBoolean(false)
     @Volatile private var isForegroundStarted = false
     @Volatile private var isBootAutoStartRequest = false
+    @Volatile private var engineStarted = false
+
+    private val physicalNetworkMonitor by lazy {
+        PhysicalNetworkMonitor(
+            context = this,
+            logTag = "StunTProxy",
+            onNetworkChanged = { previous, current, _ ->
+                if (engineStarted && isRunning.get() && current != null && previous != current) {
+                    runCatching { StunRepository.proxy.notifyNetworkChanged() }
+                        .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
+                }
+            }
+        )
+    }
 
     private var currentTxRate = 0L
     private var currentRxRate = 0L
@@ -185,6 +199,8 @@ class MyTransparentProxyService : Service() {
         StunRepository.vpnState.postValue(VpnState.CONNECTING)
         updateNotification(getString(R.string.main_connecting))
         acquireLocks()
+        engineStarted = false
+        physicalNetworkMonitor.start()
 
         mainJob = serviceScope.launch {
             if (!withContext(Dispatchers.IO) { RootShell.isRoot() }) {
@@ -234,6 +250,7 @@ class MyTransparentProxyService : Service() {
                 socketMarkAvailable = registerSocketMarkHelper()
                 val sshStatus = StunRepository.proxy.start(VpnConfigBuilder.buildMySshConfig(context, profile, SOCKS_PORT, DNS_HIJACK_PORT))
                 if (sshStatus != 0L) throw RuntimeException("SSH Core failed to start with status: $sshStatus")
+                engineStarted = true
                 StunLogger.i(TAG, "SSH Core started successfully.")
 
                 // hev 是本地 SOCKS5 的客户端：myssh 开了入站认证，这里必须带上同一组凭据
@@ -467,6 +484,8 @@ class MyTransparentProxyService : Service() {
             return
         }
 
+        engineStarted = false
+        physicalNetworkMonitor.stop()
         mainJob?.cancel()
         coreJob?.cancel()
         releaseLocks()
@@ -498,7 +517,10 @@ class MyTransparentProxyService : Service() {
             .getOrDefault(false)
 
     private fun readEngineFailureMessage(fallback: String): String {
-        val errorJson = runCatching { StunRepository.proxy.getLastError() }.getOrNull()
+        val errorJson = runCatching { StunRepository.proxy.getLastError() }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: return fallback
         return runCatching { JSONObject(errorJson).optString("message").takeIf { it.isNotBlank() } }
             .getOrNull() ?: fallback
     }
@@ -663,6 +685,8 @@ class MyTransparentProxyService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        engineStarted = false
+        physicalNetworkMonitor.stop()
         // 补齐「最后一次统计回调 → 停止」之间的那一小段流量，否则这几十 KB 永远不落库。
         // VPN 侧本来就有这一步（saveFinalTrafficStats），tproxy 之前漏了 —— 同一份逻辑两份实现，
         // 漏的那份只有切到透明代理模式才暴露。基准与回绕规则都在 sink 里，这里只传总量。

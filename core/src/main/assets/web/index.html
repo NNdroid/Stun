@@ -1186,6 +1186,10 @@ Host: [host]
               <label id="t-label-edit-xhttp-max-conns" class="form-label">并发会话上限 (0 = 默认 2000)：</label>
               <input id="edit-node-xhttp-max-conns" class="text-input" type="number" min="0" placeholder="2000">
             </div>
+            <div class="form-group">
+              <label id="t-label-edit-xhttp-max-concurrent-poll-requests" class="form-label">Poll 并发请求数 (0 = 默认 8，范围 1-32)：</label>
+              <input id="edit-node-xhttp-max-concurrent-poll-requests" class="text-input" type="number" min="0" max="32" placeholder="8">
+            </div>
           </div>
         </div>
 

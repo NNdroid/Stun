@@ -352,61 +352,69 @@
         </HorizontalScrollView>
 
         <!-- Stats and Delay -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:id="@+id/layout_stats_row"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_1"
+            android:gravity="center_vertical"
             android:minHeight="16dp"
+            android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/tv_name"
             app:layout_constraintTop_toBottomOf="@id/chip_scroll"
             android:importantForAccessibility="yes">
 
-            <TextView
-                android:id="@+id/tv_delay"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="50 ms"
-                tools:textColor="#4CAF50"
-                android:contentDescription="@string/desc_connection_status" />
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_delay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_2"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="148dp"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="50 ms"
+                    tools:textColor="#4CAF50"
+                    tools:visibility="visible"
+                    android:contentDescription="@string/desc_connection_status" />
+
+                <TextView
+                    android:id="@+id/tv_last_connected"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone"
+                    tools:text="· 3 天前"
+                    tools:visibility="visible" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/tv_last_connected"
+                android:id="@+id/tv_stats"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/space_2"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toEndOf="@id/tv_delay"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="· 3 天前" />
-
-            <TextView
-                android:id="@+id/tv_stats"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_2"
-                android:breakStrategy="simple"
                 android:gravity="end"
+                android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/tv_delay"
-                app:layout_constraintTop_toTopOf="parent"
                 tools:text="↑ 1.2 MB  ↓ 5.4 MB" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

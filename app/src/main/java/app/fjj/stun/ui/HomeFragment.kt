@@ -2480,6 +2480,9 @@ class HomeFragment : Fragment() {
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 withContext(Dispatchers.Main) {
+                    if (_binding == null || !isAdded) return@withContext
+                    val fallback = getString(CoreR.string.latency_network_error)
+                    profiles.forEach { adapter.updateDelay(it.id, fallback) }
                     UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.speed_test_error, e.message))
                 }
             }

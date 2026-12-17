@@ -36,19 +36,34 @@ class PingResultsTest {
                  {"id":"t","ok":false,"errorType":"timeout"},
                  {"id":"d","ok":false,"errorType":"dns"},
                  {"id":"r","ok":false,"errorType":"connrefused"},
+                 {"id":"a","ok":false,"errorType":"auth"},
+                 {"id":"k","ok":false,"errorType":"hostkey"},
+                 {"id":"f","ok":false,"errorType":"tcpforward"},
                  {"id":"s","ok":false,"errorType":"tls"}
                ]"""
         )
         assertEquals(ctx.getString(R.string.latency_timeout), map["t"])
         assertEquals(ctx.getString(R.string.latency_dns_error), map["d"])
         assertEquals(ctx.getString(R.string.latency_conn_refused), map["r"])
+        assertEquals(ctx.getString(R.string.latency_auth_error), map["a"])
+        assertEquals(ctx.getString(R.string.latency_hostkey_error), map["k"])
+        assertEquals(ctx.getString(R.string.latency_forward_error), map["f"])
         assertEquals(ctx.getString(R.string.latency_ssl_error), map["s"])
     }
 
     @Test
     fun httpErrorSurfacesTheStatusCodeVerbatim() {
-        val map = PingResults.parse(ctx, """[{"id":"h","ok":false,"errorType":"http","error":"502"}]""")
+        val map = PingResults.parse(
+            ctx,
+            """[
+                 {"id":"h","ok":false,"errorType":"http","error":"502"},
+                 {"id":"hs","ok":false,"errorType":"http","error":"status 403"},
+                 {"id":"he","ok":false,"errorType":"http","error":""}
+               ]"""
+        )
         assertEquals("HTTP 502", map["h"])
+        assertEquals("HTTP 403", map["hs"])
+        assertEquals(ctx.getString(R.string.latency_network_error), map["he"])
     }
 
     @Test

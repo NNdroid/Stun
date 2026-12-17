@@ -506,6 +506,9 @@
 
     <string name="latency_timeout">超时</string>
     <string name="latency_conn_refused">拒绝连接</string>
+    <string name="latency_auth_error">认证失败</string>
+    <string name="latency_hostkey_error">主机密钥错误</string>
+    <string name="latency_forward_error">转发被拒</string>
     <string name="latency_dns_error">DNS 错误</string>
     <string name="latency_ssl_error">SSL 错误</string>
     <string name="latency_network_error">网络错误</string>
@@ -582,9 +585,11 @@
     <string name="xhttp_padding_hint">例如 400-600、23:120-200,400:400-600、off</string>
     <string name="xhttp_window_size_mb">发送窗口 MiB（0 = 默认 8，范围 1-64）</string>
     <string name="xhttp_max_conns">并发会话上限（0 = 默认 2000）</string>
+    <string name="xhttp_max_concurrent_poll_requests">Poll 并发请求数（0 = 默认 8，范围 1-32）</string>
     <string name="error_xhttp_padding">请填写 400-600、BELOW:MIN-MAX 分段、off，或留空</string>
     <string name="error_xhttp_window_size">请输入 0 使用默认值，或输入 1 到 64 MiB</string>
     <string name="error_xhttp_max_conns">请输入 0 使用默认值，或输入正整数上限</string>
+    <string name="error_xhttp_max_concurrent_poll_requests">请输入 0 使用默认值（8），或输入 1 到 32（1 = 串行）</string>
     <string name="xhttp_psk_required">XHTTP v6 始终需要 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）</string>
     <string name="error_xhttp_psk_format">请输入有效的 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）</string>
     <string name="heartbeat_interval_ms">心跳间隔 ms (0 = 默认 25000)</string>

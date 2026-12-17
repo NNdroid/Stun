@@ -510,6 +510,9 @@
 
     <string name="latency_timeout">Zeitüberschreitung</string>
     <string name="latency_conn_refused">Verbindung abgelehnt</string>
+    <string name="latency_auth_error">Auth-Fehler</string>
+    <string name="latency_hostkey_error">Host-Key-Fehler</string>
+    <string name="latency_forward_error">Weiterleitung verweigert</string>
     <string name="latency_dns_error">DNS-Fehler</string>
     <string name="latency_ssl_error">SSL-Fehler</string>
     <string name="latency_network_error">Netzwerkfehler</string>
@@ -583,9 +586,11 @@
     <string name="xhttp_padding_hint">z. B. 400-600, 23:120-200,400:400-600, off</string>
     <string name="xhttp_window_size_mb">Sendefenster MiB (0 = Standard 8, Bereich 1-64)</string>
     <string name="xhttp_max_conns">Max. Sitzungen (0 = Standard 2000)</string>
+    <string name="xhttp_max_concurrent_poll_requests">Max. gleichzeitige Poll-Anfragen (0 = Standard 8, Bereich 1-32)</string>
     <string name="error_xhttp_padding">400-600, BELOW:MIN-MAX-Bänder, off oder leer eingeben</string>
     <string name="error_xhttp_window_size">0 für Standard eingeben, oder 1 bis 64 MiB</string>
     <string name="error_xhttp_max_conns">0 für Standard eingeben, oder eine positive Obergrenze</string>
+    <string name="error_xhttp_max_concurrent_poll_requests">0 für Standard (8) eingeben, oder 1 bis 32 (1 = seriell)</string>
     <string name="xhttp_psk_required">XHTTP v6 benötigt immer einen 32-Byte-PSK (64 Hex-Zeichen oder 43-stelliges Base64URL)</string>
     <string name="error_xhttp_psk_format">Gültigen 32-Byte-PSK eingeben (64 Hex-Zeichen oder 43-stelliges Base64URL ohne Padding)</string>
     <string name="heartbeat_interval_ms">Heartbeat-Intervall ms (0 = Standard 25000)</string>

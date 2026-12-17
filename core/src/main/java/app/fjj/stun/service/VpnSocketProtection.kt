@@ -2,6 +2,11 @@ package app.fjj.stun.service
 
 import java.util.concurrent.TimeUnit
 
+internal class NoPhysicalNetworkException(
+    message: String,
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
+
 /**
  * Runs the Android VPN exemption and physical-network bind on the raw socket
  * before Go's Dialer proceeds to connect(). The bind callback returns the exact
@@ -14,6 +19,17 @@ internal class VpnSocketProtection(
     private val bindSocket: (Int) -> String?,
     private val log: (String, Throwable?) -> Unit,
 ) {
+    internal enum class FailureReason {
+        PROTECT_THREW,
+        PROTECT_REJECTED,
+        BIND_NO_NETWORK,
+        BIND_FAILED,
+    }
+
+    @Volatile
+    var lastFailureReason: FailureReason? = null
+        private set
+
     fun protect(fd: Int): Boolean {
         val startedAt = System.nanoTime()
         val observedNetwork = runCatching(underlyingNetwork).getOrDefault("unavailable")
@@ -21,6 +37,7 @@ internal class VpnSocketProtection(
         val protected = try {
             protectSocket(fd)
         } catch (error: Exception) {
+            lastFailureReason = FailureReason.PROTECT_THREW
             log(
                 "VpnService.protect threw: fd=$fd api=$apiLevel underlying=$observedNetwork",
                 error,
@@ -28,6 +45,7 @@ internal class VpnSocketProtection(
             return false
         }
         if (!protected) {
+            lastFailureReason = FailureReason.PROTECT_REJECTED
             log(
                 "VpnService.protect: fd=$fd result=false api=$apiLevel underlying=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
                 null,
@@ -37,7 +55,15 @@ internal class VpnSocketProtection(
 
         val boundNetwork = try {
             bindSocket(fd)
+        } catch (error: NoPhysicalNetworkException) {
+            lastFailureReason = FailureReason.BIND_NO_NETWORK
+            log(
+                "Network.bindSocket: fd=$fd result=false reason=no_physical_network api=$apiLevel observed_network=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
+                error,
+            )
+            return false
         } catch (error: Exception) {
+            lastFailureReason = FailureReason.BIND_FAILED
             log(
                 "Network.bindSocket threw: fd=$fd api=$apiLevel observed_network=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
                 error,
@@ -45,6 +71,7 @@ internal class VpnSocketProtection(
             return false
         }
         if (boundNetwork.isNullOrBlank()) {
+            lastFailureReason = FailureReason.BIND_NO_NETWORK
             log(
                 "Network.bindSocket: fd=$fd result=false api=$apiLevel observed_network=$observedNetwork elapsed_ms=${elapsedMs(startedAt)}",
                 null,
@@ -52,6 +79,7 @@ internal class VpnSocketProtection(
             return false
         }
 
+        lastFailureReason = null
         log(
             "Socket protected and bound: fd=$fd protect=true bind=true network=$boundNetwork api=$apiLevel elapsed_ms=${elapsedMs(startedAt)}",
             null,

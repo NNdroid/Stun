@@ -53,6 +53,43 @@ class VpnSocketProtectionTest {
 
         assertFalse(protector.protect(9))
         assertTrue(messages.single().contains("Network.bindSocket: fd=9 result=false"))
+        assertEquals(VpnSocketProtection.FailureReason.BIND_NO_NETWORK, protector.lastFailureReason)
+    }
+
+    @Test
+    fun `no physical network exception classifies as BIND_NO_NETWORK and clears on recovery`() {
+        var offline = true
+        val protector = VpnSocketProtection(
+            apiLevel = 28,
+            underlyingNetwork = { if (offline) "unavailable" else "Network(101)" },
+            protectSocket = { true },
+            bindSocket = {
+                if (offline) throw NoPhysicalNetworkException("no physical route")
+                "Network(101)"
+            },
+            log = { _, _ -> },
+        )
+
+        assertFalse(protector.protect(12))
+        assertEquals(VpnSocketProtection.FailureReason.BIND_NO_NETWORK, protector.lastFailureReason)
+
+        offline = false
+        assertTrue(protector.protect(13))
+        assertEquals(null, protector.lastFailureReason)
+    }
+
+    @Test
+    fun `protect rejection clears distinguish from missing network`() {
+        val protector = VpnSocketProtection(
+            apiLevel = 28,
+            underlyingNetwork = { "Network(100)" },
+            protectSocket = { false },
+            bindSocket = { "Network(100)" },
+            log = { _, _ -> },
+        )
+
+        assertFalse(protector.protect(14))
+        assertEquals(VpnSocketProtection.FailureReason.PROTECT_REJECTED, protector.lastFailureReason)
     }
 
     @Test

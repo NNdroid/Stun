@@ -5,11 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
 import android.net.IpPrefix
 import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.net.VpnService
 import android.net.wifi.WifiManager
 import java.net.InetAddress
@@ -30,11 +27,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
-import kotlin.concurrent.thread
-import kotlin.math.log10
-import kotlin.math.pow
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
 
 @SuppressLint("VpnServicePolicy")
 class MyVpnService : VpnService() {
@@ -73,27 +66,31 @@ class MyVpnService : VpnService() {
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
-    private var connectivityManager: ConnectivityManager? = null
-    private var physicalNetworkCallback: ConnectivityManager.NetworkCallback? = null
-    private val physicalNetworks = ConcurrentHashMap.newKeySet<Network>()
-    @Volatile private var mostRecentlyAvailablePhysicalNetwork: Network? = null
-    @Volatile private var physicalNetwork: Network? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
+
+    private val physicalNetworkMonitor by lazy {
+        PhysicalNetworkMonitor(
+            context = this,
+            logTag = TAG,
+            onNetworkChanged = { _, selected, _ ->
+                updateUnderlyingNetworks()
+                if (selected != null) {
+                    reconnectTrigger?.complete(Unit)
+                    if (vpnInterface != null) {
+                        runCatching { StunRepository.proxy.notifyNetworkChanged() }
+                            .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
+                    }
+                }
+            }
+        )
+    }
 
     private val socketProtection by lazy {
         VpnSocketProtection(
             apiLevel = Build.VERSION.SDK_INT,
-            underlyingNetwork = { physicalNetwork?.toString() ?: "unavailable" },
+            underlyingNetwork = { physicalNetworkMonitor.currentNetwork?.toString() ?: "unavailable" },
             protectSocket = { fd -> protect(fd) },
-            bindSocket = { fd ->
-                // Snapshot once: the same Network is logged and used for this socket.
-                val network = physicalNetwork
-                    ?: throw IllegalStateException("No eligible physical network is available")
-                ParcelFileDescriptor.fromFd(fd).use { duplicate ->
-                    network.bindSocket(duplicate.fileDescriptor)
-                }
-                network.toString()
-            },
+            bindSocket = { fd -> bindPhysicalSocket(fd) },
             log = { message, error ->
                 if (error == null) StunLogger.i(TAG, message)
                 else StunLogger.e(TAG, message, error)
@@ -117,6 +114,7 @@ class MyVpnService : VpnService() {
         const val DNS_PORT = TProxyPorts.VPN.DNS
         const val INITIAL_RECONNECT_DELAY = 2000L
         const val MAX_RECONNECT_DELAY = 30000L
+        const val HANDOVER_BIND_WAIT_MS = 2500L
         const val CHANNEL_ID = "StunVpnChannel"
         const val NOTIFICATION_ID = 1001
         const val VPN_MTU = 1500
@@ -252,150 +250,69 @@ class MyVpnService : VpnService() {
     }
 
     private fun registerNetworkCallback() {
-        val manager = connectivityManager
-            ?: (getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
-                ?.also { connectivityManager = it }
-        if (manager == null) {
-            StunLogger.e(TAG, "ConnectivityManager unavailable; VPN outer sockets will fail closed")
-            return
-        }
-        if (physicalNetworkCallback != null) return
-
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-            .build()
-
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                super.onAvailable(network)
-                StunLogger.i(TAG, "Non-VPN network available: $network")
-                if (physicalNetworks.add(network)) {
-                    mostRecentlyAvailablePhysicalNetwork = network
-                }
-                refreshPhysicalNetwork("available:$network")
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities,
-            ) {
-                super.onCapabilitiesChanged(network, networkCapabilities)
-                if (isPhysicalInternetNetwork(networkCapabilities)) {
-                    physicalNetworks.add(network)
-                } else {
-                    physicalNetworks.remove(network)
-                }
-                refreshPhysicalNetwork("capabilities:$network")
-            }
-
-            override fun onLinkPropertiesChanged(network: Network, linkProperties: android.net.LinkProperties) {
-                super.onLinkPropertiesChanged(network, linkProperties)
-                refreshPhysicalNetwork("link-properties:$network")
-            }
-
-            override fun onLost(network: Network) {
-                super.onLost(network)
-                physicalNetworks.remove(network)
-                if (mostRecentlyAvailablePhysicalNetwork == network) {
-                    mostRecentlyAvailablePhysicalNetwork = null
-                }
-                StunLogger.w(TAG, "Non-VPN network lost: $network")
-                refreshPhysicalNetwork("lost:$network")
-            }
-        }
-
-        physicalNetworkCallback = callback
-        try {
-            // Unlike registerDefaultNetworkCallback(), this request explicitly excludes
-            // the VPN network created by this service.
-            manager.registerNetworkCallback(request, callback)
-            // Snapshot networks which were already present before callback registration.
-            manager.allNetworks.forEach { network ->
-                val capabilities = manager.getNetworkCapabilities(network)
-                if (capabilities != null && isPhysicalInternetNetwork(capabilities)) {
-                    physicalNetworks.add(network)
-                }
-            }
-            // Before TUN establishment activeNetwork is normally the physical default.
-            val active = manager.activeNetwork
-            if (active != null) {
-                val capabilities = manager.getNetworkCapabilities(active)
-                if (capabilities != null && isPhysicalInternetNetwork(capabilities)) {
-                    physicalNetworks.add(active)
-                }
-            }
-            refreshPhysicalNetwork("initial-scan")
-        } catch (error: Exception) {
-            physicalNetworkCallback = null
-            physicalNetworks.clear()
-            physicalNetwork = null
-            StunLogger.e(TAG, "Failed to register physical network callback; refusing unbound VPN sockets", error)
-        }
+        physicalNetworkMonitor.start()
     }
 
-    private fun isPhysicalInternetNetwork(capabilities: NetworkCapabilities): Boolean =
-        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
-            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    private fun bindPhysicalSocket(fd: Int): String? {
+        fun tryBindLiveCandidates(): Pair<String?, Exception?> {
+            val (previous, best, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+            if (best != null && best != previous) {
+                StunLogger.i(
+                    TAG,
+                    "Physical network refreshed during socket bind: previous=${previous ?: "none"} current=$best"
+                )
+                updateUnderlyingNetworks()
+            }
+            if (ordered.isEmpty()) {
+                return null to null
+            }
+            var lastError: Exception? = null
+            for (candidate in ordered) {
+                try {
+                    ParcelFileDescriptor.fromFd(fd).use { duplicate ->
+                        candidate.bindSocket(duplicate.fileDescriptor)
+                    }
+                    if (physicalNetworkMonitor.markBindSuccess(candidate)) {
+                        updateUnderlyingNetworks()
+                    }
+                    return candidate.toString() to null
+                } catch (error: Exception) {
+                    lastError = error
+                    StunLogger.w(TAG, "Network.bindSocket failed on $candidate: ${error.message}")
+                    physicalNetworkMonitor.invalidateNetwork(candidate)
+                }
+            }
+            return null to lastError
+        }
 
-    /**
-     * A candidate must be an Internet-capable non-VPN network with a default route.
-     * Prefer a currently active physical network (before TUN takes over), then a
-     * validated candidate and a deterministic transport preference.
-     */
-    private fun isUsablePhysicalNetwork(manager: ConnectivityManager, network: Network): Boolean {
-        val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        if (!isPhysicalInternetNetwork(capabilities)) return false
-        val properties = manager.getLinkProperties(network) ?: return false
-        return properties.routes.any { it.isDefaultRoute }
+        val (bound, firstError) = tryBindLiveCandidates()
+        if (bound != null) return bound
+
+        if (!userRequestedStop) {
+            val arrived = physicalNetworkMonitor.waitForNetwork(HANDOVER_BIND_WAIT_MS) { userRequestedStop }
+            if (arrived) {
+                val (retryBound, retryError) = tryBindLiveCandidates()
+                if (retryBound != null) return retryBound
+                if (retryError != null) {
+                    if (!physicalNetworkMonitor.hasLiveCandidates()) {
+                        throw NoPhysicalNetworkException("Physical network unavailable during handover", retryError)
+                    }
+                    throw retryError
+                }
+            }
+        }
+
+        if (firstError != null) {
+            if (!physicalNetworkMonitor.hasLiveCandidates()) {
+                throw NoPhysicalNetworkException("Physical network unavailable after handover bind failure", firstError)
+            }
+            throw firstError
+        }
+        throw NoPhysicalNetworkException("No eligible physical network is available")
     }
 
-    private fun physicalNetworkScore(manager: ConnectivityManager, network: Network): Int {
-        val capabilities = manager.getNetworkCapabilities(network) ?: return Int.MIN_VALUE
-        val validation = if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) 1000 else 0
-        val transport = when {
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 30
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 20
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 10
-            else -> 0
-        }
-        return validation + transport
-    }
-
-    private fun refreshPhysicalNetwork(reason: String) {
-        val manager = connectivityManager ?: return
-        val candidates = physicalNetworks.filter { isUsablePhysicalNetwork(manager, it) }
-        val active = manager.activeNetwork
-        val recentPhysical = mostRecentlyAvailablePhysicalNetwork
-        val currentPhysical = physicalNetwork
-        val selected = when {
-            active != null && candidates.contains(active) -> active
-            recentPhysical != null && candidates.contains(recentPhysical) -> recentPhysical
-            currentPhysical != null && candidates.contains(currentPhysical) -> currentPhysical
-            else -> candidates.maxWithOrNull(
-                compareBy<Network> { physicalNetworkScore(manager, it) }.thenBy { it.toString() }
-            )
-        }
-
-        val previous = physicalNetwork
-        if (previous == selected) return
-
-        physicalNetwork = selected
-        StunLogger.i(
-            TAG,
-            "Physical network selected: previous=${previous ?: "none"} current=${selected ?: "none"} reason=$reason candidates=${candidates.joinToString()}"
-        )
-        updateUnderlyingNetworks()
-
-        // Any physical-route change (including loss of every physical network)
-        // invalidates the old outer tunnel. New sockets bind to the selected Network;
-        // when it is null they fail closed until a physical route returns.
-        if (vpnInterface != null) {
-            runCatching { StunRepository.proxy.notifyNetworkChanged() }
-                .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
-        }
-        reconnectTrigger?.complete(Unit)
+    private fun signalPhysicalNetworkWaiters() {
+        physicalNetworkMonitor.signalWaiters()
     }
 
     private fun updateUnderlyingNetworks() {
@@ -405,7 +322,7 @@ class MyVpnService : VpnService() {
                 return
             }
             try {
-                val selected = physicalNetwork
+                val selected = physicalNetworkMonitor.currentNetwork
                 val applied = setUnderlyingNetworks(selected?.let { arrayOf(it) })
                 StunLogger.i(
                     TAG,
@@ -418,15 +335,7 @@ class MyVpnService : VpnService() {
     }
 
     private fun unregisterNetworkCallback() {
-        try {
-            physicalNetworkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
-        } catch (error: Exception) {
-            StunLogger.w(TAG, "Failed to unregister physical network callback: ${error.message}")
-        }
-        physicalNetworkCallback = null
-        physicalNetworks.clear()
-        mostRecentlyAvailablePhysicalNetwork = null
-        physicalNetwork = null
+        physicalNetworkMonitor.stop()
     }
 
     private suspend fun startVpnServiceLoop() {
@@ -467,7 +376,7 @@ class MyVpnService : VpnService() {
                 }
                 StunLogger.i(
                     TAG,
-                    "Socket protector ready: api=${Build.VERSION.SDK_INT}, underlying=${physicalNetwork ?: "unavailable"}"
+                    "Socket protector ready: api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
                 )
 
                 // Establish the TUN before starting Go. Go may create outbound sockets as soon
@@ -511,10 +420,21 @@ class MyVpnService : VpnService() {
 
                 StunRepository.proxy.wgWait()
                 if (isEngineInErrorState()) {
-                    fatalFailure = true
-                    val message = readEngineFailureMessage("Go engine stopped after a terminal error")
-                    StunRepository.engineError.postValue(message)
-                    StunLogger.e(TAG, "Go engine entered terminal error state: $message")
+                    val failureReason = socketProtection.lastFailureReason
+                    val isRecoverableHandoverBindFailure =
+                        !userRequestedStop && (
+                            failureReason == VpnSocketProtection.FailureReason.BIND_NO_NETWORK ||
+                                failureReason == VpnSocketProtection.FailureReason.BIND_FAILED
+                            )
+                    if (isRecoverableHandoverBindFailure) {
+                        val message = readEngineFailureMessage("No eligible physical network available during handover")
+                        StunLogger.w(TAG, "$message (reason=$failureReason); waiting to reconnect once a physical network stabilizes")
+                    } else {
+                        fatalFailure = true
+                        val message = readEngineFailureMessage("Go engine stopped after a terminal error")
+                        StunRepository.engineError.postValue(message)
+                        StunLogger.e(TAG, "Go engine entered terminal error state: $message")
+                    }
                 }
 
             } catch (e: Exception) {
@@ -530,11 +450,19 @@ class MyVpnService : VpnService() {
             }
 
             if (!userRequestedStop && !fatalFailure) {
-                reconnectTrigger = CompletableDeferred()
-                withTimeoutOrNull(currentBackoff) {
-                    reconnectTrigger?.await()
+                val trigger = CompletableDeferred<Unit>()
+                reconnectTrigger = trigger
+                if (physicalNetworkMonitor.currentNetwork != null) {
+                    trigger.complete(Unit)
                 }
-                currentBackoff = (currentBackoff * 2).coerceAtMost(MAX_RECONNECT_DELAY)
+                withTimeoutOrNull(currentBackoff) {
+                    trigger.await()
+                }
+                currentBackoff = if (physicalNetworkMonitor.currentNetwork != null) {
+                    INITIAL_RECONNECT_DELAY
+                } else {
+                    (currentBackoff * 2).coerceAtMost(MAX_RECONNECT_DELAY)
+                }
             }
         }
         if (!fatalFailure) {
@@ -547,7 +475,10 @@ class MyVpnService : VpnService() {
             .getOrDefault(false)
 
     private fun readEngineFailureMessage(fallback: String): String {
-        val errorJson = runCatching { StunRepository.proxy.getLastError() }.getOrNull()
+        val errorJson = runCatching { StunRepository.proxy.getLastError() }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: return fallback
         return runCatching { JSONObject(errorJson).optString("message").takeIf { it.isNotBlank() } }
             .getOrNull() ?: fallback
     }
@@ -700,6 +631,7 @@ class MyVpnService : VpnService() {
     }
 
     private fun stopVpnService() {
+        signalPhysicalNetworkWaiters()
         releaseLocks()
         unregisterNetworkCallback()
         serviceScope.launch {
@@ -855,6 +787,7 @@ class MyVpnService : VpnService() {
 
     override fun onDestroy() {
         userRequestedStop = true
+        signalPhysicalNetworkWaiters()
         releaseLocks()
         unregisterNetworkCallback()
         // 收尾不再让主线程无界等待：统计落库有界等（Room 不允许主线程访问，只能留在 IO），

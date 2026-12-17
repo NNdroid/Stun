@@ -27,6 +27,7 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import app.fjj.stun.R
 import app.fjj.stun.databinding.ActivityProfileEditBinding
+import app.fjj.stun.databinding.ItemProfileBinding
 import app.fjj.stun.databinding.ViewProfileKcpOptionsBinding
 import app.fjj.stun.databinding.ViewProfileUdpCustomOptionsBinding
 import app.fjj.stun.core.R as CoreR
@@ -49,6 +50,7 @@ import android.content.Context
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,8 +70,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private var isSaveInProgress = false
     private var imeVisible = false
     private var geoTagPickerTarget: com.google.android.material.textfield.TextInputEditText? = null
+    private var iconPickerSessionId = 0L
+    private var iconEditorGeneration = 0L
+    private var iconEditorActive = false
+    private var iconImportInProgress = false
+    private var iconApplyButton: android.widget.Button? = null
+    private var iconImageStateUpdater: (() -> Unit)? = null
+    private var iconDraft: Profile? = null
+    private var iconPreviewUpdater: (() -> Unit)? = null
     private val profileIconPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) importProfileIcon(uri)
+        if (uri != null) importProfileIcon(uri, iconPickerSessionId)
     }
     private var backgroundPickerSessionId = 0L
     private var backgroundEditorGeneration = 0L
@@ -509,6 +519,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         liveWatch(binding.etXhttpPadding, FieldKey.XHTTP_PADDING)
         liveWatch(binding.etXhttpWindowSizeMb, FieldKey.XHTTP_WINDOW_SIZE)
         liveWatch(binding.etXhttpMaxConns, FieldKey.XHTTP_MAX_CONNS)
+        liveWatch(binding.etXhttpMaxConcurrentPollRequests, FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS)
         liveWatch(binding.etHeartbeatInterval, FieldKey.HEARTBEAT)
         // myssh 152c556
         liveWatch(binding.etPaddingMinBytes, FieldKey.PADDING_MIN_BYTES)
@@ -602,6 +613,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             etXhttpPadding.setText(profile.xhttpPadding)
             etXhttpWindowSizeMb.setText(if (profile.xhttpWindowSizeMB > 0) profile.xhttpWindowSizeMB.toString() else "")
             etXhttpMaxConns.setText(if (profile.xhttpMaxConns > 0) profile.xhttpMaxConns.toString() else "")
+            etXhttpMaxConcurrentPollRequests.setText(
+                if (profile.xhttpMaxConcurrentPollRequests > 0) profile.xhttpMaxConcurrentPollRequests.toString() else ""
+            )
             etBindInterface.setText(profile.bindInterface)
             etHeartbeatInterval.setText(if (profile.heartbeatIntervalMs > 0) profile.heartbeatIntervalMs.toString() else "")
             // myssh 152c556
@@ -801,6 +815,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             layoutXhttpPadding.isVisible = spec.xhttpOptions
             layoutXhttpWindowSizeMb.isVisible = spec.xhttpOptions
             layoutXhttpMaxConns.isVisible = spec.xhttpOptions
+            layoutXhttpMaxConcurrentPollRequests.isVisible = spec.xhttpOptions
             layoutIcmpCustomContainer.isVisible = spec.icmpOptions
             layoutHeartbeatInterval.isVisible = spec.heartbeat
             // h2tunnel 出站帧最小填充（流量混淆）：h2 家族 + masque 才消费
@@ -890,6 +905,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         FieldKey.XHTTP_PADDING -> binding.layoutXhttpPadding
         FieldKey.XHTTP_WINDOW_SIZE -> binding.layoutXhttpWindowSizeMb
         FieldKey.XHTTP_MAX_CONNS -> binding.layoutXhttpMaxConns
+        FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS -> binding.layoutXhttpMaxConcurrentPollRequests
         FieldKey.HEARTBEAT -> binding.layoutHeartbeatInterval
         FieldKey.AUTH_USER -> binding.layoutAuthUser
         FieldKey.AUTH_PASS -> binding.layoutAuthPass
@@ -975,6 +991,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             xhttpPadding = b.etXhttpPadding.text.toString().trim(),
             xhttpWindowSizeMB = b.etXhttpWindowSizeMb.text.toString().trim(),
             xhttpMaxConns = b.etXhttpMaxConns.text.toString().trim(),
+            xhttpMaxConcurrentPollRequests = b.etXhttpMaxConcurrentPollRequests.text.toString().trim(),
             sshPassFallbackAvailable = b.etPass.text.toString().isNotEmpty() || currentProfile.pass.isNotEmpty()
         )
     }
@@ -1123,6 +1140,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             xhttpPadding = binding.etXhttpPadding.text.toString().trim(),
             xhttpWindowSizeMB = binding.etXhttpWindowSizeMb.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
             xhttpMaxConns = binding.etXhttpMaxConns.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            xhttpMaxConcurrentPollRequests = binding.etXhttpMaxConcurrentPollRequests.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
             // Hidden on Android because the unprivileged myssh process cannot
             // use SO_BINDTODEVICE. Preserve imported/remote values verbatim.
             bindInterface = currentProfile.bindInterface,
@@ -1213,234 +1231,601 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         return values.sorted().joinToString("\\u0000")
     }
 
-    private fun showProfileIconOptions() {
-        val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-        val content = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-        }
-        val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1)
-            strokeColor = Color.GRAY
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(82)).apply { bottomMargin = dp(12) }
-        }
-        val previewRow = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }
-        val previewAvatarFrame = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(26).toFloat()
-            cardElevation = 0f
-            strokeWidth = 0
-            setCardBackgroundColor(
-                run {
-                    val v = android.util.TypedValue()
-                    if (theme.resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, v, true)) {
-                        if (v.resourceId != 0) androidx.core.content.ContextCompat.getColor(this@ProfileEditActivity, v.resourceId) else v.data
-                    } else Color.argb(24, 127, 127, 127)
-                }
-            )
-            layoutParams = android.widget.LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(12) }
-        }
-        val nameInitial = binding.etName.text?.toString()?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
-            ?: currentProfile.name.trim().firstOrNull()?.uppercaseChar()?.toString()
-            ?: "S"
-        val preview = android.widget.TextView(this).apply {
-            text = when (currentProfile.iconType) {
-                Profile.ICON_TYPE_EMOJI -> currentProfile.iconValue
-                else -> nameInitial
-            }
-            textSize = 24f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }
-        val previewImage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            visibility = View.GONE
-        }
-        previewAvatarFrame.addView(preview, android.widget.FrameLayout.LayoutParams(-1, -1))
-        previewAvatarFrame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
-        fun applyDialogAvatarBitmap(bitmap: Bitmap) {
-            previewImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                android.widget.ImageView.ScaleType.FIT_CENTER
-            } else {
-                android.widget.ImageView.ScaleType.CENTER_CROP
-            }
-            previewImage.setImageBitmap(bitmap)
-            previewImage.visibility = View.VISIBLE
-            preview.visibility = View.GONE
-        }
-        if (currentProfile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL) &&
-            currentProfile.iconValue.isNotBlank()
-        ) {
-            val remoteIcon = currentProfile.iconType == Profile.ICON_TYPE_URL
-            val iconSource = currentProfile.iconValue
-            val cached = if (remoteIcon) {
-                SubscriptionAppearanceManager.peekProfileIconBitmap(iconSource)
-            } else {
-                ProfileIconManager.peekCachedBitmap(iconSource)
-            }
-            if (cached != null) {
-                applyDialogAvatarBitmap(cached)
-            } else {
-                lifecycleScope.launch {
-                    val bitmap = withContext(Dispatchers.IO) {
-                        (if (remoteIcon) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, iconSource)
-                        else ProfileIconManager.loadBitmap(this@ProfileEditActivity, iconSource))
-                            ?.also { ProfileIconManager.shouldFitCenter(it) }
-                    }
-                    if (bitmap != null && previewAvatarFrame.isAttachedToWindow) {
-                        applyDialogAvatarBitmap(bitmap)
-                    }
-                }
-            }
-        }
-        val summary = android.widget.TextView(this).apply {
-            text = binding.tvProfileIconSummary.text
-            textSize = 14f
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }
-        previewRow.addView(previewAvatarFrame)
-        previewRow.addView(summary, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        previewCard.addView(previewRow)
-        content.addView(previewCard)
-
-        fun optionButton(label: String, action: () -> Unit) =
-            com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = label
-                isAllCaps = false
-                textSize = 14f
-                minHeight = dp(46)
-                layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(8) }
-                setOnClickListener { action() }
-            }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(CoreR.string.profile_icon)
-            .setView(content)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        content.addView(optionButton(getString(CoreR.string.profile_icon_emoji)) {
-            dialog.dismiss()
-            showEmojiPicker()
-        })
-        content.addView(optionButton(getString(CoreR.string.profile_icon_image)) {
-            dialog.dismiss()
-            profileIconPicker.launch("image/*")
-        })
-        content.addView(optionButton("图片 URL…") {
-            dialog.dismiss()
-            showProfileIconUrlDialog()
-        })
-        content.addView(optionButton(getString(CoreR.string.profile_icon_use_default)) {
-            dialog.dismiss()
-            applyProfileIcon(Profile.ICON_TYPE_DEFAULT, "")
-        })
-        dialog.show()
+    private fun themedEditorColor(attr: Int, fallback: Int): Int {
+        val value = android.util.TypedValue()
+        if (!theme.resolveAttribute(attr, value, true)) return fallback
+        return if (value.resourceId != 0) androidx.core.content.ContextCompat.getColor(this, value.resourceId)
+            else value.data
     }
 
-    private fun showEmojiPicker() {
-        val content = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(24, 8, 24, 0)
+    private fun createRealNodeCardPreview(parent: ViewGroup): ItemProfileBinding {
+        val cardBinding = ItemProfileBinding.inflate(layoutInflater, parent, false)
+        cardBinding.root.apply {
+            layoutParams = (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                marginStart = 0
+                marginEnd = 0
+                topMargin = 0
+                bottomMargin = 0
+            } ?: ViewGroup.MarginLayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
         }
-        val input = TextInputEditText(this).apply {
-            hint = getString(CoreR.string.profile_icon_emoji_hint)
-            textSize = 24f
-            setSingleLine(true)
-        }
-        content.addView(input, android.widget.LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
+        return cardBinding
+    }
 
-        val presets = android.widget.GridLayout(this).apply {
-            columnCount = 5
-            rowCount = 2
-            setPadding(0, 0, 0, 0)
+    private fun snapshotProfileForPreview(draft: Profile): Profile {
+        val liveName = binding.etName.text?.toString().orEmpty().trim()
+            .ifBlank { getString(CoreR.string.profile_background_preview) }
+        val liveSsh = binding.etSshAddr.text?.toString().orEmpty().trim()
+            .ifBlank { "198.51.100.1:443" }
+        val liveProxy = binding.etProxyAddr.text?.toString().orEmpty().trim()
+            .ifBlank { liveSsh }
+        val liveUser = binding.etUser.text?.toString().orEmpty().trim()
+            .ifBlank { "root" }
+        val selectedTunnel = binding.spinnerTunnelType.text?.toString().orEmpty().trim().lowercase()
+            .takeIf { it.isNotEmpty() } ?: draft.tunnelType
+        val selectedAuth = if (binding.spinnerAuthType.text?.toString() == getString(CoreR.string.auth_key)) {
+            Profile.AUTH_TYPE_PRIVATEKEY
+        } else if (binding.spinnerAuthType.text?.toString() == getString(CoreR.string.auth_password)) {
+            Profile.AUTH_TYPE_PASSWORD
+        } else {
+            draft.authType
         }
+        return draft.copy(
+            name = liveName,
+            sshAddr = liveSsh,
+            proxyAddr = liveProxy,
+            user = liveUser,
+            tunnelType = selectedTunnel,
+            tunnelTlsEnabled = binding.switchTunnelTls.isChecked,
+            authType = selectedAuth,
+            totalTx = if (draft.totalTx > 0 || draft.totalRx > 0) draft.totalTx else 1_500_000L,
+            totalRx = if (draft.totalTx > 0 || draft.totalRx > 0) draft.totalRx else 5_400_000L,
+        )
+    }
+
+    private fun styleModeButton(
+        button: com.google.android.material.button.MaterialButton,
+        selected: Boolean,
+    ) {
+        val dp1 = resources.displayMetrics.density
+        button.isChecked = selected
+        button.alpha = 1f
+        button.strokeWidth = ((if (selected) 1.5f else 1f) * dp1).toInt()
+        button.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            themedEditorColor(
+                if (selected) com.google.android.material.R.attr.colorPrimaryContainer
+                else com.google.android.material.R.attr.colorSurface,
+                if (selected) Color.DKGRAY else Color.TRANSPARENT,
+            )
+        )
+        val fg = themedEditorColor(
+            if (selected) com.google.android.material.R.attr.colorOnPrimaryContainer
+            else com.google.android.material.R.attr.colorOnSurface,
+            Color.WHITE,
+        )
+        button.setTextColor(fg)
+        button.iconTint = android.content.res.ColorStateList.valueOf(fg)
+        button.strokeColor = android.content.res.ColorStateList.valueOf(
+            themedEditorColor(
+                if (selected) androidx.appcompat.R.attr.colorPrimary
+                else com.google.android.material.R.attr.colorOutlineVariant,
+                Color.GRAY,
+            )
+        )
+    }
+
+    private fun createEditorSectionCard(): com.google.android.material.card.MaterialCardView {
+        val density = resources.displayMetrics.density
+        return com.google.android.material.card.MaterialCardView(this).apply {
+            radius = 16f * density
+            cardElevation = 0f
+            strokeWidth = (1f * density).toInt()
+            strokeColor = themedEditorColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            setCardBackgroundColor(
+                themedEditorColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT)
+            )
+        }
+    }
+
+    private fun createValueBadge(dp: (Int) -> Int): android.widget.TextView =
+        android.widget.TextView(this).apply {
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(themedEditorColor(com.google.android.material.R.attr.colorOnSecondaryContainer, Color.WHITE))
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(99).toFloat()
+                setColor(themedEditorColor(com.google.android.material.R.attr.colorSecondaryContainer, Color.DKGRAY))
+            }
+        }
+
+    private fun styleEditorDialogButtons(
+        dialog: androidx.appcompat.app.AlertDialog,
+        positiveButton: android.widget.Button?,
+        cancelButton: android.widget.Button?,
+        dp: (Int) -> Int,
+    ) {
+        listOfNotNull(positiveButton, cancelButton).forEach { button ->
+            button.isAllCaps = false
+            button.minHeight = dp(42)
+            button.setPadding(dp(18), dp(6), dp(18), dp(6))
+        }
+        positiveButton?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                themedEditorColor(androidx.appcompat.R.attr.colorPrimary, Color.DKGRAY)
+            )
+            setTextColor(
+                themedEditorColor(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
+            )
+        }
+        cancelButton?.setTextColor(
+            themedEditorColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+        )
+    }
+
+    private fun showProfileIconOptions() {
+        iconEditorGeneration++
+        iconEditorActive = true
+        iconPickerSessionId = iconEditorGeneration
+        iconDraft = currentProfile.copy()
+
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
+        val content = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            clipToPadding = false
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+        }
+
+        val previewHeading = android.widget.TextView(this).apply {
+            text = getString(CoreR.string.profile_background_preview)
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(themedEditorColor(androidx.appcompat.R.attr.colorPrimary, Color.WHITE))
+            setPadding(dp(2), 0, 0, dp(8))
+        }
+        content.addView(previewHeading)
+
+        // 使用真实节点卡片布局（WRAP_CONTENT），高度与当前设备节点列表完全一致
+        val previewCardBinding = createRealNodeCardPreview(content)
+        content.addView(
+            previewCardBinding.root,
+            android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) },
+        )
+
+        val modeHeading = android.widget.TextView(this).apply {
+            text = getString(CoreR.string.profile_icon)
+            textSize = 12f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(themedEditorColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
+            setPadding(dp(2), 0, 0, dp(8))
+        }
+        content.addView(modeHeading)
+
+        val modeSection = createEditorSectionCard().apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+        }
+        val modeGrid = android.widget.GridLayout(this).apply {
+            columnCount = 2
+            rowCount = 2
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        val modes = listOf(
+            Triple(Profile.ICON_TYPE_DEFAULT, getString(CoreR.string.profile_icon_use_default), R.drawable.ic_person),
+            Triple(Profile.ICON_TYPE_EMOJI, getString(CoreR.string.profile_icon_emoji), R.drawable.ic_star),
+            Triple(Profile.ICON_TYPE_IMAGE, getString(CoreR.string.profile_icon_image), android.R.drawable.ic_menu_gallery),
+            Triple(Profile.ICON_TYPE_URL, "图片 URL", R.drawable.ic_link),
+        )
+        val modeButtons = mutableMapOf<String, com.google.android.material.button.MaterialButton>()
+
+        // 上下文编辑区（同一弹窗内切换，不再二次弹窗打断预览）
+        val detailCard = createEditorSectionCard().apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) }
+        }
+        val detailContent = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        detailCard.addView(detailContent)
+
+        val defaultHint = android.widget.TextView(this).apply {
+            text = getString(CoreR.string.profile_icon_default)
+            textSize = 13f
+            setTextColor(themedEditorColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
+        }
+        detailContent.addView(defaultHint)
+
+        // Emoji 内嵌区
+        val emojiPanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val emojiInput = TextInputEditText(this).apply {
+            hint = getString(CoreR.string.profile_icon_emoji_hint)
+            textSize = 20f
+            setSingleLine(true)
+            setText(if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else "")
+        }
+        val emojiField = com.google.android.material.textfield.TextInputLayout(this).apply {
+            hint = getString(CoreR.string.profile_icon_emoji_title)
+            boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+            addView(emojiInput)
+        }
+        emojiPanel.addView(emojiField)
+        val emojiPresets = android.widget.GridLayout(this).apply {
+            columnCount = 5
+            rowCount = 2
+        }
+        val emojiChipViews = mutableListOf<Pair<String, android.widget.TextView>>()
         listOf("🌐", "🇭🇰", "🇯🇵", "🇺🇸", "🇸🇬", "🇹🇼", "🇩🇪", "🇬🇧", "🚀", "⭐").forEachIndexed { index, emoji ->
             val item = android.widget.TextView(this).apply {
                 text = emoji
-                textSize = 25f
+                textSize = 22f
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
-                    setColor(Color.argb(18, 127, 127, 127))
-                }
                 setOnClickListener {
-                    input.setText(emoji)
-                    input.setSelection(input.text?.length ?: 0)
+                    emojiInput.setText(emoji)
+                    emojiInput.setSelection(emojiInput.text?.length ?: 0)
                 }
                 layoutParams = android.widget.GridLayout.LayoutParams(
                     android.widget.GridLayout.spec(index / 5),
-                    android.widget.GridLayout.spec(index % 5, 1f)
+                    android.widget.GridLayout.spec(index % 5, 1f),
                 ).apply {
                     width = 0
-                    height = dp(48)
+                    height = dp(44)
                     setMargins(dp(3), dp(3), dp(3), dp(3))
                 }
             }
-            presets.addView(item)
+            emojiChipViews += emoji to item
+            emojiPresets.addView(item)
         }
-        content.addView(presets)
+        emojiPanel.addView(emojiPresets)
+        detailContent.addView(emojiPanel)
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(CoreR.string.profile_icon_emoji_title)
-            .setView(content)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val emoji = input.text?.toString().orEmpty()
-                if (ProfileValidation.isValidEmoji(emoji)) {
-                    applyProfileIcon(Profile.ICON_TYPE_EMOJI, emoji)
-                } else {
-                    Toast.makeText(this, CoreR.string.profile_icon_invalid_emoji, Toast.LENGTH_SHORT).show()
-                }
+        // 图片 / URL 内嵌区
+        val iconImagePanel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val iconStatusRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+        }
+        val iconProgress = android.widget.ProgressBar(this).apply {
+            isIndeterminate = true
+            visibility = View.GONE
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) }
+        }
+        val iconStatusText = android.widget.TextView(this).apply {
+            textSize = 13f
+            setTextColor(themedEditorColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        iconStatusRow.addView(iconProgress)
+        iconStatusRow.addView(iconStatusText)
+        iconImagePanel.addView(iconStatusRow)
+
+        val chooseLocalIcon = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonTonalStyle,
+        ).apply {
+            text = getString(CoreR.string.profile_icon_image)
+            isAllCaps = false
+            cornerRadius = dp(12)
+            icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
+            iconPadding = dp(8)
+            minHeight = dp(44)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(44))
+            setOnClickListener {
+                iconPickerSessionId = iconEditorGeneration
+                profileIconPicker.launch("image/*")
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-        input.requestFocus()
-    }
+        }
+        iconImagePanel.addView(chooseLocalIcon)
 
-    private fun showProfileIconUrlDialog() {
-        val input = TextInputEditText(this).apply {
+        val iconUrlInput = TextInputEditText(this).apply {
             hint = "https://example.com/avatar.webp"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_DONE
             setSingleLine(true)
             setText(if (currentProfile.iconType == Profile.ICON_TYPE_URL) currentProfile.iconValue else "")
         }
-        val wrapper = com.google.android.material.textfield.TextInputLayout(this).apply {
+        val iconUrlField = com.google.android.material.textfield.TextInputLayout(this).apply {
             hint = "HTTPS 图片地址"
             boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setPadding(24, 8, 24, 0)
-            addView(input)
+            endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2)
+            addView(iconUrlInput)
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("设置节点头像 URL")
-            .setView(wrapper)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val url = input.text?.toString()?.trim().orEmpty()
-                if (ProfileValidation.isSafeAppearanceUrl(url)) {
-                    currentProfile = currentProfile.copy(
-                        iconType = Profile.ICON_TYPE_URL,
-                        iconValue = url
-                    )
-                    renderProfileIcon(currentProfile)
+        iconImagePanel.addView(iconUrlField)
+        detailContent.addView(iconImagePanel)
+
+        var iconBitmapJob: Job? = null
+        var iconBitmapGeneration = 0L
+        var requestedIconSource: String? = null
+        var loadedIconSource: String? = null
+        var loadedIconBitmap: Bitmap? = null
+        var iconLoadingRemote = false
+        var iconLoadFailed = false
+
+        lateinit var updateIconPreview: () -> Unit
+
+        fun requestIconBitmap(source: String, remote: Boolean) {
+            if (source.isBlank()) {
+                iconBitmapGeneration++
+                iconBitmapJob?.cancel()
+                iconBitmapJob = null
+                requestedIconSource = null
+                loadedIconSource = null
+                loadedIconBitmap = null
+                iconLoadingRemote = false
+                iconLoadFailed = false
+                return
+            }
+            if (loadedIconSource == source || requestedIconSource == source) return
+            val cached = if (remote) {
+                SubscriptionAppearanceManager.peekProfileIconBitmap(source)
+            } else {
+                ProfileIconManager.peekCachedBitmap(source)
+            }
+            if (cached != null) {
+                iconBitmapGeneration++
+                iconBitmapJob?.cancel()
+                iconBitmapJob = null
+                requestedIconSource = null
+                loadedIconSource = source
+                loadedIconBitmap = cached
+                iconLoadingRemote = false
+                iconLoadFailed = false
+                return
+            }
+            iconBitmapGeneration++
+            val generation = iconBitmapGeneration
+            iconBitmapJob?.cancel()
+            requestedIconSource = source
+            iconLoadingRemote = remote
+            iconLoadFailed = false
+            iconBitmapJob = lifecycleScope.launch {
+                val bitmap = withContext(Dispatchers.IO) {
+                    (if (remote) SubscriptionAppearanceManager.loadProfileIconBitmap(this@ProfileEditActivity, source)
+                    else ProfileIconManager.loadBitmap(this@ProfileEditActivity, source))
+                        ?.also { ProfileIconManager.shouldFitCenter(it) }
+                }
+                val draft = iconDraft ?: currentProfile
+                val stillSelected = if (remote) {
+                    draft.iconType == Profile.ICON_TYPE_URL && draft.iconValue == source
                 } else {
-                    Toast.makeText(this, "只接受公网 HTTPS 图片 URL", Toast.LENGTH_LONG).show()
+                    draft.iconType == Profile.ICON_TYPE_IMAGE && draft.iconValue == source
+                }
+                if (generation == iconBitmapGeneration && iconEditorActive && stillSelected) {
+                    iconLoadingRemote = false
+                    if (bitmap != null) {
+                        loadedIconSource = source
+                        loadedIconBitmap = bitmap
+                        iconLoadFailed = false
+                    } else {
+                        loadedIconSource = null
+                        loadedIconBitmap = null
+                        iconLoadFailed = remote
+                    }
+                    requestedIconSource = null
+                    updateIconPreview()
                 }
             }
+        }
+
+        val updateIconImageState: () -> Unit = {
+            val draft = iconDraft ?: currentProfile
+            val remote = draft.iconType == Profile.ICON_TYPE_URL
+            val source = draft.iconValue
+            val bitmap = loadedIconBitmap.takeIf { loadedIconSource == source }
+            iconUrlField.visibility = if (remote) View.VISIBLE else View.GONE
+            chooseLocalIcon.visibility = if (remote) View.GONE else View.VISIBLE
+            iconProgress.visibility = if (iconImportInProgress || iconLoadingRemote) View.VISIBLE else View.GONE
+            iconStatusText.text = when {
+                iconImportInProgress || iconLoadingRemote -> "正在加载图片…"
+                remote && iconLoadFailed -> "图片加载失败，请检查地址或网络"
+                bitmap != null -> getString(CoreR.string.profile_icon_image_selected)
+                remote -> "请输入公网 HTTPS 图片地址"
+                else -> getString(CoreR.string.profile_icon_image)
+            }
+            chooseLocalIcon.isEnabled = !iconImportInProgress
+            modeButtons.values.forEach { it.isEnabled = !iconImportInProgress }
+            iconApplyButton?.isEnabled = !iconImportInProgress
+        }
+
+        updateIconPreview = {
+            val draft = iconDraft ?: currentProfile
+            val isImg = draft.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL)
+            if (isImg) {
+                requestIconBitmap(draft.iconValue, draft.iconType == Profile.ICON_TYPE_URL)
+            } else {
+                requestIconBitmap("", false)
+            }
+            modeButtons.forEach { (type, button) -> styleModeButton(button, type == draft.iconType) }
+
+            defaultHint.visibility = if (draft.iconType == Profile.ICON_TYPE_DEFAULT) View.VISIBLE else View.GONE
+            emojiPanel.visibility = if (draft.iconType == Profile.ICON_TYPE_EMOJI) View.VISIBLE else View.GONE
+            iconImagePanel.visibility = if (isImg) View.VISIBLE else View.GONE
+            if (isImg) updateIconImageState()
+
+            val selectedBg = themedEditorColor(com.google.android.material.R.attr.colorPrimaryContainer, Color.DKGRAY)
+            val normalBg = themedEditorColor(com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.argb(18, 127, 127, 127))
+            val selectedStroke = themedEditorColor(androidx.appcompat.R.attr.colorPrimary, Color.GRAY)
+            emojiChipViews.forEach { (emoji, chip) ->
+                val active = draft.iconType == Profile.ICON_TYPE_EMOJI && draft.iconValue == emoji
+                chip.background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(if (active) selectedBg else normalBg)
+                    if (active) setStroke((1.5f * density).toInt().coerceAtLeast(2), selectedStroke)
+                }
+            }
+
+            val iconBmp = if (isImg) loadedIconBitmap.takeIf { loadedIconSource == draft.iconValue } else null
+            val previewProfile = snapshotProfileForPreview(draft)
+            ProfileAdapter.bindPreviewCard(
+                binding = previewCardBinding,
+                profile = previewProfile,
+                delayDisplay = getString(CoreR.string.latency_format, 42),
+                backgroundBitmap = null,
+                iconBitmap = iconBmp,
+            )
+        }
+
+        modes.forEachIndexed { index, (type, label, iconRes) ->
+            val button = com.google.android.material.button.MaterialButton(
+                this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
+            ).apply {
+                text = label
+                textSize = 13f
+                isAllCaps = false
+                cornerRadius = dp(12)
+                isCheckable = true
+                minWidth = 0
+                minHeight = dp(42)
+                icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, iconRes)
+                iconSize = dp(16)
+                iconPadding = dp(6)
+                setPadding(dp(10), 0, dp(10), 0)
+                layoutParams = android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(index / 2),
+                    android.widget.GridLayout.spec(index % 2, 1f),
+                ).apply {
+                    width = 0
+                    height = dp(42)
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                }
+                setOnClickListener {
+                    val prev = iconDraft ?: currentProfile
+                    val value = when (type) {
+                        Profile.ICON_TYPE_EMOJI -> emojiInput.text?.toString()?.takeIf { it.isNotBlank() }
+                            ?: prev.iconValue.takeIf { prev.iconType == Profile.ICON_TYPE_EMOJI }
+                            ?: "🌐"
+                        Profile.ICON_TYPE_IMAGE -> prev.iconValue.takeUnless {
+                            prev.iconType == Profile.ICON_TYPE_URL || prev.iconType == Profile.ICON_TYPE_EMOJI
+                        }.orEmpty()
+                        Profile.ICON_TYPE_URL -> iconUrlInput.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
+                            ?: prev.iconValue.takeIf { prev.iconType == Profile.ICON_TYPE_URL }.orEmpty()
+                        else -> ""
+                    }
+                    if (type == Profile.ICON_TYPE_EMOJI && emojiInput.text.isNullOrBlank()) {
+                        emojiInput.setText(value)
+                    }
+                    iconDraft = prev.copy(iconType = type, iconValue = value)
+                    updateIconPreview()
+                    if (type == Profile.ICON_TYPE_IMAGE && value.isBlank()) {
+                        iconPickerSessionId = iconEditorGeneration
+                        profileIconPicker.launch("image/*")
+                    }
+                }
+            }
+            modeButtons[type] = button
+            modeGrid.addView(button)
+        }
+        modeSection.addView(modeGrid)
+        content.addView(modeSection)
+        content.addView(detailCard)
+
+        emojiInput.doAfterTextChanged {
+            val draft = iconDraft ?: currentProfile
+            if (draft.iconType == Profile.ICON_TYPE_EMOJI) {
+                iconDraft = draft.copy(iconValue = it?.toString().orEmpty())
+                updateIconPreview()
+            }
+        }
+        iconUrlInput.doAfterTextChanged {
+            val draft = iconDraft ?: currentProfile
+            if (draft.iconType == Profile.ICON_TYPE_URL) {
+                iconDraft = draft.copy(iconValue = it?.toString()?.trim().orEmpty())
+                loadedIconSource = null
+                requestedIconSource = null
+            }
+        }
+        iconUrlInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                updateIconPreview()
+                true
+            } else false
+        }
+        iconUrlInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) updateIconPreview()
+        }
+
+        iconPreviewUpdater = { updateIconPreview() }
+        iconImageStateUpdater = { updateIconImageState() }
+        updateIconPreview()
+
+        val scrollContent = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
+            addView(content)
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(CoreR.string.profile_icon)
+            .setView(scrollContent)
+            .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            iconApplyButton = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+            val cancelButton = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)
+            styleEditorDialogButtons(dialog, iconApplyButton, cancelButton, ::dp)
+            iconApplyButton?.setOnClickListener {
+                if (iconImportInProgress) return@setOnClickListener
+                val base = iconDraft ?: currentProfile
+                val draft = when (base.iconType) {
+                    Profile.ICON_TYPE_EMOJI -> base.copy(iconValue = emojiInput.text?.toString().orEmpty())
+                    Profile.ICON_TYPE_URL -> base.copy(iconValue = iconUrlInput.text?.toString()?.trim().orEmpty())
+                    else -> base
+                }
+                when (draft.iconType) {
+                    Profile.ICON_TYPE_EMOJI -> {
+                        if (!ProfileValidation.isValidEmoji(draft.iconValue)) {
+                            Toast.makeText(this, CoreR.string.profile_icon_invalid_emoji, Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                    }
+                    Profile.ICON_TYPE_IMAGE -> {
+                        if (draft.iconValue.isBlank()) {
+                            Toast.makeText(this, CoreR.string.profile_icon_image, Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                    }
+                    Profile.ICON_TYPE_URL -> {
+                        if (!ProfileValidation.isSafeAppearanceUrl(draft.iconValue)) {
+                            Toast.makeText(this, "只接受公网 HTTPS 图片 URL", Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                    }
+                }
+                applyProfileIcon(draft.iconType, draft.iconValue)
+                dialog.dismiss()
+            }
+        }
+        dialog.setOnDismissListener {
+            iconEditorActive = false
+            iconEditorGeneration++
+            iconBitmapGeneration++
+            iconBitmapJob?.cancel()
+            iconBitmapJob = null
+            iconApplyButton = null
+            iconImageStateUpdater = null
+            iconPreviewUpdater = null
+            iconDraft = null
+        }
+        dialog.show()
+        dialog.window?.let { window ->
+            window.setLayout(
+                (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
     }
 
     private fun applyProfileIcon(type: String, value: String) {
@@ -1451,14 +1836,25 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         renderProfileIcon(currentProfile)
     }
 
-    private fun importProfileIcon(uri: Uri) {
+    private fun importProfileIcon(uri: Uri, sessionId: Long) {
+        if (iconImportInProgress) return
+        iconImportInProgress = true
         binding.btnProfileIcon.isEnabled = false
+        iconImageStateUpdater?.invoke()
         lifecycleScope.launch {
             try {
                 val digest = withContext(Dispatchers.IO) {
                     ProfileIconManager.importImage(this@ProfileEditActivity, uri)
                 }
-                applyProfileIcon(Profile.ICON_TYPE_IMAGE, digest)
+                if (iconEditorActive && sessionId == iconEditorGeneration) {
+                    iconDraft = (iconDraft ?: currentProfile).copy(
+                        iconType = Profile.ICON_TYPE_IMAGE,
+                        iconValue = digest,
+                    )
+                    iconPreviewUpdater?.invoke()
+                } else {
+                    applyProfileIcon(Profile.ICON_TYPE_IMAGE, digest)
+                }
             } catch (error: Exception) {
                 Toast.makeText(
                     this@ProfileEditActivity,
@@ -1466,7 +1862,9 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
+                iconImportInProgress = false
                 binding.btnProfileIcon.isEnabled = true
+                iconImageStateUpdater?.invoke()
             }
         }
     }
@@ -1556,175 +1954,117 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val content = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             clipToPadding = false
-            setPadding(dp(20), dp(12), dp(20), dp(16))
+            setPadding(dp(20), dp(12), dp(20), dp(12))
         }
-        fun themedColor(attr: Int, fallback: Int): Int {
-            val value = android.util.TypedValue()
-            if (!theme.resolveAttribute(attr, value, true)) return fallback
-            return if (value.resourceId != 0) androidx.core.content.ContextCompat.getColor(this, value.resourceId)
-                else value.data
-        }
+        fun themedColor(attr: Int, fallback: Int): Int = themedEditorColor(attr, fallback)
+
         val previewHeading = android.widget.TextView(this).apply {
             text = getString(CoreR.string.profile_background_preview)
-            textSize = 13f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(themedColor(com.google.android.material.R.attr.colorSecondary, Color.WHITE))
+            setTextColor(themedColor(androidx.appcompat.R.attr.colorPrimary, Color.WHITE))
             setPadding(dp(2), 0, 0, dp(8))
         }
         content.addView(previewHeading)
-        val previewWidthDp = resources.displayMetrics.widthPixels / density * 0.94f - 40f
-        val previewHeightDp = (previewWidthDp * 9f / 16f).toInt().coerceAtLeast(120)
-        val previewCard = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(18).toFloat()
-            cardElevation = dp(2).toFloat()
-            strokeWidth = dp(1)
-            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
-            clipToOutline = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(previewHeightDp)).apply { bottomMargin = dp(18) }
-        }
-        val frame = android.widget.FrameLayout(this)
-        val previewImage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            visibility = View.GONE
-        }
-        val scrim = View(this).apply { setBackgroundColor(Color.BLACK); alpha = ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA / 255f; visibility = View.GONE }
-        val previewText = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-        val previewAvatarFrame = android.widget.FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(48, 255, 255, 255))
-                setStroke(dp(1), Color.argb(100, 255, 255, 255))
-            }
-            clipToOutline = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(12) }
-        }
-        val initialAvatarText = binding.etName.text?.toString()?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
-            ?: currentProfile.name.trim().firstOrNull()?.uppercaseChar()?.toString()
-            ?: "S"
-        val previewAvatar = android.widget.TextView(this).apply {
-            text = if (currentProfile.iconType == Profile.ICON_TYPE_EMOJI) currentProfile.iconValue else initialAvatarText
-            textSize = 22f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }
-        val previewAvatarImage = android.widget.ImageView(this).apply {
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            visibility = View.GONE
-        }
-        previewAvatarFrame.addView(previewAvatar, android.widget.FrameLayout.LayoutParams(-1, -1))
-        previewAvatarFrame.addView(previewAvatarImage, android.widget.FrameLayout.LayoutParams(-1, -1))
-        val previewDetails = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val previewTitle = android.widget.TextView(this).apply {
-            text = binding.etName.text?.toString().orEmpty().ifBlank { getString(CoreR.string.profile_background_preview) }
-            textSize = 16f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }
-        val previewAddress = android.widget.TextView(this).apply {
-            text = binding.etSshAddr.text?.toString().orEmpty()
-            textSize = 12f
-            alpha = 0.86f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
-        }
-        previewDetails.addView(previewTitle)
-        previewDetails.addView(previewAddress)
-        previewText.addView(previewAvatarFrame)
-        previewText.addView(previewDetails, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        frame.addView(previewImage, android.widget.FrameLayout.LayoutParams(-1, -1))
-        frame.addView(scrim, android.widget.FrameLayout.LayoutParams(-1, -1))
-        frame.addView(previewText, android.widget.FrameLayout.LayoutParams(-1, -1))
-        previewCard.addView(frame)
-        content.addView(previewCard)
+
+        // 使用真实节点卡片布局（WRAP_CONTENT），高度与当前设备节点列表完全一致
+        val previewCardBinding = createRealNodeCardPreview(content)
+        content.addView(
+            previewCardBinding.root,
+            android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) },
+        )
 
         lateinit var updatePreview: () -> Unit
         val modeHeading = android.widget.TextView(this).apply {
             text = getString(CoreR.string.profile_background_customize)
-            textSize = 13f
+            textSize = 12f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
             setPadding(dp(2), 0, 0, dp(8))
         }
         content.addView(modeHeading)
-        val modeSection = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1)
-            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
-            setCardBackgroundColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+
+        val modeSection = createEditorSectionCard().apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
         }
-        val modeGrid = android.widget.GridLayout(this).apply {
-            columnCount = 2
-            rowCount = 3
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            useDefaultMargins = false
+        val modeRows = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        val modes = listOf(
-            Profile.BACKGROUND_TYPE_DEFAULT to getString(CoreR.string.profile_background_default),
-            Profile.BACKGROUND_TYPE_SOLID to getString(CoreR.string.profile_background_solid),
-            Profile.BACKGROUND_TYPE_GRADIENT to getString(CoreR.string.profile_background_gradient),
-            Profile.BACKGROUND_TYPE_IMAGE to getString(CoreR.string.profile_background_image),
-            Profile.BACKGROUND_TYPE_URL to "网络图片 URL"
+        val modeRow1 = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+        }
+        val modeRow2 = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+        }
+        val row1Modes = listOf(
+            Triple(Profile.BACKGROUND_TYPE_DEFAULT, getString(CoreR.string.profile_background_default), null),
+            Triple(Profile.BACKGROUND_TYPE_SOLID, getString(CoreR.string.profile_background_solid), R.drawable.ic_palette),
+            Triple(Profile.BACKGROUND_TYPE_GRADIENT, getString(CoreR.string.profile_background_gradient), R.drawable.ic_palette),
+        )
+        val row2Modes = listOf(
+            Triple(Profile.BACKGROUND_TYPE_IMAGE, getString(CoreR.string.profile_background_image), android.R.drawable.ic_menu_gallery),
+            Triple(Profile.BACKGROUND_TYPE_URL, "网络图片 URL", R.drawable.ic_link),
         )
         val modeButtons = mutableMapOf<String, com.google.android.material.button.MaterialButton>()
-        modes.forEachIndexed { index, (type, label) ->
-            val button = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = when (type) {
-                    Profile.BACKGROUND_TYPE_DEFAULT -> "◉  $label"
-                    Profile.BACKGROUND_TYPE_SOLID -> "●  $label"
-                    Profile.BACKGROUND_TYPE_GRADIENT -> "◒  $label"
-                    Profile.BACKGROUND_TYPE_URL -> "↗  $label"
-                    else -> "▧  $label"
-                }
-                textSize = 13f
-                isAllCaps = false
-                cornerRadius = dp(12)
-                isCheckable = true
-                minWidth = 0
-                minHeight = dp(44)
-                setPadding(dp(8), 0, dp(8), 0)
-                layoutParams = android.widget.GridLayout.LayoutParams(
-                    android.widget.GridLayout.spec(index / 2),
-                    android.widget.GridLayout.spec(index % 2, 1f)
+
+        fun addModeButtonsToRow(
+            row: android.widget.LinearLayout,
+            items: List<Triple<String, String, Int?>>,
+        ) {
+            items.forEachIndexed { idx, (type, label, iconRes) ->
+                val button = com.google.android.material.button.MaterialButton(
+                    this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
                 ).apply {
-                    width = 0
-                    height = dp(44)
-                    setMargins(dp(4), dp(4), dp(4), dp(4))
-                }
-                setOnClickListener {
-                    val previous = backgroundDraft ?: currentProfile
-                    val source = when (type) {
-                        Profile.BACKGROUND_TYPE_IMAGE ->
-                            previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_URL }.orEmpty()
-                        Profile.BACKGROUND_TYPE_URL ->
-                            previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
-                        else -> previous.backgroundImageHash
+                    text = label
+                    textSize = 12.5f
+                    isAllCaps = false
+                    cornerRadius = dp(12)
+                    isCheckable = true
+                    minWidth = 0
+                    minHeight = dp(40)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    if (iconRes != null) {
+                        icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, iconRes)
+                        iconSize = dp(15)
+                        iconPadding = dp(5)
                     }
-                    backgroundDraft = previous.copy(
-                        backgroundType = type,
-                        backgroundImageHash = source,
-                        backgroundFocusX = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusX,
-                        backgroundFocusY = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusY
-                    )
-                    updatePreview()
-                    if (type == Profile.BACKGROUND_TYPE_IMAGE && source.isBlank()) {
-                        launchProfileBackgroundPicker()
+                    setPadding(dp(8), 0, dp(8), 0)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                        if (idx < items.lastIndex) marginEnd = dp(6)
+                    }
+                    setOnClickListener {
+                        val previous = backgroundDraft ?: currentProfile
+                        val source = when (type) {
+                            Profile.BACKGROUND_TYPE_IMAGE ->
+                                previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_URL }.orEmpty()
+                            Profile.BACKGROUND_TYPE_URL ->
+                                previous.backgroundImageHash.takeUnless { previous.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty()
+                            else -> previous.backgroundImageHash
+                        }
+                        backgroundDraft = previous.copy(
+                            backgroundType = type,
+                            backgroundImageHash = source,
+                            backgroundFocusX = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusX,
+                            backgroundFocusY = if (type == Profile.BACKGROUND_TYPE_URL) 0.5f else previous.backgroundFocusY,
+                        )
+                        updatePreview()
+                        if (type == Profile.BACKGROUND_TYPE_IMAGE && source.isBlank()) {
+                            launchProfileBackgroundPicker()
+                        }
                     }
                 }
+                modeButtons[type] = button
+                row.addView(button)
             }
-            modeButtons[type] = button
-            modeGrid.addView(button)
         }
-        modeSection.addView(modeGrid)
+        addModeButtonsToRow(modeRow1, row1Modes)
+        addModeButtonsToRow(modeRow2, row2Modes)
+        modeRows.addView(modeRow1)
+        modeRows.addView(modeRow2)
+        modeSection.addView(modeRows)
         content.addView(modeSection)
 
         fun colorInput(initial: String) = TextInputEditText(this).apply {
@@ -1746,56 +2086,71 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             addView(endColor)
         }
         // Keep color-only controls together so image mode can hide the whole palette.
-        val colorControlsPanel = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1)
-            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
-            setCardBackgroundColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
+        val colorControlsPanel = createEditorSectionCard().apply {
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(4)
                 bottomMargin = dp(12)
             }
         }
         val colorControlsContent = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         val colorRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         }
         colorRow.addView(startColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         colorRow.addView(endColorField, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         colorControlsContent.addView(colorRow)
+
         var paletteTarget = 0
         val paletteTargetRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(2))
+            setPadding(0, 0, 0, dp(4))
         }
         lateinit var endTarget: com.google.android.material.button.MaterialButton
-        val startTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+        lateinit var startTarget: com.google.android.material.button.MaterialButton
+        startTarget = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
+        ).apply {
             text = getString(CoreR.string.profile_background_color_start)
             isAllCaps = false
-            textSize = 11f
+            textSize = 12f
+            cornerRadius = dp(10)
+            minHeight = dp(36)
             isCheckable = true
             isChecked = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) }
-            setOnClickListener { paletteTarget = 0; isChecked = true; endTarget.isChecked = false }
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(8) }
+            setOnClickListener {
+                paletteTarget = 0
+                styleModeButton(startTarget, true)
+                styleModeButton(endTarget, false)
+                updatePreview()
+            }
         }
-        endTarget = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+        endTarget = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
+        ).apply {
             text = getString(CoreR.string.profile_background_color_end)
             isAllCaps = false
-            textSize = 11f
+            textSize = 12f
+            cornerRadius = dp(10)
+            minHeight = dp(36)
             isCheckable = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(38), 1f)
-            setOnClickListener { paletteTarget = 1; isChecked = true; startTarget.isChecked = false }
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(36), 1f)
+            setOnClickListener {
+                paletteTarget = 1
+                styleModeButton(endTarget, true)
+                styleModeButton(startTarget, false)
+                updatePreview()
+            }
         }
         paletteTargetRow.addView(startTarget)
         paletteTargetRow.addView(endTarget)
         colorControlsContent.addView(paletteTargetRow)
+
         val paletteScroll = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -1803,78 +2158,93 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val paletteRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(8), dp(2), dp(8))
+            setPadding(dp(2), dp(8), dp(2), dp(6))
         }
+        val swatchViews = mutableListOf<Pair<String, View>>()
         listOf(
             "#2563EB", "#0F766E", "#7C3AED", "#BE123C", "#B45309",
             "#1E293B", "#0F172A", "#312E81", "#065F46", "#831843",
-            "#334155", "#64748B", "#0891B2", "#65A30D"
+            "#334155", "#64748B", "#0891B2", "#65A30D",
         ).forEach { hex ->
             val swatch = View(this).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor(hex))
-                    setStroke(dp(1), Color.GRAY)
-                }
                 contentDescription = hex
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { if (paletteTarget == 0) startColor.setText(hex) else endColor.setText(hex) }
-                layoutParams = android.widget.LinearLayout.LayoutParams(dp(32), dp(32)).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams(dp(34), dp(34)).apply {
                     marginEnd = dp(10)
                 }
             }
+            swatchViews += hex to swatch
             paletteRow.addView(swatch)
         }
         paletteScroll.addView(paletteRow)
         colorControlsContent.addView(paletteScroll)
-        val angleLabel = android.widget.TextView(this).apply { textSize = 12f; setPadding(0, dp(8), 0, 0) }
-        val angle = android.widget.SeekBar(this).apply { max = 360; progress = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360) }
-        colorControlsContent.addView(angleLabel)
+
+        val angleHeaderRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        val angleLabel = android.widget.TextView(this).apply {
+            textSize = 12f
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val angleValueBadge = createValueBadge(::dp)
+        angleHeaderRow.addView(angleLabel)
+        angleHeaderRow.addView(angleValueBadge)
+        val angle = Slider(this).apply {
+            valueFrom = 0f
+            valueTo = 360f
+            value = (backgroundDraft?.backgroundGradientAngle ?: 135).coerceIn(0, 360).toFloat()
+            labelBehavior = com.google.android.material.slider.LabelFormatter.LABEL_GONE
+        }
+        colorControlsContent.addView(angleHeaderRow)
         colorControlsContent.addView(angle)
         colorControlsPanel.addView(colorControlsContent)
         content.addView(colorControlsPanel)
-        val chooseImage = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = getString(CoreR.string.profile_background_choose_image)
-            isAllCaps = false
-            cornerRadius = dp(14)
-            icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
-            iconPadding = dp(10)
-            minHeight = dp(48)
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, dp(44))
-            setOnClickListener { launchProfileBackgroundPicker() }
-        }
 
-        val imagePanel = com.google.android.material.card.MaterialCardView(this).apply {
-            radius = dp(16).toFloat()
-            cardElevation = 0f
-            strokeWidth = dp(1)
-            strokeColor = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
-            setCardBackgroundColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
+        val imagePanel = createEditorSectionCard().apply {
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(12)
                 bottomMargin = dp(12)
             }
         }
-        val imageRow = android.widget.LinearLayout(this).apply {
+        val imagePanelContent = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        val imageHeaderRow = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         }
         val imageThumb = android.widget.ImageView(this).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             background = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
+                cornerRadius = dp(10).toFloat()
                 setColor(themedColor(com.google.android.material.R.attr.colorSurfaceVariant, Color.DKGRAY))
             }
             clipToOutline = true
-            layoutParams = android.widget.LinearLayout.LayoutParams(dp(76), dp(64)).apply { marginEnd = dp(12) }
+            visibility = View.GONE
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(56), dp(42)).apply { marginEnd = dp(12) }
         }
-         val imageDetails = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+        val imageProgress = android.widget.ProgressBar(this).apply {
+            isIndeterminate = true
+            visibility = View.GONE
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) }
+        }
+        val imageStatus = android.widget.TextView(this).apply {
+            textSize = 13f
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+            maxLines = 2
             layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
         }
+        imageHeaderRow.addView(imageThumb)
+        imageHeaderRow.addView(imageProgress)
+        imageHeaderRow.addView(imageStatus)
+        imagePanelContent.addView(imageHeaderRow)
+
         val backgroundUrlInput = TextInputEditText(this).apply {
             hint = "https://example.com/background.webp"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -1885,69 +2255,95 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         val backgroundUrlField = com.google.android.material.textfield.TextInputLayout(this).apply {
             hint = "HTTPS 背景图片地址"
             boxBackgroundMode = com.google.android.material.textfield.TextInputLayout.BOX_BACKGROUND_OUTLINE
+            endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2)
             addView(backgroundUrlInput)
         }
-        val imageStatus = android.widget.TextView(this).apply {
-            textSize = 13f
-            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
-            maxLines = 2
+        imagePanelContent.addView(backgroundUrlField)
+
+        val imageActionsRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-         val imageProgress = android.widget.ProgressBar(this).apply {
-            isIndeterminate = true
-            visibility = View.GONE
-            layoutParams = android.widget.LinearLayout.LayoutParams(dp(28), dp(28)).apply { topMargin = dp(6) }
-        }
-        imageDetails.addView(imageStatus)
-        imageDetails.addView(imageProgress)
-        imageDetails.addView(chooseImage)
-        imageDetails.addView(backgroundUrlField)
-        val clearImage = com.google.android.material.button.MaterialButton(
-            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+        val chooseImage = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonTonalStyle,
         ).apply {
-            text = "×"
-            textSize = 20f
-            minWidth = dp(40)
-            contentDescription = getString(CoreR.string.profile_background_default)
+            text = getString(CoreR.string.profile_background_choose_image)
+            isAllCaps = false
+            cornerRadius = dp(12)
+            icon = androidx.core.content.ContextCompat.getDrawable(this@ProfileEditActivity, android.R.drawable.ic_menu_gallery)
+            iconPadding = dp(8)
+            minHeight = dp(42)
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, dp(42), 1f)
+            setOnClickListener { launchProfileBackgroundPicker() }
+        }
+        val clearImage = com.google.android.material.button.MaterialButton(
+            this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
+        ).apply {
+            text = getString(CoreR.string.profile_background_default)
+            isAllCaps = false
+            cornerRadius = dp(12)
+            minHeight = dp(42)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-2, dp(42)).apply { marginStart = dp(8) }
             setOnClickListener {
                 backgroundDraft = (backgroundDraft ?: currentProfile).copy(
                     backgroundType = Profile.BACKGROUND_TYPE_DEFAULT,
-                    backgroundImageHash = ""
+                    backgroundImageHash = "",
                 )
                 updatePreview()
             }
         }
-        imageRow.addView(imageThumb)
-        imageRow.addView(imageDetails)
-        imageRow.addView(clearImage)
-        imagePanel.addView(imageRow)
+        imageActionsRow.addView(chooseImage)
+        imageActionsRow.addView(clearImage)
+        imagePanelContent.addView(imageActionsRow)
+        imagePanel.addView(imagePanelContent)
         content.addView(imagePanel)
 
-        val focusControls = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
-                setColor(themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT))
-            }
+        val focusControls = createEditorSectionCard().apply {
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(10)
-                bottomMargin = dp(10)
+                bottomMargin = dp(4)
             }
         }
-        val focusXLabel = android.widget.TextView(this).apply { textSize = 12f }
-        val focusX = android.widget.SeekBar(this).apply {
-            max = 100
-            progress = ((backgroundDraft?.backgroundFocusX ?: 0.5f) * 100).toInt().coerceIn(0, 100)
+        val focusControlsContent = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(10))
         }
-        val focusYLabel = android.widget.TextView(this).apply { textSize = 12f }
-        val focusY = android.widget.SeekBar(this).apply {
-            max = 100
-            progress = ((backgroundDraft?.backgroundFocusY ?: 0.5f) * 100).toInt().coerceIn(0, 100)
+        fun createFocusHeaderRow(labelView: android.widget.TextView, badge: android.widget.TextView) =
+            android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(labelView, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+                addView(badge)
+            }
+        val focusXLabel = android.widget.TextView(this).apply {
+            textSize = 12f
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
         }
-        focusControls.addView(focusXLabel)
-        focusControls.addView(focusX)
-        focusControls.addView(focusYLabel)
-        focusControls.addView(focusY)
+        val focusXBadge = createValueBadge(::dp)
+        val focusX = Slider(this).apply {
+            valueFrom = 0f
+            valueTo = 100f
+            value = ((backgroundDraft?.backgroundFocusX ?: 0.5f) * 100f).coerceIn(0f, 100f)
+            labelBehavior = com.google.android.material.slider.LabelFormatter.LABEL_GONE
+        }
+        val focusYLabel = android.widget.TextView(this).apply {
+            textSize = 12f
+            setTextColor(themedColor(com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
+        }
+        val focusYBadge = createValueBadge(::dp)
+        val focusY = Slider(this).apply {
+            valueFrom = 0f
+            valueTo = 100f
+            value = ((backgroundDraft?.backgroundFocusY ?: 0.5f) * 100f).coerceIn(0f, 100f)
+            labelBehavior = com.google.android.material.slider.LabelFormatter.LABEL_GONE
+        }
+        focusControlsContent.addView(createFocusHeaderRow(focusXLabel, focusXBadge))
+        focusControlsContent.addView(focusX)
+        focusControlsContent.addView(createFocusHeaderRow(focusYLabel, focusYBadge).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
+        })
+        focusControlsContent.addView(focusY)
+        focusControls.addView(focusControlsContent)
         content.addView(focusControls)
 
         fun parseColor(value: String, fallback: Int): Int =
@@ -2031,9 +2427,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == hash }
             imagePanel.visibility = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) View.VISIBLE else View.GONE
             backgroundUrlField.visibility = if (remote) View.VISIBLE else View.GONE
+            imageActionsRow.visibility = if (remote) View.GONE else View.VISIBLE
             chooseImage.visibility = if (remote) View.GONE else View.VISIBLE
             imageThumb.setImageBitmap(bitmap)
-            imageThumb.visibility = if (bitmap != null) View.VISIBLE else View.INVISIBLE
+            imageThumb.visibility = if (!remote && bitmap != null) View.VISIBLE else View.GONE
             imageStatus.text = when {
                 backgroundImportInProgress || backgroundLoadingRemote -> "正在加载图片…"
                 remote && backgroundLoadFailed -> "图片加载失败，请检查地址或网络"
@@ -2044,156 +2441,23 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             imageProgress.visibility = if (backgroundImportInProgress || backgroundLoadingRemote) View.VISIBLE else View.GONE
             chooseImage.isEnabled = !backgroundImportInProgress
             modeButtons.values.forEach { it.isEnabled = !backgroundImportInProgress }
-            clearImage.visibility = if (bitmap != null || (remote && hash.isNotBlank())) View.VISIBLE else View.INVISIBLE
+            clearImage.visibility = if (!remote && bitmap != null) View.VISIBLE else View.GONE
             backgroundApplyButton?.isEnabled = !backgroundImportInProgress
         }
-        updatePreview = {
-            val draft = backgroundDraft ?: currentProfile
-            requestBackgroundBitmap(
-                if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash
-                else draft.backgroundImageHash.takeIf { draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty(),
-                draft.backgroundType == Profile.BACKGROUND_TYPE_URL
-            )
-            updateImagePanel()
-            val liveName = binding.etName.text?.toString().orEmpty()
-            previewTitle.text = liveName.ifBlank { getString(CoreR.string.profile_background_preview) }
-            previewAddress.text = binding.etSshAddr.text?.toString().orEmpty()
-            if (currentProfile.iconType != Profile.ICON_TYPE_EMOJI) {
-                previewAvatar.text = liveName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "S"
-            } else {
-                previewAvatar.text = currentProfile.iconValue
-            }
-            val showColorControls = draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID ||
-                draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE
-            paletteTargetRow.visibility = if (showColorControls) View.VISIBLE else View.GONE
-            modeButtons.forEach { (type, button) ->
-                val selected = type == draft.backgroundType
-                button.isChecked = selected
-                button.alpha = 1f
-                button.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                    themedColor(
-                        if (selected) com.google.android.material.R.attr.colorPrimaryContainer
-                        else com.google.android.material.R.attr.colorSurface,
-                        if (selected) Color.DKGRAY else Color.TRANSPARENT
-                    )
-                )
-                button.setTextColor(
-                    themedColor(
-                        if (selected) com.google.android.material.R.attr.colorOnPrimaryContainer
-                        else com.google.android.material.R.attr.colorOnSurface,
-                        Color.WHITE
-                    )
-                )
-                button.strokeColor = android.content.res.ColorStateList.valueOf(
-                    themedColor(
-                        if (selected) com.google.android.material.R.attr.colorSecondary
-                        else com.google.android.material.R.attr.colorOutline,
-                        Color.GRAY
-                    )
-                )
-            }
-            val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            if (!gradient) {
-                paletteTarget = 0
-                startTarget.isChecked = true
-                endTarget.isChecked = false
-            }
-            endTarget.isEnabled = gradient
-            endTarget.visibility = if (gradient) View.VISIBLE else View.GONE
-            endTarget.alpha = if (gradient) 1f else 0.48f
-            (startTarget.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                width = if (gradient) 0 else -1
-                weight = if (gradient) 1f else 0f
-            }.also { startTarget.layoutParams = it }
-            colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
-            endColorField.visibility = if (gradient) View.VISIBLE else View.GONE
-            (startColorField.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                width = if (gradient) 0 else -1
-                weight = if (gradient) 1f else 0f
-            }.also { startColorField.layoutParams = it }
-            angleLabel.visibility = if (gradient) View.VISIBLE else View.GONE
-            angle.visibility = if (gradient) View.VISIBLE else View.GONE
-            chooseImage.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
-            angleLabel.text = getString(CoreR.string.profile_background_angle, angle.progress)
-            val fallback = runCatching {
-                val value = android.util.TypedValue()
-                theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, value, true)
-                value.data
-            }.getOrDefault(Color.DKGRAY)
-            val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
-            val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
-            focusControls.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
-            focusXLabel.text = getString(CoreR.string.profile_background_focus_horizontal, focusX.progress)
-            focusYLabel.text = getString(CoreR.string.profile_background_focus_vertical, focusY.progress)
-            ProfileBackgroundManager.setFocusCrop(previewImage, null)
-            when (draft.backgroundType) {
-                Profile.BACKGROUND_TYPE_SOLID -> {
-                    previewCard.setCardBackgroundColor(start)
-                    previewImage.visibility = View.GONE
-                    scrim.visibility = View.GONE
-                }
-                Profile.BACKGROUND_TYPE_GRADIENT -> {
-                    previewCard.setCardBackgroundColor(Color.TRANSPARENT)
-                    previewImage.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, angle.progress))
-                    previewImage.visibility = View.VISIBLE
-                    scrim.visibility = View.GONE
-                }
-                Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
-                    val imageSource = draft.backgroundImageHash
-                    val bitmap = loadedBackgroundBitmap.takeIf { loadedBackgroundHash == imageSource }
-                    if (bitmap != null) {
-                        previewCard.setCardBackgroundColor(Color.TRANSPARENT)
-                        ProfileBackgroundManager.setFocusCrop(
-                            previewImage, bitmap,
-                            if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f else draft.backgroundFocusX,
-                            if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f else draft.backgroundFocusY
-                        )
-                        previewImage.visibility = View.VISIBLE
-                        scrim.visibility = View.VISIBLE
-                    } else {
-                        previewCard.setCardBackgroundColor(fallback)
-                        previewImage.visibility = View.GONE
-                        scrim.visibility = View.GONE
-                    }
-                }
-                else -> {
-                    previewCard.setCardBackgroundColor(fallback)
-                    previewImage.visibility = View.GONE
-                    scrim.visibility = View.GONE
-                }
-            }
-            val gradientMode = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-            val imageReady = draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) &&
-                loadedBackgroundHash == draft.backgroundImageHash &&
-                loadedBackgroundBitmap != null
-            val textColor = if (imageReady) Color.WHITE
-                else ProfileBackgroundContrast.textColor(start, end, gradientMode)
-            previewTitle.setTextColor(textColor)
-            previewAddress.setTextColor(textColor)
-        }
-        if ((currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue.isNotBlank()) ||
-            (currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue.isNotBlank())
+
+        var loadedCardAvatarBitmap: Bitmap? = null
+        if (currentProfile.iconType in setOf(Profile.ICON_TYPE_IMAGE, Profile.ICON_TYPE_URL) &&
+            currentProfile.iconValue.isNotBlank()
         ) {
             val remoteIcon = currentProfile.iconType == Profile.ICON_TYPE_URL
             val iconSource = currentProfile.iconValue
-            fun showEditorPreviewAvatar(bitmap: Bitmap) {
-                previewAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-                    android.widget.ImageView.ScaleType.FIT_CENTER
-                } else {
-                    android.widget.ImageView.ScaleType.CENTER_CROP
-                }
-                previewAvatarImage.setImageBitmap(bitmap)
-                previewAvatarImage.visibility = View.VISIBLE
-                previewAvatar.visibility = View.GONE
-            }
             val cachedIcon = if (remoteIcon) {
                 SubscriptionAppearanceManager.peekProfileIconBitmap(iconSource)
             } else {
                 ProfileIconManager.peekCachedBitmap(iconSource)
             }
             if (cachedIcon != null) {
-                showEditorPreviewAvatar(cachedIcon)
+                loadedCardAvatarBitmap = cachedIcon
             } else {
                 lifecycleScope.launch {
                     val bitmap = withContext(Dispatchers.IO) {
@@ -2201,13 +2465,96 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                         else ProfileIconManager.loadBitmap(this@ProfileEditActivity, iconSource))
                             ?.also { ProfileIconManager.shouldFitCenter(it) }
                     }
-                    val stillSelected = if (remoteIcon) currentProfile.iconType == Profile.ICON_TYPE_URL && currentProfile.iconValue == iconSource
-                        else currentProfile.iconType == Profile.ICON_TYPE_IMAGE && currentProfile.iconValue == iconSource
-                    if (stillSelected && bitmap != null && backgroundEditorActive) {
-                        showEditorPreviewAvatar(bitmap)
+                    if (bitmap != null && backgroundEditorActive) {
+                        loadedCardAvatarBitmap = bitmap
+                        updatePreview()
                     }
                 }
             }
+        }
+
+        updatePreview = {
+            val draft = backgroundDraft ?: currentProfile
+            requestBackgroundBitmap(
+                if (draft.backgroundType == Profile.BACKGROUND_TYPE_URL) draft.backgroundImageHash
+                else draft.backgroundImageHash.takeIf { draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE }.orEmpty(),
+                draft.backgroundType == Profile.BACKGROUND_TYPE_URL,
+            )
+            updateImagePanel()
+            val showColorControls = draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID ||
+                draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE
+            paletteTargetRow.visibility = if (showColorControls) View.VISIBLE else View.GONE
+            modeButtons.forEach { (type, button) -> styleModeButton(button, type == draft.backgroundType) }
+
+            val gradient = draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            if (!gradient) {
+                paletteTarget = 0
+            }
+            styleModeButton(startTarget, paletteTarget == 0)
+            styleModeButton(endTarget, paletteTarget == 1)
+            endTarget.isEnabled = gradient
+            endTarget.visibility = if (gradient) View.VISIBLE else View.GONE
+            (startTarget.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (gradient) 0 else -1
+                weight = if (gradient) 1f else 0f
+                marginEnd = if (gradient) dp(8) else 0
+            }.also { startTarget.layoutParams = it }
+            colorRow.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID || gradient) View.VISIBLE else View.GONE
+            endColorField.visibility = if (gradient) View.VISIBLE else View.GONE
+            (startColorField.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (gradient) 0 else -1
+                weight = if (gradient) 1f else 0f
+                marginEnd = if (gradient) dp(8) else 0
+            }.also { startColorField.layoutParams = it }
+            angleHeaderRow.visibility = if (gradient) View.VISIBLE else View.GONE
+            angle.visibility = if (gradient) View.VISIBLE else View.GONE
+            val angleDeg = angle.value.toInt()
+            angleLabel.text = getString(CoreR.string.profile_background_angle, angleDeg).substringBefore("：").substringBefore(":")
+            angleValueBadge.text = "$angleDeg°"
+
+            val activeHex = (if (paletteTarget == 0) startColor.text?.toString() else endColor.text?.toString())
+                ?.trim()?.uppercase().orEmpty()
+            val primaryRing = themedColor(androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
+            val outlineIdle = themedColor(com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            swatchViews.forEach { (hex, view) ->
+                val active = hex.equals(activeHex, ignoreCase = true)
+                view.background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor(hex))
+                    setStroke(dp(if (active) 3 else 1), if (active) primaryRing else outlineIdle)
+                }
+                view.scaleX = if (active) 1.12f else 1f
+                view.scaleY = if (active) 1.12f else 1f
+            }
+
+            focusControls.visibility = if (draft.backgroundType == Profile.BACKGROUND_TYPE_IMAGE) View.VISIBLE else View.GONE
+            val fxPct = focusX.value.toInt()
+            val fyPct = focusY.value.toInt()
+            focusXLabel.text = getString(CoreR.string.profile_background_focus_horizontal, fxPct).substringBefore("：").substringBefore(":")
+            focusXBadge.text = "$fxPct%"
+            focusYLabel.text = getString(CoreR.string.profile_background_focus_vertical, fyPct).substringBefore("：").substringBefore(":")
+            focusYBadge.text = "$fyPct%"
+
+            val fallback = themedColor(com.google.android.material.R.attr.colorSurfaceContainerLow, Color.DKGRAY)
+            val start = parseColor(startColor.text?.toString().orEmpty(), parseColor(draft.backgroundColor, fallback))
+            val end = parseColor(endColor.text?.toString().orEmpty(), parseColor(draft.backgroundColorEnd, fallback))
+            val normalizedDraft = draft.copy(
+                backgroundColor = String.format("#%06X", 0xFFFFFF and start),
+                backgroundColorEnd = String.format("#%06X", 0xFFFFFF and end),
+                backgroundGradientAngle = angleDeg,
+            )
+            val bgBmp = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) {
+                loadedBackgroundBitmap.takeIf { loadedBackgroundHash == draft.backgroundImageHash }
+            } else null
+
+            ProfileAdapter.bindPreviewCard(
+                binding = previewCardBinding,
+                profile = snapshotProfileForPreview(normalizedDraft),
+                delayDisplay = getString(CoreR.string.latency_format, 42),
+                backgroundBitmap = bgBmp,
+                iconBitmap = loadedCardAvatarBitmap,
+            )
         }
         backgroundPreviewUpdater = { updatePreview() }
         backgroundImageStateUpdater = { updateImagePanel() }
@@ -2219,42 +2566,41 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundColorEnd = it?.toString()?.trim().orEmpty())
             updatePreview()
         }
-        focusX.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusX = progress / 100f)
-                updatePreview()
-            }
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+        focusX.addOnChangeListener { _, value, _ ->
+            backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusX = value / 100f)
+            updatePreview()
+        }
+        focusX.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) = Unit
+            override fun onStopTrackingTouch(slider: Slider) {
                 val uri = backgroundSourceUri ?: return
                 if (!backgroundEditorActive || backgroundImportInProgress ||
                     backgroundDraft?.backgroundType != Profile.BACKGROUND_TYPE_IMAGE
                 ) return
                 importProfileBackground(uri, backgroundEditorGeneration)
-                // The selected focal point is now baked into the cropped 16:9 pixels.
-                focusX.progress = 50
-                focusY.progress = 50
+                focusX.value = 50f
+                focusY.value = 50f
             }
         })
-        focusY.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusY = progress / 100f)
-                updatePreview()
-            }
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+        focusY.addOnChangeListener { _, value, _ ->
+            backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundFocusY = value / 100f)
+            updatePreview()
+        }
+        focusY.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) = Unit
+            override fun onStopTrackingTouch(slider: Slider) {
                 val uri = backgroundSourceUri ?: return
                 if (!backgroundEditorActive || backgroundImportInProgress ||
                     backgroundDraft?.backgroundType != Profile.BACKGROUND_TYPE_IMAGE
                 ) return
                 importProfileBackground(uri, backgroundEditorGeneration)
-                focusX.progress = 50
-                focusY.progress = 50
+                focusX.value = 50f
+                focusY.value = 50f
             }
         })
         backgroundFocusResetter = {
-            focusX.progress = 50
-            focusY.progress = 50
+            focusX.value = 50f
+            focusY.value = 50f
         }
         backgroundUrlInput.doAfterTextChanged {
             val draft = backgroundDraft ?: currentProfile
@@ -2273,14 +2619,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         backgroundUrlInput.setOnFocusChangeListener { _, hasFocus ->
             if (!hasFocus) updatePreview()
         }
-        angle.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = progress)
-                updatePreview()
-            }
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
-        })
+        angle.addOnChangeListener { _, value, _ ->
+            backgroundDraft = (backgroundDraft ?: currentProfile).copy(backgroundGradientAngle = value.toInt())
+            updatePreview()
+        }
         updatePreview()
 
         val scrollContent = android.widget.ScrollView(this).apply {
@@ -2299,17 +2641,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         dialog.setOnShowListener {
             backgroundApplyButton = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
             val cancelButton = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)
-            listOfNotNull(backgroundApplyButton, cancelButton).forEach { button ->
-                button.isAllCaps = false
-                button.minHeight = dp(44)
-                button.setPadding(dp(18), dp(8), dp(18), dp(8))
-            }
-            backgroundApplyButton?.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                themedColor(com.google.android.material.R.attr.colorSecondary, Color.DKGRAY)
-            )
-            backgroundApplyButton?.setTextColor(
-                themedColor(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
-            )
+            styleEditorDialogButtons(dialog, backgroundApplyButton, cancelButton, ::dp)
             backgroundApplyButton?.setOnClickListener {
                 if (backgroundImportInProgress) {
                     Toast.makeText(this, CoreR.string.profile_background_choose_image, Toast.LENGTH_SHORT).show()
@@ -2340,10 +2672,10 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                     backgroundType = draft.backgroundType,
                     backgroundColor = start.ifBlank { draft.backgroundColor },
                     backgroundColorEnd = end.ifBlank { draft.backgroundColorEnd },
-                    backgroundGradientAngle = angle.progress,
+                    backgroundGradientAngle = angle.value.toInt(),
                     backgroundImageHash = if (draft.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) draft.backgroundImageHash else "",
                     backgroundFocusX = draft.backgroundFocusX.coerceIn(0f, 1f),
-                    backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f)
+                    backgroundFocusY = draft.backgroundFocusY.coerceIn(0f, 1f),
                 )
                 dialog.dismiss()
             }
@@ -2376,7 +2708,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         dialog.window?.let { window ->
             window.setLayout(
                 (resources.displayMetrics.widthPixels * 0.94f).toInt(),
-                (resources.displayMetrics.heightPixels * 0.82f).toInt()
+                (resources.displayMetrics.heightPixels * 0.84f).toInt(),
             )
         }
     }

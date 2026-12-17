@@ -242,6 +242,7 @@ object VpnConfigBuilder {
                 put("xhttp_padding", profile.xhttpPadding?.trim().orEmpty())
                 put("xhttp_window_size_mb", profile.xhttpWindowSizeMB)
                 put("xhttp_max_conns", profile.xhttpMaxConns)
+                put("xhttp_max_concurrent_poll_requests", profile.xhttpMaxConcurrentPollRequests)
                 // ⚠️ SDK 已取消 open mode：xhttp 无条件读取 proxy_auth_token 作为 PSK，
                 // 忽略 proxy_auth_required。上面公共字段已无条件下发 token，此处不再覆写开关。
             }

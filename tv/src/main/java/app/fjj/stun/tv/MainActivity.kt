@@ -881,6 +881,8 @@ class MainActivity : FragmentActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 withContext(Dispatchers.Main) {
+                    val fallback = getString(CoreR.string.latency_network_error)
+                    profiles.forEach { adapter.updateDelay(it.id, fallback) }
                     UserFeedback.error(this@MainActivity, binding.root,
                             getString(CoreR.string.speed_test_error, e.message))
                 }

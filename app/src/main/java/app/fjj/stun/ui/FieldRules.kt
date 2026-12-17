@@ -23,7 +23,7 @@ enum class FieldKey {
     SSH_FINGERPRINT, CERT_FINGERPRINT,
     SERVER_NAME, CUSTOM_PATH,
     CHUNK_SIZE, HEARTBEAT, PADDING_MIN_BYTES, MASQUE_ALPN,
-    XHTTP_PADDING, XHTTP_WINDOW_SIZE, XHTTP_MAX_CONNS
+    XHTTP_PADDING, XHTTP_WINDOW_SIZE, XHTTP_MAX_CONNS, XHTTP_MAX_CONCURRENT_POLL_REQUESTS
 }
 
 /** 编辑界面当前的字段快照（全部已 trim 的字符串；开关为布尔）。 */
@@ -73,6 +73,7 @@ data class FieldInputs(
     val xhttpPadding: String,
     val xhttpWindowSizeMB: String,
     val xhttpMaxConns: String,
+    val xhttpMaxConcurrentPollRequests: String = "",
     /** udp/icmp 的 PSK 允许回退到 SSH 密码（VpnConfigBuilder 有同回退） */
     val sshPassFallbackAvailable: Boolean
 )
@@ -186,6 +187,10 @@ object FieldRules {
 
     /** <=0 = SDK 默认 2000；UI 是数字键盘，负值也直接拒掉。 */
     fun isXhttpMaxConns(value: String): Boolean = ProfileValidation.isXhttpMaxConns(value)
+
+    /** 0 = SDK 默认 8；显式范围 1-32（1 禁用 Poll 并发）。 */
+    fun isXhttpMaxConcurrentPollRequests(value: String): Boolean =
+        ProfileValidation.isXhttpMaxConcurrentPollRequests(value)
 
     /** @see ProfileValidation.isXhttpPsk */
     fun isXhttpPsk(value: String): Boolean = ProfileValidation.isXhttpPsk(value)
@@ -320,6 +325,11 @@ object FieldRules {
             require(FieldKey.XHTTP_PADDING, isXhttpPadding(i.xhttpPadding), CoreR.string.error_xhttp_padding)
             require(FieldKey.XHTTP_WINDOW_SIZE, isXhttpWindowSizeMB(i.xhttpWindowSizeMB), CoreR.string.error_xhttp_window_size)
             require(FieldKey.XHTTP_MAX_CONNS, isXhttpMaxConns(i.xhttpMaxConns), CoreR.string.error_xhttp_max_conns)
+            require(
+                FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS,
+                isXhttpMaxConcurrentPollRequests(i.xhttpMaxConcurrentPollRequests),
+                CoreR.string.error_xhttp_max_concurrent_poll_requests,
+            )
         }
 
         if (i.spec.heartbeat) {

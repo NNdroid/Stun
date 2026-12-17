@@ -85,10 +85,15 @@
             android:id="@+id/tv_xr_item_delay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="140dp"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textStyle="bold"
+            android:visibility="gone"
             tools:text="18 ms"
-            tools:textColor="#4CAF50" />
+            tools:textColor="#4CAF50"
+            tools:visibility="visible" />
 
     </LinearLayout>
     </FrameLayout>

@@ -497,6 +497,9 @@
 
     <string name="latency_timeout">逾時</string>
     <string name="latency_conn_refused">拒絕連線</string>
+    <string name="latency_auth_error">驗證失敗</string>
+    <string name="latency_hostkey_error">主機金鑰錯誤</string>
+    <string name="latency_forward_error">轉發被拒</string>
     <string name="latency_dns_error">DNS 錯誤</string>
     <string name="latency_ssl_error">SSL 錯誤</string>
     <string name="latency_network_error">網路錯誤</string>
@@ -573,9 +576,11 @@
     <string name="xhttp_padding_hint">例如 400-600、23:120-200,400:400-600、off</string>
     <string name="xhttp_window_size_mb">傳送視窗 MiB（0 = 預設 8，範圍 1-64）</string>
     <string name="xhttp_max_conns">並行工作階段上限（0 = 預設 2000）</string>
+    <string name="xhttp_max_concurrent_poll_requests">Poll 並行請求數（0 = 預設 8，範圍 1-32）</string>
     <string name="error_xhttp_padding">請填寫 400-600、BELOW:MIN-MAX 分段、off，或留空</string>
     <string name="error_xhttp_window_size">請輸入 0 使用預設值，或輸入 1 到 64 MiB</string>
     <string name="error_xhttp_max_conns">請輸入 0 使用預設值，或輸入正整數上限</string>
+    <string name="error_xhttp_max_concurrent_poll_requests">請輸入 0 使用預設值（8），或輸入 1 到 32（1 = 串行）</string>
     <string name="xhttp_psk_required">XHTTP v6 一律需要 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）</string>
     <string name="error_xhttp_psk_format">請輸入有效的 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）</string>
     <string name="heartbeat_interval_ms">心跳間隔 ms (0 = 預設 25000)</string>

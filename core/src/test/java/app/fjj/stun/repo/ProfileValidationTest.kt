@@ -59,6 +59,10 @@ class ProfileValidationTest {
         assertPredicate("isXhttpMaxConns", ProfileValidation::isXhttpMaxConns)
 
     @Test
+    fun maxConcurrentPollRequestsPredicateMatchesSharedTable() =
+        assertPredicate("isXhttpMaxConcurrentPollRequests", ProfileValidation::isXhttpMaxConcurrentPollRequests)
+
+    @Test
     fun pskPredicateMatchesSharedTable() =
         assertPredicate("isXhttpPsk", ProfileValidation::isXhttpPsk)
 
@@ -69,19 +73,26 @@ class ProfileValidationTest {
             xhttpPadding = "bogus"
             xhttpWindowSizeMB = 99
             xhttpMaxConns = -3
+            xhttpMaxConcurrentPollRequests = 33
         }
         val errors = ProfileValidation.errorsOf(bad)
-        assertEquals(3, errors.size)
+        assertEquals(4, errors.size)
         assertTrue(errors.any { it.startsWith("xhttpPadding") })
         assertTrue(errors.any { it.startsWith("xhttpWindowSizeMB") })
         assertTrue(errors.any { it.startsWith("xhttpMaxConns") })
+        assertTrue(errors.any { it.startsWith("xhttpMaxConcurrentPollRequests") })
 
         // Counterfactual: VpnConfigBuilder only emits these keys for xhttp, so a
         // stale value on another tunnel type must NOT block an otherwise valid save.
         val other = bad.copy(tunnelType = Profile.TUNNEL_TYPE_H2)
         assertTrue(ProfileValidation.errorsOf(other).isEmpty())
 
-        val good = bad.copy(xhttpPadding = "400-600", xhttpWindowSizeMB = 8, xhttpMaxConns = 2000)
+        val good = bad.copy(
+            xhttpPadding = "400-600",
+            xhttpWindowSizeMB = 8,
+            xhttpMaxConns = 2000,
+            xhttpMaxConcurrentPollRequests = 12,
+        )
         assertTrue(ProfileValidation.errorsOf(good).isEmpty())
     }
 
@@ -92,16 +103,23 @@ class ProfileValidationTest {
             xhttpPadding = "bogus"
             xhttpWindowSizeMB = 99
             xhttpMaxConns = -3
+            xhttpMaxConcurrentPollRequests = 33
         }
         val cleaned = ProfileValidation.sanitize(bad)
         assertEquals("", cleaned.xhttpPadding)
         assertEquals(0, cleaned.xhttpWindowSizeMB)
         assertEquals(0, cleaned.xhttpMaxConns)
+        assertEquals(0, cleaned.xhttpMaxConcurrentPollRequests)
         assertEquals("bogus", bad.xhttpPadding) // must not mutate the caller's instance
         assertTrue(ProfileValidation.errorsOf(cleaned).isEmpty())
 
         // Counterfactual: a legal profile must be returned untouched (same instance).
-        val good = bad.copy(xhttpPadding = "400-600", xhttpWindowSizeMB = 8, xhttpMaxConns = 2000)
+        val good = bad.copy(
+            xhttpPadding = "400-600",
+            xhttpWindowSizeMB = 8,
+            xhttpMaxConns = 2000,
+            xhttpMaxConcurrentPollRequests = 1,
+        )
         assertSame(good, ProfileValidation.sanitize(good))
 
         // Non-xhttp profiles are not touched at all, even with illegal leftovers.

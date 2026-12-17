@@ -39,6 +39,20 @@ class LatencyQualityTest {
                 assertEquals("input=$it", LatencyQuality.Level.UNKNOWN, LatencyQuality.classify(it))
             }
     }
+
+    @Test
+    fun distinguishesPlaceholdersFromLatencyErrors() {
+        listOf(null, "", "  ", "...", "…", "—", "-", "--").forEach {
+            assertEquals("placeholder=$it", true, LatencyQuality.isPendingOrPlaceholder(it))
+            assertEquals("notError=$it", false, LatencyQuality.isErrorDisplay(it))
+        }
+        listOf("42 ms", "250 毫秒").forEach {
+            assertEquals("ok=$it", false, LatencyQuality.isErrorDisplay(it))
+        }
+        listOf("超时", "Timeout", "Connection Refused", "HTTP 502", "认证失败").forEach {
+            assertEquals("err=$it", true, LatencyQuality.isErrorDisplay(it))
+        }
+    }
     @Test
     fun qualityUsesP95JitterLossAndRouteStabilityTogether() {
         val clean = QualityCalculator.compute(p95Ms = 145L, httpP95Ms = 45L, totalJitterMs = 12L, httpJitterMs = 3L, lossPercent = 0.0, exitChanges = 0)

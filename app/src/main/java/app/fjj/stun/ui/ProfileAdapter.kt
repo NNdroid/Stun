@@ -45,6 +45,483 @@ class ProfileAdapter(
         const val FILTER_ALL = 0
         const val FILTER_FAVORITES = 1
         const val FILTER_RECENT = 2
+
+        /**
+         * 使用真实 [ItemProfileBinding] 渲染节点卡片预览（供头像与背景编辑器共用）。
+         * 与列表卡片走同一套布局测量与对比度/背景/头像裁切逻辑，高度随当前设备自适应。
+         */
+        fun bindPreviewCard(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            delayDisplay: String,
+            backgroundBitmap: android.graphics.Bitmap? = null,
+            iconBitmap: android.graphics.Bitmap? = null,
+        ) {
+            val context = binding.root.context
+            ProfileImageLoader.cancel(binding.ivAvatarImage)
+            ProfileImageLoader.cancel(binding.ivCardBackground)
+            binding.tvName.text = profile.name
+
+            val avatarLetterText = when (profile.iconType) {
+                Profile.ICON_TYPE_EMOJI -> profile.iconValue
+                else -> (profile.name.takeIf { it.isNotBlank() }?.firstOrNull()?.toString() ?: "S").uppercase()
+            }
+            binding.tvAvatarLetter.text = avatarLetterText
+            val cachedAvatar = iconBitmap ?: when (profile.iconType) {
+                Profile.ICON_TYPE_URL -> SubscriptionAppearanceManager.peekProfileIconBitmap(profile.iconValue)
+                Profile.ICON_TYPE_IMAGE -> ProfileIconManager.peekCachedBitmap(profile.iconValue)
+                else -> null
+            }
+            if (cachedAvatar != null) {
+                applyAvatarBitmap(binding, cachedAvatar)
+            } else {
+                binding.ivAvatarImage.setImageDrawable(null)
+                binding.ivAvatarImage.visibility = View.GONE
+                binding.tvAvatarLetter.visibility = View.VISIBLE
+            }
+
+            bindCardDetails(binding, profile)
+            bindFavoriteVisual(binding, profile)
+
+            val primaryColor = getThemeColor(context, "colorPrimary", Color.BLUE)
+            val fallbackColor = getThemeColor(context, "colorSurfaceContainerLow", Color.LTGRAY)
+            binding.cardView.strokeWidth = 0
+
+            val renderedCustom = when (profile.backgroundType) {
+                Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT ->
+                    renderStaticCustomBackground(binding, profile, fallbackColor, isSelected = false)
+                Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
+                    val remote = profile.backgroundType == Profile.BACKGROUND_TYPE_URL
+                    val focusX = if (remote) 0.5f else profile.backgroundFocusX
+                    val focusY = if (remote) 0.5f else profile.backgroundFocusY
+                    val bmp = backgroundBitmap ?: if (profile.backgroundImageHash.isBlank()) null
+                    else if (remote) SubscriptionAppearanceManager.peekProfileBackgroundBitmap(profile.backgroundImageHash)
+                    else ProfileBackgroundManager.peekCachedBitmap(profile.backgroundImageHash)
+                    if (bmp != null) {
+                        applyBackgroundBitmap(binding, profile, bmp, focusX, focusY, fallbackColor, isSelected = false)
+                        true
+                    } else {
+                        clearCardBackground(binding, fallbackColor, isSelected = false, primaryColor)
+                        false
+                    }
+                }
+                else -> {
+                    clearCardBackground(binding, fallbackColor, isSelected = false, primaryColor)
+                    false
+                }
+            }
+            applyCardTextColors(binding, profile, fallbackColor, renderedCustom)
+            applyCardChromeContrast(binding, profile, fallbackColor, delayDisplay)
+
+            binding.root.isClickable = false
+            binding.root.isFocusable = false
+            binding.btnFavorite.isClickable = false
+            binding.btnFavorite.isFocusable = false
+            binding.btnMore.isClickable = false
+            binding.btnMore.isFocusable = false
+        }
+
+        private fun bindCardDetails(binding: ItemProfileBinding, profile: Profile): String {
+            val context = binding.root.context
+            binding.apply {
+                val chain = when (profile.tunnelType) {
+                    Profile.TUNNEL_TYPE_RAW -> if (profile.tunnelTlsEnabled) "${profile.proxyAddr} ➔ ${profile.sshAddr}" else profile.sshAddr
+                    Profile.TUNNEL_TYPE_DNS -> {
+                        val servers = profile.dnsTunnelServers.ifBlank { profile.proxyAddr }
+                        "DNS ($servers) ➔ ${profile.sshAddr}"
+                    }
+                    else -> "${profile.proxyAddr} ➔ ${profile.sshAddr}"
+                }
+                tvAddr.text = chain
+
+                tvUserInfo.text = context.getString(CoreR.string.label_user, profile.user)
+                tvUserInfo.visibility = if (profile.user.isNotBlank()) View.VISIBLE else View.GONE
+
+                tvType.text = when (profile.tunnelType) {
+                    Profile.TUNNEL_TYPE_DNS -> "DNS (${profile.dnsTunnelType.uppercase()})"
+                    Profile.TUNNEL_TYPE_KCP -> "KCP"
+                    else -> profile.tunnelType.uppercase()
+                }
+
+                val isTlsFixed = profile.tunnelType in listOf(
+                    Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_H3, Profile.TUNNEL_TYPE_MASQUE,
+                    Profile.TUNNEL_TYPE_WEBTRANSPORT
+                )
+                val isTlsCapable = profile.tunnelType in listOf(
+                    Profile.TUNNEL_TYPE_RAW, Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2,
+                    Profile.TUNNEL_TYPE_GRPC, Profile.TUNNEL_TYPE_XHTTP
+                )
+                val isTlsActive = isTlsFixed || (isTlsCapable && profile.tunnelTlsEnabled)
+
+                ivSshAuthKey.visibility = if (profile.authType == Profile.AUTH_TYPE_PRIVATEKEY) View.VISIBLE else View.GONE
+                ivSshAuthPassword.visibility = if (profile.authType == Profile.AUTH_TYPE_PASSWORD) View.VISIBLE else View.GONE
+
+                val isCustomHostSupported = when (profile.tunnelType) {
+                    Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2 -> true
+                    Profile.TUNNEL_TYPE_RAW -> profile.tunnelTlsEnabled
+                    Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_KCP, Profile.TUNNEL_TYPE_DNS,
+                    Profile.TUNNEL_TYPE_UDP_CUSTOM, Profile.TUNNEL_TYPE_ICMP_CUSTOM -> false
+                    else -> true
+                }
+
+                if (isTlsActive && profile.serverName.isNotBlank()) {
+                    tvSni.text = context.getString(CoreR.string.label_sni, profile.serverName)
+                    tvSni.visibility = View.VISIBLE
+                } else {
+                    tvSni.visibility = View.GONE
+                }
+
+                if (profile.tunnelType == Profile.TUNNEL_TYPE_DNS) {
+                    val domain = profile.dnsTunnelDomain.ifBlank { profile.customHost }
+                    if (domain.isNotBlank()) {
+                        tvHost.text = context.getString(CoreR.string.label_domain, domain)
+                        tvHost.visibility = View.VISIBLE
+                    } else {
+                        tvHost.visibility = View.GONE
+                    }
+                } else if (profile.tunnelType == Profile.TUNNEL_TYPE_UDP_CUSTOM) {
+                    tvHost.text = context.getString(CoreR.string.label_magic, profile.udpCustomMagic.ifBlank { "UDPC" })
+                    tvHost.visibility = View.VISIBLE
+                } else if (isCustomHostSupported && profile.customHost.isNotBlank()) {
+                    tvHost.text = context.getString(CoreR.string.label_host, profile.customHost)
+                    tvHost.visibility = View.VISIBLE
+                } else {
+                    tvHost.visibility = View.GONE
+                }
+
+                val subId = profile.subId.trim()
+                val subLabel = if (subId.isBlank()) "" else SubscriptionManager.subscriptionNameFor(context, subId)
+                tvSubBadge.visibility = if (subLabel.isNotBlank()) View.VISIBLE else View.GONE
+                tvSubBadge.text = subLabel
+                tvSubBadge.contentDescription =
+                    context.getString(CoreR.string.subscription_title) + ": " + subLabel
+
+                val hasNoiseKey = when (profile.tunnelType) {
+                    Profile.TUNNEL_TYPE_DNS -> (profile.dnsTunnelPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
+                    Profile.TUNNEL_TYPE_UDP_CUSTOM -> (profile.udpCustomPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
+                    Profile.TUNNEL_TYPE_ICMP_CUSTOM -> (profile.icmpCustomPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
+                    else -> false
+                }
+                ivDnsBadge.visibility = if (hasNoiseKey) View.VISIBLE else View.GONE
+                ivSshFingerprintAuth.visibility = if (profile.verifyFingerprint) View.VISIBLE else View.GONE
+                ivTlsFingerprintAuth.visibility = if (profile.verifyCertFingerprint) View.VISIBLE else View.GONE
+
+                run {
+                    val autoOn = SettingsManager.isWebDavAutoBackupEnabled(context)
+                    val intervalMs = SettingsManager.getWebDavBackupIntervalHours(context)
+                        .coerceIn(1, 720) * 3_600_000L
+                    val last = SettingsManager.getWebDavLastBackupTime(context)
+                    val dotColor = when {
+                        !autoOn -> 0xFF9E9E9E
+                        last > 0 && System.currentTimeMillis() - last <= intervalMs -> 0xFF4CAF50
+                        else -> 0xFFE53935
+                    }.toInt()
+                    dotBackupStatus.visibility = View.VISIBLE
+                    dotBackupStatus.backgroundTintList =
+                        android.content.res.ColorStateList.valueOf(dotColor)
+                }
+
+                ivKeyAuth.visibility = if (isTlsActive) View.VISIBLE else View.GONE
+
+                if (profile.lastConnectedAt > 0) {
+                    tvLastConnected.visibility = View.VISIBLE
+                    tvLastConnected.text = context.getString(
+                        CoreR.string.last_connected_fmt,
+                        android.text.format.DateUtils.getRelativeTimeSpanString(profile.lastConnectedAt).toString()
+                    )
+                } else {
+                    tvLastConnected.visibility = View.GONE
+                }
+
+                if (profile.totalTx > 0 || profile.totalRx > 0) {
+                    tvStats.visibility = View.VISIBLE
+                    tvStats.text = context.getString(
+                        CoreR.string.tv_traffic_total_format,
+                        formatBytes(profile.totalTx),
+                        formatBytes(profile.totalRx)
+                    )
+                } else {
+                    tvStats.visibility = View.GONE
+                }
+                return chain
+            }
+        }
+
+        private fun bindFavoriteVisual(binding: ItemProfileBinding, profile: Profile) {
+            val context = binding.root.context
+            binding.btnFavorite.setImageResource(
+                if (profile.favorite) R.drawable.ic_star else R.drawable.ic_star_border
+            )
+            binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(
+                    context,
+                    if (profile.favorite) R.color.connection_favorite_active else R.color.connection_favorite_inactive
+                )
+            )
+            binding.btnFavorite.contentDescription = context.getString(
+                if (profile.favorite) R.string.connection_favorite_remove else R.string.connection_favorite_add
+            )
+        }
+
+        private fun applyAvatarBitmap(binding: ItemProfileBinding, bitmap: android.graphics.Bitmap) {
+            binding.tvAvatarLetter.visibility = View.GONE
+            binding.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
+                android.widget.ImageView.ScaleType.FIT_CENTER
+            } else {
+                android.widget.ImageView.ScaleType.CENTER_CROP
+            }
+            binding.ivAvatarImage.setImageBitmap(bitmap)
+            binding.ivAvatarImage.visibility = View.VISIBLE
+        }
+
+        private fun renderStaticCustomBackground(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            fallbackColor: Int,
+            isSelected: Boolean,
+        ): Boolean {
+            val image = binding.ivCardBackground
+            return when (profile.backgroundType) {
+                Profile.BACKGROUND_TYPE_SOLID -> {
+                    ProfileBackgroundManager.setFocusCrop(image, null)
+                    val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
+                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.clearColorFilter()
+                    image.setImageDrawable(GradientDrawable().apply { setColor(color) })
+                    image.visibility = View.VISIBLE
+                    if (isSelected) {
+                        binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(color)
+                    }
+                    true
+                }
+                Profile.BACKGROUND_TYPE_GRADIENT -> {
+                    ProfileBackgroundManager.setFocusCrop(image, null)
+                    val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
+                    val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
+                    binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+                    image.clearColorFilter()
+                    image.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
+                    image.visibility = View.VISIBLE
+                    if (isSelected) {
+                        binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        private fun clearCardBackground(
+            binding: ItemProfileBinding,
+            fallbackColor: Int,
+            isSelected: Boolean,
+            primaryColor: Int,
+        ) {
+            val image = binding.ivCardBackground
+            ProfileBackgroundManager.setFocusCrop(image, null)
+            image.setImageDrawable(null)
+            image.visibility = View.GONE
+            image.clearColorFilter()
+            binding.cardView.setCardBackgroundColor(fallbackColor)
+            if (isSelected) binding.cardView.strokeColor = primaryColor
+        }
+
+        private fun applyCardTextColors(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            fallbackColor: Int,
+            renderedCustom: Boolean,
+        ) {
+            if (renderedCustom) {
+                val contrast = cardContrastColor(profile, fallbackColor)
+                listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                    .forEach { it.setTextColor(contrast) }
+            } else {
+                val context = binding.root.context
+                binding.tvName.setTextColor(getThemeColor(context, "colorOnSurface", Color.WHITE))
+                listOf(binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                    .forEach { it.setTextColor(getThemeColor(context, "colorOnSurfaceVariant", Color.LTGRAY)) }
+            }
+        }
+
+        private fun applyBackgroundBitmap(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            bitmap: android.graphics.Bitmap,
+            focusX: Float,
+            focusY: Float,
+            fallbackColor: Int,
+            isSelected: Boolean
+        ) {
+            val image = binding.ivCardBackground
+            binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
+            ProfileBackgroundManager.setFocusCrop(image, bitmap, focusX, focusY)
+            image.setColorFilter(
+                Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
+                android.graphics.PorterDuff.Mode.SRC_ATOP
+            )
+            image.visibility = View.VISIBLE
+            if (isSelected) {
+                binding.cardView.strokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
+            }
+            val contrast = cardContrastColor(profile, fallbackColor)
+            listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
+                .forEach { it.setTextColor(contrast) }
+        }
+
+        private fun cardContrastColor(profile: Profile, fallback: Int): Int {
+            if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || profile.backgroundType == Profile.BACKGROUND_TYPE_URL) return Color.WHITE
+            val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+            val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+            val end = if (gradient) runCatching {
+                Color.parseColor(profile.backgroundColorEnd)
+            }.getOrDefault(start) else start
+            return ProfileBackgroundContrast.textColor(start, end, gradient)
+        }
+
+        private fun isCustomBackgroundActive(binding: ItemProfileBinding, profile: Profile): Boolean =
+            profile.backgroundType in setOf(
+                Profile.BACKGROUND_TYPE_SOLID,
+                Profile.BACKGROUND_TYPE_GRADIENT,
+                Profile.BACKGROUND_TYPE_IMAGE,
+                Profile.BACKGROUND_TYPE_URL
+            ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || binding.ivCardBackground.visibility == View.VISIBLE)
+
+        private fun chipSurfaceFor(foreground: Int): Int =
+            if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
+
+        private fun bindDelayDisplay(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            fallback: Int,
+            delay: String,
+        ) {
+            if (isCustomBackgroundActive(binding, profile)) {
+                val foreground = cardContrastColor(profile, fallback)
+                val chipSurface = chipSurfaceFor(foreground)
+                LatencyQuality.applyToTextView(
+                    view = binding.tvDelay,
+                    display = delay,
+                    customChipSurface = chipSurface,
+                    onDarkCustomSurface = (foreground == Color.WHITE),
+                    hideWhenBlank = true,
+                )
+            } else {
+                LatencyQuality.applyToTextView(
+                    view = binding.tvDelay,
+                    display = delay,
+                    customChipSurface = null,
+                    onDarkCustomSurface = null,
+                    hideWhenBlank = true,
+                )
+            }
+        }
+
+        private fun applyCardChromeContrast(
+            binding: ItemProfileBinding,
+            profile: Profile,
+            fallback: Int,
+            delay: String,
+        ) {
+            val custom = isCustomBackgroundActive(binding, profile)
+            val context = binding.root.context
+            if (!custom) {
+                restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)
+                restoreBadge(binding.tvSni, "colorOnSecondaryContainer", "colorSecondaryContainer")
+                restoreBadge(binding.tvHost, "colorOnTertiaryContainer", "colorTertiaryContainer")
+                restoreBadge(binding.tvSubBadge, "colorOnSecondaryContainer", "colorSecondaryContainer")
+                binding.tvSubBadge.compoundDrawableTintList = colorStateList(context, "colorOnSecondaryContainer")
+                binding.ivDnsBadge.imageTintList = colorStateList(context, "colorTertiary")
+                listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
+                    binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                    it.background = null
+                }
+                listOf(binding.ivKeyAuth, binding.ivTlsFingerprintAuth, binding.ivSshFingerprintAuth,
+                    binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                    it.imageTintList = colorStateList(context, "colorSecondary")
+                }
+                binding.avatarCard.setCardBackgroundColor(getThemeColor(context, "colorPrimaryContainer", Color.LTGRAY))
+                binding.tvAvatarLetter.setTextColor(getThemeColor(context, "colorOnPrimaryContainer", Color.WHITE))
+                binding.btnMore.imageTintList = colorStateList(context, "colorOnSurfaceVariant")
+                binding.btnMore.background = themedSelectableBackground(binding.btnMore)
+                binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
+                bindDelayDisplay(binding, profile, fallback, delay)
+                return
+            }
+
+            val foreground = cardContrastColor(profile, fallback)
+            val chipSurface = chipSurfaceFor(foreground)
+            binding.avatarCard.setCardBackgroundColor(chipSurface)
+            binding.tvAvatarLetter.setTextColor(foreground)
+            listOf(binding.tvType, binding.tvSni, binding.tvHost, binding.tvSubBadge).forEach { badge ->
+                badge.setTextColor(foreground)
+                badge.backgroundTintList = null
+                badge.background = GradientDrawable().apply {
+                    cornerRadius = 6f * context.resources.displayMetrics.density
+                    setColor(chipSurface)
+                }
+            }
+            binding.tvSubBadge.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(foreground)
+            listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
+                binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
+                it.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+                it.background = GradientDrawable().apply {
+                    cornerRadius = 5f * context.resources.displayMetrics.density
+                    setColor(chipSurface)
+                }
+            }
+
+            val ripple = android.content.res.ColorStateList.valueOf(
+                if (foreground == Color.WHITE) 0x66FFFFFF else 0x55000000
+            )
+            fun actionSurface(view: View) {
+                val content = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(chipSurface)
+                }
+                view.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
+            }
+            binding.btnMore.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
+            binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
+                if (profile.favorite) {
+                    androidx.core.content.ContextCompat.getColor(context, R.color.connection_favorite_active)
+                } else {
+                    foreground
+                }
+            )
+            actionSurface(binding.btnMore)
+            actionSurface(binding.btnFavorite)
+            bindDelayDisplay(binding, profile, fallback, delay)
+        }
+
+        private fun restoreBadge(view: android.widget.TextView, textAttr: String, backgroundAttr: String?) {
+            val context = view.context
+            view.setBackgroundResource(R.drawable.bg_badge_type)
+            view.setTextColor(getThemeColor(context, textAttr, Color.WHITE))
+            view.backgroundTintList = backgroundAttr?.let { colorStateList(context, it) }
+        }
+
+        private fun colorStateList(context: android.content.Context, attrName: String): android.content.res.ColorStateList =
+            android.content.res.ColorStateList.valueOf(getThemeColor(context, attrName, Color.WHITE))
+
+        private fun themedSelectableBackground(view: View): android.graphics.drawable.Drawable? {
+            val value = android.util.TypedValue()
+            return if (view.context.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackgroundBorderless, value, true
+                )) {
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(view.context, value.resourceId)
+            } else null
+        }
+
+        private fun getThemeColor(context: android.content.Context, attrName: String, default: Int): Int =
+            ThemeColors.color(context, attrName, default)
+
+        private fun formatBytes(bytes: Long): String {
+            if (bytes <= 0) return "0 B"
+            val units = arrayOf("B", "KB", "MB", "GB", "TB")
+            val digitGroups = (kotlin.math.log10(bytes.toDouble()) / kotlin.math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
+            return String.format(java.util.Locale.US, "%.1f %s", bytes / 1024.0.pow(digitGroups.toDouble()), units[digitGroups])
+        }
     }
 
     private var allProfiles: List<Profile> = emptyList()
@@ -95,10 +572,7 @@ class ProfileAdapter(
                         val surfaceLow = getThemeColor(context, "colorSurfaceContainerLow", Color.LTGRAY)
                         val surfaceHigh = getThemeColor(context, "colorSurfaceContainerHigh", Color.GRAY)
                         val fallback = if (profile.id == selectedProfileId) surfaceHigh else surfaceLow
-                        val delay = delays[profile.id] ?: ""
-                        holder.binding.tvDelay.text = delay
-                        holder.binding.tvDelay.setTextColor(getDelayColor(context, delay))
-                        applyDelayChromeContrast(holder.binding, profile, fallback, delay)
+                        bindDelay(holder.binding, profile, fallback)
                     }
                 }
             }
@@ -151,148 +625,7 @@ class ProfileAdapter(
                 }
             }
             
-            // Build the specific proxy chain display
-            val chain = when (profile.tunnelType) {
-                Profile.TUNNEL_TYPE_RAW -> if (profile.tunnelTlsEnabled) "${profile.proxyAddr} ➔ ${profile.sshAddr}" else profile.sshAddr
-                Profile.TUNNEL_TYPE_DNS -> {
-                    val servers = profile.dnsTunnelServers.ifBlank { profile.proxyAddr }
-                    "DNS ($servers) ➔ ${profile.sshAddr}"
-                }
-                else -> "${profile.proxyAddr} ➔ ${profile.sshAddr}"
-            }
-            tvAddr.text = chain
-            
-            // User info display
-            tvUserInfo.text = context.getString(CoreR.string.label_user, profile.user)
-            tvUserInfo.visibility = if (profile.user.isNotBlank()) View.VISIBLE else View.GONE
-            
-            // Protocol Type
-            tvType.text = when (profile.tunnelType) {
-                Profile.TUNNEL_TYPE_DNS ->
-                    "DNS (${profile.dnsTunnelType.uppercase()})"
-                // myssh 注册名是 kcptun，对用户仍显示通用的 KCP
-                Profile.TUNNEL_TYPE_KCP -> "KCP"
-                else -> profile.tunnelType.uppercase()
-            }
-            
-            // SNI & Host Display Logic (myssh 4735512 类型语义)
-            val isTlsFixed = profile.tunnelType in listOf(
-                Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_H3, Profile.TUNNEL_TYPE_MASQUE,
-                Profile.TUNNEL_TYPE_WEBTRANSPORT
-            )
-            val isTlsCapable = profile.tunnelType in listOf(
-                Profile.TUNNEL_TYPE_RAW, Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2,
-                Profile.TUNNEL_TYPE_GRPC, Profile.TUNNEL_TYPE_XHTTP
-            )
-            val isTlsActive = isTlsFixed || (isTlsCapable && profile.tunnelTlsEnabled)
-
-            // 私钥徽标显示
-            val isSSHAuthPrivateKey = profile.authType == Profile.AUTH_TYPE_PRIVATEKEY
-            ivSshAuthKey.visibility = if (isSSHAuthPrivateKey) View.VISIBLE else View.GONE
-
-            // 密码徽标显示
-            val isSSHAuthPassword = profile.authType == Profile.AUTH_TYPE_PASSWORD
-            ivSshAuthPassword.visibility = if (isSSHAuthPassword) View.VISIBLE else View.GONE
-
-            // 徽标只在隧道**真的发送** custom_host 时才显示。消费点：tunnel_ws.go:86 /
-            // tunnel_h2.go:47 / tunnel_xhttp.go:58 都直接拿 cfg.CustomHost 填 HTTP Host: 头，
-            // 与 TLS 开关无关；tunnel_quic.go 与 kcp 完全不读它（QUIC 走 h3，:authority 由
-            // SNI 推导）。旧写法把 ws/h2 在开启 TLS 时、以及整个 raw 都判成不支持，而
-            // raw+TLS 正是 xhttp——恰是会发 Host 的那一种，于是两个只差 Host 的卡片长得一样。
-            val isCustomHostSupported = when (profile.tunnelType) {
-                Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2 -> true
-                Profile.TUNNEL_TYPE_RAW -> profile.tunnelTlsEnabled // 仅 xhttp 消费
-                Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_KCP, Profile.TUNNEL_TYPE_DNS,
-                Profile.TUNNEL_TYPE_UDP_CUSTOM, Profile.TUNNEL_TYPE_ICMP_CUSTOM -> false
-                else -> true
-            }
-
-            if (isTlsActive && profile.serverName.isNotBlank()) {
-                tvSni.text = context.getString(CoreR.string.label_sni, profile.serverName)
-                tvSni.visibility = View.VISIBLE
-            } else {
-                tvSni.visibility = View.GONE
-            }
-
-            if (profile.tunnelType == Profile.TUNNEL_TYPE_DNS) {
-                val domain = profile.dnsTunnelDomain.ifBlank { profile.customHost }
-                if (domain.isNotBlank()) {
-                    tvHost.text = context.getString(CoreR.string.label_domain, domain)
-                    tvHost.visibility = View.VISIBLE
-                } else {
-                    tvHost.visibility = View.GONE
-                }
-            } else if (profile.tunnelType == Profile.TUNNEL_TYPE_UDP_CUSTOM) {
-                tvHost.text = context.getString(CoreR.string.label_magic, profile.udpCustomMagic.ifBlank { "UDPC" })
-                tvHost.visibility = View.VISIBLE
-            } else if (isCustomHostSupported && profile.customHost.isNotBlank()) {
-                tvHost.text = context.getString(CoreR.string.label_host, profile.customHost)
-                tvHost.visibility = View.VISIBLE
-            } else {
-                tvHost.visibility = View.GONE
-            }
-
-            // 来源订阅徽标：profile.subId 非空（订阅导入的节点）时显示**订阅名**。
-            // 名字走 SubscriptionManager 的内存快照（订阅表在 saveSubscriptions / 同步收尾 /
-            // 启动期搬运里就地重建快照），所以这里是查表、不是查库，不会拖慢滚动热路径 ——
-            // 缓存没热时 subscriptionNameFor 直接返回空串（主线程查库会被 Room 拒绝）。
-            // 名字为空就整个收起 —— 不回落到 URL 域名：那正是用户明确要求不要出现的东西，
-            // 而且未命名说明订阅头里本来就没给名字，露出个域名只会更像"没做完"。
-            val subId = profile.subId.trim()
-            val subLabel = if (subId.isBlank()) "" else SubscriptionManager.subscriptionNameFor(context, subId)
-            tvSubBadge.visibility = if (subLabel.isNotBlank()) View.VISIBLE else View.GONE
-            tvSubBadge.text = subLabel
-            tvSubBadge.contentDescription =
-                context.getString(CoreR.string.subscription_title) + ": " + subLabel
-            
-            // Noise encryption indicator: only DNS-tunnel / UDP-Custom use a Noise
-            // public key (protocol-specific field, falling back to the legacy shared one).
-            val hasNoiseKey = when (profile.tunnelType) {
-                Profile.TUNNEL_TYPE_DNS -> (profile.dnsTunnelPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
-                Profile.TUNNEL_TYPE_UDP_CUSTOM -> (profile.udpCustomPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
-                Profile.TUNNEL_TYPE_ICMP_CUSTOM -> (profile.icmpCustomPublicKey.ifBlank { profile.noisePublicKey }).isNotBlank()
-                else -> false
-            }
-            ivDnsBadge.visibility = if (hasNoiseKey) View.VISIBLE else View.GONE
-
-            // SSH fingerprint Check
-            val hasSSHFingerprintCheck = (profile.verifyFingerprint)
-            ivSshFingerprintAuth.visibility = if (hasSSHFingerprintCheck) View.VISIBLE else View.GONE
-
-            // TLS fingerprint Check
-            val hasTLSFingerprintCheck = (profile.verifyCertFingerprint)
-            ivTlsFingerprintAuth.visibility = if (hasTLSFingerprintCheck) View.VISIBLE else View.GONE
-
-            // WebDAV 云备份状态点（全库级状态，各卡片一致）：
-            // 未开启自动备份=灰；间隔内同步过=绿；超期未同步=红
-            run {
-                val autoOn = SettingsManager.isWebDavAutoBackupEnabled(context)
-                val intervalMs = SettingsManager.getWebDavBackupIntervalHours(context)
-                    .coerceIn(1, 720) * 3_600_000L
-                val last = SettingsManager.getWebDavLastBackupTime(context)
-                val dotColor = when {
-                    !autoOn -> 0xFF9E9E9E
-                    last > 0 && System.currentTimeMillis() - last <= intervalMs -> 0xFF4CAF50
-                    else -> 0xFFE53935
-                }.toInt()
-                dotBackupStatus.visibility = View.VISIBLE
-                dotBackupStatus.backgroundTintList =
-                    android.content.res.ColorStateList.valueOf(dotColor)
-            }
-
-            // TLS启用徽标
-            ivKeyAuth.visibility = if (isTlsActive) View.VISIBLE else View.GONE
-
-            // Last successful connect (relative time, e.g. "3 天前"); hidden when never connected
-            if (profile.lastConnectedAt > 0) {
-                tvLastConnected.visibility = View.VISIBLE
-                tvLastConnected.text = context.getString(
-                    CoreR.string.last_connected_fmt,
-                    android.text.format.DateUtils.getRelativeTimeSpanString(profile.lastConnectedAt).toString()
-                )
-            } else {
-                tvLastConnected.visibility = View.GONE
-            }
+            val chain = bindCardDetails(this, profile)
 
             val isSelected = profile.id == selectedProfileId
             root.isActivated = isSelected
@@ -314,27 +647,13 @@ class ProfileAdapter(
             val surfaceHigh = getThemeColor(context, "colorSurfaceContainerHigh", Color.GRAY)
             val fallbackColor = if (isSelected) surfaceHigh else surfaceLow
 
-            val delay = delays[profile.id] ?: ""
-            tvDelay.text = delay
-            tvDelay.setTextColor(getDelayColor(context, delay))
-
             val selectedStrokePx = (2.5f * context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(3)
             cardView.strokeWidth = if (isSelected) selectedStrokePx else 0
             cardView.strokeColor = primaryColor
 
             renderCardBackground(this, profile, fallbackColor, isSelected, primaryColor)
-            applyCardChromeContrast(this, profile, fallbackColor)
-
-            if (profile.totalTx > 0 || profile.totalRx > 0) {
-                tvStats.visibility = View.VISIBLE
-                tvStats.text = context.getString(
-                    CoreR.string.tv_traffic_total_format,
-                    formatBytes(profile.totalTx),
-                    formatBytes(profile.totalRx)
-                )
-            } else {
-                tvStats.visibility = View.GONE
-            }
+            applyCardChromeContrast(this, profile, fallbackColor, delays[profile.id] ?: "")
+            bindDelay(this, profile, fallbackColor)
 
             root.setOnClickListener { onProfileClick(profile) }
             btnMore.setOnClickListener { anchor ->
@@ -355,17 +674,6 @@ class ProfileAdapter(
         }
     }
 
-    private fun applyAvatarBitmap(binding: ItemProfileBinding, bitmap: android.graphics.Bitmap) {
-        binding.tvAvatarLetter.visibility = View.GONE
-        binding.ivAvatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(bitmap)) {
-            android.widget.ImageView.ScaleType.FIT_CENTER
-        } else {
-            android.widget.ImageView.ScaleType.CENTER_CROP
-        }
-        binding.ivAvatarImage.setImageBitmap(bitmap)
-        binding.ivAvatarImage.visibility = View.VISIBLE
-    }
-
     private fun renderCardBackground(
         binding: ItemProfileBinding,
         profile: Profile,
@@ -377,30 +685,8 @@ class ProfileAdapter(
         var renderedCustom = false
         ProfileImageLoader.cancel(image)
         when (profile.backgroundType) {
-            Profile.BACKGROUND_TYPE_SOLID -> {
-                ProfileBackgroundManager.setFocusCrop(image, null)
-                val color = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
-                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                image.clearColorFilter()
-                image.setImageDrawable(GradientDrawable().apply { setColor(color) })
-                image.visibility = View.VISIBLE
-                if (isSelected) {
-                    binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(color)
-                }
-                renderedCustom = true
-            }
-            Profile.BACKGROUND_TYPE_GRADIENT -> {
-                ProfileBackgroundManager.setFocusCrop(image, null)
-                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallbackColor)
-                val end = runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start)
-                binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-                image.clearColorFilter()
-                image.setImageDrawable(ProfileBackgroundManager.gradientDrawable(start, end, profile.backgroundGradientAngle))
-                image.visibility = View.VISIBLE
-                if (isSelected) {
-                    binding.cardView.strokeColor = ProfileBackgroundContrast.focusColor(start, end, gradient = true)
-                }
-                renderedCustom = true
+            Profile.BACKGROUND_TYPE_SOLID, Profile.BACKGROUND_TYPE_GRADIENT -> {
+                renderedCustom = renderStaticCustomBackground(binding, profile, fallbackColor, isSelected)
             }
             Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL -> {
                 val context = binding.root.context
@@ -417,11 +703,7 @@ class ProfileAdapter(
                     applyBackgroundBitmap(binding, profile, cached, focusX, focusY, fallbackColor, isSelected)
                     return
                 }
-                ProfileBackgroundManager.setFocusCrop(image, null)
-                binding.cardView.setCardBackgroundColor(fallbackColor)
-                image.setImageDrawable(null)
-                image.clearColorFilter()
-                image.visibility = View.GONE
+                clearCardBackground(binding, fallbackColor, isSelected, primaryColor)
                 ProfileImageLoader.load(
                     image,
                     "background:${profile.id}:$imageSource",
@@ -435,86 +717,22 @@ class ProfileAdapter(
                 ) { bitmap ->
                     if (bitmap != null) {
                         applyBackgroundBitmap(binding, profile, bitmap, focusX, focusY, fallbackColor, isSelected)
-                        applyCardChromeContrast(binding, profile, fallbackColor)
+                        applyCardChromeContrast(binding, profile, fallbackColor, delays[profile.id] ?: "")
                     }
                 }
             }
             else -> {
-                ProfileBackgroundManager.setFocusCrop(image, null)
-                image.visibility = View.GONE
-                image.clearColorFilter()
-                binding.cardView.setCardBackgroundColor(fallbackColor)
-                if (isSelected) binding.cardView.strokeColor = primaryColor
+                clearCardBackground(binding, fallbackColor, isSelected, primaryColor)
             }
         }
-        if (renderedCustom) {
-            val contrast = cardContrastColor(profile, fallbackColor)
-            listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
-                .forEach { it.setTextColor(contrast) }
-        } else {
-            val context = binding.root.context
-            binding.tvName.setTextColor(getThemeColor(context, "colorOnSurface", Color.WHITE))
-            listOf(binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
-                .forEach { it.setTextColor(getThemeColor(context, "colorOnSurfaceVariant", Color.LTGRAY)) }
-        }
+        applyCardTextColors(binding, profile, fallbackColor, renderedCustom)
     }
-
-    private fun applyBackgroundBitmap(
-        binding: ItemProfileBinding,
-        profile: Profile,
-        bitmap: android.graphics.Bitmap,
-        focusX: Float,
-        focusY: Float,
-        fallbackColor: Int,
-        isSelected: Boolean
-    ) {
-        val image = binding.ivCardBackground
-        binding.cardView.setCardBackgroundColor(Color.TRANSPARENT)
-        ProfileBackgroundManager.setFocusCrop(image, bitmap, focusX, focusY)
-        image.setColorFilter(
-            Color.argb(ProfileBackgroundContrast.IMAGE_SCRIM_ALPHA, 0, 0, 0),
-            android.graphics.PorterDuff.Mode.SRC_ATOP
-        )
-        image.visibility = View.VISIBLE
-        if (isSelected) {
-            binding.cardView.strokeColor = ProfileBackgroundContrast.imageFocusColor(bitmap)
-        }
-        val contrast = cardContrastColor(profile, fallbackColor)
-        listOf(binding.tvName, binding.tvAddr, binding.tvUserInfo, binding.tvSni, binding.tvHost, binding.tvLastConnected, binding.tvStats)
-            .forEach { it.setTextColor(contrast) }
-    }
-
-    private fun cardContrastColor(profile: Profile, fallback: Int): Int {
-        if (profile.backgroundType == Profile.BACKGROUND_TYPE_IMAGE || profile.backgroundType == Profile.BACKGROUND_TYPE_URL) return Color.WHITE
-        val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
-        val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-        val end = if (gradient) runCatching {
-            Color.parseColor(profile.backgroundColorEnd)
-        }.getOrDefault(start) else start
-        return ProfileBackgroundContrast.textColor(start, end, gradient)
-    }
-
-    /**
-     * Custom card backgrounds must also preserve contrast for chips and corner actions.
-     * Badges use a translucent counter-surface; action buttons get a bounded ripple surface.
-     */
-    private fun isCustomBackgroundActive(binding: ItemProfileBinding, profile: Profile): Boolean =
-        profile.backgroundType in setOf(
-            Profile.BACKGROUND_TYPE_SOLID,
-            Profile.BACKGROUND_TYPE_GRADIENT,
-            Profile.BACKGROUND_TYPE_IMAGE,
-            Profile.BACKGROUND_TYPE_URL
-        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || binding.ivCardBackground.visibility == View.VISIBLE)
-
-    private fun chipSurfaceFor(foreground: Int): Int =
-        if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
 
     private fun applyFavoriteChromeContrast(
         binding: ItemProfileBinding,
         profile: Profile,
         fallback: Int
     ) {
-        val context = binding.root.context
         if (!isCustomBackgroundActive(binding, profile)) {
             binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
             return
@@ -531,167 +749,25 @@ class ProfileAdapter(
         binding.btnFavorite.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
         binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
             if (profile.favorite) {
-                androidx.core.content.ContextCompat.getColor(context, R.color.connection_favorite_active)
+                androidx.core.content.ContextCompat.getColor(binding.root.context, R.color.connection_favorite_active)
             } else {
                 foreground
             }
         )
     }
 
-    private fun applyDelayChromeContrast(
+    private fun bindDelay(
         binding: ItemProfileBinding,
         profile: Profile,
         fallback: Int,
-        delay: String
     ) {
-        val context = binding.root.context
-        val density = context.resources.displayMetrics.density
-        if (!isCustomBackgroundActive(binding, profile) || delay.isBlank()) {
-            binding.tvDelay.background = null
-            binding.tvDelay.setPadding(0, 0, 0, 0)
-            return
-        }
-        val foreground = cardContrastColor(profile, fallback)
-        val chipSurface = chipSurfaceFor(foreground)
-        val hPad = (6f * density).toInt()
-        val vPad = (1f * density).toInt()
-        binding.tvDelay.setPadding(hPad, vPad, hPad, vPad)
-        binding.tvDelay.background = GradientDrawable().apply {
-            cornerRadius = 6f * density
-            setColor(chipSurface)
-        }
+        bindDelayDisplay(binding, profile, fallback, delays[profile.id] ?: "")
     }
 
-    private fun applyCardChromeContrast(
-        binding: ItemProfileBinding,
-        profile: Profile,
-        fallback: Int
-    ) {
-        val custom = isCustomBackgroundActive(binding, profile)
-        val context = binding.root.context
-        if (!custom) {
-            restoreBadge(binding.tvType, "colorOnTertiaryContainer", null)
-            restoreBadge(binding.tvSni, "colorOnSecondaryContainer", "colorSecondaryContainer")
-            restoreBadge(binding.tvHost, "colorOnTertiaryContainer", "colorTertiaryContainer")
-            restoreBadge(binding.tvSubBadge, "colorOnSecondaryContainer", "colorSecondaryContainer")
-            binding.tvSubBadge.compoundDrawableTintList = colorStateList(context, "colorOnSecondaryContainer")
-            binding.ivDnsBadge.imageTintList = colorStateList(context, "colorTertiary")
-            listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
-                binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
-                it.background = null
-            }
-            listOf(binding.ivKeyAuth, binding.ivTlsFingerprintAuth, binding.ivSshFingerprintAuth,
-                binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
-                it.imageTintList = colorStateList(context, "colorSecondary")
-            }
-            binding.avatarCard.setCardBackgroundColor(getThemeColor(context, "colorPrimaryContainer", Color.LTGRAY))
-            binding.tvAvatarLetter.setTextColor(getThemeColor(context, "colorOnPrimaryContainer", Color.WHITE))
-            binding.btnMore.imageTintList = colorStateList(context, "colorOnSurfaceVariant")
-            binding.btnMore.background = themedSelectableBackground(binding.btnMore)
-            binding.btnFavorite.background = themedSelectableBackground(binding.btnFavorite)
-            applyDelayChromeContrast(binding, profile, fallback, binding.tvDelay.text?.toString().orEmpty())
-            return
-        }
-
-        val foreground = cardContrastColor(profile, fallback)
-        val chipSurface = chipSurfaceFor(foreground)
-        binding.avatarCard.setCardBackgroundColor(chipSurface)
-        binding.tvAvatarLetter.setTextColor(foreground)
-        listOf(binding.tvType, binding.tvSni, binding.tvHost, binding.tvSubBadge).forEach { badge ->
-            badge.setTextColor(foreground)
-            badge.backgroundTintList = null
-            badge.background = GradientDrawable().apply {
-                cornerRadius = 6f * context.resources.displayMetrics.density
-                setColor(chipSurface)
-            }
-        }
-        binding.tvSubBadge.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(foreground)
-        listOf(binding.ivDnsBadge, binding.ivKeyAuth, binding.ivTlsFingerprintAuth,
-            binding.ivSshFingerprintAuth, binding.ivSshAuthKey, binding.ivSshAuthPassword).forEach {
-            it.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
-            it.background = GradientDrawable().apply {
-                cornerRadius = 5f * context.resources.displayMetrics.density
-                setColor(chipSurface)
-            }
-        }
-
-        val ripple = android.content.res.ColorStateList.valueOf(
-            if (foreground == Color.WHITE) 0x66FFFFFF else 0x55000000
-        )
-        fun actionSurface(view: View) {
-            val content = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(chipSurface)
-            }
-            view.background = android.graphics.drawable.RippleDrawable(ripple, content, null)
-        }
-        binding.btnMore.imageTintList = android.content.res.ColorStateList.valueOf(foreground)
-        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
-            if (profile.favorite) {
-                androidx.core.content.ContextCompat.getColor(context, R.color.connection_favorite_active)
-            } else {
-                foreground
-            }
-        )
-        actionSurface(binding.btnMore)
-        actionSurface(binding.btnFavorite)
-        applyDelayChromeContrast(binding, profile, fallback, binding.tvDelay.text?.toString().orEmpty())
-    }
-
-    private fun restoreBadge(view: android.widget.TextView, textAttr: String, backgroundAttr: String?) {
-        val context = view.context
-        view.setBackgroundResource(R.drawable.bg_badge_type)
-        view.setTextColor(getThemeColor(context, textAttr, Color.WHITE))
-        view.backgroundTintList = backgroundAttr?.let { colorStateList(context, it) }
-    }
-
-    private fun colorStateList(context: android.content.Context, attrName: String): android.content.res.ColorStateList =
-        android.content.res.ColorStateList.valueOf(getThemeColor(context, attrName, Color.WHITE))
-
-    private fun themedSelectableBackground(view: View): android.graphics.drawable.Drawable? {
-        val value = android.util.TypedValue()
-        return if (view.context.theme.resolveAttribute(
-                android.R.attr.selectableItemBackgroundBorderless, value, true
-            )) {
-            androidx.appcompat.content.res.AppCompatResources.getDrawable(view.context, value.resourceId)
-        } else null
-    }
-
-    /** 星标：实心暖色=已收藏，空心中性色=未收藏；点击原地切换（落库由接线方负责）。 */
     private fun bindFavorite(binding: ItemProfileBinding, profile: Profile) {
-        val context = binding.root.context
-        binding.btnFavorite.setImageResource(
-            if (profile.favorite) R.drawable.ic_star else R.drawable.ic_star_border
-        )
-        binding.btnFavorite.imageTintList = android.content.res.ColorStateList.valueOf(
-            androidx.core.content.ContextCompat.getColor(
-                context,
-                if (profile.favorite) R.color.connection_favorite_active else R.color.connection_favorite_inactive
-            )
-        )
-        binding.btnFavorite.contentDescription = context.getString(
-            if (profile.favorite) R.string.connection_favorite_remove else R.string.connection_favorite_add
-        )
+        bindFavoriteVisual(binding, profile)
         binding.btnFavorite.setOnClickListener { onFavoriteToggle(profile) }
     }
-
-    /**
-     * 取主题属性颜色。实现在 [ThemeColors]：属性 id 只按名字解析一次，解析出的颜色按
-     * Theme 实例缓存 —— 从前这里每调一次都要跨 JNI 按名字翻一遍资源表，而绑定一行
-     * 就要取 3~4 个颜色（主色 + 两级容器色 + 延迟色）。
-     */
-    private fun getThemeColor(context: android.content.Context, attrName: String, default: Int): Int =
-        ThemeColors.color(context, attrName, default)
-
-    private fun getDelayColor(context: android.content.Context, delay: String): Int =
-        context.getColor(
-            when (LatencyQuality.classify(delay)) {
-                LatencyQuality.Level.GOOD -> CoreR.color.status_connected
-                LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
-                LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
-                LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
-            },
-        )
 
     fun getProfiles() = allProfiles
 
@@ -764,13 +840,6 @@ class ProfileAdapter(
         if (index != -1) {
             notifyItemChanged(index, PAYLOAD_DELAY)
         }
-    }
-
-    private fun formatBytes(bytes: Long): String {
-        if (bytes <= 0) return "0 B"
-        val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        val digitGroups = (kotlin.math.log10(bytes.toDouble()) / kotlin.math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
-        return String.format(java.util.Locale.US, "%.1f %s", bytes / 1024.0.pow(digitGroups.toDouble()), units[digitGroups])
     }
 
     class ProfileDiffCallback : DiffUtil.ItemCallback<Profile>() {

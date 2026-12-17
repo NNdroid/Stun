@@ -509,6 +509,9 @@
 
     <string name="latency_timeout">タイムアウト</string>
     <string name="latency_conn_refused">接続拒否</string>
+    <string name="latency_auth_error">認証エラー</string>
+    <string name="latency_hostkey_error">ホスト鍵エラー</string>
+    <string name="latency_forward_error">転送拒否</string>
     <string name="latency_dns_error">DNSエラー</string>
     <string name="latency_ssl_error">SSLエラー</string>
     <string name="latency_network_error">ネットワークエラー</string>
@@ -582,9 +585,11 @@
     <string name="xhttp_padding_hint">例: 400-600, 23:120-200,400:400-600, off</string>
     <string name="xhttp_window_size_mb">送信ウィンドウ MiB (0 = 既定 8、範囲 1-64)</string>
     <string name="xhttp_max_conns">最大セッション数 (0 = 既定 2000)</string>
+    <string name="xhttp_max_concurrent_poll_requests">最大同時 Poll リクエスト数 (0 = 既定 8、範囲 1-32)</string>
     <string name="error_xhttp_padding">400-600、BELOW:MIN-MAX 形式、off、または空欄にしてください</string>
     <string name="error_xhttp_window_size">既定は 0、または 1〜64 MiB を入力してください</string>
     <string name="error_xhttp_max_conns">既定は 0、または正の上限を入力してください</string>
+    <string name="error_xhttp_max_concurrent_poll_requests">既定は 0（8）、または 1〜32（1 = 直列）を入力してください</string>
     <string name="xhttp_psk_required">XHTTP v6 には常に 32 バイト PSK（64 文字の hex または 43 文字の Base64URL）が必要です</string>
     <string name="error_xhttp_psk_format">有効な 32 バイト PSK（64 文字の hex または 43 文字のパディングなし Base64URL）を入力してください</string>
     <string name="heartbeat_interval_ms">ハートビート間隔 ms (0 = デフォルト 25000)</string>

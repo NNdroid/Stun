@@ -73,6 +73,7 @@ class McpProfileArgsTest {
             "customPath" to "/t",
             "heartbeatIntervalMs" to 15000,
             "xhttpChunkSizeKB" to 512,
+            "xhttpMaxConcurrentPollRequests" to 12,
             "icmpCustomPaceMS" to 30,
             "kcpCrypt" to "aes-256",
             "kcpMode" to "normal",
@@ -89,6 +90,7 @@ class McpProfileArgsTest {
         assertEquals("/t", p.customPath)
         assertEquals(15000, p.heartbeatIntervalMs)
         assertEquals(512, p.xhttpChunkSizeKB)
+        assertEquals(12, p.xhttpMaxConcurrentPollRequests)
         assertEquals(30, p.icmpCustomPaceMS)
         assertEquals("aes-256", p.kcpCrypt)
         assertEquals("normal", p.kcpMode)

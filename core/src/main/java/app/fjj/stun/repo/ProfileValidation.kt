@@ -27,6 +27,9 @@ object ProfileValidation {
     /** SDK rejects windowBytes outside this range; 0 = SDK default 8 MiB. */
     const val XHTTP_WINDOW_MAX_MB = 64
 
+    /** SDK accepts 0 (= default 8) or explicit 1..32 (1 = serial single-flight). */
+    const val XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX = 32
+
     /** Keep JS-side parity: Kotlin Int is 32-bit, so reject anything above this. */
     const val INT_MAX = Int.MAX_VALUE
 
@@ -85,6 +88,10 @@ object ProfileValidation {
     /** 0 = SDK default 2000; negative values are rejected by the UI, so reject them here too. */
     fun isXhttpMaxConns(value: String): Boolean =
         value.isEmpty() || (value.toIntOrNull()?.let { it >= 0 } == true)
+
+    /** 0 = SDK default 8; explicit range 1..32 (1 disables Poll concurrency). */
+    fun isXhttpMaxConcurrentPollRequests(value: String): Boolean =
+        value.isEmpty() || (value.toIntOrNull()?.let { it in 0..XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX } == true)
 
     private val xhttpPskHexPattern = Regex("^[0-9a-fA-F]{64}$")
     private val xhttpPskBase64UrlPattern = Regex("^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$")
@@ -151,6 +158,9 @@ object ProfileValidation {
         if (!isXhttpMaxConns(profile.xhttpMaxConns.toString())) {
             out += "xhttpMaxConns: must be 0 or a positive integer"
         }
+        if (!isXhttpMaxConcurrentPollRequests(profile.xhttpMaxConcurrentPollRequests.toString())) {
+            out += "xhttpMaxConcurrentPollRequests: must be 0 or 1..$XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX"
+        }
         return out
     }
 
@@ -205,13 +215,22 @@ object ProfileValidation {
         val padding = if (isXhttpPadding(cleaned.xhttpPadding)) cleaned.xhttpPadding else ""
         val window = if (isXhttpWindowSizeMB(cleaned.xhttpWindowSizeMB.toString())) cleaned.xhttpWindowSizeMB else 0
         val conns = if (isXhttpMaxConns(cleaned.xhttpMaxConns.toString())) cleaned.xhttpMaxConns else 0
+        val pollReqs = if (isXhttpMaxConcurrentPollRequests(cleaned.xhttpMaxConcurrentPollRequests.toString())) {
+            cleaned.xhttpMaxConcurrentPollRequests
+        } else 0
         return if (padding == cleaned.xhttpPadding &&
             window == cleaned.xhttpWindowSizeMB &&
-            conns == cleaned.xhttpMaxConns
+            conns == cleaned.xhttpMaxConns &&
+            pollReqs == cleaned.xhttpMaxConcurrentPollRequests
         ) {
             cleaned
         } else {
-            cleaned.copy(xhttpPadding = padding, xhttpWindowSizeMB = window, xhttpMaxConns = conns)
+            cleaned.copy(
+                xhttpPadding = padding,
+                xhttpWindowSizeMB = window,
+                xhttpMaxConns = conns,
+                xhttpMaxConcurrentPollRequests = pollReqs,
+            )
         }
     }
 

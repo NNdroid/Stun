@@ -276,7 +276,11 @@ data class Profile(
     @SerializedName("backgroundFocusX")
     var backgroundFocusX: Float = 0.5f,
     @SerializedName("backgroundFocusY")
-    var backgroundFocusY: Float = 0.5f
+    var backgroundFocusY: Float = 0.5f,
+
+    // Concurrent v6 Poll HTTP requests per session; 0 = SDK default (8), explicit range 1-32 (1 = serial).
+    @SerializedName("xhttpMaxConcurrentPollRequests")
+    var xhttpMaxConcurrentPollRequests: Int = 0
 ) : java.io.Serializable {
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。

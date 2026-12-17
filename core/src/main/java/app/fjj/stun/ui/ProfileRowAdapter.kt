@@ -134,23 +134,9 @@ abstract class ProfileRowAdapter(
                     if (profile.proxyAddr.isNotBlank()) profile.proxyAddr else profile.sshAddr
             }
 
-            if (showDelay) {
-                val delay = delayMap[profile.id] ?: ""
-                views.delay?.apply {
-                    text = delay
-                    // 使用统一阈值分类；本地化展示字符串只负责显示，不决定颜色语义。
-                    val colorRes = when (LatencyQuality.classify(delay)) {
-                        LatencyQuality.Level.GOOD -> CoreR.color.status_connected
-                        LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
-                        LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
-                        LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
-                    }
-                    setTextColor(context.getColor(colorRes))
-                }
-            }
-
             views.activeDot.visibility = if (isSelected) View.VISIBLE else View.GONE
-            bindBackground(profile, isSelected)
+            val customForeground = bindBackground(profile, isSelected)
+            renderDelay(profile, customForeground)
 
             val primaryColor = MaterialColors.getColor(views.root, AppCompatR.attr.colorPrimary)
             views.card.strokeColor = if (isSelected) (adaptiveStrokeColor ?: primaryColor) else Color.TRANSPARENT
@@ -159,7 +145,32 @@ abstract class ProfileRowAdapter(
             views.root.setOnClickListener { onProfileClick(profile) }
         }
 
-        private fun bindBackground(profile: Profile, isSelected: Boolean) {
+        private fun renderDelay(profile: Profile, customForeground: Int?) {
+            if (!showDelay) return
+            val target = views.delay ?: return
+            val delay = delayMap[profile.id] ?: ""
+            if (customForeground != null) {
+                val chipSurface = if (customForeground == Color.WHITE) Color.argb(150, 0, 0, 0)
+                    else Color.argb(190, 255, 255, 255)
+                LatencyQuality.applyToTextView(
+                    view = target,
+                    display = delay,
+                    customChipSurface = chipSurface,
+                    onDarkCustomSurface = (customForeground == Color.WHITE),
+                    hideWhenBlank = true,
+                )
+            } else {
+                LatencyQuality.applyToTextView(
+                    view = target,
+                    display = delay,
+                    customChipSurface = null,
+                    onDarkCustomSurface = null,
+                    hideWhenBlank = true,
+                )
+            }
+        }
+
+        private fun bindBackground(profile: Profile, isSelected: Boolean): Int? {
             val context = views.root.context
             val image = views.background
             ProfileImageLoader.cancel(image)
@@ -196,8 +207,8 @@ abstract class ProfileRowAdapter(
                         ProfileBackgroundManager.peekCachedBitmap(hash)
                     }
                     if (cached != null) {
-                        applyBackgroundBitmap(cached, focusX, focusY, isSelected)
-                        return
+                        applyBackgroundBitmap(profile, cached, focusX, focusY, isSelected)
+                        return Color.WHITE
                     }
                     views.card.setCardBackgroundColor(fallback)
                     image.setImageDrawable(null)
@@ -214,7 +225,7 @@ abstract class ProfileRowAdapter(
                         }
                     ) { bitmap ->
                         if (bitmap != null) {
-                            applyBackgroundBitmap(bitmap, focusX, focusY, isSelected)
+                            applyBackgroundBitmap(profile, bitmap, focusX, focusY, isSelected)
                         }
                     }
                     null
@@ -241,9 +252,11 @@ abstract class ProfileRowAdapter(
                 views.type.backgroundTintList = defaultTypeTint
                 views.type.background = defaultTypeBackground?.newDrawable()?.mutate()
             }
+            return custom
         }
 
         private fun applyBackgroundBitmap(
+            profile: Profile,
             bitmap: android.graphics.Bitmap,
             focusX: Float,
             focusY: Float,
@@ -272,6 +285,7 @@ abstract class ProfileRowAdapter(
                 cornerRadius = 6f * context.resources.displayMetrics.density
                 setColor(chipSurface)
             }
+            renderDelay(profile, Color.WHITE)
         }
     }
 }

@@ -96,10 +96,20 @@ object PingResults {
                     when (obj.optString("errorType", "other")) {
                         "timeout" -> context.getString(R.string.latency_timeout)
                         "connrefused" -> context.getString(R.string.latency_conn_refused)
+                        "auth" -> context.getString(R.string.latency_auth_error)
+                        "hostkey" -> context.getString(R.string.latency_hostkey_error)
+                        "tcpforward" -> context.getString(R.string.latency_forward_error)
                         "tls" -> context.getString(R.string.latency_ssl_error)
                         "dns" -> context.getString(R.string.latency_dns_error)
-                        // HTTP 状态码不是可翻译文案，直接透出 Go 侧给的状态串
-                        "http" -> "HTTP ${obj.optString("error", "")}"
+                        // Go 侧返回 "status 502" 或 "502"，剥掉冗余前缀后统一展示为 "HTTP 502"
+                        "http" -> {
+                            val code = obj.optString("error", "")
+                                .trim()
+                                .removePrefix("status ")
+                                .removePrefix("HTTP ")
+                                .trim()
+                            if (code.isNotEmpty()) "HTTP $code" else context.getString(R.string.latency_network_error)
+                        }
                         else -> context.getString(R.string.latency_network_error)
                     }
                 }

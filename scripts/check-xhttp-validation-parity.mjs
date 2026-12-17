@@ -34,7 +34,7 @@ function extractFunction(src, name) {
 
 const fnNames = [
   'isIntJP', 'int32MaxJP', 'isInt32JP',
-  'isXhttpPaddingJP', 'isXhttpWindowSizeJP', 'isXhttpMaxConnsJP', 'isXhttpPskJP',
+  'isXhttpPaddingJP', 'isXhttpWindowSizeJP', 'isXhttpMaxConnsJP', 'isXhttpMaxConcurrentPollRequestsJP', 'isXhttpPskJP',
 ];
 const ctx = vm.createContext({});
 vm.runInContext(fnNames.map((n) => extractFunction(appJs, n)).join('\n'), ctx);
@@ -43,6 +43,7 @@ const mapping = {
   isXhttpPadding: 'isXhttpPaddingJP',
   isXhttpWindowSizeMB: 'isXhttpWindowSizeJP',
   isXhttpMaxConns: 'isXhttpMaxConnsJP',
+  isXhttpMaxConcurrentPollRequests: 'isXhttpMaxConcurrentPollRequestsJP',
   isXhttpPsk: 'isXhttpPskJP',
 };
 

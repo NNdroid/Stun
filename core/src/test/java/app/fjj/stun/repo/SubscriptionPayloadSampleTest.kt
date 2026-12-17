@@ -79,6 +79,7 @@ class SubscriptionPayloadSampleTest {
         assertEquals(defaults.xhttpPadding, second.xhttpPadding)
         assertEquals(defaults.xhttpWindowSizeMB, second.xhttpWindowSizeMB)
         assertEquals(defaults.xhttpMaxConns, second.xhttpMaxConns)
+        assertEquals(defaults.xhttpMaxConcurrentPollRequests, second.xhttpMaxConcurrentPollRequests)
     }
 
     // ── 同一份内容的其它两种合法外壳 ──────────────────────────────────────────

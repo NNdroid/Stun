@@ -442,7 +442,7 @@ class ProfileAdapterTV(
                 setColor(chipSurface)
             }
         }
-        applyDelayBadgeSurface(holder, profile, chipSurface)
+        renderDelay(holder, profile)
     }
 
     private fun applyBackgroundBitmap(
@@ -466,25 +466,41 @@ class ProfileAdapterTV(
         holder.tvTraffic.setTextColor(Color.WHITE)
     }
 
-    private fun applyDelayBadgeSurface(holder: ViewHolder, profile: Profile, chipSurface: Int?) {
-        val tv = holder.tvDelay
-        val text = tv.text?.toString().orEmpty()
+    private fun renderDelay(holder: ViewHolder, profile: Profile) {
+        val delayStr = delays[profile.id] ?: DELAY_PLACEHOLDER
         val hasCustomBg = profile.backgroundType in setOf(
             Profile.BACKGROUND_TYPE_SOLID,
             Profile.BACKGROUND_TYPE_GRADIENT,
             Profile.BACKGROUND_TYPE_IMAGE,
             Profile.BACKGROUND_TYPE_URL
         ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || holder.cardBackground.visibility == View.VISIBLE)
-        if (!hasCustomBg || chipSurface == null || text == DELAY_PLACEHOLDER || text.isBlank()) {
-            tv.background = null
-            tv.setPadding(0, 0, 0, 0)
-            return
-        }
-        val context = holder.itemView.context
-        tv.setPadding(dp(context, 6f), dp(context, 1f), dp(context, 6f), dp(context, 1f))
-        tv.background = GradientDrawable().apply {
-            cornerRadius = 6f * context.resources.displayMetrics.density
-            setColor(chipSurface)
+        if (hasCustomBg) {
+            val context = holder.itemView.context
+            val foreground = if (profile.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) {
+                Color.WHITE
+            } else {
+                val fallback = context.getColor(R.color.tv_card_bg)
+                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
+                val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
+                val end = if (gradient) runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
+                ProfileBackgroundContrast.textColor(start, end, gradient)
+            }
+            val chipSurface = if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
+            LatencyQuality.applyToTextView(
+                view = holder.tvDelay,
+                display = delayStr,
+                customChipSurface = chipSurface,
+                onDarkCustomSurface = (foreground == Color.WHITE),
+                hideWhenBlank = false,
+            )
+        } else {
+            LatencyQuality.applyToTextView(
+                view = holder.tvDelay,
+                display = delayStr,
+                customChipSurface = null,
+                onDarkCustomSurface = null,
+                hideWhenBlank = false,
+            )
         }
     }
 
@@ -539,34 +555,6 @@ class ProfileAdapterTV(
     private fun dp(context: Context, value: Float): Int =
         (value * context.resources.displayMetrics.density + 0.5f).toInt()
 
-    private fun renderDelay(holder: ViewHolder, profile: Profile) {
-        val delayStr = delays[profile.id] ?: DELAY_PLACEHOLDER
-        holder.tvDelay.text = delayStr
-        applyDelayColor(holder.tvDelay, delayStr)
-        val hasCustomBg = profile.backgroundType in setOf(
-            Profile.BACKGROUND_TYPE_SOLID,
-            Profile.BACKGROUND_TYPE_GRADIENT,
-            Profile.BACKGROUND_TYPE_IMAGE,
-            Profile.BACKGROUND_TYPE_URL
-        ) && (profile.backgroundType !in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL) || holder.cardBackground.visibility == View.VISIBLE)
-        if (hasCustomBg) {
-            val context = holder.itemView.context
-            val foreground = if (profile.backgroundType in setOf(Profile.BACKGROUND_TYPE_IMAGE, Profile.BACKGROUND_TYPE_URL)) {
-                Color.WHITE
-            } else {
-                val fallback = context.getColor(R.color.tv_card_bg)
-                val start = runCatching { Color.parseColor(profile.backgroundColor) }.getOrDefault(fallback)
-                val gradient = profile.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT
-                val end = if (gradient) runCatching { Color.parseColor(profile.backgroundColorEnd) }.getOrDefault(start) else start
-                ProfileBackgroundContrast.textColor(start, end, gradient)
-            }
-            val chipSurface = if (foreground == Color.WHITE) Color.argb(150, 0, 0, 0) else Color.argb(190, 255, 255, 255)
-            applyDelayBadgeSurface(holder, profile, chipSurface)
-        } else {
-            applyDelayBadgeSurface(holder, profile, null)
-        }
-    }
-
     private fun trafficText(context: Context, profile: Profile): String =
         context.getString(
             CoreR.string.tv_traffic_total_format,
@@ -603,16 +591,6 @@ class ProfileAdapterTV(
         FLAG_REGEX.find(name)?.value
             ?: FLAG_RULES.firstOrNull { rule -> rule.keywords.any { name.lowercase().contains(it) } }?.emoji
             ?: name.take(1).uppercase().ifBlank { "🌐" }
-
-    private fun applyDelayColor(tv: TextView, delay: String) {
-        val colorRes = when (LatencyQuality.classify(delay)) {
-            LatencyQuality.Level.GOOD -> CoreR.color.status_connected
-            LatencyQuality.Level.FAIR -> CoreR.color.status_connecting
-            LatencyQuality.Level.POOR -> CoreR.color.status_disconnected
-            LatencyQuality.Level.UNKNOWN -> CoreR.color.md_theme_light_onSurfaceVariant
-        }
-        tv.setTextColor(tv.context.getColor(colorRes))
-    }
 
     fun updateSelectedId(id: String?) {
         val oldId = selectedId

@@ -78,6 +78,16 @@ class FieldRulesXhttpTest {
         }
     }
 
+    @Test
+    fun maxConcurrentPollRequestsIsZeroOrOneToThirtyTwo() {
+        for (v in listOf("", "0", "1", "8", "32")) {
+            assertTrue("[$v] 应合法", FieldRules.isXhttpMaxConcurrentPollRequests(v))
+        }
+        for (v in listOf("33", "100", "-1", "abc")) {
+            assertFalse("[$v] 应非法", FieldRules.isXhttpMaxConcurrentPollRequests(v))
+        }
+    }
+
     // ── compute：xhttp 专属组 + 无条件 PSK ──────────────────────
 
     @Test
@@ -128,10 +138,16 @@ class FieldRulesXhttpTest {
                 xhttpPadding = "600-400",
                 xhttpWindowSizeMB = "65",
                 xhttpMaxConns = "-3",
+                xhttpMaxConcurrentPollRequests = "33",
             )
         )
         assertEquals(
-            setOf(FieldKey.XHTTP_PADDING, FieldKey.XHTTP_WINDOW_SIZE, FieldKey.XHTTP_MAX_CONNS),
+            setOf(
+                FieldKey.XHTTP_PADDING,
+                FieldKey.XHTTP_WINDOW_SIZE,
+                FieldKey.XHTTP_MAX_CONNS,
+                FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS,
+            ),
             verdict.errors.keys,
         )
     }

@@ -517,6 +517,9 @@
 
     <string name="latency_timeout">Timeout</string>
     <string name="latency_conn_refused">Connection Refused</string>
+    <string name="latency_auth_error">Auth Failed</string>
+    <string name="latency_hostkey_error">Host Key Error</string>
+    <string name="latency_forward_error">Forwarding Denied</string>
     <string name="latency_dns_error">DNS Error</string>
     <string name="latency_ssl_error">SSL Error</string>
     <string name="latency_network_error">Network Error</string>
@@ -588,9 +591,11 @@
     <string name="xhttp_padding_hint">e.g. 400-600, 23:120-200,400:400-600, off</string>
     <string name="xhttp_window_size_mb">Send Window MiB (0 = default 8, range 1-64)</string>
     <string name="xhttp_max_conns">Max Sessions (0 = default 2000)</string>
+    <string name="xhttp_max_concurrent_poll_requests">Max Concurrent Poll Requests (0 = default 8, range 1-32)</string>
     <string name="error_xhttp_padding">Use 400-600, BELOW:MIN-MAX bands, off, or leave blank</string>
     <string name="error_xhttp_window_size">Enter 0 for default, or a window from 1 to 64 MiB</string>
     <string name="error_xhttp_max_conns">Enter 0 for the default, or a positive session cap</string>
+    <string name="error_xhttp_max_concurrent_poll_requests">Enter 0 for default (8), or 1 to 32 (1 = serial)</string>
     <string name="xhttp_psk_required">XHTTP v6 always requires a 32-byte PSK (64 hex chars or 43-char Base64URL)</string>
     <string name="error_xhttp_psk_format">XHTTP v6 requires a 32-byte PSK (64 hex chars or 43-char unpadded Base64URL)</string>
     <string name="heartbeat_interval_ms">Heartbeat Interval ms (0 = default 25000)</string>

@@ -278,6 +278,7 @@ object ProfileFields {
         if (r.has("xhttpPadding")) existing.xhttpPadding = text(r, "xhttpPadding") ?: existing.xhttpPadding
         if (r.has("xhttpWindowSizeMB")) existing.xhttpWindowSizeMB = intNonNegative(r, "xhttpWindowSizeMB") ?: existing.xhttpWindowSizeMB
         if (r.has("xhttpMaxConns")) existing.xhttpMaxConns = intNonNegative(r, "xhttpMaxConns") ?: existing.xhttpMaxConns
+        if (r.has("xhttpMaxConcurrentPollRequests")) existing.xhttpMaxConcurrentPollRequests = intNonNegative(r, "xhttpMaxConcurrentPollRequests") ?: existing.xhttpMaxConcurrentPollRequests
         if (r.has("udpCustomPaths")) existing.udpCustomPaths = intNonNegative(r, "udpCustomPaths") ?: existing.udpCustomPaths
         if (r.has("udpCustomSockets")) existing.udpCustomSockets = intNonNegative(r, "udpCustomSockets") ?: existing.udpCustomSockets
         if (r.has("udpCustomSendWindow")) existing.udpCustomSendWindow = intNonNegative(r, "udpCustomSendWindow") ?: existing.udpCustomSendWindow
@@ -375,6 +376,7 @@ object ProfileFields {
         p.xhttpPadding = str(r, "xhttpPadding") ?: d.xhttpPadding
         p.xhttpWindowSizeMB = intNonNegative(r, "xhttpWindowSizeMB") ?: d.xhttpWindowSizeMB
         p.xhttpMaxConns = intNonNegative(r, "xhttpMaxConns") ?: d.xhttpMaxConns
+        p.xhttpMaxConcurrentPollRequests = intNonNegative(r, "xhttpMaxConcurrentPollRequests") ?: d.xhttpMaxConcurrentPollRequests
         p.bindInterface = str(r, "bindInterface") ?: d.bindInterface
         p.paddingMinBytes = intRaw(r, "paddingMinBytes") ?: d.paddingMinBytes
         p.masqueAlpn = str(r, "masqueAlpn") ?: d.masqueAlpn
