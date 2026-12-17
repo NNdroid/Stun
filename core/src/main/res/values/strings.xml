@@ -799,6 +799,7 @@
     <string name="profile_icon_emoji">Choose emoji</string>
     <string name="profile_icon_image">Choose image</string>
     <string name="profile_icon_use_default">Restore default icon</string>
+    <string name="profile_icon_url">Image URL</string>
     <string name="profile_icon_emoji_title">Choose an emoji</string>
     <string name="profile_icon_emoji_hint">Enter an emoji</string>
     <string name="profile_icon_invalid_emoji">Enter a valid emoji.</string>
@@ -819,6 +820,13 @@
     <string name="profile_background_angle">Gradient direction: %1$d°</string>
     <string name="profile_background_invalid_color">Enter a valid #RRGGBB color.</string>
     <string name="profile_background_import_failed">Could not import background: %1$s</string>
+    <string name="profile_appearance_url_hint">Public HTTPS image URL</string>
+    <string name="profile_appearance_url_prompt">Enter a public HTTPS image URL</string>
+    <string name="profile_appearance_image_loading">Loading image…</string>
+    <string name="profile_appearance_image_load_failed">Could not load image. Check the URL or network.</string>
+    <string name="profile_appearance_invalid_url">Enter a valid public HTTPS image URL.</string>
+    <string name="profile_background_color_start_short">Start color</string>
+    <string name="profile_background_color_end_short">End color</string>
     <string name="xr_spatial_quick_control">Quick controls</string>
     <string name="xr_spatial_current_node">Current node</string>
     <string name="wear_current_node_format">Node: %1$s</string>

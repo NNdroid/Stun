@@ -793,6 +793,7 @@
     <string name="profile_icon_invalid_emoji">Saisissez un emoji valide.</string>
     <string name="profile_icon_emoji_selected">Emoji : %1$s</string>
     <string name="profile_icon_image_selected">Icône d’image personnalisée</string>
+    <string name="profile_icon_url">URL d’image</string>
     <string name="profile_icon_import_failed">Impossible d’importer l’image : %1$s</string>
     <string name="profiles_imported_count">%1$d profil(s) importé(s).</string>
     <string name="profile_background_customize">Personnaliser le fond de la carte</string>
@@ -808,6 +809,13 @@
     <string name="profile_background_angle">Direction du dégradé : %1$d°</string>
     <string name="profile_background_invalid_color">Saisissez une couleur #RRGGBB valide.</string>
     <string name="profile_background_import_failed">Impossible d’importer le fond : %1$s</string>
+    <string name="profile_appearance_url_hint">URL d’image HTTPS publique</string>
+    <string name="profile_appearance_url_prompt">Saisissez une URL d’image HTTPS publique</string>
+    <string name="profile_appearance_image_loading">Chargement de l’image…</string>
+    <string name="profile_appearance_image_load_failed">Impossible de charger l’image. Vérifiez l’URL ou le réseau.</string>
+    <string name="profile_appearance_invalid_url">Saisissez une URL d’image HTTPS publique valide.</string>
+    <string name="profile_background_color_start_short">Début</string>
+    <string name="profile_background_color_end_short">Fin</string>
     <string name="xr_spatial_quick_control">Commandes rapides</string>
     <string name="xr_spatial_current_node">Nœud actuel</string>
     <string name="wear_current_node_format">Nœud : %1$s</string>

@@ -801,6 +801,7 @@
     <string name="profile_icon_emoji">选择 Emoji</string>
     <string name="profile_icon_image">选择图片</string>
     <string name="profile_icon_use_default">恢复默认图标</string>
+    <string name="profile_icon_url">图片 URL</string>
     <string name="profile_icon_emoji_title">选择 Emoji</string>
     <string name="profile_icon_emoji_hint">输入 Emoji</string>
     <string name="profile_icon_invalid_emoji">请输入有效的 Emoji。</string>
@@ -821,6 +822,13 @@
     <string name="profile_background_angle">渐变方向：%1$d°</string>
     <string name="profile_background_invalid_color">请输入有效的 #RRGGBB 颜色。</string>
     <string name="profile_background_import_failed">背景图片导入失败：%1$s</string>
+    <string name="profile_appearance_url_hint">公网 HTTPS 图片地址</string>
+    <string name="profile_appearance_url_prompt">请输入公网 HTTPS 图片地址</string>
+    <string name="profile_appearance_image_loading">正在加载图片…</string>
+    <string name="profile_appearance_image_load_failed">图片加载失败，请检查地址或网络</string>
+    <string name="profile_appearance_invalid_url">请输入有效的公网 HTTPS 图片 URL</string>
+    <string name="profile_background_color_start_short">起始颜色</string>
+    <string name="profile_background_color_end_short">结束颜色</string>
     <string name="xr_spatial_quick_control">快捷控制</string>
     <string name="xr_spatial_current_node">当前节点</string>
     <string name="wear_current_node_format">当前节点：%1$s</string>

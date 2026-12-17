@@ -802,6 +802,7 @@
     <string name="profile_icon_emoji">Emoji auswählen</string>
     <string name="profile_icon_image">Bild auswählen</string>
     <string name="profile_icon_use_default">Standardsymbol wiederherstellen</string>
+    <string name="profile_icon_url">Bild-URL</string>
     <string name="profile_icon_emoji_title">Emoji auswählen</string>
     <string name="profile_icon_emoji_hint">Emoji eingeben</string>
     <string name="profile_icon_invalid_emoji">Bitte ein gültiges Emoji eingeben.</string>
@@ -822,6 +823,13 @@
     <string name="profile_background_angle">Verlaufsrichtung: %1$d°</string>
     <string name="profile_background_invalid_color">Gib eine gültige #RRGGBB-Farbe ein.</string>
     <string name="profile_background_import_failed">Hintergrund konnte nicht importiert werden: %1$s</string>
+    <string name="profile_appearance_url_hint">Öffentliche HTTPS-Bild-URL</string>
+    <string name="profile_appearance_url_prompt">Öffentliche HTTPS-Bild-URL eingeben</string>
+    <string name="profile_appearance_image_loading">Bild wird geladen…</string>
+    <string name="profile_appearance_image_load_failed">Bild konnte nicht geladen werden. URL oder Netzwerk prüfen.</string>
+    <string name="profile_appearance_invalid_url">Gültige öffentliche HTTPS-Bild-URL eingeben.</string>
+    <string name="profile_background_color_start_short">Startfarbe</string>
+    <string name="profile_background_color_end_short">Endfarbe</string>
     <string name="xr_spatial_quick_control">Schnellsteuerung</string>
     <string name="xr_spatial_current_node">Aktueller Knoten</string>
     <string name="wear_current_node_format">Knoten: %1$s</string>

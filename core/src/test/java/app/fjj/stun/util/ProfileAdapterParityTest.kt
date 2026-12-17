@@ -128,7 +128,7 @@ class ProfileAdapterParityTest {
             Regex("ProfileBackgroundManager\\.loadBitmap").findAll(editor).count(),
         )
         val loadStart = editor.indexOf("backgroundBitmapJob = lifecycleScope.launch")
-        val loadEnd = editor.indexOf("lateinit var updateImagePanel", loadStart)
+        val loadEnd = editor.indexOf("val updateImagePanel: () -> Unit", loadStart)
         assertTrue("背景图加载任务应存在", loadStart >= 0 && loadEnd > loadStart)
         val loader = editor.substring(loadStart, loadEnd)
         assertTrue("背景图读取必须运行在 Dispatchers.IO", loader.contains("withContext(Dispatchers.IO)"))
@@ -141,11 +141,23 @@ class ProfileAdapterParityTest {
     @Test
     fun imageBackgroundEditorHidesTheEntireColorPalette() {
         val editor = code("app/src/main/java/app/fjj/stun/ui/ProfileEditActivity.kt")
-        assertTrue("纯色和渐变控件应统一收纳在颜色面板中", editor.contains("colorControlsContent.addView(paletteScroll)"))
-        assertTrue("图片模式不得显示颜色面板", editor.contains("colorControlsPanel.visibility = if (showColorControls) View.VISIBLE else View.GONE"))
-        assertTrue("颜色面板只允许纯色和渐变模式显示", editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID") &&
-            editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT"))
-        assertFalse("色板不得再直接挂到编辑器根布局", editor.contains("content.addView(paletteScroll)"))
+        val bgSheetLayout = code("app/src/main/res/layout/bottom_sheet_profile_background.xml")
+        val colorCardStart = bgSheetLayout.indexOf("android:id=\"@+id/card_bg_color_controls\"")
+        val swatchPos = bgSheetLayout.indexOf("android:id=\"@+id/layout_palette_swatches\"")
+        val imageCardStart = bgSheetLayout.indexOf("android:id=\"@+id/card_bg_image_controls\"")
+        assertTrue(
+            "纯色和渐变控件应统一收纳在颜色面板中",
+            colorCardStart >= 0 && swatchPos > colorCardStart && swatchPos < imageCardStart,
+        )
+        assertTrue(
+            "图片模式不得显示颜色面板",
+            editor.contains("sheetBinding.cardBgColorControls.visibility = if (showColorControls) View.VISIBLE else View.GONE"),
+        )
+        assertTrue(
+            "颜色面板只允许纯色和渐变模式显示",
+            editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_SOLID") &&
+                editor.contains("draft.backgroundType == Profile.BACKGROUND_TYPE_GRADIENT"),
+        )
     }
 
     @Test
