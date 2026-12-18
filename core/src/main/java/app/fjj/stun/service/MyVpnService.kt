@@ -81,23 +81,32 @@ class MyVpnService : VpnService() {
                 if (selected != null) {
                     reconnectTrigger?.complete(Unit)
                     if (vpnInterface != null) {
+                        StunLogger.d(
+                            TAG,
+                            "Network change: previous=${previous ?: "none"} selected=$selected " +
+                                "metered=$isMetered tunMetered=${establishedTunMetered ?: "unset"} " +
+                                "lastBound=${lastBoundPhysicalNetwork ?: "none"} " +
+                                "pendingReconnect=$pendingReconnectAfterOutage"
+                        )
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                             establishedTunMetered != null &&
                             establishedTunMetered != isMetered &&
                             !userRequestedStop
                         ) {
+                            StunLogger.i(TAG, "Network metered changed: ${establishedTunMetered} -> $isMetered; scheduling TUN refresh")
                             serviceScope.launch {
                                 refreshTunMeteredIfNeeded()
                             }
                         }
-                        if (VpnNetworkSwitchPolicy.shouldNotifyEngine(
-                                vpnActive = true,
-                                previousNetwork = previous,
-                                selectedNetwork = selected,
-                                lastBoundNetwork = lastBoundPhysicalNetwork,
-                                pendingReconnectAfterOutage = pendingReconnectAfterOutage,
-                            )
-                        ) {
+                        val shouldNotifyEngine = VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                            vpnActive = true,
+                            previousNetwork = previous,
+                            selectedNetwork = selected,
+                            lastBoundNetwork = lastBoundPhysicalNetwork,
+                            pendingReconnectAfterOutage = pendingReconnectAfterOutage,
+                        )
+                        StunLogger.d(TAG, "Network switch policy: notify=$shouldNotifyEngine selected=$selected")
+                        if (shouldNotifyEngine) {
                             pendingReconnectAfterOutage = false
                             runCatching { StunRepository.proxy.notifyNetworkChanged() }
                                 .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
@@ -279,6 +288,11 @@ class MyVpnService : VpnService() {
     private fun bindPhysicalSocket(fd: Int): String? {
         fun tryBindLiveCandidates(): Pair<String?, Exception?> {
             val (previous, best, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+            StunLogger.d(
+                TAG,
+                "bindPhysicalSocket: fd=$fd mode=${physicalNetworkMonitor.requiredMode} " +
+                    "previous=${previous ?: "none"} best=${best ?: "none"} candidates=${ordered.size}"
+            )
             if (best != null && best != previous) {
                 StunLogger.i(
                     TAG,
@@ -287,6 +301,10 @@ class MyVpnService : VpnService() {
                 updateUnderlyingNetworks()
             }
             if (ordered.isEmpty()) {
+                StunLogger.w(
+                    TAG,
+                    "bindPhysicalSocket: fd=$fd no eligible network for mode=${physicalNetworkMonitor.requiredMode}"
+                )
                 return null to null
             }
             var lastError: Exception? = null
@@ -296,7 +314,9 @@ class MyVpnService : VpnService() {
                         candidate.bindSocket(duplicate.fileDescriptor)
                     }
                     // Ensure VPN exemption remains active after bindSocket on OEM netd stacks.
-                    if (!protect(fd)) {
+                    val reProtected = protect(fd)
+                    StunLogger.d(TAG, "bindPhysicalSocket: fd=$fd post-bind protect=$reProtected candidate=$candidate")
+                    if (!reProtected) {
                         throw IllegalStateException("VpnService.protect returned false after bindSocket on $candidate")
                     }
                     lastBoundPhysicalNetwork = candidate
@@ -386,6 +406,13 @@ class MyVpnService : VpnService() {
                 val normalizedOutboundMode = Profile.normalizeOutboundNetworkMode(profile.outboundNetworkMode)
                 physicalNetworkMonitor.setRequiredMode(normalizedOutboundMode)
                 try { StunRepository.proxy.setSocketBindInterface(false, "") } catch (_: Exception) {}
+                StunLogger.i(
+                    TAG,
+                    "VPN outbound mode: mode=$normalizedOutboundMode strict=" +
+                        "${Profile.isStrictOutboundNetworkMode(normalizedOutboundMode)} " +
+                        "currentNetwork=${physicalNetworkMonitor.currentNetwork ?: "none"} " +
+                        "iface=${physicalNetworkMonitor.currentInterfaceName ?: "none"}"
+                )
                 if (Profile.isStrictOutboundNetworkMode(normalizedOutboundMode) && physicalNetworkMonitor.currentNetwork == null) {
                     StunLogger.i(TAG, "Waiting for strictly locked outbound network ($normalizedOutboundMode)...")
                     physicalNetworkMonitor.waitForNetwork(HANDOVER_BIND_WAIT_MS) { userRequestedStop }
@@ -532,11 +559,18 @@ class MyVpnService : VpnService() {
             if (userRequestedStop || vpnInterface == null) return
             val targetMetered = physicalNetworkMonitor.currentNetworkMetered
             if (establishedTunMetered == targetMetered) return
+            val previousFd = vpnInterface?.fd
+            StunLogger.i(
+                TAG,
+                "TUN metered refresh start: fd=$previousFd from=${establishedTunMetered ?: "unset"} " +
+                    "to=$targetMetered (closing this TUN interrupts all in-flight sockets)"
+            )
             try {
                 val profile = ProfileManager.getSelectedProfile(this)
                 val replacementTun = createVpnInterface(profile, meteredOverride = targetMetered) ?: return
                 try { TTunnelService.TTunnelStopService() } catch (_: Exception) {}
                 try { vpnInterface?.close() } catch (_: Exception) {}
+                StunLogger.i(TAG, "TUN metered refresh: old fd=$previousFd closed, installing fd=${replacementTun.fd}")
                 vpnInterface = replacementTun
                 updateUnderlyingNetworks()
                 startHevTunnelEngine(replacementTun.fd)
