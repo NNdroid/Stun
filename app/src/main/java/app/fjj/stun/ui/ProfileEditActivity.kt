@@ -743,11 +743,16 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         if (!option.supported) {
             return "$base (${getString(CoreR.string.outbound_network_unsupported)})"
         }
-        return if (option.active && option.interfaceNames.isNotEmpty()) {
-            "$base (${option.interfaceNames.joinToString(", ")})"
-        } else {
-            base
+        val details = buildList {
+            if (option.active && option.interfaceNames.isNotEmpty()) {
+                add(option.interfaceNames.joinToString(", "))
+            }
+            addAll(option.ipv4Addresses)
+            addAll(option.ipv6Addresses.map {
+                app.fjj.stun.service.OutboundNetworkOption.compressIpv6ForLabel(it)
+            })
         }
+        return if (details.isEmpty()) base else "$base (${details.joinToString(" · ")})"
     }
 
     private fun ensureKcpOptions(): ViewProfileKcpOptionsBinding {

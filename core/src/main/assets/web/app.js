@@ -6187,11 +6187,11 @@ async function loadOutboundNetworkOptions(selectedMode) {
     : 'auto';
 
   let options = [
-    { id: 'auto', supported: true, active: false, interfaceNames: [] },
-    { id: 'cellular', supported: true, active: false, interfaceNames: [] },
-    { id: 'wifi', supported: true, active: false, interfaceNames: [] },
-    { id: 'ethernet', supported: true, active: false, interfaceNames: [] },
-    { id: 'usb', supported: true, active: false, interfaceNames: [] }
+    { id: 'auto', supported: true, active: false, interfaceNames: [], ipv4Addresses: [], ipv6Addresses: [] },
+    { id: 'cellular', supported: true, active: false, interfaceNames: [], ipv4Addresses: [], ipv6Addresses: [] },
+    { id: 'wifi', supported: true, active: false, interfaceNames: [], ipv4Addresses: [], ipv6Addresses: [] },
+    { id: 'ethernet', supported: true, active: false, interfaceNames: [], ipv4Addresses: [], ipv6Addresses: [] },
+    { id: 'usb', supported: true, active: false, interfaceNames: [], ipv4Addresses: [], ipv6Addresses: [] }
   ];
   try {
     const res = await fetch('/api/network/capabilities?token=' + encodeURIComponent(token));
@@ -6211,6 +6211,13 @@ async function loadOutboundNetworkOptions(selectedMode) {
     usb: 'outbound_net_usb'
   };
 
+  const compressIpv6 = (addr) => {
+    const s = String(addr || '').trim();
+    if (s.length <= 28) return s;
+    const parts = s.split(':');
+    if (parts.length < 4) return s;
+    return parts.slice(0, 2).join(':') + ':…:' + parts.slice(-2).join(':');
+  };
   const visible = options.filter(opt => opt.supported || opt.id === normalized);
   selectEl.innerHTML = '';
   visible.forEach(opt => {
@@ -6219,8 +6226,14 @@ async function loadOutboundNetworkOptions(selectedMode) {
     let label = t(labelKeyMap[opt.id] || opt.id) || opt.id;
     if (!opt.supported) {
       label += ' (' + t('outbound_net_unsupported') + ')';
-    } else if (opt.active && Array.isArray(opt.interfaceNames) && opt.interfaceNames.length > 0) {
-      label += ' (' + opt.interfaceNames.join(', ') + ')';
+    } else {
+      const details = [];
+      if (opt.active && Array.isArray(opt.interfaceNames) && opt.interfaceNames.length > 0) {
+        details.push(opt.interfaceNames.join(', '));
+      }
+      if (Array.isArray(opt.ipv4Addresses)) details.push(...opt.ipv4Addresses);
+      if (Array.isArray(opt.ipv6Addresses)) details.push(...opt.ipv6Addresses.map(compressIpv6));
+      if (details.length > 0) label += ' (' + details.join(' · ') + ')';
     }
     item.textContent = label;
     selectEl.appendChild(item);
