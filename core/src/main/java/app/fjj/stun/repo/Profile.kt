@@ -280,7 +280,12 @@ data class Profile(
 
     // Concurrent v6 Poll HTTP requests per session; 0 = SDK default (8), explicit range 1-32 (1 = serial).
     @SerializedName("xhttpMaxConcurrentPollRequests")
-    var xhttpMaxConcurrentPollRequests: Int = 0
+    var xhttpMaxConcurrentPollRequests: Int = 0,
+
+    // Outbound network transport preference ("auto", "cellular", "wifi", "ethernet", "usb").
+    // Non-"auto" values strictly lock outbound sockets to that transport with no silent fallback.
+    @SerializedName("outboundNetworkMode")
+    var outboundNetworkMode: String = OUTBOUND_NETWORK_AUTO
 ) : java.io.Serializable {
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。
@@ -313,6 +318,33 @@ data class Profile(
 
         const val AUTH_TYPE_PASSWORD = "password"
         const val AUTH_TYPE_PRIVATEKEY = "privatekey"
+
+        const val OUTBOUND_NETWORK_AUTO = "auto"
+        const val OUTBOUND_NETWORK_CELLULAR = "cellular"
+        const val OUTBOUND_NETWORK_WIFI = "wifi"
+        const val OUTBOUND_NETWORK_ETHERNET = "ethernet"
+        const val OUTBOUND_NETWORK_USB = "usb"
+
+        fun getAllOutboundNetworkModes(): List<String> = listOf(
+            OUTBOUND_NETWORK_AUTO,
+            OUTBOUND_NETWORK_CELLULAR,
+            OUTBOUND_NETWORK_WIFI,
+            OUTBOUND_NETWORK_ETHERNET,
+            OUTBOUND_NETWORK_USB,
+        )
+
+        fun normalizeOutboundNetworkMode(raw: String?): String =
+            when (raw?.trim()?.lowercase()) {
+                "", OUTBOUND_NETWORK_AUTO -> OUTBOUND_NETWORK_AUTO
+                OUTBOUND_NETWORK_CELLULAR, "mobile", "data" -> OUTBOUND_NETWORK_CELLULAR
+                OUTBOUND_NETWORK_WIFI, "wi-fi", "wlan" -> OUTBOUND_NETWORK_WIFI
+                OUTBOUND_NETWORK_ETHERNET, "eth", "wired" -> OUTBOUND_NETWORK_ETHERNET
+                OUTBOUND_NETWORK_USB -> OUTBOUND_NETWORK_USB
+                else -> raw?.trim()?.lowercase().orEmpty()
+            }
+
+        fun isStrictOutboundNetworkMode(raw: String?): Boolean =
+            normalizeOutboundNetworkMode(raw) != OUTBOUND_NETWORK_AUTO
 
         /**
          * masque 承载 ALPN 归一（含已废弃历史别名的平滑迁移）。

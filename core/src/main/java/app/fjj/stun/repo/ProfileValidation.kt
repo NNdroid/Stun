@@ -93,6 +93,9 @@ object ProfileValidation {
     fun isXhttpMaxConcurrentPollRequests(value: String): Boolean =
         value.isEmpty() || (value.toIntOrNull()?.let { it in 0..XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX } == true)
 
+    fun isOutboundNetworkMode(value: String?): Boolean =
+        value.isNullOrBlank() || Profile.normalizeOutboundNetworkMode(value) in ProfileFields.OUTBOUND_NETWORK_MODES
+
     private val xhttpPskHexPattern = Regex("^[0-9a-fA-F]{64}$")
     private val xhttpPskBase64UrlPattern = Regex("^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$")
 
@@ -148,6 +151,9 @@ object ProfileValidation {
         }
         if (!profile.backgroundFocusX.isFinite() || profile.backgroundFocusX !in 0f..1f) out += "backgroundFocusX: expected 0..1"
         if (!profile.backgroundFocusY.isFinite() || profile.backgroundFocusY !in 0f..1f) out += "backgroundFocusY: expected 0..1"
+        if (!isOutboundNetworkMode(profile.outboundNetworkMode)) {
+            out += "outboundNetworkMode: expected auto, cellular, wifi, ethernet, or usb"
+        }
         if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return out
         if (!isXhttpPadding(profile.xhttpPadding)) {
             out += "xhttpPadding: use 400-600, BELOW:MIN-MAX bands, off, or leave blank"
@@ -208,8 +214,20 @@ object ProfileValidation {
             else cleanedBackground.backgroundFocusX.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
         val focusY = if (cleanedBackground.backgroundType == Profile.BACKGROUND_TYPE_URL) 0.5f
             else cleanedBackground.backgroundFocusY.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f
-        val cleaned = if (focusX != cleanedBackground.backgroundFocusX || focusY != cleanedBackground.backgroundFocusY) {
-            cleanedBackground.copy(backgroundFocusX = focusX, backgroundFocusY = focusY)
+        val outboundNetworkMode = cleanedBackground.outboundNetworkMode
+            ?.let { Profile.normalizeOutboundNetworkMode(it) }
+            ?.takeIf { it in ProfileFields.OUTBOUND_NETWORK_MODES }
+            ?: Profile.OUTBOUND_NETWORK_AUTO
+        val cleaned = if (
+            focusX != cleanedBackground.backgroundFocusX ||
+            focusY != cleanedBackground.backgroundFocusY ||
+            outboundNetworkMode != cleanedBackground.outboundNetworkMode
+        ) {
+            cleanedBackground.copy(
+                backgroundFocusX = focusX,
+                backgroundFocusY = focusY,
+                outboundNetworkMode = outboundNetworkMode,
+            )
         } else cleanedBackground
         if (cleaned.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return cleaned
         val padding = if (isXhttpPadding(cleaned.xhttpPadding)) cleaned.xhttpPadding else ""

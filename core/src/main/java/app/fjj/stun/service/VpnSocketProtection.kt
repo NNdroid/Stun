@@ -106,3 +106,24 @@ internal object VpnStartupSequence {
         return tun
     }
 }
+
+/**
+ * Decides whether a physical-network callback requires interrupting Go's active socket/dial.
+ * Suppresses redundant startup callbacks targeting the already-bound network so newly
+ * started VPN sockets stay connected, while still waking immediately after outages or real
+ * default-network switches.
+ */
+internal object VpnNetworkSwitchPolicy {
+    fun shouldNotifyEngine(
+        vpnActive: Boolean,
+        previousNetwork: Any?,
+        selectedNetwork: Any?,
+        lastBoundNetwork: Any?,
+        pendingReconnectAfterOutage: Boolean,
+    ): Boolean {
+        if (!vpnActive || selectedNetwork == null) return false
+        if (pendingReconnectAfterOutage) return true
+        if (lastBoundNetwork != null) return lastBoundNetwork != selectedNetwork
+        return previousNetwork != null && previousNetwork != selectedNetwork
+    }
+}

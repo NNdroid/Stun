@@ -580,6 +580,14 @@
     <string name="opt_stream_stream">流式（强制流式下行）</string>
     <string name="opt_stream_poll">轮询（强制轮询下行）</string>
     <string name="bind_interface">绑定网络接口（如 wlan0，留空 = 默认）</string>
+    <string name="outbound_network_label">出站网络接口</string>
+    <string name="outbound_network_helper">自动模式跟随系统默认物理网络；选择具体接口时严格锁定出站，无匹配网络时不回落。</string>
+    <string name="outbound_network_auto">自动（跟随系统默认网络）</string>
+    <string name="outbound_network_cellular">移动数据</string>
+    <string name="outbound_network_wifi">Wi-Fi</string>
+    <string name="outbound_network_ethernet">有线网口 / 以太网</string>
+    <string name="outbound_network_usb">USB 网口</string>
+    <string name="outbound_network_unsupported">当前设备不支持</string>
     <string name="xhttp_chunk_size_kb">分块大小 KB (0 = 默认 256，范围 16-900)</string>
     <string name="xhttp_padding">帧填充规则（留空 = 默认 400-600）</string>
     <string name="xhttp_padding_hint">例如 400-600、23:120-200,400:400-600、off</string>

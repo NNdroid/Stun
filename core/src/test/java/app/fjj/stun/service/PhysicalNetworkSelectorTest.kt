@@ -1,7 +1,9 @@
 package app.fjj.stun.service
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhysicalNetworkSelectorTest {
@@ -130,6 +132,89 @@ class PhysicalNetworkSelectorTest {
         assertEquals(
             emptyList<String>(),
             PhysicalNetworkSelector.orderedForBind(emptyList<PhysicalNetworkCandidate<String>>(), preferred = "cell-1"),
+        )
+    }
+
+    @Test
+    fun `default non-vpn network change switches binding away from stale physical transport`() {
+        val wifi = candidate("wifi-1", PhysicalTransport.WIFI, validated = true, systemActive = false)
+        val cellularDefault = candidate("cell-2", PhysicalTransport.CELLULAR, validated = true, systemActive = true)
+
+        assertEquals(
+            "cell-2",
+            PhysicalNetworkSelector.select(listOf(wifi, cellularDefault), current = "wifi-1"),
+        )
+    }
+
+    @Test
+    fun `cellular transport is metered while wifi ethernet usb and other are unmetered`() {
+        assertTrue(PhysicalNetworkSelector.isMetered(candidate("cell", PhysicalTransport.CELLULAR)))
+        assertFalse(PhysicalNetworkSelector.isMetered(candidate("wifi", PhysicalTransport.WIFI)))
+        assertFalse(PhysicalNetworkSelector.isMetered(candidate("eth", PhysicalTransport.ETHERNET)))
+        assertFalse(PhysicalNetworkSelector.isMetered(candidate("usb", PhysicalTransport.USB)))
+        assertFalse(PhysicalNetworkSelector.isMetered(candidate("other", PhysicalTransport.OTHER)))
+        assertFalse(PhysicalNetworkSelector.isMetered<String>(null))
+    }
+
+    @Test
+    fun `strict mode never falls back to other transports when locked network is absent`() {
+        val wifi = candidate("wifi-1", PhysicalTransport.WIFI, validated = true, systemActive = true)
+        val ethernet = candidate("eth-1", PhysicalTransport.ETHERNET, validated = true)
+        val usb = PhysicalNetworkCandidate(
+            network = "eth-usb",
+            stableId = "eth-usb",
+            isValidated = true,
+            isNotSuspended = true,
+            hasLinkAddresses = true,
+            transport = PhysicalTransport.ETHERNET,
+            isSystemActive = false,
+            interfaceName = "usb0",
+        )
+
+        // Locked to cellular when only Wi-Fi/Ethernet exist -> fail closed (null / empty)
+        assertNull(
+            PhysicalNetworkSelector.select(
+                candidates = listOf(wifi, ethernet),
+                current = null,
+                requiredMode = "cellular",
+            )
+        )
+        assertEquals(
+            emptyList<String>(),
+            PhysicalNetworkSelector.orderedForBind(
+                candidates = listOf(wifi, ethernet),
+                preferred = "wifi-1",
+                requiredMode = "cellular",
+            )
+        )
+
+        // Locked to cellular alongside cellular candidate -> selects ONLY cellular even when Wi-Fi is systemActive
+        val cell = candidate("cell-1", PhysicalTransport.CELLULAR, validated = true, systemActive = false)
+        assertEquals(
+            "cell-1",
+            PhysicalNetworkSelector.select(
+                candidates = listOf(wifi, cell),
+                current = "wifi-1",
+                requiredMode = "cellular",
+            )
+        )
+        assertEquals(
+            listOf("cell-1"),
+            PhysicalNetworkSelector.orderedForBind(
+                candidates = listOf(wifi, cell),
+                preferred = "wifi-1",
+                requiredMode = "cellular",
+            )
+        )
+
+        // Locked to USB matches usb0 interface even if reported under TRANSPORT_ETHERNET
+        assertEquals(
+            "eth-usb",
+            PhysicalNetworkSelector.select(
+                candidates = listOf(wifi, ethernet, usb),
+                current = null,
+                requiredMode = "usb",
+            )
         )
     }
 }

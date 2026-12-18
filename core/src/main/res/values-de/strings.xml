@@ -581,6 +581,14 @@
     <string name="opt_stream_stream">Stream (erzwungenes Streaming)</string>
     <string name="opt_stream_poll">Poll (erzwungenes Polling)</string>
     <string name="bind_interface">Interface-Bindung (z. B. wlan0, leer = Standard)</string>
+    <string name="outbound_network_label">Ausgehende Netzwerkschnittstelle</string>
+    <string name="outbound_network_helper">Automatisch folgt dem physischen Standardnetz; spezifische Optionen sperren den Datenverkehr strikt ohne Fallback.</string>
+    <string name="outbound_network_auto">Automatisch (Systemstandard folgen)</string>
+    <string name="outbound_network_cellular">Mobilfunkdaten</string>
+    <string name="outbound_network_wifi">WLAN</string>
+    <string name="outbound_network_ethernet">Ethernet / Kabelgebunden</string>
+    <string name="outbound_network_usb">USB-Netzwerk</string>
+    <string name="outbound_network_unsupported">Auf diesem Gerät nicht unterstützt</string>
     <string name="xhttp_chunk_size_kb">Chunk-Größe KB (0 = Standard 256, Bereich 16-900)</string>
     <string name="xhttp_padding">Frame-Padding (leer = Standard 400-600)</string>
     <string name="xhttp_padding_hint">z. B. 400-600, 23:120-200,400:400-600, off</string>

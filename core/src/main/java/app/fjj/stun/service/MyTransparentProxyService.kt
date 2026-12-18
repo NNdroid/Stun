@@ -48,13 +48,17 @@ class MyTransparentProxyService : Service() {
     @Volatile private var isForegroundStarted = false
     @Volatile private var isBootAutoStartRequest = false
     @Volatile private var engineStarted = false
+    @Volatile private var strictOutboundLocked = false
 
     private val physicalNetworkMonitor by lazy {
         PhysicalNetworkMonitor(
             context = this,
             logTag = "StunTProxy",
-            onNetworkChanged = { previous, current, _ ->
-                if (engineStarted && isRunning.get() && current != null && previous != current) {
+            onNetworkChanged = { previous, current, _, _ ->
+                if (isRunning.get()) {
+                    syncTProxyOutboundBinding()
+                }
+                if (engineStarted && isRunning.get() && previous != current && (current != null || strictOutboundLocked)) {
                     runCatching { StunRepository.proxy.notifyNetworkChanged() }
                         .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
                 }
@@ -230,6 +234,15 @@ class MyTransparentProxyService : Service() {
 
                 val profile = ProfileManager.getSelectedProfile(context)
                 currentProfileName = profile.name
+                val normalizedOutboundMode = Profile.normalizeOutboundNetworkMode(profile.outboundNetworkMode)
+                strictOutboundLocked = Profile.isStrictOutboundNetworkMode(normalizedOutboundMode)
+                physicalNetworkMonitor.setRequiredMode(normalizedOutboundMode)
+                if (strictOutboundLocked && physicalNetworkMonitor.currentNetwork == null) {
+                    StunLogger.i(TAG, "Waiting for strictly locked outbound network ($normalizedOutboundMode)...")
+                    withContext(Dispatchers.IO) {
+                        physicalNetworkMonitor.waitForNetwork(2500L) { !isRunning.get() }
+                    }
+                }
 
                 // 不在此清零流量基准：Go 的 TxTotal/RxTotal 为进程级全局单调计数器，
                 // 清零会导致每次会话开始把整个累计值重新写库，跨重连重复计数。基准跨重连保留。
@@ -248,6 +261,7 @@ class MyTransparentProxyService : Service() {
                 // 就发出去，此时若还没有 mark 通路，SSH 连接会被自己的 TPROXY 抓回本地 socks5。
                 // 探测结果决定 applyRules 走 mark 还是 uid 旁路。
                 socketMarkAvailable = registerSocketMarkHelper()
+                configureTProxySocketBinding()
                 val sshStatus = StunRepository.proxy.start(VpnConfigBuilder.buildMySshConfig(context, profile, SOCKS_PORT, DNS_HIJACK_PORT))
                 if (sshStatus != 0L) throw RuntimeException("SSH Core failed to start with status: $sshStatus")
                 engineStarted = true
@@ -297,6 +311,51 @@ class MyTransparentProxyService : Service() {
                 }
             }
         }
+    }
+
+    private fun configureTProxySocketBinding() {
+        syncTProxyOutboundBinding()
+        if (!socketMarkAvailable && strictOutboundLocked) {
+            // Fallback when SO_MARK helper is unavailable (UID bypass mode): bind sockets directly via ConnectivityManager Network.
+            myssh.Myssh.setProtectorRequired(true)
+            myssh.Myssh.registerProtector { fd -> bindTProxyStrictSocket(fd) }
+        } else {
+            myssh.Myssh.registerProtector(null)
+            myssh.Myssh.setProtectorRequired(false)
+        }
+    }
+
+    private fun syncTProxyOutboundBinding() {
+        val strict = strictOutboundLocked
+        val iface = if (strict) physicalNetworkMonitor.currentInterfaceName.orEmpty() else ""
+        try {
+            StunRepository.proxy.setSocketBindInterface(strict, iface)
+        } catch (e: UnsatisfiedLinkError) {
+            StunLogger.w(TAG, "setSocketBindInterface unavailable in current myssh binary: ${e.message}")
+        } catch (e: Exception) {
+            StunLogger.w(TAG, "Failed to update TProxy strict outbound interface: ${e.message}")
+        }
+    }
+
+    private fun bindTProxyStrictSocket(fd: Int): Boolean {
+        val (_, _, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+        if (ordered.isEmpty()) {
+            StunLogger.w(TAG, "Strict TProxy lock blocked outbound socket: no network matches mode=${physicalNetworkMonitor.requiredMode}")
+            return false
+        }
+        for (candidate in ordered) {
+            try {
+                android.os.ParcelFileDescriptor.fromFd(fd).use { dup ->
+                    candidate.bindSocket(dup.fileDescriptor)
+                }
+                physicalNetworkMonitor.markBindSuccess(candidate)
+                return true
+            } catch (e: Exception) {
+                StunLogger.w(TAG, "TProxy Network.bindSocket failed on $candidate: ${e.message}")
+                physicalNetworkMonitor.invalidateNetwork(candidate)
+            }
+        }
+        return false
     }
 
     /**
@@ -485,7 +544,12 @@ class MyTransparentProxyService : Service() {
         }
 
         engineStarted = false
+        strictOutboundLocked = false
+        physicalNetworkMonitor.setRequiredMode(Profile.OUTBOUND_NETWORK_AUTO)
         physicalNetworkMonitor.stop()
+        try { StunRepository.proxy.setSocketBindInterface(false, "") } catch (_: Exception) {}
+        try { myssh.Myssh.registerProtector(null) } catch (_: Exception) {}
+        try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
         mainJob?.cancel()
         coreJob?.cancel()
         releaseLocks()
@@ -686,7 +750,12 @@ class MyTransparentProxyService : Service() {
 
     override fun onDestroy() {
         engineStarted = false
+        strictOutboundLocked = false
+        physicalNetworkMonitor.setRequiredMode(Profile.OUTBOUND_NETWORK_AUTO)
         physicalNetworkMonitor.stop()
+        try { StunRepository.proxy.setSocketBindInterface(false, "") } catch (_: Exception) {}
+        try { myssh.Myssh.registerProtector(null) } catch (_: Exception) {}
+        try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
         // 补齐「最后一次统计回调 → 停止」之间的那一小段流量，否则这几十 KB 永远不落库。
         // VPN 侧本来就有这一步（saveFinalTrafficStats），tproxy 之前漏了 —— 同一份逻辑两份实现，
         // 漏的那份只有切到透明代理模式才暴露。基准与回绕规则都在 sink 里，这里只传总量。

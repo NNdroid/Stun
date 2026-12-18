@@ -586,6 +586,14 @@
     <string name="opt_stream_stream">Stream (forced streaming downlink)</string>
     <string name="opt_stream_poll">Poll (forced polling downlink)</string>
     <string name="bind_interface">Bind Interface (e.g. wlan0, blank = default)</string>
+    <string name="outbound_network_label">Outbound Network Interface</string>
+    <string name="outbound_network_helper">Auto follows the default physical network; specific options lock outbound traffic strictly with no fallback.</string>
+    <string name="outbound_network_auto">Auto (Follow system default network)</string>
+    <string name="outbound_network_cellular">Mobile Data</string>
+    <string name="outbound_network_wifi">Wi-Fi</string>
+    <string name="outbound_network_ethernet">Ethernet / Wired</string>
+    <string name="outbound_network_usb">USB Network</string>
+    <string name="outbound_network_unsupported">Not supported on this device</string>
     <string name="xhttp_chunk_size_kb">Chunk Size KB (0 = default 256, range 16-900)</string>
     <string name="xhttp_padding">Frame Padding (blank = default 400-600)</string>
     <string name="xhttp_padding_hint">e.g. 400-600, 23:120-200,400:400-600, off</string>

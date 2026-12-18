@@ -580,6 +580,14 @@
     <string name="opt_stream_stream">Stream（ストリーミング強制）</string>
     <string name="opt_stream_poll">Poll（ポーリング強制）</string>
     <string name="bind_interface">インターフェースバインド（例：wlan0、空 = デフォルト）</string>
+    <string name="outbound_network_label">出力ネットワークインターフェース</string>
+    <string name="outbound_network_helper">自動はシステムの既定物理ネットワークに追従します。特定オプションを選択するとフォールバックなしで厳格に固定します。</string>
+    <string name="outbound_network_auto">自動（システムの既定ネットワークに追従）</string>
+    <string name="outbound_network_cellular">モバイルデータ通信</string>
+    <string name="outbound_network_wifi">Wi-Fi</string>
+    <string name="outbound_network_ethernet">有線イーサネット</string>
+    <string name="outbound_network_usb">USB ネットワーク</string>
+    <string name="outbound_network_unsupported">このデバイスでは非対応</string>
     <string name="xhttp_chunk_size_kb">チャンクサイズ KB (0 = デフォルト 256、範囲 16-900)</string>
     <string name="xhttp_padding">フレームパディング (空 = 既定 400-600)</string>
     <string name="xhttp_padding_hint">例: 400-600, 23:120-200,400:400-600, off</string>

@@ -42,6 +42,15 @@ object ProfileFields {
     /** `kcpMode` 的合法取值（WebUI 既有实现里的同一份清单）。 */
     val KCP_MODES: Set<String> = setOf("normal", "fast", "fast2", "fast3")
 
+    /** Allowed per-profile outbound network transport modes. */
+    val OUTBOUND_NETWORK_MODES: Set<String> = setOf(
+        Profile.OUTBOUND_NETWORK_AUTO,
+        Profile.OUTBOUND_NETWORK_CELLULAR,
+        Profile.OUTBOUND_NETWORK_WIFI,
+        Profile.OUTBOUND_NETWORK_ETHERNET,
+        Profile.OUTBOUND_NETWORK_USB,
+    )
+
     /**
      * **凭据字段**：这些字段的值**不做 trim**。
      *
@@ -78,9 +87,14 @@ object ProfileFields {
     /** 同 [str]，但**不 trim** —— 用于凭据字段与 `udpgwVersion`。 */
     fun strRaw(r: ProfileArgReader, k: String): String? = r.string(k)
 
-    /** 枚举：先 trim 再校验，非法值退回 null（调用方取 fallback）。 */
-    fun enum(r: ProfileArgReader, k: String, allowed: Set<String>): String? =
-        r.string(k)?.trim()?.takeIf { it in allowed }
+    /** 枚举：先 trim，再可选归一，最后校验；非法值退回 null（调用方取 fallback）。 */
+    fun enum(
+        r: ProfileArgReader,
+        k: String,
+        allowed: Set<String>,
+        normalize: (String) -> String = { it },
+    ): String? =
+        r.string(k)?.trim()?.let(normalize)?.takeIf { it in allowed }
 
     /**
      * 字符串字段的统一入口。
@@ -309,6 +323,14 @@ object ProfileFields {
         if (r.has("kcpMode")) {
             existing.kcpMode = enum(r, "kcpMode", KCP_MODES) ?: existing.kcpMode
         }
+        if (r.has("outboundNetworkMode")) {
+            existing.outboundNetworkMode = enum(
+                r,
+                "outboundNetworkMode",
+                OUTBOUND_NETWORK_MODES,
+                Profile::normalizeOutboundNetworkMode,
+            ) ?: existing.outboundNetworkMode
+        }
     }
 
     // ─────────────────────── 新建（create 语义）───────────────────────
@@ -378,6 +400,12 @@ object ProfileFields {
         p.xhttpMaxConns = intNonNegative(r, "xhttpMaxConns") ?: d.xhttpMaxConns
         p.xhttpMaxConcurrentPollRequests = intNonNegative(r, "xhttpMaxConcurrentPollRequests") ?: d.xhttpMaxConcurrentPollRequests
         p.bindInterface = str(r, "bindInterface") ?: d.bindInterface
+        p.outboundNetworkMode = enum(
+            r,
+            "outboundNetworkMode",
+            OUTBOUND_NETWORK_MODES,
+            Profile::normalizeOutboundNetworkMode,
+        ) ?: d.outboundNetworkMode
         p.paddingMinBytes = intRaw(r, "paddingMinBytes") ?: d.paddingMinBytes
         p.masqueAlpn = str(r, "masqueAlpn") ?: d.masqueAlpn
 

@@ -571,6 +571,14 @@
     <string name="opt_stream_stream">串流（強制串流下行）</string>
     <string name="opt_stream_poll">輪詢（強制輪詢下行）</string>
     <string name="bind_interface">綁定網路介面（如 wlan0，留空 = 預設）</string>
+    <string name="outbound_network_label">出站網路介面</string>
+    <string name="outbound_network_helper">自動模式跟隨系統預設實體網路；選擇具體介面時嚴格鎖定出站，無符合網路時不回落。</string>
+    <string name="outbound_network_auto">自動（跟隨系統預設網路）</string>
+    <string name="outbound_network_cellular">行動數據</string>
+    <string name="outbound_network_wifi">Wi-Fi</string>
+    <string name="outbound_network_ethernet">有線網口 / 乙太網路</string>
+    <string name="outbound_network_usb">USB 網口</string>
+    <string name="outbound_network_unsupported">目前裝置不支援</string>
     <string name="xhttp_chunk_size_kb">分塊大小 KB (0 = 預設 256，範圍 16-900)</string>
     <string name="xhttp_padding">訊框填充規則（留空 = 預設 400-600）</string>
     <string name="xhttp_padding_hint">例如 400-600、23:120-200,400:400-600、off</string>

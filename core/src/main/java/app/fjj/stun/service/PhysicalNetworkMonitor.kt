@@ -6,6 +6,10 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.StunLogger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -14,22 +18,64 @@ import kotlin.concurrent.withLock
 
 /**
  * Tracks usable non-VPN physical networks (Ethernet / Wi-Fi / Cellular) for both
- * VPN outer-socket binding and TProxy fast-reconnect on underlying network switches.
+ * VPN outer-socket binding and TProxy fast-reconnect when the default physical
+ * network changes, while strictly excluding any VPN / TUN self interfaces.
+ *
+ * Metered policy: Cellular is treated as metered; all other physical networks are
+ * treated as unmetered.
  */
 internal class PhysicalNetworkMonitor(
     private val context: Context,
     private val logTag: String,
-    private val onNetworkChanged: (previous: Network?, current: Network?, candidates: List<Network>) -> Unit,
+    private val onNetworkChanged: (previous: Network?, current: Network?, isMetered: Boolean, candidates: List<Network>) -> Unit,
 ) {
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var defaultNetworkCallback: ConnectivityManager.NetworkCallback? = null
+    private var bestMatchingCallback: ConnectivityManager.NetworkCallback? = null
+    private var lockedRequestCallback: ConnectivityManager.NetworkCallback? = null
     private val lock = ReentrantLock()
     private val networkAvailable = lock.newCondition()
     private val trackedNetworks = ConcurrentHashMap.newKeySet<Network>()
+    private val vpnNetworks = ConcurrentHashMap.newKeySet<Network>()
+    private val excludedVpnInterfaces = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    private var preferredDefaultNetwork: Network? = null
+
+    @Volatile
+    var requiredMode: String = Profile.OUTBOUND_NETWORK_AUTO
+        private set
 
     @Volatile
     var currentNetwork: Network? = null
         private set
+
+    @Volatile
+    var currentInterfaceName: String? = null
+        private set
+
+    @Volatile
+    var currentNetworkMetered: Boolean = false
+        private set
+
+    fun setRequiredMode(mode: String) {
+        val normalized = Profile.normalizeOutboundNetworkMode(mode)
+        var changed = false
+        lock.withLock {
+            if (requiredMode != normalized) {
+                requiredMode = normalized
+                changed = true
+            }
+            if (networkCallback != null && (changed || (normalized != Profile.OUTBOUND_NETWORK_AUTO && lockedRequestCallback == null))) {
+                ensureManager()?.let { registerLockedRequestLocked(it, normalized) }
+            }
+        }
+        if (changed) {
+            StunLogger.i(logTag, "Outbound network mode updated: mode=$normalized")
+            refresh("mode:$normalized")
+        }
+    }
 
     fun start() {
         val manager = ensureManager()
@@ -47,6 +93,11 @@ internal class PhysicalNetworkMonitor(
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 super.onAvailable(network)
+                val caps = manager.getNetworkCapabilities(network)
+                if (caps != null && !isPhysicalInternetNetwork(network, caps, manager.getLinkProperties(network))) {
+                    recordExcludedVpnLocked(network, caps, manager.getLinkProperties(network))
+                    return
+                }
                 StunLogger.i(logTag, "Non-VPN network available: $network")
                 trackedNetworks.add(network)
                 refresh("available:$network")
@@ -54,10 +105,14 @@ internal class PhysicalNetworkMonitor(
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
                 super.onCapabilitiesChanged(network, networkCapabilities)
-                if (isPhysicalInternetNetwork(networkCapabilities)) {
+                val props = manager.getLinkProperties(network)
+                if (isPhysicalInternetNetwork(network, networkCapabilities, props)) {
+                    vpnNetworks.remove(network)
                     trackedNetworks.add(network)
                 } else {
+                    recordExcludedVpnLocked(network, networkCapabilities, props)
                     trackedNetworks.remove(network)
+                    if (preferredDefaultNetwork == network) preferredDefaultNetwork = null
                 }
                 refresh("capabilities:$network")
             }
@@ -70,39 +125,275 @@ internal class PhysicalNetworkMonitor(
             override fun onLost(network: Network) {
                 super.onLost(network)
                 trackedNetworks.remove(network)
+                vpnNetworks.remove(network)
+                if (preferredDefaultNetwork == network) preferredDefaultNetwork = null
                 StunLogger.w(logTag, "Non-VPN network lost: $network")
                 refresh("lost:$network")
             }
         }
 
+        val defaultCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                super.onAvailable(network)
+                handleDefaultCandidateEvent(manager, network, "default-available:$network")
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                super.onCapabilitiesChanged(network, networkCapabilities)
+                val props = manager.getLinkProperties(network)
+                if (isPhysicalInternetNetwork(network, networkCapabilities, props)) {
+                    vpnNetworks.remove(network)
+                    preferredDefaultNetwork = network
+                    trackedNetworks.add(network)
+                } else {
+                    recordExcludedVpnLocked(network, networkCapabilities, props)
+                    if (preferredDefaultNetwork == network) preferredDefaultNetwork = null
+                }
+                refresh("default-capabilities:$network")
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                super.onLinkPropertiesChanged(network, linkProperties)
+                if (network in vpnNetworks) {
+                    linkProperties.interfaceName?.takeIf { it.isNotBlank() }?.let { excludedVpnInterfaces.add(it) }
+                }
+                refresh("default-link-properties:$network")
+            }
+
+            override fun onLost(network: Network) {
+                super.onLost(network)
+                vpnNetworks.remove(network)
+                if (preferredDefaultNetwork == network) {
+                    preferredDefaultNetwork = null
+                }
+                refresh("default-lost:$network")
+            }
+        }
+
         networkCallback = callback
+        defaultNetworkCallback = defaultCallback
         try {
-            // Excludes this app's VPN network so we only track real physical uplinks.
+            // Seed the initial physical default before VPN establishment switches manager.activeNetwork to tun.
+            manager.activeNetwork?.let { initialActive ->
+                val activeCaps = manager.getNetworkCapabilities(initialActive)
+                val activeProps = manager.getLinkProperties(initialActive)
+                if (activeCaps != null && isPhysicalInternetNetwork(initialActive, activeCaps, activeProps)) {
+                    preferredDefaultNetwork = initialActive
+                    trackedNetworks.add(initialActive)
+                }
+            }
+            // Track all eligible physical networks as fallback candidates.
             manager.registerNetworkCallback(request, callback)
+            // Track system default changes while explicitly excluding VPN interfaces.
+            manager.registerDefaultNetworkCallback(defaultCallback)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                registerBestMatchingPhysicalCallback(manager, request)
+            }
+            val activeMode = lock.withLock { requiredMode }
+            if (activeMode != Profile.OUTBOUND_NETWORK_AUTO) {
+                lock.withLock {
+                    registerLockedRequestLocked(manager, activeMode)
+                }
+            }
             refresh("initial-scan")
         } catch (error: Exception) {
-            networkCallback = null
+            unregisterAllCallbacks(manager)
             lock.withLock {
                 trackedNetworks.clear()
+                vpnNetworks.clear()
+                excludedVpnInterfaces.clear()
+                preferredDefaultNetwork = null
                 currentNetwork = null
+                currentNetworkMetered = false
                 networkAvailable.signalAll()
             }
             StunLogger.e(logTag, "Failed to register physical network callback", error)
         }
     }
 
-    fun stop() {
-        try {
-            networkCallback?.let { ensureManager()?.unregisterNetworkCallback(it) }
-        } catch (error: Exception) {
-            StunLogger.w(logTag, "Failed to unregister physical network callback: ${error.message}")
+    private fun registerBestMatchingPhysicalCallback(
+        manager: ConnectivityManager,
+        request: NetworkRequest,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val bestCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                super.onAvailable(network)
+                handleDefaultCandidateEvent(manager, network, "best-default-available:$network")
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                super.onCapabilitiesChanged(network, networkCapabilities)
+                val props = manager.getLinkProperties(network)
+                if (isPhysicalInternetNetwork(network, networkCapabilities, props)) {
+                    vpnNetworks.remove(network)
+                    preferredDefaultNetwork = network
+                    trackedNetworks.add(network)
+                } else {
+                    recordExcludedVpnLocked(network, networkCapabilities, props)
+                    if (preferredDefaultNetwork == network) preferredDefaultNetwork = null
+                }
+                refresh("best-default-capabilities:$network")
+            }
+
+            override fun onLost(network: Network) {
+                super.onLost(network)
+                if (preferredDefaultNetwork == network) {
+                    preferredDefaultNetwork = null
+                }
+                trackedNetworks.remove(network)
+                refresh("best-default-lost:$network")
+            }
         }
-        networkCallback = null
+        try {
+            manager.registerBestMatchingNetworkCallback(
+                request,
+                bestCallback,
+                Handler(Looper.getMainLooper()),
+            )
+            bestMatchingCallback = bestCallback
+        } catch (error: Throwable) {
+            bestMatchingCallback = null
+            StunLogger.w(logTag, "registerBestMatchingNetworkCallback unavailable: ${error.message}")
+        }
+    }
+
+    private fun handleDefaultCandidateEvent(
+        manager: ConnectivityManager,
+        network: Network,
+        reason: String,
+    ) {
+        val caps = manager.getNetworkCapabilities(network)
+        val props = manager.getLinkProperties(network)
+        if (caps != null && isPhysicalInternetNetwork(network, caps, props)) {
+            vpnNetworks.remove(network)
+            preferredDefaultNetwork = network
+            trackedNetworks.add(network)
+            StunLogger.i(logTag, "System default non-VPN network updated: $network")
+        } else {
+            recordExcludedVpnLocked(network, caps, props)
+            if (preferredDefaultNetwork == network) {
+                preferredDefaultNetwork = null
+            }
+        }
+        refresh(reason)
+    }
+
+    private fun recordExcludedVpnLocked(
+        network: Network,
+        capabilities: NetworkCapabilities?,
+        properties: LinkProperties?,
+    ) {
+        if (capabilities == null ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        ) {
+            vpnNetworks.add(network)
+            properties?.interfaceName?.takeIf { it.isNotBlank() }?.let { excludedVpnInterfaces.add(it) }
+        }
+    }
+
+    private fun registerLockedRequestLocked(
+        manager: ConnectivityManager,
+        mode: String,
+    ) {
+        lockedRequestCallback?.let { prev ->
+            try {
+                manager.unregisterNetworkCallback(prev)
+            } catch (_: Exception) {}
+            lockedRequestCallback = null
+        }
+
+        val transport = when (mode) {
+            Profile.OUTBOUND_NETWORK_CELLULAR -> NetworkCapabilities.TRANSPORT_CELLULAR
+            Profile.OUTBOUND_NETWORK_WIFI -> NetworkCapabilities.TRANSPORT_WIFI
+            Profile.OUTBOUND_NETWORK_ETHERNET -> NetworkCapabilities.TRANSPORT_ETHERNET
+            Profile.OUTBOUND_NETWORK_USB ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) NetworkCapabilities.TRANSPORT_USB else -1
+            else -> -1
+        }
+        if (transport < 0) return
+
+        val lockedRequest = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .addTransportType(transport)
+            .build()
+
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                super.onAvailable(network)
+                val caps = manager.getNetworkCapabilities(network)
+                val props = manager.getLinkProperties(network)
+                if (caps != null && isPhysicalInternetNetwork(network, caps, props)) {
+                    vpnNetworks.remove(network)
+                    trackedNetworks.add(network)
+                    refresh("locked-available:$mode:$network")
+                }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                super.onCapabilitiesChanged(network, networkCapabilities)
+                val props = manager.getLinkProperties(network)
+                if (isPhysicalInternetNetwork(network, networkCapabilities, props)) {
+                    vpnNetworks.remove(network)
+                    trackedNetworks.add(network)
+                } else {
+                    recordExcludedVpnLocked(network, networkCapabilities, props)
+                    trackedNetworks.remove(network)
+                }
+                refresh("locked-capabilities:$mode:$network")
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                super.onLinkPropertiesChanged(network, linkProperties)
+                refresh("locked-link-properties:$mode:$network")
+            }
+
+            override fun onLost(network: Network) {
+                super.onLost(network)
+                trackedNetworks.remove(network)
+                refresh("locked-lost:$mode:$network")
+            }
+        }
+        try {
+            // Active requestNetwork keeps the locked transport (e.g. cellular while Wi-Fi is up)
+            // brought up by Android instead of being torn down as a secondary network.
+            manager.requestNetwork(lockedRequest, callback)
+            lockedRequestCallback = callback
+            StunLogger.i(logTag, "Requested active physical transport for strict lock: mode=$mode")
+        } catch (error: Exception) {
+            lockedRequestCallback = null
+            StunLogger.w(logTag, "requestNetwork failed for mode=$mode: ${error.message}")
+        }
+    }
+
+    fun stop() {
+        ensureManager()?.let { unregisterAllCallbacks(it) }
         lock.withLock {
             trackedNetworks.clear()
+            vpnNetworks.clear()
+            excludedVpnInterfaces.clear()
+            preferredDefaultNetwork = null
             currentNetwork = null
+            currentInterfaceName = null
+            currentNetworkMetered = false
             networkAvailable.signalAll()
         }
+    }
+
+    private fun unregisterAllCallbacks(manager: ConnectivityManager) {
+        listOfNotNull(networkCallback, defaultNetworkCallback, bestMatchingCallback, lockedRequestCallback).forEach { cb ->
+            try {
+                manager.unregisterNetworkCallback(cb)
+            } catch (error: Exception) {
+                StunLogger.w(logTag, "Failed to unregister physical network callback: ${error.message}")
+            }
+        }
+        networkCallback = null
+        defaultNetworkCallback = null
+        bestMatchingCallback = null
+        lockedRequestCallback = null
     }
 
     fun signalWaiters() {
@@ -124,12 +415,16 @@ internal class PhysicalNetworkMonitor(
     fun snapshotBindCandidates(): Triple<Network?, Network?, List<Network>> {
         val manager = ensureManager() ?: return Triple(null, null, emptyList())
         return lock.withLock {
+            val mode = requiredMode
             val candidates = scanPhysicalCandidatesLocked(manager)
             val previous = currentNetwork
-            val best = PhysicalNetworkSelector.select(candidates, previous)
-            val ordered = PhysicalNetworkSelector.orderedForBind(candidates, best)
-            if (best != null && best != previous) {
+            val best = PhysicalNetworkSelector.select(candidates, previous, mode)
+            val ordered = PhysicalNetworkSelector.orderedForBind(candidates, best, mode)
+            val bestCandidate = candidates.firstOrNull { it.network == best }
+            if (best != previous) {
                 currentNetwork = best
+                currentInterfaceName = bestCandidate?.interfaceName
+                currentNetworkMetered = PhysicalNetworkSelector.isMetered(bestCandidate)
             }
             Triple(previous, best, ordered)
         }
@@ -138,26 +433,36 @@ internal class PhysicalNetworkMonitor(
     fun hasLiveCandidates(): Boolean {
         val manager = ensureManager() ?: return false
         return lock.withLock {
-            scanPhysicalCandidatesLocked(manager).isNotEmpty()
+            val candidates = scanPhysicalCandidatesLocked(manager)
+            PhysicalNetworkSelector.filterForMode(candidates, requiredMode).isNotEmpty()
         }
     }
 
-    fun markBindSuccess(candidate: Network): Boolean =
-        lock.withLock {
+    fun markBindSuccess(candidate: Network): Boolean {
+        val manager = ensureManager()
+        return lock.withLock {
             if (currentNetwork != candidate) {
                 currentNetwork = candidate
+                currentInterfaceName = manager?.getLinkProperties(candidate)?.interfaceName
+                currentNetworkMetered = isNetworkMeteredLocked(manager, candidate)
                 networkAvailable.signalAll()
                 true
             } else {
                 false
             }
         }
+    }
 
     fun invalidateNetwork(candidate: Network) {
         lock.withLock {
             trackedNetworks.remove(candidate)
+            if (preferredDefaultNetwork == candidate) {
+                preferredDefaultNetwork = null
+            }
             if (currentNetwork == candidate) {
                 currentNetwork = null
+                currentInterfaceName = null
+                currentNetworkMetered = false
             }
         }
     }
@@ -170,48 +475,88 @@ internal class PhysicalNetworkMonitor(
     private fun refresh(reason: String) {
         val manager = ensureManager() ?: return
         val change = lock.withLock {
+            val mode = requiredMode
             val candidates = scanPhysicalCandidatesLocked(manager)
             val previous = currentNetwork
-            val selected = PhysicalNetworkSelector.select(candidates, previous)
+            val previousIface = currentInterfaceName
+            val previousMetered = currentNetworkMetered
+            val selected = PhysicalNetworkSelector.select(candidates, previous, mode)
+            val selectedCandidate = candidates.firstOrNull { it.network == selected }
+            val newIface = selectedCandidate?.interfaceName
+            val newMetered = PhysicalNetworkSelector.isMetered(selectedCandidate)
             if (selected != null) {
                 networkAvailable.signalAll()
             }
-            if (previous == selected) {
+            if (previous == selected && previousIface == newIface && previousMetered == newMetered) {
                 return@withLock null
             }
             currentNetwork = selected
-            Triple(previous, selected, candidates.map { it.network })
+            currentInterfaceName = newIface
+            currentNetworkMetered = newMetered
+            ChangeSnapshot(
+                previous,
+                selected,
+                newMetered,
+                PhysicalNetworkSelector.filterForMode(candidates, mode).map { it.network },
+            )
         } ?: return
 
-        val (previous, selected, candidateNetworks) = change
         StunLogger.i(
             logTag,
-            "Physical network selected: previous=${previous ?: "none"} current=${selected ?: "none"} reason=$reason candidates=${candidateNetworks.joinToString()}"
+            "Physical network selected (mode=$requiredMode): previous=${change.previous ?: "none"} current=${change.current ?: "none"} iface=${currentInterfaceName ?: "none"} metered=${change.isMetered} reason=$reason candidates=${change.candidates.joinToString()}"
         )
-        onNetworkChanged(previous, selected, candidateNetworks)
+        onNetworkChanged(change.previous, change.current, change.isMetered, change.candidates)
     }
 
-    private fun isPhysicalInternetNetwork(capabilities: NetworkCapabilities): Boolean =
-        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
-            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    private data class ChangeSnapshot(
+        val previous: Network?,
+        val current: Network?,
+        val isMetered: Boolean,
+        val candidates: List<Network>,
+    )
 
-    private fun toPhysicalCandidate(
-        manager: ConnectivityManager,
+    private fun isPhysicalInternetNetwork(
         network: Network,
-        systemActiveNetwork: Network?,
-    ): PhysicalNetworkCandidate<Network>? {
-        val capabilities = manager.getNetworkCapabilities(network) ?: return null
-        if (!isPhysicalInternetNetwork(capabilities)) return null
-        val properties = manager.getLinkProperties(network) ?: return null
-        if (!properties.routes.any { it.isDefaultRoute }) return null
+        capabilities: NetworkCapabilities,
+        properties: LinkProperties?,
+    ): Boolean {
+        if (network in vpnNetworks) return false
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) return false
+        if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return false
+        val iface = properties?.interfaceName
+        if (!iface.isNullOrBlank() && iface in excludedVpnInterfaces) return false
+        return true
+    }
 
-        val transport = when {
+    private fun resolveTransport(capabilities: NetworkCapabilities): PhysicalTransport =
+        when {
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> PhysicalTransport.ETHERNET
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_USB) -> PhysicalTransport.USB
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> PhysicalTransport.WIFI
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> PhysicalTransport.CELLULAR
             else -> PhysicalTransport.OTHER
         }
+
+    private fun isNetworkMeteredLocked(manager: ConnectivityManager?, network: Network): Boolean {
+        val caps = manager?.getNetworkCapabilities(network) ?: return false
+        return resolveTransport(caps).isMetered
+    }
+
+    private fun toPhysicalCandidate(
+        manager: ConnectivityManager,
+        network: Network,
+        systemDefaultPhysicalNetwork: Network?,
+    ): PhysicalNetworkCandidate<Network>? {
+        val capabilities = manager.getNetworkCapabilities(network) ?: return null
+        val properties = manager.getLinkProperties(network) ?: return null
+        if (!isPhysicalInternetNetwork(network, capabilities, properties)) {
+            recordExcludedVpnLocked(network, capabilities, properties)
+            return null
+        }
+        if (!properties.routes.any { it.isDefaultRoute }) return null
+
         val hasRoutableAddress = properties.linkAddresses.any {
             !it.address.isLinkLocalAddress && !it.address.isLoopbackAddress
         } || properties.linkAddresses.isNotEmpty()
@@ -222,36 +567,61 @@ internal class PhysicalNetworkMonitor(
             isValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
             isNotSuspended = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED),
             hasLinkAddresses = hasRoutableAddress,
-            transport = transport,
-            isSystemActive = network == systemActiveNetwork,
+            transport = resolveTransport(capabilities),
+            isSystemActive = network == systemDefaultPhysicalNetwork,
+            interfaceName = properties.interfaceName,
         )
     }
 
     @Suppress("DEPRECATION")
     private fun scanPhysicalCandidatesLocked(manager: ConnectivityManager): List<PhysicalNetworkCandidate<Network>> {
-        val tracked = LinkedHashSet<Network>(trackedNetworks)
-        manager.allNetworks.forEach { network ->
-            val capabilities = manager.getNetworkCapabilities(network)
-            if (capabilities != null && isPhysicalInternetNetwork(capabilities)) {
-                trackedNetworks.add(network)
-                tracked.add(network)
-            }
-        }
         val active = manager.activeNetwork
         if (active != null) {
-            val capabilities = manager.getNetworkCapabilities(active)
-            if (capabilities != null && isPhysicalInternetNetwork(capabilities)) {
+            val activeCaps = manager.getNetworkCapabilities(active)
+            val activeProps = manager.getLinkProperties(active)
+            if (activeCaps != null && isPhysicalInternetNetwork(active, activeCaps, activeProps)) {
+                vpnNetworks.remove(active)
                 trackedNetworks.add(active)
-                tracked.add(active)
+            } else if (activeCaps != null) {
+                recordExcludedVpnLocked(active, activeCaps, activeProps)
+                if (preferredDefaultNetwork == active) preferredDefaultNetwork = null
             }
         }
 
+        val tracked = LinkedHashSet<Network>(trackedNetworks)
+        manager.allNetworks.forEach { network ->
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@forEach
+            val props = manager.getLinkProperties(network)
+            if (isPhysicalInternetNetwork(network, capabilities, props)) {
+                trackedNetworks.add(network)
+                tracked.add(network)
+            } else {
+                recordExcludedVpnLocked(network, capabilities, props)
+                trackedNetworks.remove(network)
+                tracked.remove(network)
+            }
+        }
+
+        val systemDefaultPhysical = preferredDefaultNetwork
+            ?.takeIf { candidate ->
+                candidate !in vpnNetworks &&
+                    manager.getNetworkCapabilities(candidate)?.let { caps ->
+                        isPhysicalInternetNetwork(candidate, caps, manager.getLinkProperties(candidate))
+                    } == true
+            }
+            ?: active?.takeIf { candidate ->
+                candidate !in vpnNetworks &&
+                    manager.getNetworkCapabilities(candidate)?.let { caps ->
+                        isPhysicalInternetNetwork(candidate, caps, manager.getLinkProperties(candidate))
+                    } == true
+            }
+
         val candidates = ArrayList<PhysicalNetworkCandidate<Network>>(tracked.size)
         for (network in tracked) {
-            val candidate = toPhysicalCandidate(manager, network, active)
+            val candidate = toPhysicalCandidate(manager, network, systemDefaultPhysical)
             if (candidate != null) {
                 candidates += candidate
-            } else if (manager.getNetworkCapabilities(network) == null) {
+            } else if (manager.getNetworkCapabilities(network) == null || network in vpnNetworks) {
                 trackedNetworks.remove(network)
             }
         }

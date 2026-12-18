@@ -177,4 +177,53 @@ class VpnSocketProtectionTest {
         assertTrue(failure is IllegalStateException)
         assertEquals(listOf("tun"), events)
     }
+
+    @Test
+    fun `switch policy does not interrupt newly bound socket on redundant startup callbacks`() {
+        assertFalse(
+            VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                vpnActive = true,
+                previousNetwork = null,
+                selectedNetwork = "wifi-1",
+                lastBoundNetwork = "wifi-1",
+                pendingReconnectAfterOutage = false,
+            ),
+        )
+        assertFalse(
+            VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                vpnActive = true,
+                previousNetwork = null,
+                selectedNetwork = "wifi-1",
+                lastBoundNetwork = null,
+                pendingReconnectAfterOutage = false,
+            ),
+        )
+        assertTrue(
+            VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                vpnActive = true,
+                previousNetwork = "cell-1",
+                selectedNetwork = "wifi-2",
+                lastBoundNetwork = "cell-1",
+                pendingReconnectAfterOutage = false,
+            ),
+        )
+        assertTrue(
+            VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                vpnActive = true,
+                previousNetwork = null,
+                selectedNetwork = "wifi-1",
+                lastBoundNetwork = null,
+                pendingReconnectAfterOutage = true,
+            ),
+        )
+        assertFalse(
+            VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                vpnActive = true,
+                previousNetwork = "cell-1",
+                selectedNetwork = null,
+                lastBoundNetwork = "cell-1",
+                pendingReconnectAfterOutage = false,
+            ),
+        )
+    }
 }

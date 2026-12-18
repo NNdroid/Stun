@@ -97,6 +97,25 @@ class ProfileValidationTest {
     }
 
     @Test
+    fun outboundNetworkModeValidatedAcrossAllTunnelTypesAndSanitizedToAuto() {
+        val badRaw = Profile(id = "bad-net").apply {
+            tunnelType = Profile.TUNNEL_TYPE_RAW
+            outboundNetworkMode = "saturn"
+        }
+        val errors = ProfileValidation.errorsOf(badRaw)
+        assertTrue(errors.any { it.startsWith("outboundNetworkMode") })
+
+        val cleaned = ProfileValidation.sanitize(badRaw)
+        assertEquals(Profile.OUTBOUND_NETWORK_AUTO, cleaned.outboundNetworkMode)
+        assertTrue(ProfileValidation.errorsOf(cleaned).isEmpty())
+
+        for (mode in Profile.getAllOutboundNetworkModes()) {
+            val valid = Profile(id = "ok-$mode").apply { outboundNetworkMode = mode }
+            assertTrue("Expected $mode valid", ProfileValidation.errorsOf(valid).isEmpty())
+        }
+    }
+
+    @Test
     fun sanitizeFallsBackToSdkDefaultsWithoutMutatingInput() {
         val bad = Profile(id = "x").apply {
             tunnelType = Profile.TUNNEL_TYPE_XHTTP

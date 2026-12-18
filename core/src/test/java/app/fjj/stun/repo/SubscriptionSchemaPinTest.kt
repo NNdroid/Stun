@@ -242,8 +242,9 @@ class SubscriptionSchemaPinTest {
             parseBackticked(AppDatabase.PROFILES_V29_COLUMN_NAMES)
         )
         val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
-        assertTrue("Profile 缺 backgroundFocusX", "backgroundFocusX" in fields)
-        assertTrue("Profile 缺 backgroundFocusY", "backgroundFocusY" in fields)
+        for (name in listOf("backgroundFocusX", "backgroundFocusY")) {
+            assertTrue("Profile 缺 $name", name in fields)
+        }
     }
 
     @Test
@@ -258,6 +259,20 @@ class SubscriptionSchemaPinTest {
         )
         val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
         assertTrue("Profile 缺 xhttpMaxConcurrentPollRequests", "xhttpMaxConcurrentPollRequests" in fields)
+    }
+
+    @Test
+    fun `v32 profiles schema and outboundNetworkMode migration stay aligned`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V32_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(32, "profiles"), built)
+        assertEquals(schemaColumns(32, "profiles"), parseBackticked(AppDatabase.PROFILES_V32_COLUMN_NAMES))
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V31_COLUMN_NAMES) + "outboundNetworkMode",
+            parseBackticked(AppDatabase.PROFILES_V32_COLUMN_NAMES)
+        )
+        val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Profile 缺 outboundNetworkMode", "outboundNetworkMode" in fields)
     }
 
 

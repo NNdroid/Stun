@@ -41,6 +41,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <net/if.h>
 #include <sched.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -95,14 +96,16 @@ static void enter_app_netns(void) {
 }
 
 /*
- * 给 App 进程里的某个 socket fd 打 mark。
+ * 给 App 进程里的某个 socket fd 绑定出站网卡并/或打 mark。
  *
- * 返回 0 成功；失败返回 errno（供 ACK 回传，App 侧据此决定是否放弃该连接）。
+ * bind_iface 为空或 "-" 时仅设置 SO_MARK；非空时作为 root (CAP_NET_RAW)
+ * 先执行 SO_BINDTODEVICE，使 tproxy 模式下严格锁定物理网口而不泄漏到系统默认路由。
+ * 返回 0 成功；失败返回 errno（供 ACK 回传）。
  */
-static int mark_socket(int target_fd, int mark) {
+static int configure_socket(int target_fd, int mark, const char *bind_iface) {
     int pidfd;
     int borrowed;
-    int rc;
+    int rc = 0;
 
     pidfd = sys_pidfd_open(g_app_pid, 0);
     if (pidfd < 0) {
@@ -117,11 +120,25 @@ static int mark_socket(int target_fd, int mark) {
         return rc;
     }
 
-    rc = setsockopt(borrowed, SOL_SOCKET, SO_MARK, &mark, sizeof(mark));
-    if (rc != 0) {
-        rc = errno;
-    } else {
-        rc = 0;
+    if (bind_iface != NULL && bind_iface[0] != '\0' && strcmp(bind_iface, "-") != 0) {
+        size_t iface_len = strlen(bind_iface);
+        if (iface_len >= IFNAMSIZ) {
+            close(borrowed);
+            close(pidfd);
+            return ENAMETOOLONG;
+        }
+        if (setsockopt(borrowed, SOL_SOCKET, SO_BINDTODEVICE, bind_iface, (socklen_t)(iface_len + 1)) != 0) {
+            rc = errno;
+            close(borrowed);
+            close(pidfd);
+            return rc;
+        }
+    }
+
+    if (mark != 0) {
+        if (setsockopt(borrowed, SOL_SOCKET, SO_MARK, &mark, sizeof(mark)) != 0) {
+            rc = errno;
+        }
     }
 
     close(borrowed);
@@ -131,9 +148,12 @@ static int mark_socket(int target_fd, int mark) {
 
 static void handle_line(char *line) {
     char verb[16];
+    char iface[64];
     int fd = -1;
     int mark = 0;
     int n;
+
+    iface[0] = '\0';
 
     n = sscanf(line, "%15s", verb);
     if (n < 1) {
@@ -194,20 +214,42 @@ static void handle_line(char *line) {
         return;
     }
 
+    if (strcmp(verb, "BIND") == 0) {
+        if (sscanf(line, "%15s %d %63s", verb, &fd, iface) != 3) {
+            printf("ERR %d %s\n", EINVAL, "malformed BIND request");
+            fflush(stdout);
+            return;
+        }
+        {
+            int rc = configure_socket(fd, 0, iface);
+            if (rc == 0) {
+                printf("OK\n");
+            } else {
+                printf("ERR %d %s\n", rc, strerror(rc));
+            }
+            fflush(stdout);
+        }
+        return;
+    }
+
     if (strcmp(verb, "MARK") == 0) {
-        if (sscanf(line, "%15s %d %d", verb, &fd, &mark) != 3) {
+        n = sscanf(line, "%15s %d %d %63s", verb, &fd, &mark, iface);
+        if (n < 3) {
             printf("ERR %d %s\n", EINVAL, "malformed MARK request");
             fflush(stdout);
             return;
         }
-        if (mark == 0) {
-            /* mark=0 等于"不要设"，不是"清零"。App 侧 mark 关闭时会发 0。 */
+        if (n < 4) {
+            iface[0] = '\0';
+        }
+        if (mark == 0 && (iface[0] == '\0' || strcmp(iface, "-") == 0)) {
+            /* mark=0 且无 bind_iface 等于空操作。 */
             printf("OK\n");
             fflush(stdout);
             return;
         }
         {
-            int rc = mark_socket(fd, mark);
+            int rc = configure_socket(fd, mark, iface);
             if (rc == 0) {
                 printf("OK\n");
             } else {

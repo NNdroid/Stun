@@ -567,6 +567,14 @@
     <string name="opt_stream_stream">Stream (streaming forcé)</string>
     <string name="opt_stream_poll">Poll (polling forcé)</string>
     <string name="bind_interface">Interface liée (ex. wlan0, vide = par défaut)</string>
+    <string name="outbound_network_label">Interface réseau sortante</string>
+    <string name="outbound_network_helper">Auto suit le réseau physique par défaut ; les options spécifiques verrouillent strictement le trafic sans repli.</string>
+    <string name="outbound_network_auto">Auto (suivre le réseau par défaut)</string>
+    <string name="outbound_network_cellular">Données mobiles</string>
+    <string name="outbound_network_wifi">Wi-Fi</string>
+    <string name="outbound_network_ethernet">Ethernet / Filaire</string>
+    <string name="outbound_network_usb">Réseau USB</string>
+    <string name="outbound_network_unsupported">Non pris en charge sur cet appareil</string>
     <string name="xhttp_chunk_size_kb">Taille de chunk Ko (0 = par défaut 256, plage 16-900)</string>
     <string name="xhttp_padding">Remplissage de trame (vide = défaut 400-600)</string>
     <string name="xhttp_padding_hint">ex. 400-600, 23:120-200,400:400-600, off</string>
