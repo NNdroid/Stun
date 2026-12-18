@@ -117,6 +117,8 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
     private val masqueAlpnOptions = arrayOf("auto", "h3", "h2")
     // docs/transports.md §4.9：路径 MTU 探测 auto(默认=开)/on(强制开)/off(固定 max_pkt)
     private val udpMtuProbeOptions = arrayOf("auto", "on", "off")
+    private var outboundNetworkOptionIds: List<String> = listOf(Profile.OUTBOUND_NETWORK_AUTO)
+    private var selectedOutboundNetworkMode: String = Profile.OUTBOUND_NETWORK_AUTO
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -622,6 +624,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
                 if (profile.xhttpMaxConcurrentPollRequests > 0) profile.xhttpMaxConcurrentPollRequests.toString() else ""
             )
             etBindInterface.setText(profile.bindInterface)
+            setupOutboundNetworkSelector(profile.outboundNetworkMode)
             etHeartbeatInterval.setText(if (profile.heartbeatIntervalMs > 0) profile.heartbeatIntervalMs.toString() else "")
             // myssh 152c556
             etPaddingMinBytes.setText(if (profile.paddingMinBytes != 0) profile.paddingMinBytes.toString() else "")
@@ -701,6 +704,49 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             spinnerUdpgwVersion.setAdapter(ArrayAdapter(this@ProfileEditActivity, android.R.layout.simple_dropdown_item_1line, udpgwVersions))
             
             spinnerAlpn.setAdapter(ArrayAdapter(this@ProfileEditActivity, android.R.layout.simple_dropdown_item_1line, alpnOptionsXhttp))
+        }
+    }
+
+    private fun setupOutboundNetworkSelector(rawMode: String?) {
+        val normalizedMode = Profile.normalizeOutboundNetworkMode(rawMode)
+            .takeIf { it in Profile.getAllOutboundNetworkModes() }
+            ?: Profile.OUTBOUND_NETWORK_AUTO
+        selectedOutboundNetworkMode = normalizedMode
+
+        val detected = app.fjj.stun.service.OutboundNetworkCatalog.detect(this)
+        val visible = detected.filter { it.supported || it.id == normalizedMode }
+        outboundNetworkOptionIds = visible.map { it.id }
+        val labels = visible.map { option -> formatOutboundNetworkOptionLabel(option) }
+        binding.spinnerOutboundNetwork.setAdapter(
+            ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, labels)
+        )
+        val selectedIndex = outboundNetworkOptionIds.indexOf(normalizedMode).coerceAtLeast(0)
+        labels.getOrNull(selectedIndex)?.let { label ->
+            binding.spinnerOutboundNetwork.setText(label, false)
+        }
+        binding.spinnerOutboundNetwork.setOnItemClickListener { _, _, position, _ ->
+            outboundNetworkOptionIds.getOrNull(position)?.let { picked ->
+                selectedOutboundNetworkMode = picked
+            }
+        }
+    }
+
+    private fun formatOutboundNetworkOptionLabel(option: app.fjj.stun.service.OutboundNetworkOption): String {
+        val base = when (option.id) {
+            Profile.OUTBOUND_NETWORK_AUTO -> getString(CoreR.string.outbound_network_auto)
+            Profile.OUTBOUND_NETWORK_CELLULAR -> getString(CoreR.string.outbound_network_cellular)
+            Profile.OUTBOUND_NETWORK_WIFI -> getString(CoreR.string.outbound_network_wifi)
+            Profile.OUTBOUND_NETWORK_ETHERNET -> getString(CoreR.string.outbound_network_ethernet)
+            Profile.OUTBOUND_NETWORK_USB -> getString(CoreR.string.outbound_network_usb)
+            else -> option.id
+        }
+        if (!option.supported) {
+            return "$base (${getString(CoreR.string.outbound_network_unsupported)})"
+        }
+        return if (option.active && option.interfaceNames.isNotEmpty()) {
+            "$base (${option.interfaceNames.joinToString(", ")})"
+        } else {
+            base
         }
     }
 
@@ -1149,6 +1195,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             // Hidden on Android because the unprivileged myssh process cannot
             // use SO_BINDTODEVICE. Preserve imported/remote values verbatim.
             bindInterface = currentProfile.bindInterface,
+            outboundNetworkMode = selectedOutboundNetworkMode,
             heartbeatIntervalMs = binding.etHeartbeatInterval.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
             // myssh 152c556：h2tunnel 出站帧最小填充（负数=关闭，0=默认1420）
             paddingMinBytes = binding.etPaddingMinBytes.text.toString().toIntOrNull() ?: 0,
@@ -1233,6 +1280,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         collect(binding.root)
         values += "profileIcon:${currentProfile.iconType}:${currentProfile.iconValue}:${currentProfile.iconValue}"
         values += "profileBackground:${currentProfile.backgroundType}:${currentProfile.backgroundColor}:${currentProfile.backgroundColorEnd}:${currentProfile.backgroundGradientAngle}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundImageHash}:${currentProfile.backgroundFocusX}:${currentProfile.backgroundFocusY}"
+        values += "outboundNetworkMode:$selectedOutboundNetworkMode"
         return values.sorted().joinToString("\\u0000")
     }
 
