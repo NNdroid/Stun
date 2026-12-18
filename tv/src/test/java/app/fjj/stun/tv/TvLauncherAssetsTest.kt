@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import javax.imageio.ImageIO
 
 /** Source-level contracts for the Android TV launcher artwork and Play TV listing layout. */
 class TvLauncherAssetsTest {
@@ -56,12 +57,41 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun tvBannerIsARectangular16By9VectorWithAnOpaqueFullBleedBackground() {
-        val banner = source("tv/src/main/res/drawable-xhdpi/tv_banner.xml").readText()
-        assertTrue(banner.contains("<layer-list"))
-        assertTrue(banner.contains("@drawable/tv_banner_background"))
-        assertTrue(banner.contains("@drawable/tv_banner_foreground"))
-        assertFalse("A TV banner must not inherit the adaptive-icon mask", banner.contains("<adaptive-icon"))
+    fun tvBannerFallbackAndXhdpiAssetsAreRectangularFullBleedAndSafeMarginClean() {
+        val bannerPng = source("tv/src/main/res/drawable-xhdpi/tv_banner.png")
+        val decoded = ImageIO.read(bannerPng)
+        assertEquals("Play TV xhdpi banner width must be 320px", 320, decoded.width)
+        assertEquals("Play TV xhdpi banner height must be 180px", 180, decoded.height)
+        assertFalse("TV banner PNG must be fully opaque", decoded.colorModel.hasAlpha())
+
+        // Verify the outer 32px Play safe border on all four edges stays within the dark background
+        // palette, so the fox and the "Stun TV" wordmark keep >=32px clearance from every edge and
+        // are never cropped by the TV card's rounded corners or 10% overscan.
+        val safeMargin = 32
+        for (y in 0 until decoded.height) {
+            for (x in 0 until decoded.width) {
+                val inSafeMargin = x < safeMargin ||
+                    x >= decoded.width - safeMargin ||
+                    y < safeMargin ||
+                    y >= decoded.height - safeMargin
+                if (inSafeMargin) {
+                    val rgb = decoded.getRGB(x, y)
+                    val r = (rgb shr 16) and 0xFF
+                    val g = (rgb shr 8) and 0xFF
+                    val b = rgb and 0xFF
+                    assertTrue(
+                        "Pixel ($x,$y) rgb=($r,$g,$b) intrudes into ${safeMargin}px safe edge margin",
+                        r <= 64 && g <= 64 && b <= 72,
+                    )
+                }
+            }
+        }
+
+        val bannerFallback = source("tv/src/main/res/drawable/tv_banner.xml").readText()
+        assertTrue(bannerFallback.contains("<layer-list"))
+        assertTrue(bannerFallback.contains("@drawable/tv_banner_background"))
+        assertTrue(bannerFallback.contains("@drawable/tv_banner_foreground"))
+        assertFalse("A TV banner must not inherit the adaptive-icon mask", bannerFallback.contains("<adaptive-icon"))
 
         val background = source("tv/src/main/res/drawable/tv_banner_background.xml").readText()
         val foreground = source("tv/src/main/res/drawable/tv_banner_foreground.xml").readText()
@@ -82,7 +112,7 @@ class TvLauncherAssetsTest {
         assertTrue(foreground.contains("#FFC46B"))
         assertTrue(foreground.contains("#FB8C00"))
         assertTrue(foreground.contains("#FFE0B2"))
-        assertTrue(foreground.contains("android:translateX=\"143\""))
+        assertTrue(foreground.contains("android:translateX=\"128\""))
 
         val phoneFox = source("app/src/main/res/drawable/ic_launcher_foreground.xml").readText()
         val phonePaths = pathData(phoneFox)
@@ -94,8 +124,12 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun everySupportedLocaleHasItsOwnXhdpiRectangularBannerResource() {
+    fun noLocaleOrDensityBannerXmlShadowsPlayXhdpiBannerPng() {
         val res = sourceDir("tv/src/main/res")
+        assertFalse(
+            "drawable-xhdpi/tv_banner.xml must not exist alongside tv_banner.png",
+            File(res, "drawable-xhdpi/tv_banner.xml").exists(),
+        )
         val localeDirs = res.listFiles { f ->
             f.isDirectory && f.name.startsWith("values-") && f.name != "values-night"
         }.orEmpty()
@@ -103,13 +137,8 @@ class TvLauncherAssetsTest {
             localeDirs.map { it.name.removePrefix("values-") }.toSet())
         localeDirs.forEach { valuesDir ->
             val locale = valuesDir.name.removePrefix("values-")
-            val bannerFile = File(File(res, "drawable-$locale-xhdpi"), "tv_banner.xml")
-            assertTrue("missing localized xhdpi rectangular banner for ${valuesDir.name}", bannerFile.isFile)
-            val localizedBanner = bannerFile.readText()
-            assertTrue(localizedBanner.contains("<layer-list"))
-            assertTrue(localizedBanner.contains("@drawable/tv_banner_background"))
-            assertTrue(localizedBanner.contains("@drawable/tv_banner_foreground"))
-            assertFalse(localizedBanner.contains("<adaptive-icon"))
+            val staleXml = File(File(res, "drawable-$locale-xhdpi"), "tv_banner.xml")
+            assertFalse("locale qualifier ${staleXml.path} must not shadow drawable-xhdpi/tv_banner.png", staleXml.exists())
         }
     }
 
@@ -138,11 +167,20 @@ class TvLauncherAssetsTest {
     }
 
     @Test
-    fun legacyDensityPngsCannotOverrideVectorResources() {
-        val res = sourceDir("tv/src/main/res")
-        val xhdpi = File(res, "drawable-xhdpi")
-        assertFalse(File(xhdpi, "ic_launcher_tv.png").exists())
-        assertFalse(File(xhdpi, "tv_banner.png").exists())
+    fun tvXhdpiIconsMeetPlay512By512OpaqueRequirements() {
+        for (rel in listOf(
+            "tv/src/main/res/mipmap-xhdpi/ic_launcher_tv.png",
+            "tv/src/main/res/drawable-xhdpi/ic_launcher_tv.png",
+        )) {
+            val icon = ImageIO.read(source(rel))
+            assertEquals("$rel width must be 512px", 512, icon.width)
+            assertEquals("$rel height must be 512px", 512, icon.height)
+            assertFalse("$rel must be opaque without alpha transparency", icon.colorModel.hasAlpha())
+        }
+        assertFalse(
+            "drawable/ic_launcher_tv.xml must not shadow drawable-xhdpi/ic_launcher_tv.png",
+            File(sourceDir("tv/src/main/res"), "drawable/ic_launcher_tv.xml").exists(),
+        )
     }
 
     @Test
