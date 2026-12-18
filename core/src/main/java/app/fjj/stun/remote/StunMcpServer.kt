@@ -1331,6 +1331,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                         addProperty("tunnelType", p.tunnelType)
                         addProperty("sshAddr", p.sshAddr)
                         addProperty("proxyAddr", p.proxyAddr)
+                        addProperty("outboundNetworkMode", app.fjj.stun.repo.Profile.normalizeOutboundNetworkMode(p.outboundNetworkMode))
                         addProperty("isSelected", p.id == selectedId)
                     })
                 }
@@ -1740,8 +1741,15 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     addProperty("coreLibVersion", AppUtils.getLibVersion())
                     addProperty("localIp", getLocalIpAddress())
                     addProperty("mcpServerPort", serverPort)
+                    add("outboundNetworks", com.google.gson.JsonParser.parseString(
+                        app.fjj.stun.service.OutboundNetworkCatalog.toJsonObject(context).toString()
+                    ))
                 }
                 gson.toJson(info)
+            }
+
+            "get_outbound_networks" -> {
+                app.fjj.stun.service.OutboundNetworkCatalog.toJsonObject(context).toString()
             }
 
             // ── 2026-09-12: WebDAV / 订阅 / 导入导出 ──

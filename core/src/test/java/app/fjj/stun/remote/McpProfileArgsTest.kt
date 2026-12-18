@@ -443,6 +443,7 @@ class McpProfileArgsTest {
             "filterMode" to 1,
             "filterApps" to " com.a ",
             "bindInterface" to " eth0 ",
+            "outboundNetworkMode" to " cellular ",
             "xhttpStreamMode" to "poll",
             "dnsOverride" to true,
             "remoteDns" to " https://d ",
@@ -453,9 +454,19 @@ class McpProfileArgsTest {
         assertEquals(1, p.filterMode)
         assertEquals("com.a", p.filterApps)
         assertEquals("eth0", p.bindInterface)
+        assertEquals(Profile.OUTBOUND_NETWORK_CELLULAR, p.outboundNetworkMode)
         assertEquals("poll", p.xhttpStreamMode)
         assertTrue(p.dnsOverride)
         assertEquals("https://d", p.remoteDns)
+    }
+
+    @Test
+    fun outboundNetworkModeNormalizesCaseAndKeepsExistingOnIllegalUpdate() {
+        val created = McpProfileArgs.fromArgs(args("outboundNetworkMode" to "  WiFi "), id = "net-1")
+        assertEquals(Profile.OUTBOUND_NETWORK_WIFI, created.outboundNetworkMode)
+
+        McpProfileArgs.mergeInto(args("outboundNetworkMode" to "invalid_transport"), created)
+        assertEquals(Profile.OUTBOUND_NETWORK_WIFI, created.outboundNetworkMode)
     }
 
     // ─────────── create / update 字段集一致性（含反事实） ───────────

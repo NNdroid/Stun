@@ -369,6 +369,14 @@ active_route_direct: "直连", active_route_proxy: "代理", active_route_direct
     label_edit_xhttp_chunk: '分块大小 KB (0 = 默认 256，范围 16-900)：',
     label_edit_xhttp_stream_mode: 'XHTTP 流模式：',
     label_edit_bind_interface: '绑定网络接口（如 wlan0，留空 = 默认）：',
+    label_edit_outbound_network: '出站网络接口（严格锁定）：',
+    note_edit_outbound_network: '自动模式跟随系统默认物理网络；选择具体接口后严格锁定出站，无匹配网络时不回落。',
+    outbound_net_auto: '自动（跟随系统默认网络）',
+    outbound_net_cellular: '移动数据',
+    outbound_net_wifi: 'Wi-Fi',
+    outbound_net_ethernet: '有线网口 / 以太网',
+    outbound_net_usb: 'USB 网口',
+    outbound_net_unsupported: '当前设备不支持',
     webdav_title: '☁️ WebDAV 云备份',
 opt_tunnel_raw: 'RAW (直连 TCP，可开 TLS)',
 opt_tunnel_websocket: 'WebSocket (可开 TLS)',
@@ -968,6 +976,14 @@ active_route_direct: "直連", active_route_proxy: "代理", active_route_direct
     label_edit_xhttp_chunk: '分塊大小 KB (0 = 預設 256，範圍 16-900)：',
     label_edit_xhttp_stream_mode: 'XHTTP 串流模式：',
     label_edit_bind_interface: '綁定網路介面（如 wlan0，留空 = 預設）：',
+    label_edit_outbound_network: '出站網路介面（嚴格鎖定）：',
+    note_edit_outbound_network: '自動模式跟隨系統預設實體網路；選擇具體介面後嚴格鎖定出站，無符合網路時不回落。',
+    outbound_net_auto: '自動（跟隨系統預設網路）',
+    outbound_net_cellular: '行動數據',
+    outbound_net_wifi: 'Wi-Fi',
+    outbound_net_ethernet: '有線網口 / 乙太網路',
+    outbound_net_usb: 'USB 網口',
+    outbound_net_unsupported: '目前裝置不支援',
     webdav_title: '☁️ WebDAV 雲端備份',
 opt_tunnel_raw: 'RAW (直連 TCP，可開 TLS)',
 opt_tunnel_websocket: 'WebSocket (可開 TLS)',
@@ -1566,6 +1582,14 @@ active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_
     label_edit_xhttp_chunk: 'Chunk Size KB (0 = default 256, range 16-900):',
     label_edit_xhttp_stream_mode: 'XHTTP Stream Mode:',
     label_edit_bind_interface: 'Bind Interface (e.g. wlan0, blank = default):',
+    label_edit_outbound_network: 'Outbound Network Interface (Strict Lock):',
+    note_edit_outbound_network: 'Auto follows the system default physical network; specific options strictly lock outbound traffic with no fallback.',
+    outbound_net_auto: 'Auto (Follow system default network)',
+    outbound_net_cellular: 'Mobile Data',
+    outbound_net_wifi: 'Wi-Fi',
+    outbound_net_ethernet: 'Ethernet / Wired',
+    outbound_net_usb: 'USB Network',
+    outbound_net_unsupported: 'Not supported on this device',
     webdav_title: '☁️ WebDAV Cloud Backup',
 opt_tunnel_raw: 'RAW (direct TCP, TLS optional)',
 opt_tunnel_websocket: 'WebSocket (TLS optional)',
@@ -2166,6 +2190,14 @@ active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_
     label_edit_xhttp_chunk: 'チャンクサイズ KB (0 = デフォルト 256、範囲 16-900)：',
     label_edit_xhttp_stream_mode: 'XHTTP ストリームモード：',
     label_edit_bind_interface: 'インターフェースバインド（例：wlan0、空 = デフォルト）：',
+    label_edit_outbound_network: '出力ネットワーク（厳格固定）：',
+    note_edit_outbound_network: '自動はシステムの既定ネットワークに追従します。特定オプションを選択するとフォールバックなしで厳格に固定します。',
+    outbound_net_auto: '自動（システムの既定ネットワークに追従）',
+    outbound_net_cellular: 'モバイルデータ通信',
+    outbound_net_wifi: 'Wi-Fi',
+    outbound_net_ethernet: '有線イーサネット',
+    outbound_net_usb: 'USB ネットワーク',
+    outbound_net_unsupported: 'このデバイスでは非対応',
     webdav_title: '☁️ WebDAV クラウドバックアップ',
 opt_tunnel_raw: 'RAW (直接 TCP、TLS 切替可)',
 opt_tunnel_websocket: 'WebSocket (TLS 切替可)',
@@ -2764,6 +2796,14 @@ active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_
     label_edit_xhttp_chunk: 'Chunk-Größe KB (0 = Standard 256, Bereich 16-900):',
     label_edit_xhttp_stream_mode: 'XHTTP-Stream-Modus:',
     label_edit_bind_interface: 'Interface-Bindung (z. B. wlan0, leer = Standard):',
+    label_edit_outbound_network: 'Ausgehendes Netzwerk (Strikte Sperre):',
+    note_edit_outbound_network: 'Automatisch folgt dem Standardnetz; spezifische Optionen sperren den Datenverkehr strikt ohne Fallback.',
+    outbound_net_auto: 'Automatisch (Systemstandard folgen)',
+    outbound_net_cellular: 'Mobilfunkdaten',
+    outbound_net_wifi: 'WLAN',
+    outbound_net_ethernet: 'Ethernet / Kabelgebunden',
+    outbound_net_usb: 'USB-Netzwerk',
+    outbound_net_unsupported: 'Auf diesem Gerät nicht unterstützt',
     webdav_title: '☁️ WebDAV-Cloud-Backup',
 opt_tunnel_raw: 'RAW (direktes TCP, TLS optional)',
 opt_tunnel_websocket: 'WebSocket (TLS optional)',
@@ -3364,6 +3404,14 @@ active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_
     label_edit_xhttp_chunk: 'Taille de chunk Ko (0 = par défaut 256, plage 16-900) :',
     label_edit_xhttp_stream_mode: 'Mode de flux XHTTP :',
     label_edit_bind_interface: 'Interface liée (ex. wlan0, vide = par défaut) :',
+    label_edit_outbound_network: 'Interface réseau sortante (Verrouillage strict) :',
+    note_edit_outbound_network: 'Auto suit le réseau physique par défaut ; les options spécifiques verrouillent strictement le trafic sans repli.',
+    outbound_net_auto: 'Auto (suivre le réseau par défaut)',
+    outbound_net_cellular: 'Données mobiles',
+    outbound_net_wifi: 'Wi-Fi',
+    outbound_net_ethernet: 'Ethernet / Filaire',
+    outbound_net_usb: 'Réseau USB',
+    outbound_net_unsupported: 'Non pris en charge sur cet appareil',
     webdav_title: '☁️ Sauvegarde cloud WebDAV',
 opt_tunnel_raw: 'RAW (TCP direct, TLS optionnel)',
 opt_tunnel_websocket: 'WebSocket (TLS optionnel)',
@@ -3994,6 +4042,10 @@ function applyI18n() {
   if (pskNote) pskNote.textContent = t('xhttp_psk_required');
   const bindIfaceLabel = document.getElementById('t-label-edit-bind-interface');
   if (bindIfaceLabel) bindIfaceLabel.textContent = t('label_edit_bind_interface');
+  const outboundNetLabel = document.getElementById('t-label-edit-outbound-network');
+  if (outboundNetLabel) outboundNetLabel.textContent = t('label_edit_outbound_network');
+  const outboundNetNote = document.getElementById('t-note-outbound-network');
+  if (outboundNetNote) outboundNetNote.textContent = t('note_edit_outbound_network');
   document.getElementById('t-label-edit-heartbeat-interval').textContent = t('label_edit_heartbeat_interval');
   const lblPadMin = document.getElementById('t-label-edit-padding-min-bytes');
   if (lblPadMin) lblPadMin.textContent = t('label_edit_padding_min_bytes');
@@ -6127,6 +6179,55 @@ function toggleProxyAuthInputs() {
   if (pskNote) pskNote.style.display = always ? 'inline' : 'none';
 }
 
+async function loadOutboundNetworkOptions(selectedMode) {
+  const selectEl = document.getElementById('edit-node-outbound-network');
+  if (!selectEl) return;
+  const normalized = ['auto', 'cellular', 'wifi', 'ethernet', 'usb'].includes((selectedMode || '').trim().toLowerCase())
+    ? selectedMode.trim().toLowerCase()
+    : 'auto';
+
+  let options = [
+    { id: 'auto', supported: true, active: false, interfaceNames: [] },
+    { id: 'cellular', supported: true, active: false, interfaceNames: [] },
+    { id: 'wifi', supported: true, active: false, interfaceNames: [] },
+    { id: 'ethernet', supported: true, active: false, interfaceNames: [] },
+    { id: 'usb', supported: true, active: false, interfaceNames: [] }
+  ];
+  try {
+    const res = await fetch('/api/network/capabilities?token=' + encodeURIComponent(token));
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.options) && data.options.length > 0) {
+        options = data.options;
+      }
+    }
+  } catch (_) {}
+
+  const labelKeyMap = {
+    auto: 'outbound_net_auto',
+    cellular: 'outbound_net_cellular',
+    wifi: 'outbound_net_wifi',
+    ethernet: 'outbound_net_ethernet',
+    usb: 'outbound_net_usb'
+  };
+
+  const visible = options.filter(opt => opt.supported || opt.id === normalized);
+  selectEl.innerHTML = '';
+  visible.forEach(opt => {
+    const item = document.createElement('option');
+    item.value = opt.id;
+    let label = t(labelKeyMap[opt.id] || opt.id) || opt.id;
+    if (!opt.supported) {
+      label += ' (' + t('outbound_net_unsupported') + ')';
+    } else if (opt.active && Array.isArray(opt.interfaceNames) && opt.interfaceNames.length > 0) {
+      label += ' (' + opt.interfaceNames.join(', ') + ')';
+    }
+    item.textContent = label;
+    selectEl.appendChild(item);
+  });
+  selectEl.value = normalized;
+}
+
 async function openEditModal(id) {
   const p = allProfiles.find(item => item.id === id);
   if (!p) return;
@@ -6240,6 +6341,7 @@ async function openEditModal(id) {
   document.getElementById('edit-node-xhttp-max-conns').value = p.xhttpMaxConns || '';
   document.getElementById('edit-node-xhttp-max-concurrent-poll-requests').value = p.xhttpMaxConcurrentPollRequests || '';
   document.getElementById('edit-node-bind-interface').value = p.bindInterface || '';
+  await loadOutboundNetworkOptions(p.outboundNetworkMode || 'auto');
   document.getElementById('edit-node-heartbeat-interval').value = p.heartbeatIntervalMs || '';
   document.getElementById('edit-node-padding-min-bytes').value = p.paddingMinBytes || '';
   // 旧存档可能残留已废弃的 h3,h2 / h2,h3（曾是 auto 的别名）：不在候选集内 => 归一到 auto
@@ -6771,6 +6873,8 @@ async function submitEditProfileImpl() {
   const xhttpChunkRaw = document.getElementById('edit-node-xhttp-chunk-size').value.trim();
   const xhttpStreamMode = document.getElementById('edit-node-xhttp-stream-mode').value;
   const bindInterface = document.getElementById('edit-node-bind-interface').value.trim();
+  const outboundNetworkEl = document.getElementById('edit-node-outbound-network');
+  const outboundNetworkMode = outboundNetworkEl ? (outboundNetworkEl.value || 'auto') : 'auto';
   const heartbeatRaw = document.getElementById('edit-node-heartbeat-interval').value.trim();
   const xhttpChunkSizeKB = xhttpChunkRaw === '' ? 0 : Number(xhttpChunkRaw);
   // myssh 24195a2：空串/0 = SDK 默认；负数在 computeFieldVerdict 已被拦下，这里再夹一次保底
@@ -6823,7 +6927,7 @@ async function submitEditProfileImpl() {
     icmpCustomPsk, icmpCustomMagic, icmpCustomPublicKey, icmpCustomMtuMode,
     icmpCustomMaxPayload, icmpCustomPaceMS, icmpCustomIdRange,
     xhttpChunkSizeKB, xhttpStreamMode, xhttpPadding, xhttpWindowSizeMB, xhttpMaxConns, xhttpMaxConcurrentPollRequests,
-    bindInterface, heartbeatIntervalMs, paddingMinBytes, masqueAlpn,
+    bindInterface, outboundNetworkMode, heartbeatIntervalMs, paddingMinBytes, masqueAlpn,
     dnsOverride, remoteDns, localDns, udpgwVersion, udpgwAddr, geositeDirect, geoipDirect,
     appFilterOverride, filterMode, filterApps
   };

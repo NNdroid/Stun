@@ -1277,6 +1277,15 @@ Host: [host]
           </div>
         </div>
 
+        <!-- 严格出站网络选择 (自动检测设备能力，全部隧道类型) -->
+        <div class="form-group">
+          <label id="t-label-edit-outbound-network" class="form-label">出站网络接口：</label>
+          <select id="edit-node-outbound-network" class="text-input">
+            <option value="auto">Auto</option>
+          </select>
+          <div id="t-note-outbound-network" class="form-note" style="margin-top:4px;opacity:0.75;font-size:12px;"></div>
+        </div>
+
         <!-- 出站接口绑定 (全部隧道类型) -->
         <div class="form-group">
           <label id="t-label-edit-bind-interface" class="form-label">绑定网络接口 (如 wlan0，留空 = 默认)：</label>

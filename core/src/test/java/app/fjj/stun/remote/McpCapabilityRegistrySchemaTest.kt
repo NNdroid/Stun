@@ -58,7 +58,7 @@ class McpCapabilityRegistrySchemaTest {
         "list_subscriptions", "sync_subscriptions",
         "import_profiles", "export_profiles",
         "get_active_connections", "get_boot_autostart_status", "set_boot_autostart",
-        "upload_profile_image",
+        "upload_profile_image", "get_outbound_networks",
     )
 
     @Test

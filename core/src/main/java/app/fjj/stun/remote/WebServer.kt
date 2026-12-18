@@ -363,6 +363,16 @@ object WebServer {
                 call.respond(HttpStatusCode.OK, statusMap)
             }
 
+            // ── 出站物理网络能力自动检测 API ──
+            get("/api/network/capabilities") {
+                if (!call.checkToken(appContext)) return@get
+                call.respondText(
+                    app.fjj.stun.service.OutboundNetworkCatalog.toJsonObject(appContext).toString(),
+                    io.ktor.http.ContentType.Application.Json,
+                    HttpStatusCode.OK,
+                )
+            }
+
             // ── 节点列表 API ──
             get("/api/profiles") {
                 if (!call.checkToken(appContext)) return@get

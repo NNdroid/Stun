@@ -50,6 +50,7 @@ internal object McpToolPolicy {
         "set_settings" to write(Risk.HIGH, idempotent = true),
         "get_logs" to read(Risk.ELEVATED),
         "get_device_info" to read(Risk.ELEVATED),
+        "get_outbound_networks" to read(),
         "get_webdav_config" to read(Risk.ELEVATED),
         "set_webdav_config" to write(Risk.HIGH, idempotent = true),
         "list_backups" to read(Risk.ELEVATED, openWorld = true),

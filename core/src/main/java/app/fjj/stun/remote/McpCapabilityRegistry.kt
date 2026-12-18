@@ -140,6 +140,11 @@ internal object McpCapabilityRegistry {
             add("serverCertFingerprint", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Expected TLS certificate fingerprint (required when verifyCertFingerprint is true)") })
             add("xhttpStreamMode", JsonObject().apply { addProperty("type", "string"); addProperty("description", "XHTTP downlink transport: auto (default, SDK adaptive), stream, poll. Values outside this set are ignored") })
             add("bindInterface", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Bind outbound socket to a network interface (e.g. wlan0); empty = no binding") })
+            add("outboundNetworkMode", JsonObject().apply {
+                addProperty("type", "string")
+                add("enum", JsonArray().apply { add("auto"); add("cellular"); add("wifi"); add("ethernet"); add("usb") })
+                addProperty("description", "Strict outbound network transport lock: auto (default, follow system default non-VPN), cellular, wifi, ethernet, or usb (strictly locks without fallback)")
+            })
             add("note", JsonObject().apply { addProperty("type", "string"); addProperty("description", "Free-form note shown in the node list") })
             add("favorite", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Mark node as favorite") })
             add("dnsOverride", JsonObject().apply { addProperty("type", "boolean"); addProperty("description", "Override the global DNS settings for this node") })
@@ -238,6 +243,11 @@ internal object McpCapabilityRegistry {
             add("serverCertFingerprint", JsonObject().apply { addProperty("type", "string") })
             add("xhttpStreamMode", JsonObject().apply { addProperty("type", "string") })
             add("bindInterface", JsonObject().apply { addProperty("type", "string") })
+            add("outboundNetworkMode", JsonObject().apply {
+                addProperty("type", "string")
+                add("enum", JsonArray().apply { add("auto"); add("cellular"); add("wifi"); add("ethernet"); add("usb") })
+                addProperty("description", "Strict outbound network transport lock: auto, cellular, wifi, ethernet, or usb")
+            })
             add("note", JsonObject().apply { addProperty("type", "string") })
             add("favorite", JsonObject().apply { addProperty("type", "boolean") })
             add("dnsOverride", JsonObject().apply { addProperty("type", "boolean") })
@@ -332,6 +342,9 @@ internal object McpCapabilityRegistry {
 
         // 18. get_device_info
         addTool("get_device_info", "Get hardware model, battery level, Android version, app & core versions, and local IP addresses.", JsonObject())
+
+        // 18b. get_outbound_networks
+        addTool("get_outbound_networks", "Detect supported outbound network transport modes on this device (auto, cellular, wifi, ethernet, usb) along with live non-VPN network interfaces and metered status.", JsonObject())
 
         // ── 2026-09-12: WebDAV / 订阅 / 导入导出 ──
 

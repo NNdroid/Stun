@@ -120,7 +120,7 @@ class WebUiPayloadParityTest {
             "icmpCustomPsk", "icmpCustomMagic", "icmpCustomPublicKey", "icmpCustomMtuMode",
             "icmpCustomMaxPayload", "icmpCustomPaceMS", "icmpCustomIdRange",
             "xhttpChunkSizeKB", "xhttpStreamMode", "xhttpPadding", "xhttpWindowSizeMB", "xhttpMaxConns", "xhttpMaxConcurrentPollRequests",
-            "bindInterface", "heartbeatIntervalMs",
+            "bindInterface", "outboundNetworkMode", "heartbeatIntervalMs",
             "paddingMinBytes", "masqueAlpn", "noisePublicKey",
             "dnsOverride", "remoteDns", "localDns", "udpgwVersion", "udpgwAddr",
             "geositeDirect", "geoipDirect", "appFilterOverride", "filterMode", "filterApps",
