@@ -56,7 +56,7 @@ internal class PhysicalNetworkMonitor(
 
     fun snapshotState(): PhysicalNetworkState? = lock.withLock {
         val network = currentNetwork ?: return@withLock null
-        val iface = currentInterfaceName ?: return@withLock null
+        val iface = currentInterfaceName.orEmpty()
         PhysicalNetworkState(network, iface, networkGeneration, true)
     }
 
