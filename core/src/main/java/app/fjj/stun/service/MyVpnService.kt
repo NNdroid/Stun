@@ -347,7 +347,9 @@ class MyVpnService : VpnService() {
                     lastBoundPhysicalNetwork = candidate
                     pendingReconnectAfterOutage = false
                     updateUnderlyingNetworks()
-                    return candidate.toString() to null
+                    val boundState = physicalNetworkMonitor.snapshotState()
+                    val boundDescription = "network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} generation=${boundState?.generation ?: generation}"
+                    return boundDescription to null
                 } catch (error: Exception) {
                     lastError = error
                     if (error is StalePhysicalNetworkSnapshotException) {
