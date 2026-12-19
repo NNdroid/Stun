@@ -338,20 +338,29 @@ class MyTransparentProxyService : Service() {
     }
 
     private fun bindTProxyStrictSocket(fd: Int): Boolean {
-        val (_, _, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+        val snapshot = physicalNetworkMonitor.snapshotBindState()
+        val ordered = snapshot.candidates
         if (ordered.isEmpty()) {
             StunLogger.w(TAG, "Strict TProxy lock blocked outbound socket: no network matches mode=${physicalNetworkMonitor.requiredMode}")
             return false
         }
         for (candidate in ordered) {
             try {
+                if (!physicalNetworkMonitor.isGenerationCurrent(snapshot.generation)) {
+                    StunLogger.w(TAG, "Strict TProxy bind rejected stale network snapshot: fd=$fd network_id=$candidate network_generation=${snapshot.generation}")
+                    return false
+                }
                 android.os.ParcelFileDescriptor.fromFd(fd).use { dup ->
                     candidate.bindSocket(dup.fileDescriptor)
                 }
-                physicalNetworkMonitor.markBindSuccess(candidate)
+                if (!physicalNetworkMonitor.markBindSuccess(candidate, snapshot.generation)) {
+                    StunLogger.w(TAG, "Strict TProxy bind completed on stale network: fd=$fd network_id=$candidate network_generation=${snapshot.generation}")
+                    return false
+                }
+                StunLogger.d(TAG, "Strict TProxy socket bound: socket_id=$fd fd=$fd network_id=$candidate network_generation=${physicalNetworkMonitor.snapshotState()?.generation ?: snapshot.generation}")
                 return true
             } catch (e: Exception) {
-                StunLogger.w(TAG, "TProxy Network.bindSocket failed on $candidate: ${e.message}")
+                StunLogger.w(TAG, "TProxy Network.bindSocket failed: fd=$fd network_id=$candidate network_generation=${snapshot.generation} error=${e.message}")
                 physicalNetworkMonitor.invalidateNetwork(candidate)
             }
         }
