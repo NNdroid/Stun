@@ -427,7 +427,13 @@ internal class PhysicalNetworkMonitor(
     }
 
     fun snapshotBindCandidates(): Triple<Network?, Network?, List<Network>> {
-        val manager = ensureManager() ?: return Triple(null, null, emptyList())
+        val snapshot = snapshotBindState()
+        return Triple(snapshot.previous, snapshot.selected, snapshot.candidates)
+    }
+
+    fun snapshotBindState(): PhysicalNetworkBindSnapshot {
+        val manager = ensureManager()
+            ?: return PhysicalNetworkBindSnapshot(null, null, emptyList(), -1L)
         return lock.withLock {
             val mode = requiredMode
             val candidates = scanPhysicalCandidatesLocked(manager)
@@ -441,7 +447,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetworkMetered = PhysicalNetworkSelector.isMetered(bestCandidate)
                 networkGeneration++
             }
-            Triple(previous, best, ordered)
+            PhysicalNetworkBindSnapshot(previous, best, ordered, networkGeneration)
         }
     }
 
