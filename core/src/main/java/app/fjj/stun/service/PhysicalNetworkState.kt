@@ -8,4 +8,5 @@ internal data class PhysicalNetworkState(
     val interfaceName: String,
     val generation: Long,
     val available: Boolean,
+    val dnsServers: List<String>,
 )
