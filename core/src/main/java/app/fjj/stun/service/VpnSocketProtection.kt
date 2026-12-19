@@ -81,7 +81,7 @@ internal class VpnSocketProtection(
 
         lastFailureReason = null
         log(
-            "Socket protected and bound: socket_id=$fd fd=$fd protect_result=true bind_result=true $boundNetwork api=$apiLevel bind_timestamp_ns=${System.nanoTime()} elapsed_ms=${elapsedMs(startedAt)}",
+            "Socket protected and bound: socket_id=$fd fd=$fd protect=true bind=true protect_result=true bind_result=true network=$boundNetwork api=$apiLevel bind_timestamp_ns=${System.nanoTime()} elapsed_ms=${elapsedMs(startedAt)}",
             null,
         )
         return true
