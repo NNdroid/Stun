@@ -69,10 +69,6 @@ class MyVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
     private val tunUpdateLock = Any()
-    // Serializes Go/HEV/TUN setup against teardown. A delayed cleanup from an
-    // older session must never release resources installed by a newer session.
-    private val nativeResourceLock = Any()
-    private val vpnSessionGeneration = AtomicLong(0L)
     @Volatile private var establishedTunMetered: Boolean? = null
     @Volatile private var lastBoundPhysicalNetwork: Network? = null
     @Volatile private var pendingReconnectAfterOutage = false
@@ -140,6 +136,11 @@ class MyVpnService : VpnService() {
     }
 
     companion object {
+        // Process-wide: onDestroy teardown from an old Service instance must not
+        // race a newly created Service instance that owns the same Go globals.
+        private val nativeResourceLock = Any()
+        private val vpnSessionGeneration = AtomicLong(0L)
+
         const val TAG = "StunVpnService"
         const val ACTION_START = "app.fjj.stun.START"
         const val ACTION_STOP = "app.fjj.stun.STOP"
