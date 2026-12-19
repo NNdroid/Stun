@@ -27,6 +27,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 
 @SuppressLint("VpnServicePolicy")
@@ -67,60 +68,82 @@ class MyVpnService : VpnService() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
+    @Volatile private var networkCallbackGeneration: Long = -1L
     private val tunUpdateLock = Any()
     @Volatile private var establishedTunMetered: Boolean? = null
     @Volatile private var lastBoundPhysicalNetwork: Network? = null
     @Volatile private var pendingReconnectAfterOutage = false
 
-    private val physicalNetworkMonitor by lazy {
+    private val physicalNetworkMonitor: PhysicalNetworkMonitor by lazy {
         PhysicalNetworkMonitor(
             context = this,
             logTag = TAG,
-            onNetworkChanged = { previous, selected, isMetered, _ ->
-                updateUnderlyingNetworks()
-                if (selected != null) {
-                    reconnectTrigger?.complete(Unit)
-                    if (vpnInterface != null) {
-                        StunLogger.d(
-                            TAG,
-                            "Network change: previous=${previous ?: "none"} selected=$selected " +
-                                "metered=$isMetered tunMetered=${establishedTunMetered ?: "unset"} " +
-                                "lastBound=${lastBoundPhysicalNetwork ?: "none"} " +
-                                "pendingReconnect=$pendingReconnectAfterOutage"
-                        )
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                            establishedTunMetered != null &&
-                            establishedTunMetered != isMetered &&
-                            !userRequestedStop
-                        ) {
-                            StunLogger.i(TAG, "Network metered changed: ${establishedTunMetered} -> $isMetered; scheduling TUN refresh")
-                            serviceScope.launch {
-                                refreshTunMeteredIfNeeded()
-                            }
-                        }
-                        val shouldNotifyEngine = VpnNetworkSwitchPolicy.shouldNotifyEngine(
-                            vpnActive = true,
-                            previousNetwork = previous,
-                            selectedNetwork = selected,
-                            lastBoundNetwork = lastBoundPhysicalNetwork,
-                            pendingReconnectAfterOutage = pendingReconnectAfterOutage,
-                        )
-                        StunLogger.d(TAG, "Network switch policy: notify=$shouldNotifyEngine selected=$selected")
-                        if (shouldNotifyEngine) {
-                            pendingReconnectAfterOutage = false
-                            runCatching { StunRepository.proxy.notifyNetworkChanged() }
-                                .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
-                        }
+            onNetworkChanged = ::handlePhysicalNetworkChanged,
+        )
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun handlePhysicalNetworkChanged(
+        previous: Network?,
+        selected: Network?,
+        isMetered: Boolean,
+        candidates: List<Network>,
+    ) {
+        // Keep the callback outside the lazy initializer: the handler can safely
+        // consult the initialized monitor to reject stale selection notifications.
+        if (physicalNetworkMonitor.currentNetwork != selected) return
+        updateUnderlyingNetworks()
+        val callbackGeneration = networkCallbackGeneration
+        if (callbackGeneration > 0L &&
+            callbackGeneration == vpnSessionGeneration.get()
+        ) {
+            syncPhysicalDnsServers(callbackGeneration)
+        }
+        if (selected != null) {
+            reconnectTrigger?.complete(Unit)
+            if (vpnInterface != null) {
+                StunLogger.d(
+                    TAG,
+                    "Network change: previous=${previous ?: "none"} selected=$selected " +
+                        "metered=$isMetered tunMetered=${establishedTunMetered ?: "unset"} " +
+                        "lastBound=${lastBoundPhysicalNetwork ?: "none"} " +
+                        "pendingReconnect=$pendingReconnectAfterOutage"
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    establishedTunMetered != null &&
+                    establishedTunMetered != isMetered &&
+                    !userRequestedStop
+                ) {
+                    StunLogger.i(TAG, "Network metered changed: ${establishedTunMetered} -> $isMetered; scheduling TUN refresh")
+                    serviceScope.launch {
+                        refreshTunMeteredIfNeeded()
                     }
                 }
+                val shouldNotifyEngine = VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                    vpnActive = true,
+                    previousNetwork = previous,
+                    selectedNetwork = selected,
+                    lastBoundNetwork = lastBoundPhysicalNetwork,
+                    pendingReconnectAfterOutage = pendingReconnectAfterOutage,
+                )
+                StunLogger.d(TAG, "Network switch policy: notify=$shouldNotifyEngine selected=$selected")
+                if (shouldNotifyEngine) {
+                    pendingReconnectAfterOutage = false
+                    runCatching { StunRepository.proxy.notifyNetworkChanged() }
+                        .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
+                }
             }
-        )
+        }
     }
 
     private val socketProtection by lazy {
         VpnSocketProtection(
             apiLevel = Build.VERSION.SDK_INT,
-            underlyingNetwork = { physicalNetworkMonitor.currentNetwork?.toString() ?: "unavailable" },
+            underlyingNetwork = {
+                physicalNetworkMonitor.snapshotState()?.let { state ->
+                    "network=${state.network} interface_name=${state.interfaceName} network_generation=${state.generation} dns_server_count=${state.dnsServers.size} available=${state.available}"
+                } ?: "unavailable"
+            },
             protectSocket = { fd -> protect(fd) },
             bindSocket = { fd -> bindPhysicalSocket(fd) },
             log = { message, error ->
@@ -131,6 +154,11 @@ class MyVpnService : VpnService() {
     }
 
     companion object {
+        // Process-wide: onDestroy teardown from an old Service instance must not
+        // race a newly created Service instance that owns the same Go globals.
+        private val nativeResourceLock = Any()
+        private val vpnSessionGeneration = AtomicLong(0L)
+
         const val TAG = "StunVpnService"
         const val ACTION_START = "app.fjj.stun.START"
         const val ACTION_STOP = "app.fjj.stun.STOP"
@@ -220,10 +248,12 @@ class MyVpnService : VpnService() {
         userRequestedStop = false
         StunRepository.vpnState.postValue(VpnState.CONNECTING)
         acquireLocks()
-        registerNetworkCallback()
+        val generation = vpnSessionGeneration.incrementAndGet()
+        registerNetworkCallback(generation)
+        StunLogger.i(TAG, "Starting VPN session: vpn_session_generation=$generation")
         loopJob = serviceScope.launch {
-            startVpnServiceLoop()
-            onSessionLoopExited()
+            startVpnServiceLoop(generation)
+            onSessionLoopExited(generation)
         }
     }
 
@@ -232,8 +262,12 @@ class MyVpnService : VpnService() {
      * 有排队意图就原地重开，没有才真正停服务。stopForeground/stopSelf 放在这里而不是
      * ACTION_STOP 路径里，是为了让排队重连不被上一会话的 stopSelf 打断。
      */
-    private suspend fun onSessionLoopExited() {
+    private suspend fun onSessionLoopExited(generation: Long) {
         withContext(Dispatchers.Main) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.d(TAG, "Ignoring stale VPN loop exit: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return@withContext
+            }
             loopJob = null // 腾位置：handleStartRequest 的闸门此刻必须放行
             if (pendingStart) {
                 pendingStart = false
@@ -281,17 +315,41 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun registerNetworkCallback() {
+    private fun registerNetworkCallback(generation: Long) {
+        networkCallbackGeneration = generation
         physicalNetworkMonitor.start()
+        syncPhysicalDnsServers(generation)
     }
+
+    private fun syncPhysicalDnsServers(generation: Long) {
+        if (vpnSessionGeneration.get() != generation || networkCallbackGeneration != generation) return
+        val state = physicalNetworkMonitor.snapshotState()
+        val servers = state?.dnsServers.orEmpty()
+        try {
+            myssh.Myssh.setPhysicalDnsServers(servers.joinToString(","))
+            StunLogger.i(
+                TAG,
+                "Physical DNS synchronized: vpn_session_generation=$generation network_generation=${state?.generation ?: -1L} dns_server_count=${servers.size}"
+            )
+        } catch (error: Exception) {
+            StunLogger.e(TAG, "Failed to update physical DNS servers: vpn_session_generation=$generation", error)
+        }
+    }
+
+    private class StalePhysicalNetworkSnapshotException(message: String) : IllegalStateException(message)
 
     private fun bindPhysicalSocket(fd: Int): String? {
         fun tryBindLiveCandidates(): Pair<String?, Exception?> {
-            val (previous, best, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+            val snapshot = physicalNetworkMonitor.snapshotBindState()
+            val previous = snapshot.previous
+            val best = snapshot.selected
+            val ordered = snapshot.candidates
+            val generation = snapshot.generation
             StunLogger.d(
                 TAG,
                 "bindPhysicalSocket: fd=$fd mode=${physicalNetworkMonitor.requiredMode} " +
-                    "previous=${previous ?: "none"} best=${best ?: "none"} candidates=${ordered.size}"
+                    "previous=${previous ?: "none"} best=${best ?: "none"} candidates=${ordered.size} " +
+                    "network_generation=$generation"
             )
             if (best != null && best != previous) {
                 StunLogger.i(
@@ -310,24 +368,44 @@ class MyVpnService : VpnService() {
             var lastError: Exception? = null
             for (candidate in ordered) {
                 try {
+                    if (!physicalNetworkMonitor.isGenerationCurrent(generation)) {
+                        throw StalePhysicalNetworkSnapshotException("physical network changed before bind: generation=$generation")
+                    }
+                    val connectStartedAt = System.nanoTime()
+                    // Android Network.bindSocket is performed on the unconnected fd.
+                    // VpnSocketProtection invokes protect(fd) before this callback;
+                    // Go's Dialer calls connect only after this callback returns.
                     ParcelFileDescriptor.fromFd(fd).use { duplicate ->
                         candidate.bindSocket(duplicate.fileDescriptor)
                     }
                     // Ensure VPN exemption remains active after bindSocket on OEM netd stacks.
                     val reProtected = protect(fd)
-                    StunLogger.d(TAG, "bindPhysicalSocket: fd=$fd post-bind protect=$reProtected candidate=$candidate")
+                    StunLogger.d(
+                        TAG,
+                        "Socket bind stage: fd=$fd network_id=$candidate interface_name=${physicalNetworkMonitor.snapshotState()?.interfaceName ?: "unknown"} " +
+                            "network_generation=$generation protect_result=$reProtected bind_result=true elapsed_ms=${(System.nanoTime() - connectStartedAt) / 1_000_000}"
+                    )
                     if (!reProtected) {
                         throw IllegalStateException("VpnService.protect returned false after bindSocket on $candidate")
                     }
+                    if (!physicalNetworkMonitor.markBindSuccess(candidate, generation)) {
+                        throw StalePhysicalNetworkSnapshotException("physical network changed while binding fd=$fd candidate=$candidate generation=$generation")
+                    }
                     lastBoundPhysicalNetwork = candidate
                     pendingReconnectAfterOutage = false
-                    if (physicalNetworkMonitor.markBindSuccess(candidate)) {
-                        updateUnderlyingNetworks()
-                    }
-                    return candidate.toString() to null
+                    updateUnderlyingNetworks()
+                    val boundState = physicalNetworkMonitor.snapshotState()
+                    val sessionGeneration = vpnSessionGeneration.get()
+                    serviceScope.launch(Dispatchers.IO) { syncPhysicalDnsServers(sessionGeneration) }
+                    val boundDescription = "$candidate network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} network_generation=${boundState?.generation ?: generation}"
+                    return boundDescription to null
                 } catch (error: Exception) {
                     lastError = error
-                    StunLogger.w(TAG, "Network.bindSocket failed on $candidate: ${error.message}")
+                    if (error is StalePhysicalNetworkSnapshotException) {
+                        StunLogger.w(TAG, "Socket bind rejected due to stale network snapshot: fd=$fd candidate=$candidate generation=$generation")
+                        return null to error
+                    }
+                    StunLogger.w(TAG, "Network.bindSocket failed: fd=$fd network_id=$candidate network_generation=$generation protect_result=true bind_result=false error=${error.message}")
                     physicalNetworkMonitor.invalidateNetwork(candidate)
                 }
             }
@@ -388,18 +466,19 @@ class MyVpnService : VpnService() {
     }
 
     private fun unregisterNetworkCallback() {
+        networkCallbackGeneration = -1L
         physicalNetworkMonitor.setRequiredMode(Profile.OUTBOUND_NETWORK_AUTO)
         physicalNetworkMonitor.stop()
     }
 
-    private suspend fun startVpnServiceLoop() {
+    private suspend fun startVpnServiceLoop(generation: Long) {
         // 规则库（geosite/geoip）路径要交给 Go 侧，而这几份资产已随启动优化挪到 IO 上部署 ——
         // 进循环前等就绪，别把还不存在的路径下发下去（Go 侧会静默按无规则启动）。
         AppBootstrap.awaitAssets(this)
 
         var currentBackoff = INITIAL_RECONNECT_DELAY
         var fatalFailure = false
-        while (!userRequestedStop && !fatalFailure) {
+        while (!userRequestedStop && !fatalFailure && vpnSessionGeneration.get() == generation) {
             try {
                 val profile = ProfileManager.getSelectedProfile(this)
                 currentProfileName = profile.name
@@ -435,22 +514,26 @@ class MyVpnService : VpnService() {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
 
-                // Install the fail-closed protector before any VPN-owned component can dial.
-                // This must precede TUN establishment and Go startup: once the TUN is active,
-                // every outer tunnel socket must be exempted before connect().
-                myssh.Myssh.setProtectorRequired(true)
-                myssh.Myssh.registerProtector { fd: Int ->
-                    socketProtection.protect(fd)
-                }
-                StunLogger.i(
-                    TAG,
-                    "Socket protector ready: api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
-                )
+                // Setup and teardown share one lock. A stale session cannot install a
+                // protector/TUN after a newer session has begun, and old cleanup cannot
+                // unregister the new session's protector.
+                synchronized(nativeResourceLock) {
+                    if (vpnSessionGeneration.get() != generation) {
+                        throw CancellationException("stale VPN session generation=$generation")
+                    }
+                    // Refresh DNS endpoints on every reconnect iteration: cleanup clears
+                    // the previous generation's list before this loop starts a new engine.
+                    syncPhysicalDnsServers(generation)
+                    // Install the fail-closed protector before any VPN-owned component can dial.
+                    myssh.Myssh.setProtectorRequired(true)
+                    myssh.Myssh.registerProtector { fd: Int -> socketProtection.protect(fd) }
+                    StunLogger.i(
+                        TAG,
+                        "Socket protector ready: vpn_session_generation=$generation api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
+                    )
 
-                // Establish the TUN before starting Go. Go may create outbound sockets as soon
-                // as proxy.start() runs; with this order those sockets are created only after
-                // the VPN route exists and are protected by the already-registered callback.
-                VpnStartupSequence.run(
+                    // Establish TUN before Go: every outer socket is protected before connect.
+                    VpnStartupSequence.run(
                     establishTun = {
                         synchronized(tunUpdateLock) {
                             val established = createVpnInterface(profile)
@@ -478,7 +561,8 @@ class MyVpnService : VpnService() {
                         StunLogger.i(TAG, "Starting HEV forwarder with TUN fd=${tun.fd}")
                         startHevTunnelEngine(tun.fd)
                     }
-                )
+                    )
+                }
 
                 ProfileManager.markConnected(this, profile.id)
                 StunRepository.vpnState.postValue(VpnState.CONNECTED)
@@ -510,16 +594,18 @@ class MyVpnService : VpnService() {
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Main Loop Interrupted", e)
             } finally {
-                cleanupNativeResources()
+                cleanupNativeResources(generation)
                 val nextState = when {
                     userRequestedStop -> VpnState.DISCONNECTED
                     fatalFailure -> VpnState.ERROR
                     else -> VpnState.RECONNECTING
                 }
-                StunRepository.vpnState.postValue(nextState)
+                if (vpnSessionGeneration.get() == generation) {
+                    StunRepository.vpnState.postValue(nextState)
+                }
             }
 
-            if (!userRequestedStop && !fatalFailure) {
+            if (!userRequestedStop && !fatalFailure && vpnSessionGeneration.get() == generation) {
                 val trigger = CompletableDeferred<Unit>()
                 reconnectTrigger = trigger
                 if (physicalNetworkMonitor.currentNetwork != null) {
@@ -535,7 +621,7 @@ class MyVpnService : VpnService() {
                 }
             }
         }
-        if (!fatalFailure) {
+        if (!fatalFailure && vpnSessionGeneration.get() == generation) {
             StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
         }
     }
@@ -731,7 +817,12 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun cleanupNativeResources() {
+    private fun cleanupNativeResources(generation: Long) {
+        synchronized(nativeResourceLock) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.w(TAG, "Skipping stale native cleanup: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return
+            }
         app.fjj.stun.util.LatencyProber.stop()
         StunRepository.clearRateHistory()
         try { myssh.Myssh.registerTrafficCallback(null) } catch (_: Exception) {}
@@ -740,6 +831,7 @@ class MyVpnService : VpnService() {
         // called concurrently from stopVpnService and the session-loop finally.
         try { StunRepository.proxy.stop() } catch (_: Exception) {}
         try { myssh.Myssh.registerProtector(null) } catch (_: Exception) {}
+        try { myssh.Myssh.setPhysicalDnsServers("") } catch (_: Exception) {}
         try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
         synchronized(tunUpdateLock) {
             try { TTunnelService.TTunnelStopService() } catch (_: Exception) {}
@@ -751,18 +843,19 @@ class MyVpnService : VpnService() {
             lastBoundPhysicalNetwork = null
             pendingReconnectAfterOutage = false
         }
-
+        }
     }
 
     private fun stopVpnService() {
         signalPhysicalNetworkWaiters()
         releaseLocks()
         unregisterNetworkCallback()
+        val generation = vpnSessionGeneration.get()
         serviceScope.launch {
-            saveFinalTrafficStats()
-            // cleanupNativeResources 在这里跑一遍是为了 unblock 循环里阻塞的 wgWait；
-            // 循环 finally 还会再清一遍，两步都幂等。
-            cleanupNativeResources()
+            saveFinalTrafficStats(generation)
+            // Unblock wgWait for this session only. The generation guard prevents
+            // this delayed cleanup from touching a subsequently started session.
+            cleanupNativeResources(generation)
         }
         // 收尾统一交给 onSessionLoopExited（stopForeground/stopSelf + 排队重连）。
         // 看门狗兜底：wgWait 万一卡死，循环永远不退出，服务就会赖在前台 ——
@@ -779,13 +872,18 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun saveFinalTrafficStats() {
-        // 只补最后一段尚未落库的增量，避免与 updateStats 的逐次累加重复（否则整段流量会被加两次）。
-        // 会话期间 updateStats 已把每段 delta 写入 DB，这里兜底补齐「最后一次回调到会话结束」之间的差值；
-        // 基准住在 statsSink 里（不重连清零），所以走 flushPending 而不是自己算 delta。
-        statsSink.flushPending(currentTxTotal, currentRxTotal)
-        currentTxTotal = 0L
-        currentRxTotal = 0L
+    private fun saveFinalTrafficStats(generation: Long) {
+        synchronized(nativeResourceLock) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.d(TAG, "Skipping stale traffic flush: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return
+            }
+            // Flush only this session's pending delta. The generation lock prevents
+            // a delayed stop callback from flushing/resetting counters of a new session.
+            statsSink.flushPending(currentTxTotal, currentRxTotal)
+            currentTxTotal = 0L
+            currentRxTotal = 0L
+        }
     }
 
     /** 同步进入前台：在 startForegroundService 的时限窗口内必须被调用，不能经过协程调度。 */
@@ -916,9 +1014,10 @@ class MyVpnService : VpnService() {
         unregisterNetworkCallback()
         // 收尾不再让主线程无界等待：统计落库有界等（Room 不允许主线程访问，只能留在 IO），
         // 原生资源释放彻底异步。契约与取值依据见 VpnTeardown。
+        val generation = vpnSessionGeneration.get()
         val blockedMs = VpnTeardown.run(
-            flushStats = { saveFinalTrafficStats() },
-            cleanupNative = { cleanupNativeResources() },
+            flushStats = { saveFinalTrafficStats(generation) },
+            cleanupNative = { cleanupNativeResources(generation) },
             onError = { what, t -> StunLogger.w(TAG, "Teardown $what failed: ${t.message}") },
         )
         StunLogger.i(TAG, "Teardown: main thread blocked ${blockedMs}ms")
