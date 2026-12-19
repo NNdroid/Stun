@@ -123,7 +123,7 @@ class MyVpnService : VpnService() {
             apiLevel = Build.VERSION.SDK_INT,
             underlyingNetwork = {
                 physicalNetworkMonitor.snapshotState()?.let { state ->
-                    "network=${state.network} iface=${state.interfaceName} generation=${state.generation} available=${state.available}"
+                    "network=${state.network} interface_name=${state.interfaceName} network_generation=${state.generation} available=${state.available}"
                 } ?: "unavailable"
             },
             protectSocket = { fd -> protect(fd) },
@@ -360,7 +360,7 @@ class MyVpnService : VpnService() {
                     pendingReconnectAfterOutage = false
                     updateUnderlyingNetworks()
                     val boundState = physicalNetworkMonitor.snapshotState()
-                    val boundDescription = "network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} generation=${boundState?.generation ?: generation}"
+                    val boundDescription = "network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} network_generation=${boundState?.generation ?: generation}"
                     return boundDescription to null
                 } catch (error: Exception) {
                     lastError = error
