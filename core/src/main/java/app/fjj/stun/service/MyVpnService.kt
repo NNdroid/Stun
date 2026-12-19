@@ -82,8 +82,7 @@ class MyVpnService : VpnService() {
                 updateUnderlyingNetworks()
                 val callbackGeneration = networkCallbackGeneration
                 if (callbackGeneration > 0L &&
-                    callbackGeneration == vpnSessionGeneration.get() &&
-                    physicalNetworkMonitor.currentNetwork == selected
+                    callbackGeneration == vpnSessionGeneration.get()
                 ) {
                     syncPhysicalDnsServers(callbackGeneration)
                 }
