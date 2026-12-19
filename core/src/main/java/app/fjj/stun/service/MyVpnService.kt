@@ -78,51 +78,61 @@ class MyVpnService : VpnService() {
         PhysicalNetworkMonitor(
             context = this,
             logTag = TAG,
-            onNetworkChanged = { previous, selected, isMetered, _ ->
-                updateUnderlyingNetworks()
-                val callbackGeneration = networkCallbackGeneration
-                if (callbackGeneration > 0L &&
-                    callbackGeneration == vpnSessionGeneration.get()
+            onNetworkChanged = ::handlePhysicalNetworkChanged,
+        )
+    }
+
+    private fun handlePhysicalNetworkChanged(
+        previous: Network?,
+        selected: Network?,
+        isMetered: Boolean,
+        _: List<Network>,
+    ) {
+        // Keep the callback outside the lazy initializer: the handler can safely
+        // consult the initialized monitor to reject stale selection notifications.
+        if (physicalNetworkMonitor.currentNetwork != selected) return
+        updateUnderlyingNetworks()
+        val callbackGeneration = networkCallbackGeneration
+        if (callbackGeneration > 0L &&
+            callbackGeneration == vpnSessionGeneration.get()
+        ) {
+            syncPhysicalDnsServers(callbackGeneration)
+        }
+        if (selected != null) {
+            reconnectTrigger?.complete(Unit)
+            if (vpnInterface != null) {
+                StunLogger.d(
+                    TAG,
+                    "Network change: previous=${previous ?: "none"} selected=$selected " +
+                        "metered=$isMetered tunMetered=${establishedTunMetered ?: "unset"} " +
+                        "lastBound=${lastBoundPhysicalNetwork ?: "none"} " +
+                        "pendingReconnect=$pendingReconnectAfterOutage"
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    establishedTunMetered != null &&
+                    establishedTunMetered != isMetered &&
+                    !userRequestedStop
                 ) {
-                    syncPhysicalDnsServers(callbackGeneration)
-                }
-                if (selected != null) {
-                    reconnectTrigger?.complete(Unit)
-                    if (vpnInterface != null) {
-                        StunLogger.d(
-                            TAG,
-                            "Network change: previous=${previous ?: "none"} selected=$selected " +
-                                "metered=$isMetered tunMetered=${establishedTunMetered ?: "unset"} " +
-                                "lastBound=${lastBoundPhysicalNetwork ?: "none"} " +
-                                "pendingReconnect=$pendingReconnectAfterOutage"
-                        )
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                            establishedTunMetered != null &&
-                            establishedTunMetered != isMetered &&
-                            !userRequestedStop
-                        ) {
-                            StunLogger.i(TAG, "Network metered changed: ${establishedTunMetered} -> $isMetered; scheduling TUN refresh")
-                            serviceScope.launch {
-                                refreshTunMeteredIfNeeded()
-                            }
-                        }
-                        val shouldNotifyEngine = VpnNetworkSwitchPolicy.shouldNotifyEngine(
-                            vpnActive = true,
-                            previousNetwork = previous,
-                            selectedNetwork = selected,
-                            lastBoundNetwork = lastBoundPhysicalNetwork,
-                            pendingReconnectAfterOutage = pendingReconnectAfterOutage,
-                        )
-                        StunLogger.d(TAG, "Network switch policy: notify=$shouldNotifyEngine selected=$selected")
-                        if (shouldNotifyEngine) {
-                            pendingReconnectAfterOutage = false
-                            runCatching { StunRepository.proxy.notifyNetworkChanged() }
-                                .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
-                        }
+                    StunLogger.i(TAG, "Network metered changed: ${establishedTunMetered} -> $isMetered; scheduling TUN refresh")
+                    serviceScope.launch {
+                        refreshTunMeteredIfNeeded()
                     }
                 }
+                val shouldNotifyEngine = VpnNetworkSwitchPolicy.shouldNotifyEngine(
+                    vpnActive = true,
+                    previousNetwork = previous,
+                    selectedNetwork = selected,
+                    lastBoundNetwork = lastBoundPhysicalNetwork,
+                    pendingReconnectAfterOutage = pendingReconnectAfterOutage,
+                )
+                StunLogger.d(TAG, "Network switch policy: notify=$shouldNotifyEngine selected=$selected")
+                if (shouldNotifyEngine) {
+                    pendingReconnectAfterOutage = false
+                    runCatching { StunRepository.proxy.notifyNetworkChanged() }
+                        .onFailure { StunLogger.w(TAG, "Failed to notify Go engine about physical network change: ${it.message}") }
+                }
             }
-        )
+        }
     }
 
     private val socketProtection by lazy {
