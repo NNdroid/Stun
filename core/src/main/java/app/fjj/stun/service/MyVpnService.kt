@@ -79,6 +79,8 @@ class MyVpnService : VpnService() {
             logTag = TAG,
             onNetworkChanged = { previous, selected, isMetered, _ ->
                 updateUnderlyingNetworks()
+                val activeGeneration = vpnSessionGeneration.get()
+                if (activeGeneration > 0L) syncPhysicalDnsServers(activeGeneration)
                 if (selected != null) {
                     reconnectTrigger?.complete(Unit)
                     if (vpnInterface != null) {
@@ -123,7 +125,7 @@ class MyVpnService : VpnService() {
             apiLevel = Build.VERSION.SDK_INT,
             underlyingNetwork = {
                 physicalNetworkMonitor.snapshotState()?.let { state ->
-                    "network=${state.network} interface_name=${state.interfaceName} network_generation=${state.generation} available=${state.available}"
+                    "network=${state.network} interface_name=${state.interfaceName} network_generation=${state.generation} dns_server_count=${state.dnsServers.size} available=${state.available}"
                 } ?: "unavailable"
             },
             protectSocket = { fd -> protect(fd) },
@@ -230,8 +232,8 @@ class MyVpnService : VpnService() {
         userRequestedStop = false
         StunRepository.vpnState.postValue(VpnState.CONNECTING)
         acquireLocks()
-        registerNetworkCallback()
         val generation = vpnSessionGeneration.incrementAndGet()
+        registerNetworkCallback(generation)
         StunLogger.i(TAG, "Starting VPN session: vpn_session_generation=$generation")
         loopJob = serviceScope.launch {
             startVpnServiceLoop(generation)
@@ -297,8 +299,24 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun registerNetworkCallback() {
+    private fun registerNetworkCallback(generation: Long) {
         physicalNetworkMonitor.start()
+        syncPhysicalDnsServers(generation)
+    }
+
+    private fun syncPhysicalDnsServers(generation: Long) {
+        if (vpnSessionGeneration.get() != generation) return
+        val state = physicalNetworkMonitor.snapshotState()
+        val servers = state?.dnsServers.orEmpty()
+        try {
+            myssh.Myssh.setPhysicalDnsServers(servers.joinToString(","))
+            StunLogger.i(
+                TAG,
+                "Physical DNS synchronized: vpn_session_generation=$generation network_generation=${state?.generation ?: -1L} dns_server_count=${servers.size}"
+            )
+        } catch (error: Exception) {
+            StunLogger.e(TAG, "Failed to update physical DNS servers: vpn_session_generation=$generation", error)
+        }
     }
 
     private class StalePhysicalNetworkSnapshotException(message: String) : IllegalStateException(message)
@@ -360,6 +378,8 @@ class MyVpnService : VpnService() {
                     pendingReconnectAfterOutage = false
                     updateUnderlyingNetworks()
                     val boundState = physicalNetworkMonitor.snapshotState()
+                    val sessionGeneration = vpnSessionGeneration.get()
+                    serviceScope.launch(Dispatchers.IO) { syncPhysicalDnsServers(sessionGeneration) }
                     val boundDescription = "$candidate network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} network_generation=${boundState?.generation ?: generation}"
                     return boundDescription to null
                 } catch (error: Exception) {
@@ -790,6 +810,7 @@ class MyVpnService : VpnService() {
         // called concurrently from stopVpnService and the session-loop finally.
         try { StunRepository.proxy.stop() } catch (_: Exception) {}
         try { myssh.Myssh.registerProtector(null) } catch (_: Exception) {}
+        try { myssh.Myssh.setPhysicalDnsServers("") } catch (_: Exception) {}
         try { myssh.Myssh.setProtectorRequired(false) } catch (_: Exception) {}
         synchronized(tunUpdateLock) {
             try { TTunnelService.TTunnelStopService() } catch (_: Exception) {}
