@@ -57,10 +57,7 @@ internal class PhysicalNetworkMonitor(
     fun snapshotState(): PhysicalNetworkState? = lock.withLock {
         val network = currentNetwork ?: return@withLock null
         val iface = currentInterfaceName.orEmpty()
-        val dnsServers = runCatching {
-            connectivityManager?.getLinkProperties(network)?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty()
-        }.getOrDefault(emptyList())
-        PhysicalNetworkState(network, iface, networkGeneration, true, dnsServers)
+        PhysicalNetworkState(network, iface, networkGeneration, true, currentDnsServers)
     }
 
     fun isGenerationCurrent(generation: Long): Boolean = lock.withLock {
@@ -74,6 +71,8 @@ internal class PhysicalNetworkMonitor(
     @Volatile
     var currentNetworkMetered: Boolean = false
         private set
+
+    private var currentDnsServers: List<String> = emptyList()
 
     fun setRequiredMode(mode: String) {
         val normalized = Profile.normalizeOutboundNetworkMode(mode)
@@ -394,6 +393,7 @@ internal class PhysicalNetworkMonitor(
             currentNetwork = null
             currentInterfaceName = null
             currentNetworkMetered = false
+            currentDnsServers = emptyList()
             networkGeneration++
             networkAvailable.signalAll()
         }
@@ -448,6 +448,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetwork = best
                 currentInterfaceName = bestCandidate?.interfaceName
                 currentNetworkMetered = PhysicalNetworkSelector.isMetered(bestCandidate)
+                currentDnsServers = dnsServersForLocked(manager, best)
                 networkGeneration++
             }
             PhysicalNetworkBindSnapshot(previous, best, ordered, networkGeneration)
@@ -469,6 +470,7 @@ internal class PhysicalNetworkMonitor(
             currentNetwork = candidate
             currentInterfaceName = manager?.getLinkProperties(candidate)?.interfaceName
             currentNetworkMetered = isNetworkMeteredLocked(manager, candidate)
+            currentDnsServers = dnsServersForLocked(manager, candidate)
             networkGeneration++
             networkAvailable.signalAll()
             true
@@ -490,6 +492,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetwork = candidate
                 currentInterfaceName = manager?.getLinkProperties(candidate)?.interfaceName
                 currentNetworkMetered = isNetworkMeteredLocked(manager, candidate)
+                currentDnsServers = dnsServersForLocked(manager, candidate)
                 networkGeneration++
                 networkAvailable.signalAll()
             }
@@ -507,6 +510,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetwork = null
                 currentInterfaceName = null
                 currentNetworkMetered = false
+                currentDnsServers = emptyList()
                 networkGeneration++
             }
         }
@@ -529,15 +533,19 @@ internal class PhysicalNetworkMonitor(
             val selectedCandidate = candidates.firstOrNull { it.network == selected }
             val newIface = selectedCandidate?.interfaceName
             val newMetered = PhysicalNetworkSelector.isMetered(selectedCandidate)
+            val newDnsServers = dnsServersForLocked(manager, selected)
             if (selected != null) {
                 networkAvailable.signalAll()
             }
-            if (previous == selected && previousIface == newIface && previousMetered == newMetered) {
+            if (previous == selected && previousIface == newIface &&
+                previousMetered == newMetered && currentDnsServers == newDnsServers
+            ) {
                 return@withLock null
             }
             currentNetwork = selected
             currentInterfaceName = newIface
             currentNetworkMetered = newMetered
+            currentDnsServers = newDnsServers
             networkGeneration++
             ChangeSnapshot(
                 previous,
@@ -586,6 +594,13 @@ internal class PhysicalNetworkMonitor(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> PhysicalTransport.CELLULAR
             else -> PhysicalTransport.OTHER
         }
+
+    private fun dnsServersForLocked(manager: ConnectivityManager?, network: Network?): List<String> {
+        if (network == null) return emptyList()
+        return runCatching {
+            manager?.getLinkProperties(network)?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty()
+        }.getOrDefault(emptyList())
+    }
 
     private fun isNetworkMeteredLocked(manager: ConnectivityManager?, network: Network): Boolean {
         val caps = manager?.getNetworkCapabilities(network) ?: return false
