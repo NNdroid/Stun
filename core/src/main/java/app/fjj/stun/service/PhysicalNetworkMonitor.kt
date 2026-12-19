@@ -531,12 +531,13 @@ internal class PhysicalNetworkMonitor(
                 selected,
                 newMetered,
                 PhysicalNetworkSelector.filterForMode(candidates, mode).map { it.network },
+                networkGeneration,
             )
         } ?: return
 
         StunLogger.i(
             logTag,
-            "Physical network selected (mode=$requiredMode): previous=${change.previous ?: "none"} current=${change.current ?: "none"} iface=${currentInterfaceName ?: "none"} metered=${change.isMetered} reason=$reason candidates=${change.candidates.joinToString()}"
+            "Physical network selected (mode=$requiredMode): previous=${change.previous ?: "none"} current=${change.current ?: "none"} iface=${currentInterfaceName ?: "none"} network_generation=${change.generation} metered=${change.isMetered} reason=$reason candidates=${change.candidates.joinToString()}"
         )
         onNetworkChanged(change.previous, change.current, change.isMetered, change.candidates)
     }
@@ -546,6 +547,7 @@ internal class PhysicalNetworkMonitor(
         val current: Network?,
         val isMetered: Boolean,
         val candidates: List<Network>,
+        val generation: Long,
     )
 
     private fun isPhysicalInternetNetwork(
