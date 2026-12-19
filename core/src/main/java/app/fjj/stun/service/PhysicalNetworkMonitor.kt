@@ -57,7 +57,10 @@ internal class PhysicalNetworkMonitor(
     fun snapshotState(): PhysicalNetworkState? = lock.withLock {
         val network = currentNetwork ?: return@withLock null
         val iface = currentInterfaceName.orEmpty()
-        PhysicalNetworkState(network, iface, networkGeneration, true)
+        val dnsServers = runCatching {
+            connectivityManager?.getLinkProperties(network)?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty()
+        }.getOrDefault(emptyList())
+        PhysicalNetworkState(network, iface, networkGeneration, true, dnsServers)
     }
 
     fun isGenerationCurrent(generation: Long): Boolean = lock.withLock {
