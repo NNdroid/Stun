@@ -231,7 +231,7 @@ class MyVpnService : VpnService() {
         acquireLocks()
         registerNetworkCallback()
         val generation = vpnSessionGeneration.incrementAndGet()
-        StunLogger.i(TAG, "Starting VPN session: engine_generation=$generation")
+        StunLogger.i(TAG, "Starting VPN session: vpn_session_generation=$generation")
         loopJob = serviceScope.launch {
             startVpnServiceLoop(generation)
             onSessionLoopExited(generation)
@@ -246,7 +246,7 @@ class MyVpnService : VpnService() {
     private suspend fun onSessionLoopExited(generation: Long) {
         withContext(Dispatchers.Main) {
             if (vpnSessionGeneration.get() != generation) {
-                StunLogger.d(TAG, "Ignoring stale VPN loop exit: engine_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                StunLogger.d(TAG, "Ignoring stale VPN loop exit: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
                 return@withContext
             }
             loopJob = null // 腾位置：handleStartRequest 的闸门此刻必须放行
@@ -487,7 +487,7 @@ class MyVpnService : VpnService() {
                     myssh.Myssh.registerProtector { fd: Int -> socketProtection.protect(fd) }
                     StunLogger.i(
                         TAG,
-                        "Socket protector ready: engine_generation=$generation api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
+                        "Socket protector ready: vpn_session_generation=$generation api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
                     )
 
                     // Establish TUN before Go: every outer socket is protected before connect.
@@ -778,7 +778,7 @@ class MyVpnService : VpnService() {
     private fun cleanupNativeResources(generation: Long) {
         synchronized(nativeResourceLock) {
             if (vpnSessionGeneration.get() != generation) {
-                StunLogger.w(TAG, "Skipping stale native cleanup: engine_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                StunLogger.w(TAG, "Skipping stale native cleanup: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
                 return
             }
         app.fjj.stun.util.LatencyProber.stop()
