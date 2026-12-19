@@ -82,11 +82,12 @@ class MyVpnService : VpnService() {
         )
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun handlePhysicalNetworkChanged(
         previous: Network?,
         selected: Network?,
         isMetered: Boolean,
-        _: List<Network>,
+        candidates: List<Network>,
     ) {
         // Keep the callback outside the lazy initializer: the handler can safely
         // consult the initialized monitor to reject stale selection notifications.
