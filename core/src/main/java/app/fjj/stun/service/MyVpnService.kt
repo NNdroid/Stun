@@ -809,7 +809,7 @@ class MyVpnService : VpnService() {
         unregisterNetworkCallback()
         val generation = vpnSessionGeneration.get()
         serviceScope.launch {
-            saveFinalTrafficStats()
+            saveFinalTrafficStats(generation)
             // Unblock wgWait for this session only. The generation guard prevents
             // this delayed cleanup from touching a subsequently started session.
             cleanupNativeResources(generation)
@@ -829,13 +829,18 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun saveFinalTrafficStats() {
-        // 只补最后一段尚未落库的增量，避免与 updateStats 的逐次累加重复（否则整段流量会被加两次）。
-        // 会话期间 updateStats 已把每段 delta 写入 DB，这里兜底补齐「最后一次回调到会话结束」之间的差值；
-        // 基准住在 statsSink 里（不重连清零），所以走 flushPending 而不是自己算 delta。
-        statsSink.flushPending(currentTxTotal, currentRxTotal)
-        currentTxTotal = 0L
-        currentRxTotal = 0L
+    private fun saveFinalTrafficStats(generation: Long) {
+        synchronized(nativeResourceLock) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.d(TAG, "Skipping stale traffic flush: vpn_session_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return
+            }
+            // Flush only this session's pending delta. The generation lock prevents
+            // a delayed stop callback from flushing/resetting counters of a new session.
+            statsSink.flushPending(currentTxTotal, currentRxTotal)
+            currentTxTotal = 0L
+            currentRxTotal = 0L
+        }
     }
 
     /** 同步进入前台：在 startForegroundService 的时限窗口内必须被调用，不能经过协程调度。 */
@@ -966,9 +971,10 @@ class MyVpnService : VpnService() {
         unregisterNetworkCallback()
         // 收尾不再让主线程无界等待：统计落库有界等（Room 不允许主线程访问，只能留在 IO），
         // 原生资源释放彻底异步。契约与取值依据见 VpnTeardown。
+        val generation = vpnSessionGeneration.get()
         val blockedMs = VpnTeardown.run(
-            flushStats = { saveFinalTrafficStats() },
-            cleanupNative = { cleanupNativeResources(vpnSessionGeneration.get()) },
+            flushStats = { saveFinalTrafficStats(generation) },
+            cleanupNative = { cleanupNativeResources(generation) },
             onError = { what, t -> StunLogger.w(TAG, "Teardown $what failed: ${t.message}") },
         )
         StunLogger.i(TAG, "Teardown: main thread blocked ${blockedMs}ms")
