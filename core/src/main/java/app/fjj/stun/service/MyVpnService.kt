@@ -503,6 +503,9 @@ class MyVpnService : VpnService() {
                     if (vpnSessionGeneration.get() != generation) {
                         throw CancellationException("stale VPN session generation=$generation")
                     }
+                    // Refresh DNS endpoints on every reconnect iteration: cleanup clears
+                    // the previous generation's list before this loop starts a new engine.
+                    syncPhysicalDnsServers(generation)
                     // Install the fail-closed protector before any VPN-owned component can dial.
                     myssh.Myssh.setProtectorRequired(true)
                     myssh.Myssh.registerProtector { fd: Int -> socketProtection.protect(fd) }
