@@ -27,6 +27,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 
 @SuppressLint("VpnServicePolicy")
@@ -68,6 +69,10 @@ class MyVpnService : VpnService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
     private val tunUpdateLock = Any()
+    // Serializes Go/HEV/TUN setup against teardown. A delayed cleanup from an
+    // older session must never release resources installed by a newer session.
+    private val nativeResourceLock = Any()
+    private val vpnSessionGeneration = AtomicLong(0L)
     @Volatile private var establishedTunMetered: Boolean? = null
     @Volatile private var lastBoundPhysicalNetwork: Network? = null
     @Volatile private var pendingReconnectAfterOutage = false
@@ -225,9 +230,11 @@ class MyVpnService : VpnService() {
         StunRepository.vpnState.postValue(VpnState.CONNECTING)
         acquireLocks()
         registerNetworkCallback()
+        val generation = vpnSessionGeneration.incrementAndGet()
+        StunLogger.i(TAG, "Starting VPN session: engine_generation=$generation")
         loopJob = serviceScope.launch {
-            startVpnServiceLoop()
-            onSessionLoopExited()
+            startVpnServiceLoop(generation)
+            onSessionLoopExited(generation)
         }
     }
 
@@ -236,8 +243,12 @@ class MyVpnService : VpnService() {
      * 有排队意图就原地重开，没有才真正停服务。stopForeground/stopSelf 放在这里而不是
      * ACTION_STOP 路径里，是为了让排队重连不被上一会话的 stopSelf 打断。
      */
-    private suspend fun onSessionLoopExited() {
+    private suspend fun onSessionLoopExited(generation: Long) {
         withContext(Dispatchers.Main) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.d(TAG, "Ignoring stale VPN loop exit: engine_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return@withContext
+            }
             loopJob = null // 腾位置：handleStartRequest 的闸门此刻必须放行
             if (pendingStart) {
                 pendingStart = false
@@ -421,14 +432,14 @@ class MyVpnService : VpnService() {
         physicalNetworkMonitor.stop()
     }
 
-    private suspend fun startVpnServiceLoop() {
+    private suspend fun startVpnServiceLoop(generation: Long) {
         // 规则库（geosite/geoip）路径要交给 Go 侧，而这几份资产已随启动优化挪到 IO 上部署 ——
         // 进循环前等就绪，别把还不存在的路径下发下去（Go 侧会静默按无规则启动）。
         AppBootstrap.awaitAssets(this)
 
         var currentBackoff = INITIAL_RECONNECT_DELAY
         var fatalFailure = false
-        while (!userRequestedStop && !fatalFailure) {
+        while (!userRequestedStop && !fatalFailure && vpnSessionGeneration.get() == generation) {
             try {
                 val profile = ProfileManager.getSelectedProfile(this)
                 currentProfileName = profile.name
@@ -464,22 +475,23 @@ class MyVpnService : VpnService() {
                     StunLogger.w(TAG, "Geo rule files failed to load (status=$cfgStatus); continuing with the previous rule set — direct routing may be reduced")
                 }
 
-                // Install the fail-closed protector before any VPN-owned component can dial.
-                // This must precede TUN establishment and Go startup: once the TUN is active,
-                // every outer tunnel socket must be exempted before connect().
-                myssh.Myssh.setProtectorRequired(true)
-                myssh.Myssh.registerProtector { fd: Int ->
-                    socketProtection.protect(fd)
-                }
-                StunLogger.i(
-                    TAG,
-                    "Socket protector ready: api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
-                )
+                // Setup and teardown share one lock. A stale session cannot install a
+                // protector/TUN after a newer session has begun, and old cleanup cannot
+                // unregister the new session's protector.
+                synchronized(nativeResourceLock) {
+                    if (vpnSessionGeneration.get() != generation) {
+                        throw CancellationException("stale VPN session generation=$generation")
+                    }
+                    // Install the fail-closed protector before any VPN-owned component can dial.
+                    myssh.Myssh.setProtectorRequired(true)
+                    myssh.Myssh.registerProtector { fd: Int -> socketProtection.protect(fd) }
+                    StunLogger.i(
+                        TAG,
+                        "Socket protector ready: engine_generation=$generation api=${Build.VERSION.SDK_INT}, underlying=${physicalNetworkMonitor.currentNetwork ?: "unavailable"}"
+                    )
 
-                // Establish the TUN before starting Go. Go may create outbound sockets as soon
-                // as proxy.start() runs; with this order those sockets are created only after
-                // the VPN route exists and are protected by the already-registered callback.
-                VpnStartupSequence.run(
+                    // Establish TUN before Go: every outer socket is protected before connect.
+                    VpnStartupSequence.run(
                     establishTun = {
                         synchronized(tunUpdateLock) {
                             val established = createVpnInterface(profile)
@@ -507,7 +519,8 @@ class MyVpnService : VpnService() {
                         StunLogger.i(TAG, "Starting HEV forwarder with TUN fd=${tun.fd}")
                         startHevTunnelEngine(tun.fd)
                     }
-                )
+                    )
+                }
 
                 ProfileManager.markConnected(this, profile.id)
                 StunRepository.vpnState.postValue(VpnState.CONNECTED)
@@ -539,16 +552,18 @@ class MyVpnService : VpnService() {
             } catch (e: Exception) {
                 StunLogger.e(TAG, "Main Loop Interrupted", e)
             } finally {
-                cleanupNativeResources()
+                cleanupNativeResources(generation)
                 val nextState = when {
                     userRequestedStop -> VpnState.DISCONNECTED
                     fatalFailure -> VpnState.ERROR
                     else -> VpnState.RECONNECTING
                 }
-                StunRepository.vpnState.postValue(nextState)
+                if (vpnSessionGeneration.get() == generation) {
+                    StunRepository.vpnState.postValue(nextState)
+                }
             }
 
-            if (!userRequestedStop && !fatalFailure) {
+            if (!userRequestedStop && !fatalFailure && vpnSessionGeneration.get() == generation) {
                 val trigger = CompletableDeferred<Unit>()
                 reconnectTrigger = trigger
                 if (physicalNetworkMonitor.currentNetwork != null) {
@@ -564,7 +579,7 @@ class MyVpnService : VpnService() {
                 }
             }
         }
-        if (!fatalFailure) {
+        if (!fatalFailure && vpnSessionGeneration.get() == generation) {
             StunRepository.vpnState.postValue(VpnState.DISCONNECTED)
         }
     }
@@ -760,7 +775,12 @@ class MyVpnService : VpnService() {
         }
     }
 
-    private fun cleanupNativeResources() {
+    private fun cleanupNativeResources(generation: Long) {
+        synchronized(nativeResourceLock) {
+            if (vpnSessionGeneration.get() != generation) {
+                StunLogger.w(TAG, "Skipping stale native cleanup: engine_generation=$generation current_generation=${vpnSessionGeneration.get()}")
+                return
+            }
         app.fjj.stun.util.LatencyProber.stop()
         StunRepository.clearRateHistory()
         try { myssh.Myssh.registerTrafficCallback(null) } catch (_: Exception) {}
@@ -780,18 +800,19 @@ class MyVpnService : VpnService() {
             lastBoundPhysicalNetwork = null
             pendingReconnectAfterOutage = false
         }
-
+        }
     }
 
     private fun stopVpnService() {
         signalPhysicalNetworkWaiters()
         releaseLocks()
         unregisterNetworkCallback()
+        val generation = vpnSessionGeneration.get()
         serviceScope.launch {
             saveFinalTrafficStats()
-            // cleanupNativeResources 在这里跑一遍是为了 unblock 循环里阻塞的 wgWait；
-            // 循环 finally 还会再清一遍，两步都幂等。
-            cleanupNativeResources()
+            // Unblock wgWait for this session only. The generation guard prevents
+            // this delayed cleanup from touching a subsequently started session.
+            cleanupNativeResources(generation)
         }
         // 收尾统一交给 onSessionLoopExited（stopForeground/stopSelf + 排队重连）。
         // 看门狗兜底：wgWait 万一卡死，循环永远不退出，服务就会赖在前台 ——
@@ -947,7 +968,7 @@ class MyVpnService : VpnService() {
         // 原生资源释放彻底异步。契约与取值依据见 VpnTeardown。
         val blockedMs = VpnTeardown.run(
             flushStats = { saveFinalTrafficStats() },
-            cleanupNative = { cleanupNativeResources() },
+            cleanupNative = { cleanupNativeResources(vpnSessionGeneration.get()) },
             onError = { what, t -> StunLogger.w(TAG, "Teardown $what failed: ${t.message}") },
         )
         StunLogger.i(TAG, "Teardown: main thread blocked ${blockedMs}ms")
