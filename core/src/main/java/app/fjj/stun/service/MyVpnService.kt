@@ -120,7 +120,11 @@ class MyVpnService : VpnService() {
     private val socketProtection by lazy {
         VpnSocketProtection(
             apiLevel = Build.VERSION.SDK_INT,
-            underlyingNetwork = { physicalNetworkMonitor.currentNetwork?.toString() ?: "unavailable" },
+            underlyingNetwork = {
+                physicalNetworkMonitor.snapshotState()?.let { state ->
+                    "network=${state.network} iface=${state.interfaceName} generation=${state.generation} available=${state.available}"
+                } ?: "unavailable"
+            },
             protectSocket = { fd -> protect(fd) },
             bindSocket = { fd -> bindPhysicalSocket(fd) },
             log = { message, error ->
@@ -285,13 +289,20 @@ class MyVpnService : VpnService() {
         physicalNetworkMonitor.start()
     }
 
+    private class StalePhysicalNetworkSnapshotException(message: String) : IllegalStateException(message)
+
     private fun bindPhysicalSocket(fd: Int): String? {
         fun tryBindLiveCandidates(): Pair<String?, Exception?> {
-            val (previous, best, ordered) = physicalNetworkMonitor.snapshotBindCandidates()
+            val snapshot = physicalNetworkMonitor.snapshotBindState()
+            val previous = snapshot.previous
+            val best = snapshot.selected
+            val ordered = snapshot.candidates
+            val generation = snapshot.generation
             StunLogger.d(
                 TAG,
                 "bindPhysicalSocket: fd=$fd mode=${physicalNetworkMonitor.requiredMode} " +
-                    "previous=${previous ?: "none"} best=${best ?: "none"} candidates=${ordered.size}"
+                    "previous=${previous ?: "none"} best=${best ?: "none"} candidates=${ordered.size} " +
+                    "network_generation=$generation"
             )
             if (best != null && best != previous) {
                 StunLogger.i(
@@ -310,24 +321,40 @@ class MyVpnService : VpnService() {
             var lastError: Exception? = null
             for (candidate in ordered) {
                 try {
+                    if (!physicalNetworkMonitor.isGenerationCurrent(generation)) {
+                        throw StalePhysicalNetworkSnapshotException("physical network changed before bind: generation=$generation")
+                    }
+                    val connectStartedAt = System.nanoTime()
+                    // Android Network.bindSocket is performed on the unconnected fd.
+                    // VpnSocketProtection invokes protect(fd) before this callback;
+                    // Go's Dialer calls connect only after this callback returns.
                     ParcelFileDescriptor.fromFd(fd).use { duplicate ->
                         candidate.bindSocket(duplicate.fileDescriptor)
                     }
                     // Ensure VPN exemption remains active after bindSocket on OEM netd stacks.
                     val reProtected = protect(fd)
-                    StunLogger.d(TAG, "bindPhysicalSocket: fd=$fd post-bind protect=$reProtected candidate=$candidate")
+                    StunLogger.d(
+                        TAG,
+                        "Socket bind stage: fd=$fd network_id=$candidate interface_name=${physicalNetworkMonitor.snapshotState()?.interfaceName ?: "unknown"} " +
+                            "network_generation=$generation protect_result=$reProtected bind_result=true elapsed_ms=${(System.nanoTime() - connectStartedAt) / 1_000_000}"
+                    )
                     if (!reProtected) {
                         throw IllegalStateException("VpnService.protect returned false after bindSocket on $candidate")
                     }
+                    if (!physicalNetworkMonitor.markBindSuccess(candidate, generation)) {
+                        throw StalePhysicalNetworkSnapshotException("physical network changed while binding fd=$fd candidate=$candidate generation=$generation")
+                    }
                     lastBoundPhysicalNetwork = candidate
                     pendingReconnectAfterOutage = false
-                    if (physicalNetworkMonitor.markBindSuccess(candidate)) {
-                        updateUnderlyingNetworks()
-                    }
+                    updateUnderlyingNetworks()
                     return candidate.toString() to null
                 } catch (error: Exception) {
                     lastError = error
-                    StunLogger.w(TAG, "Network.bindSocket failed on $candidate: ${error.message}")
+                    if (error is StalePhysicalNetworkSnapshotException) {
+                        StunLogger.w(TAG, "Socket bind rejected due to stale network snapshot: fd=$fd candidate=$candidate generation=$generation")
+                        return null to error
+                    }
+                    StunLogger.w(TAG, "Network.bindSocket failed: fd=$fd network_id=$candidate network_generation=$generation protect_result=true bind_result=false error=${error.message}")
                     physicalNetworkMonitor.invalidateNetwork(candidate)
                 }
             }
