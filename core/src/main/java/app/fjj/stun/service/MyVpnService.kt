@@ -68,6 +68,7 @@ class MyVpnService : VpnService() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var reconnectTrigger: CompletableDeferred<Unit>? = null
+    @Volatile private var networkCallbackGeneration: Long = -1L
     private val tunUpdateLock = Any()
     @Volatile private var establishedTunMetered: Boolean? = null
     @Volatile private var lastBoundPhysicalNetwork: Network? = null
@@ -79,8 +80,13 @@ class MyVpnService : VpnService() {
             logTag = TAG,
             onNetworkChanged = { previous, selected, isMetered, _ ->
                 updateUnderlyingNetworks()
-                val activeGeneration = vpnSessionGeneration.get()
-                if (activeGeneration > 0L) syncPhysicalDnsServers(activeGeneration)
+                val callbackGeneration = networkCallbackGeneration
+                if (callbackGeneration > 0L &&
+                    callbackGeneration == vpnSessionGeneration.get() &&
+                    physicalNetworkMonitor.currentNetwork == selected
+                ) {
+                    syncPhysicalDnsServers(callbackGeneration)
+                }
                 if (selected != null) {
                     reconnectTrigger?.complete(Unit)
                     if (vpnInterface != null) {
@@ -300,12 +306,13 @@ class MyVpnService : VpnService() {
     }
 
     private fun registerNetworkCallback(generation: Long) {
+        networkCallbackGeneration = generation
         physicalNetworkMonitor.start()
         syncPhysicalDnsServers(generation)
     }
 
     private fun syncPhysicalDnsServers(generation: Long) {
-        if (vpnSessionGeneration.get() != generation) return
+        if (vpnSessionGeneration.get() != generation || networkCallbackGeneration != generation) return
         val state = physicalNetworkMonitor.snapshotState()
         val servers = state?.dnsServers.orEmpty()
         try {
@@ -449,6 +456,7 @@ class MyVpnService : VpnService() {
     }
 
     private fun unregisterNetworkCallback() {
+        networkCallbackGeneration = -1L
         physicalNetworkMonitor.setRequiredMode(Profile.OUTBOUND_NETWORK_AUTO)
         physicalNetworkMonitor.stop()
     }
