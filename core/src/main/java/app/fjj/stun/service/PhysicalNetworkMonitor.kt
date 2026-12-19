@@ -459,8 +459,18 @@ internal class PhysicalNetworkMonitor(
         }
     }
 
-    fun markBindSuccess(candidate: Network): Boolean =
-        markBindSuccess(candidate, expectedGeneration = null)
+    fun markBindSuccess(candidate: Network): Boolean {
+        val manager = ensureManager()
+        return lock.withLock {
+            if (currentNetwork == candidate) return@withLock false
+            currentNetwork = candidate
+            currentInterfaceName = manager?.getLinkProperties(candidate)?.interfaceName
+            currentNetworkMetered = isNetworkMeteredLocked(manager, candidate)
+            networkGeneration++
+            networkAvailable.signalAll()
+            true
+        }
+    }
 
     /** Commit a successful fd bind only if the observed network snapshot is current. */
     fun markBindSuccess(candidate: Network, expectedGeneration: Long?): Boolean {
