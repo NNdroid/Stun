@@ -74,7 +74,7 @@ class MyVpnService : VpnService() {
     @Volatile private var lastBoundPhysicalNetwork: Network? = null
     @Volatile private var pendingReconnectAfterOutage = false
 
-    private val physicalNetworkMonitor by lazy {
+    private val physicalNetworkMonitor: PhysicalNetworkMonitor by lazy {
         PhysicalNetworkMonitor(
             context = this,
             logTag = TAG,
