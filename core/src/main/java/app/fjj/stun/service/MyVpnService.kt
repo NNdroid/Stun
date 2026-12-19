@@ -360,7 +360,7 @@ class MyVpnService : VpnService() {
                     pendingReconnectAfterOutage = false
                     updateUnderlyingNetworks()
                     val boundState = physicalNetworkMonitor.snapshotState()
-                    val boundDescription = "network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} network_generation=${boundState?.generation ?: generation}"
+                    val boundDescription = "$candidate network_id=$candidate interface_name=${boundState?.interfaceName ?: "unknown"} network_generation=${boundState?.generation ?: generation}"
                     return boundDescription to null
                 } catch (error: Exception) {
                     lastError = error
