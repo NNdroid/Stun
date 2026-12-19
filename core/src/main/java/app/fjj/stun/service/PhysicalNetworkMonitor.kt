@@ -47,9 +47,22 @@ internal class PhysicalNetworkMonitor(
     var requiredMode: String = Profile.OUTBOUND_NETWORK_AUTO
         private set
 
+    // Monotonic generation for the selected physical-network snapshot.
+    private var networkGeneration: Long = 0L
+
     @Volatile
     var currentNetwork: Network? = null
         private set
+
+    fun snapshotState(): PhysicalNetworkState? = lock.withLock {
+        val network = currentNetwork ?: return@withLock null
+        val iface = currentInterfaceName ?: return@withLock null
+        PhysicalNetworkState(network, iface, networkGeneration, true)
+    }
+
+    fun isGenerationCurrent(generation: Long): Boolean = lock.withLock {
+        networkGeneration == generation && currentNetwork != null
+    }
 
     @Volatile
     var currentInterfaceName: String? = null
@@ -378,6 +391,7 @@ internal class PhysicalNetworkMonitor(
             currentNetwork = null
             currentInterfaceName = null
             currentNetworkMetered = false
+            networkGeneration++
             networkAvailable.signalAll()
         }
     }
@@ -425,6 +439,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetwork = best
                 currentInterfaceName = bestCandidate?.interfaceName
                 currentNetworkMetered = PhysicalNetworkSelector.isMetered(bestCandidate)
+                networkGeneration++
             }
             Triple(previous, best, ordered)
         }
@@ -438,18 +453,28 @@ internal class PhysicalNetworkMonitor(
         }
     }
 
-    fun markBindSuccess(candidate: Network): Boolean {
+    fun markBindSuccess(candidate: Network): Boolean =
+        markBindSuccess(candidate, expectedGeneration = null)
+
+    /** Commit a successful fd bind only if the observed network snapshot is current. */
+    fun markBindSuccess(candidate: Network, expectedGeneration: Long?): Boolean {
         val manager = ensureManager()
         return lock.withLock {
+            if (expectedGeneration != null && networkGeneration != expectedGeneration) {
+                StunLogger.w(
+                    logTag,
+                    "Discarding stale socket-bind result: candidate=$candidate expected_generation=$expectedGeneration current_generation=$networkGeneration current_network=" + (currentNetwork?.toString() ?: "none"),
+                )
+                return@withLock false
+            }
             if (currentNetwork != candidate) {
                 currentNetwork = candidate
                 currentInterfaceName = manager?.getLinkProperties(candidate)?.interfaceName
                 currentNetworkMetered = isNetworkMeteredLocked(manager, candidate)
+                networkGeneration++
                 networkAvailable.signalAll()
-                true
-            } else {
-                false
             }
+            true
         }
     }
 
@@ -463,6 +488,7 @@ internal class PhysicalNetworkMonitor(
                 currentNetwork = null
                 currentInterfaceName = null
                 currentNetworkMetered = false
+                networkGeneration++
             }
         }
     }
@@ -493,6 +519,7 @@ internal class PhysicalNetworkMonitor(
             currentNetwork = selected
             currentInterfaceName = newIface
             currentNetworkMetered = newMetered
+            networkGeneration++
             ChangeSnapshot(
                 previous,
                 selected,
