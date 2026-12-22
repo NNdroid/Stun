@@ -243,7 +243,7 @@ class PhysicalNetworkMonitorTest {
         val wifi = ShadowNetwork.newInstance(401)
         val wifiCaps = buildPhysicalCapabilities(NetworkCapabilities.TRANSPORT_WIFI)
         val initialProps = buildDefaultRouteLinkProperties("wlan0", "192.168.4.20", "192.168.4.1").apply {
-            dnsServers = listOf(InetAddress.getByName("192.168.4.1"))
+            ReflectionHelpers.setField(this, "mDnses", arrayListOf(InetAddress.getByName("192.168.4.1")))
         }
 
         shadowCm.addNetwork(wifi, connectedInfo(ConnectivityManager.TYPE_WIFI))
@@ -264,7 +264,7 @@ class PhysicalNetworkMonitorTest {
         val eventCountBeforeDnsChange = changes.size
 
         val updatedProps = buildDefaultRouteLinkProperties("wlan0", "192.168.4.20", "192.168.4.1").apply {
-            dnsServers = listOf(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("8.8.8.8"))
+            ReflectionHelpers.setField(this, "mDnses", arrayListOf(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("8.8.8.8")))
         }
         shadowCm.setLinkProperties(wifi, updatedProps)
         shadowCm.networkCallbacks.toList().forEach { callback ->
