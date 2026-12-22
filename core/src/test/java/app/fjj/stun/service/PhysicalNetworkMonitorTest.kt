@@ -233,4 +233,51 @@ class PhysicalNetworkMonitorTest {
 
         monitor.stop()
     }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `dns only link properties change advances physical snapshot generation`() {
+        val context = RuntimeEnvironment.getApplication()
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val shadowCm = Shadows.shadowOf(cm)
+        val wifi = ShadowNetwork.newInstance(401)
+        val wifiCaps = buildPhysicalCapabilities(NetworkCapabilities.TRANSPORT_WIFI)
+        val initialProps = buildDefaultRouteLinkProperties("wlan0", "192.168.4.20", "192.168.4.1").apply {
+            ReflectionHelpers.setField(this, "mDnses", arrayListOf(InetAddress.getByName("192.168.4.1")))
+        }
+
+        shadowCm.addNetwork(wifi, connectedInfo(ConnectivityManager.TYPE_WIFI))
+        shadowCm.setNetworkCapabilities(wifi, wifiCaps)
+        shadowCm.setLinkProperties(wifi, initialProps)
+        shadowCm.setActiveNetworkInfo(connectedInfo(ConnectivityManager.TYPE_WIFI))
+
+        val changes = mutableListOf<Triple<Network?, Network?, Boolean>>()
+        val monitor = PhysicalNetworkMonitor(context, "DnsGenerationTest") { previous, current, metered, _ ->
+            changes += Triple(previous, current, metered)
+        }
+        monitor.start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val before = monitor.snapshotState()
+        assertEquals(wifi, before?.network)
+        assertEquals(listOf("192.168.4.1"), before?.dnsServers)
+        val eventCountBeforeDnsChange = changes.size
+
+        val updatedProps = buildDefaultRouteLinkProperties("wlan0", "192.168.4.20", "192.168.4.1").apply {
+            ReflectionHelpers.setField(this, "mDnses", arrayListOf(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("8.8.8.8")))
+        }
+        shadowCm.setLinkProperties(wifi, updatedProps)
+        shadowCm.networkCallbacks.toList().forEach { callback ->
+            callback.onLinkPropertiesChanged(wifi, updatedProps)
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val after = monitor.snapshotState()
+        assertEquals(wifi, after?.network)
+        assertEquals(listOf("1.1.1.1", "8.8.8.8"), after?.dnsServers)
+        assertTrue(after!!.generation > before!!.generation)
+        assertTrue("DNS-only change must notify consumers", changes.size > eventCountBeforeDnsChange)
+
+        monitor.stop()
+    }
 }
