@@ -121,7 +121,7 @@ private class SniffedSocket(
  */
 object StunMcpServer {
     private const val TAG = "StunMcpServer"
-    // 与底部栏 LatencyProber 同源：活动节点复用 AutoSSH 会话测稳态 RTT，非活动节点冷建连。
+    // 与底部栏 LatencyProber 同源的延迟探测参数（真握手延迟，非裸 TCP 直连）。
     private const val PING_URL = "http://cp.cloudflare.com/generate_204"
     private const val PING_TIMEOUT_MS = 8000L
     private const val LATEST_PROTOCOL_VERSION = "2025-11-25"
@@ -1471,7 +1471,6 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                         // 老版本 Go 侧返回 -1，用 hasBreakdown 语义标注有效性。
                         addProperty("handshakeMs", r.handshakeMs)
                         addProperty("httpMs", r.httpMs)
-                        addProperty("reusedSession", r.reusedSession)
                         // 必须是 > 0：ok 但延迟为 0/缺省时标 OK 会误导调用方以为
                         // 节点可达且极快，实际是"没测到"。
                         addProperty("status", if (r.ok && r.latencyMs > 0) "OK" else "TIMEOUT/ERROR")

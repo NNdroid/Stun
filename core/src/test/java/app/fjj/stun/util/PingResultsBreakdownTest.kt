@@ -48,24 +48,6 @@ class PingResultsBreakdownTest {
     }
 
     @Test
-    fun activeSessionLatencyExcludesHandshakeAndMarksItUnmeasured() {
-        val b = PingResults.breakdown(
-            json(
-                """{"id":"n1","ok":true,"latencyMs":42,"handshakeMs":-1,"httpMs":42,"reusedSession":true}""",
-            ),
-            "n1",
-        )!!
-        assertEquals(42L, b.totalMs)
-        assertEquals(-1L, b.handshakeMs)
-        assertEquals(42L, b.httpMs)
-        assertTrue(b.reusedSession)
-        assertFalse(b.hasBreakdown)
-        assertFalse(b.hasHandshakeMeasurement)
-        assertTrue(b.hasHttpMeasurement)
-        assertEquals(-1f, b.handshakeShare, 0.001f)
-    }
-
-    @Test
     fun picksTheRequestedNodeOutOfABatch() {
         // pingNodes 一次返回整批结果，取错 id 会把别的节点的延迟显示成自己的。
         val b = PingResults.breakdown(
