@@ -572,16 +572,9 @@ class HomeFragment : Fragment() {
         val b = _binding ?: return
         val next = pendingFeedbackSnackbars.pollFirst() ?: return
         val snackbar = Snackbar.make(b.root, next.first, next.second)
-        // 顶部固定显示，避开底部连接坞及其头像/连接按钮。根布局是 CoordinatorLayout，
-        // 因此在 show() 前设置 TOP gravity 和 AppBar 下方的 margin 即可稳定定位。
-        val topMargin = b.appBar.bottom + (8 * resources.displayMetrics.density).toInt()
-        snackbar.view.layoutParams = androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            this.topMargin = topMargin
-        }
+            // Snackbar 应保持 Material 默认的底部出现方向，并锚定在连接坞上方；
+            // 不要手动覆写 CoordinatorLayout gravity，否则会被固定到页面顶部。
+            .setAnchorView(b.bottomContainer)
         snackbar.setAnimationMode(com.google.android.material.snackbar.BaseTransientBottomBar.ANIMATION_MODE_FADE)
         activeFeedbackSnackbar = snackbar
         snackbar.addCallback(object : Snackbar.Callback() {
