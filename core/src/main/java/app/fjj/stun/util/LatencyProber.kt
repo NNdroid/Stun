@@ -22,7 +22,7 @@ import org.json.JSONObject
  *
  * 早期实现用未 protect 的 Kotlin 裸 TCP 探针（Socket().connect），会被自家 VPN 路由进
  * 本地 tun / 代理环路，测得的是 3–5ms 的本地回环而非真实节点 RTT，导致底栏延迟与节点列表
- * 严重不符。现统一改为 Go 握手延迟，单一数据源，消除失真。
+ * 严重不符。现统一经 Go 侧 SSH 隧道探测，活动节点复用既有会话，消除失真。
  *
  * ## 测到的是什么
  * 不是 ICMP ping。Go 侧 `testSingleNodeTrueLatency` 的计时覆盖
