@@ -2323,8 +2323,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         ContextCompat.startForegroundService(context, intent)
     }
 
-    // 与底部栏 LatencyProber 完全同源：走 Go 侧 pingNodes 的真握手延迟，
-    // 而不是早期那种裸 Socket 直连探测（后者测的是本机→入口 TCP，会失真）。
+    // 与底部栏 LatencyProber 完全同源：活动节点复用 AutoSSH 会话测稳态 RTT，
+    // 非活动节点冷建连；不再将重复 SSH 握手成本混入活动连接时延。
     private data class NodeLatency(
         val latencyMs: Long,
         val ok: Boolean,
@@ -2334,6 +2334,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         val handshakeMs: Long = -1L,
         /** 隧道内 HTTP 往返；-1 表示 Go 侧未提供分段数据。 */
         val httpMs: Long = -1L,
+        /** true 表示复用活动 AutoSSH 会话，本次没有执行 SSH 握手。 */
+        val reusedSession: Boolean = false,
     )
 
     private fun testNodePingLatency(profile: Profile, context: Context): NodeLatency {
@@ -2365,6 +2367,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     error = obj.optString("error", ""),
                     handshakeMs = obj.optLong("handshakeMs", -1L),
                     httpMs = obj.optLong("httpMs", -1L),
+                    reusedSession = obj.optBoolean("reusedSession", false),
                 )
             } else {
                 NodeLatency(-1, false, "empty", "no ping result returned")
