@@ -24,13 +24,14 @@ object PingResults {
      * （跨洋节点里常占大头），后者才近似网络 RTT。混成一个数字时，用户看到
      * 「Stun 显示 200ms、系统 ping 只有 30ms」会以为是 bug。
      *
-     * [totalMs] 恒等于两段之和（缺失时回落到 `latencyMs`），所以既有展示
-     * 完全不受影响 —— 这是**加性**改动，老版本 Go 侧不返回分段时也能安全降级。
+     * 冷连接时 [totalMs] 是握手 + HTTP；复用活动 SSH 会话时握手未测（-1），
+     * [totalMs] 只等于 HTTP RTT。老版本 Go 侧不返回新字段时仍安全降级。
      */
     data class Breakdown(
         val totalMs: Long,
         val handshakeMs: Long,
         val httpMs: Long,
+        val reusedSession: Boolean = false,
     ) {
         /**
          * 握手占比（0f~1f）。用于判断"慢在握手还是慢在链路"：
@@ -44,6 +45,12 @@ object PingResults {
 
         val hasBreakdown: Boolean
             get() = handshakeMs >= 0 && httpMs >= 0
+
+        val hasHandshakeMeasurement: Boolean
+            get() = handshakeMs >= 0
+
+        val hasHttpMeasurement: Boolean
+            get() = httpMs >= 0
     }
 
     /**
@@ -67,7 +74,8 @@ object PingResults {
                 // 老版本 Go 侧没有这两个键：optLong 返回 -1，据此判定"无分段数据"。
                 val handshake = obj.optLong("handshakeMs", -1L)
                 val http = obj.optLong("httpMs", -1L)
-                return Breakdown(total, handshake, http)
+                val reusedSession = obj.optBoolean("reusedSession", false)
+                return Breakdown(total, handshake, http, reusedSession)
             }
             null
         } catch (_: Exception) {
