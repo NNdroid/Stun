@@ -31,6 +31,7 @@ object PingResults {
         val totalMs: Long,
         val handshakeMs: Long,
         val httpMs: Long,
+        /** true means this sample borrowed the live AutoSSH session; handshakeMs is intentionally -1. */
         val reusedSession: Boolean = false,
     ) {
         /**
