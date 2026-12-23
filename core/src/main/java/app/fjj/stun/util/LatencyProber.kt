@@ -17,8 +17,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 连接期间的周期性延迟测量：复用 Go 侧 [myssh.SshTProxy.pingNodes] 的真握手延迟，
- * 与节点列表 / 详情弹窗显示的延迟完全一致（约 200ms 量级）。
+ * 连接期间的周期性稳态延迟测量：Go 侧优先复用 AutoSSH 已建立的 SSH 会话，
+ * 不再为当前活动节点重复执行 TCP/SSH 握手；仅在探测非活动候选节点时才冷建连。
  *
  * 早期实现用未 protect 的 Kotlin 裸 TCP 探针（Socket().connect），会被自家 VPN 路由进
  * 本地 tun / 代理环路，测得的是 3–5ms 的本地回环而非真实节点 RTT，导致底栏延迟与节点列表
@@ -26,8 +26,8 @@ import org.json.JSONObject
  *
  * ## 测到的是什么
  * 不是 ICMP ping。Go 侧 `testSingleNodeTrueLatency` 的计时覆盖
- * **TCP 建连 + SSH 握手（KEX/认证）+ 隧道内一次 HTTP 往返**，
- * 所以数值天然高于系统 ping（同一节点 200ms vs 30ms 是正常的）。
+ * 活动节点测量的是**现有 SSH 会话内的 HTTP 往返中位数**；SSH 握手不参与该数值。
+ * 非活动候选节点仍采用冷连接并单独报告握手耗时。
  * 详见 `LatencyBreakdown` —— 需要拆分展示时用那个。
  *
  * ## 为什么不受 tproxy 旁路影响
@@ -56,9 +56,8 @@ object LatencyProber {
     /**
      * 探测间隔。
      *
-     * 60s 而非原先的 30s：每次探测都从零建一条 SSH 连接（`DialNode` 不复用任何连接），
-     * 30s 一次等于持续的握手开销，弱网下还会与正常连接争抢资源。
-     * 60s 对"感知连接质量变化"仍足够灵敏。
+     * 60s 对"感知连接质量变化"足够灵敏。活动节点的每轮探测复用 AutoSSH 会话，
+     * 不再产生重复 SSH 握手；HTTP 样本也在单轮 Transport 内复用 TCP keep-alive。
      */
     private const val INTERVAL_MS = 60_000L
     private const val SAMPLES_PER_ROUND = 5
@@ -122,7 +121,7 @@ object LatencyProber {
         private set
 
     /**
-     * 通过 Go 侧 pingNodes 取得当前节点的真握手延迟（与节点列表同源）。
+     * 通过 Go 侧 pingNodes 取得当前节点的稳态隧道时延（优先复用活动 SSH 会话）。
      *
      * 返回分段结构而非裸 Long，是为了让 [lastBreakdown] 与展示值来自**同一次**
      * 探测 —— 分两次调用会出现"总数是这次的、分段是上次的"的不一致。
