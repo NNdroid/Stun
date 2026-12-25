@@ -110,7 +110,7 @@ object LatencyProber {
         job?.cancel()
         job = null
         activeProbeBatchId?.let { batchId ->
-            runCatching { StunRepository.proxy.cancelPingByID(batchId) }
+            runCatching { StunRepository.proxy.cancelPingBatch(batchId) }
         }
         activeProbeBatchId = null
         lastBreakdown = null
@@ -148,7 +148,7 @@ object LatencyProber {
             val reqArray = JSONArray().apply {
                 put(JSONObject().put("id", profile.id).put("config", JSONObject(configJson)))
             }
-            val resStr = StunRepository.proxy.pingNodesWithID(reqArray.toString(), PING_URL, TIMEOUT_MS, batchId)
+            val resStr = StunRepository.proxy.pingNodesWithBatchId(reqArray.toString(), PING_URL, TIMEOUT_MS, batchId)
             PingResults.breakdown(resStr, profile.id)
         } catch (_: Exception) {
             null
