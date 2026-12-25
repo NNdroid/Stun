@@ -15,6 +15,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 /**
  * 连接期间的周期性稳态延迟测量：Go 侧优先复用 AutoSSH 已建立的 SSH 会话，
@@ -68,9 +69,12 @@ object LatencyProber {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    @Volatile private var activeProbeBatchId: String? = null
 
     fun start(context: Context) {
         stop()
+        val probeBatchId = UUID.randomUUID().toString()
+        activeProbeBatchId = probeBatchId
         job = scope.launch {
             while (isActive) {
                 try {
@@ -78,7 +82,7 @@ object LatencyProber {
                     var latestSuccess: PingResults.Breakdown? = null
                     repeat(SAMPLES_PER_ROUND) { index ->
                         if (!isActive) return@launch
-                        val result = probe(profile, context)
+                        val result = probe(profile, context, probeBatchId)
                         // pingNodes is synchronous and may finish after stop() cancelled this job.
                         // Never let that stale result repopulate a cleared session history.
                         if (!isActive) return@launch
@@ -105,6 +109,10 @@ object LatencyProber {
     fun stop() {
         job?.cancel()
         job = null
+        activeProbeBatchId?.let { batchId ->
+            runCatching { StunRepository.proxy.cancelPingByID(batchId) }
+        }
+        activeProbeBatchId = null
         lastBreakdown = null
         StunRepository.latencyMs.postValue(-1L)
         StunRepository.clearConnectionQuality()
@@ -126,7 +134,7 @@ object LatencyProber {
      * 返回分段结构而非裸 Long，是为了让 [lastBreakdown] 与展示值来自**同一次**
      * 探测 —— 分两次调用会出现"总数是这次的、分段是上次的"的不一致。
      */
-    private fun probe(profile: Profile, context: Context): PingResults.Breakdown? {
+    private fun probe(profile: Profile, context: Context, batchId: String): PingResults.Breakdown? {
         return try {
             // 端口取自单一事实来源，不再自带一份可能过期的副本。
             // （原值 1080/53 与服务实际监听的 10808/10553 不符；Go 侧当前不读
@@ -140,7 +148,7 @@ object LatencyProber {
             val reqArray = JSONArray().apply {
                 put(JSONObject().put("id", profile.id).put("config", JSONObject(configJson)))
             }
-            val resStr = StunRepository.proxy.pingNodes(reqArray.toString(), PING_URL, TIMEOUT_MS)
+            val resStr = StunRepository.proxy.pingNodesWithID(reqArray.toString(), PING_URL, TIMEOUT_MS, batchId)
             PingResults.breakdown(resStr, profile.id)
         } catch (_: Exception) {
             null
