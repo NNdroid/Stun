@@ -71,6 +71,7 @@ object LatencyProber {
     private var job: Job? = null
     @Volatile private var activeProbeBatchId: String? = null
 
+    @Synchronized
     fun start(context: Context) {
         stop()
         val probeBatchId = UUID.randomUUID().toString()
@@ -84,16 +85,19 @@ object LatencyProber {
                         if (!isActive) return@launch
                         val result = probe(profile, context, probeBatchId)
                         // pingNodes is synchronous and may finish after stop() cancelled this job.
-                        // Never let that stale result repopulate a cleared session history.
-                        if (!isActive) return@launch
-                        StunRepository.recordLatencyAttempt(result)
-                        if (result != null) {
-                            latestSuccess = result
-                            lastBreakdown = result
-                            StunRepository.latencyMs.postValue(result.totalMs)
-                        } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
-                            // Mark the current round unavailable only if every attempt failed.
-                            StunRepository.latencyMs.postValue(-1L)
+                        // Serialize publication with stop()/start(): a stale batch must never
+                        // repopulate quality state after its cancellation has been processed.
+                        synchronized(this@LatencyProber) {
+                            if (!isActive || activeProbeBatchId != probeBatchId) return@launch
+                            StunRepository.recordLatencyAttempt(result)
+                            if (result != null) {
+                                latestSuccess = result
+                                lastBreakdown = result
+                                StunRepository.latencyMs.postValue(result.totalMs)
+                            } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
+                                // Mark the current round unavailable only if every attempt failed.
+                                StunRepository.latencyMs.postValue(-1L)
+                            }
                         }
                         if (index < SAMPLES_PER_ROUND - 1) delay(SAMPLE_GAP_MS)
                     }
@@ -106,6 +110,7 @@ object LatencyProber {
         }
     }
 
+    @Synchronized
     fun stop() {
         job?.cancel()
         job = null
