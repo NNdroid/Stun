@@ -121,7 +121,7 @@ private class SniffedSocket(
  */
 object StunMcpServer {
     private const val TAG = "StunMcpServer"
-    // 与底部栏 LatencyProber 同源的延迟探测参数（真握手延迟，非裸 TCP 直连）。
+    // 与底部栏 LatencyProber 同源：活动节点复用 AutoSSH 会话测稳态 RTT，非活动节点冷建连。
     private const val PING_URL = "http://cp.cloudflare.com/generate_204"
     private const val PING_TIMEOUT_MS = 8000L
     private const val LATEST_PROTOCOL_VERSION = "2025-11-25"
@@ -1471,6 +1471,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                         // 老版本 Go 侧返回 -1，用 hasBreakdown 语义标注有效性。
                         addProperty("handshakeMs", r.handshakeMs)
                         addProperty("httpMs", r.httpMs)
+                        addProperty("reusedSession", r.reusedSession)
                         // 必须是 > 0：ok 但延迟为 0/缺省时标 OK 会误导调用方以为
                         // 节点可达且极快，实际是"没测到"。
                         addProperty("status", if (r.ok && r.latencyMs > 0) "OK" else "TIMEOUT/ERROR")
@@ -2322,8 +2323,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         ContextCompat.startForegroundService(context, intent)
     }
 
-    // 与底部栏 LatencyProber 完全同源：走 Go 侧 pingNodes 的真握手延迟，
-    // 而不是早期那种裸 Socket 直连探测（后者测的是本机→入口 TCP，会失真）。
+    // 与底部栏 LatencyProber 完全同源：活动节点复用 AutoSSH 会话测稳态 RTT，
+    // 非活动节点冷建连；不再将重复 SSH 握手成本混入活动连接时延。
     private data class NodeLatency(
         val latencyMs: Long,
         val ok: Boolean,
@@ -2333,6 +2334,8 @@ url = "$scheme://$targetHost/mcp"$headersBlock
         val handshakeMs: Long = -1L,
         /** 隧道内 HTTP 往返；-1 表示 Go 侧未提供分段数据。 */
         val httpMs: Long = -1L,
+        /** true 表示复用活动 AutoSSH 会话，本次没有执行 SSH 握手。 */
+        val reusedSession: Boolean = false,
     )
 
     private fun testNodePingLatency(profile: Profile, context: Context): NodeLatency {
@@ -2364,6 +2367,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                     error = obj.optString("error", ""),
                     handshakeMs = obj.optLong("handshakeMs", -1L),
                     httpMs = obj.optLong("httpMs", -1L),
+                    reusedSession = obj.optBoolean("reusedSession", false),
                 )
             } else {
                 NodeLatency(-1, false, "empty", "no ping result returned")
