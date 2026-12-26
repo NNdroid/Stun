@@ -30,6 +30,9 @@ object ProfileValidation {
     /** SDK accepts 0 (= default 8) or explicit 1..32 (1 = serial single-flight). */
     const val XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX = 32
 
+    /** ECMP TCP source-port racing accepts 0/1 (= off) or 2..16 concurrent ports. */
+    const val ECMP_RACE_MAX_COUNT = 16
+
     /** Keep JS-side parity: Kotlin Int is 32-bit, so reject anything above this. */
     const val INT_MAX = Int.MAX_VALUE
 
@@ -93,6 +96,10 @@ object ProfileValidation {
     fun isXhttpMaxConcurrentPollRequests(value: String): Boolean =
         value.isEmpty() || (value.toIntOrNull()?.let { it in 0..XHTTP_MAX_CONCURRENT_POLL_REQUESTS_MAX } == true)
 
+    /** 0/1 = off; 2..16 = concurrent TCP source-port race attempts. */
+    fun isEcmpRaceCount(value: String): Boolean =
+        value.isEmpty() || (value.toIntOrNull()?.let { it in 0..ECMP_RACE_MAX_COUNT } == true)
+
     fun isOutboundNetworkMode(value: String?): Boolean =
         value.isNullOrBlank() || Profile.normalizeOutboundNetworkMode(value) in ProfileFields.OUTBOUND_NETWORK_MODES
 
@@ -153,6 +160,9 @@ object ProfileValidation {
         if (!profile.backgroundFocusY.isFinite() || profile.backgroundFocusY !in 0f..1f) out += "backgroundFocusY: expected 0..1"
         if (!isOutboundNetworkMode(profile.outboundNetworkMode)) {
             out += "outboundNetworkMode: expected auto, cellular, wifi, ethernet, or usb"
+        }
+        if (profile.isTcpTunnelType() && !isEcmpRaceCount(profile.ecmpRaceCount.toString())) {
+            out += "ecmpRaceCount: must be 0..$ECMP_RACE_MAX_COUNT (0/1 = off, 2..$ECMP_RACE_MAX_COUNT = enabled)"
         }
         if (profile.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return out
         if (!isXhttpPadding(profile.xhttpPadding)) {
@@ -218,15 +228,20 @@ object ProfileValidation {
             ?.let { Profile.normalizeOutboundNetworkMode(it) }
             ?.takeIf { it in ProfileFields.OUTBOUND_NETWORK_MODES }
             ?: Profile.OUTBOUND_NETWORK_AUTO
+        val ecmpRaceCount = if (isEcmpRaceCount(cleanedBackground.ecmpRaceCount.toString())) {
+            cleanedBackground.ecmpRaceCount
+        } else 0
         val cleaned = if (
             focusX != cleanedBackground.backgroundFocusX ||
             focusY != cleanedBackground.backgroundFocusY ||
-            outboundNetworkMode != cleanedBackground.outboundNetworkMode
+            outboundNetworkMode != cleanedBackground.outboundNetworkMode ||
+            ecmpRaceCount != cleanedBackground.ecmpRaceCount
         ) {
             cleanedBackground.copy(
                 backgroundFocusX = focusX,
                 backgroundFocusY = focusY,
                 outboundNetworkMode = outboundNetworkMode,
+                ecmpRaceCount = ecmpRaceCount,
             )
         } else cleanedBackground
         if (cleaned.tunnelType != Profile.TUNNEL_TYPE_XHTTP) return cleaned

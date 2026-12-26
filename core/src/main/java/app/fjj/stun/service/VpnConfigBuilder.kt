@@ -168,6 +168,13 @@ object VpnConfigBuilder {
             if (!profile.bindInterface.isNullOrBlank()) {
                 put("bind_interface", profile.bindInterface)
             }
+            // myssh ECMP TCP source-port race count (0/1 = off, 2-16 = concurrent ports)
+            if (profile.isTcpTunnelType()) {
+                put(
+                    "ecmp_race_count",
+                    profile.ecmpRaceCount.coerceIn(0, app.fjj.stun.repo.ProfileValidation.ECMP_RACE_MAX_COUNT)
+                )
+            }
             
             if (profile.tunnelType == Profile.TUNNEL_TYPE_DNS) {
                 val domain = profile.dnsTunnelDomain.ifBlank { profile.customHost }

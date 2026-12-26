@@ -72,6 +72,7 @@ class McpProfileArgsTest {
             "customHost" to "h.example.com",
             "customPath" to "/t",
             "heartbeatIntervalMs" to 15000,
+            "ecmpRaceCount" to 4,
             "xhttpChunkSizeKB" to 512,
             "xhttpMaxConcurrentPollRequests" to 12,
             "icmpCustomPaceMS" to 30,
@@ -89,6 +90,7 @@ class McpProfileArgsTest {
         assertEquals("h.example.com", p.customHost)
         assertEquals("/t", p.customPath)
         assertEquals(15000, p.heartbeatIntervalMs)
+        assertEquals(4, p.ecmpRaceCount)
         assertEquals(512, p.xhttpChunkSizeKB)
         assertEquals(12, p.xhttpMaxConcurrentPollRequests)
         assertEquals(30, p.icmpCustomPaceMS)
@@ -444,6 +446,7 @@ class McpProfileArgsTest {
             "filterApps" to " com.a ",
             "bindInterface" to " eth0 ",
             "outboundNetworkMode" to " cellular ",
+            "ecmpRaceCount" to 6,
             "xhttpStreamMode" to "poll",
             "dnsOverride" to true,
             "remoteDns" to " https://d ",
@@ -455,6 +458,7 @@ class McpProfileArgsTest {
         assertEquals("com.a", p.filterApps)
         assertEquals("eth0", p.bindInterface)
         assertEquals(Profile.OUTBOUND_NETWORK_CELLULAR, p.outboundNetworkMode)
+        assertEquals(6, p.ecmpRaceCount)
         assertEquals("poll", p.xhttpStreamMode)
         assertTrue(p.dnsOverride)
         assertEquals("https://d", p.remoteDns)

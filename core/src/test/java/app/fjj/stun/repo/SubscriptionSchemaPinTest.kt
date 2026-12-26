@@ -275,5 +275,19 @@ class SubscriptionSchemaPinTest {
         assertTrue("Profile 缺 outboundNetworkMode", "outboundNetworkMode" in fields)
     }
 
+    @Test
+    fun `v33 profiles schema and ecmpRaceCount migration stay aligned`() {
+        val built = "CREATE TABLE IF NOT EXISTS `profiles` " +
+            "(${AppDatabase.PROFILES_V33_COLUMN_DEFS}, PRIMARY KEY(`id`))"
+        assertEquals(createSql(33, "profiles"), built)
+        assertEquals(schemaColumns(33, "profiles"), parseBackticked(AppDatabase.PROFILES_V33_COLUMN_NAMES))
+        assertEquals(
+            parseBackticked(AppDatabase.PROFILES_V32_COLUMN_NAMES) + "ecmpRaceCount",
+            parseBackticked(AppDatabase.PROFILES_V33_COLUMN_NAMES)
+        )
+        val fields = Profile::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+        assertTrue("Profile 缺 ecmpRaceCount", "ecmpRaceCount" in fields)
+    }
+
 
 }

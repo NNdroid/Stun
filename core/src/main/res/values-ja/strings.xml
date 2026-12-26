@@ -594,6 +594,9 @@
     <string name="xhttp_window_size_mb">送信ウィンドウ MiB (0 = 既定 8、範囲 1-64)</string>
     <string name="xhttp_max_conns">最大セッション数 (0 = 既定 2000)</string>
     <string name="xhttp_max_concurrent_poll_requests">最大同時 Poll リクエスト数 (0 = 既定 8、範囲 1-32)</string>
+    <string name="ecmp_race_count">ECMP TCP 競合ポート数 (0 = 無効、範囲 2-16)</string>
+    <string name="ecmp_race_count_helper">TCP トンネル接続時に複数の送信元ポートで同時競合し、最速の ECMP 経路を選択します</string>
+    <string name="error_ecmp_race_count">無効にするには 0、有効にするには 2〜16 を入力してください（1 = 無効）</string>
     <string name="error_xhttp_padding">400-600、BELOW:MIN-MAX 形式、off、または空欄にしてください</string>
     <string name="error_xhttp_window_size">既定は 0、または 1〜64 MiB を入力してください</string>
     <string name="error_xhttp_max_conns">既定は 0、または正の上限を入力してください</string>

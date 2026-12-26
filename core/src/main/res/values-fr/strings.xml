@@ -581,6 +581,9 @@
     <string name="xhttp_window_size_mb">Fenêtre d\'envoi Mio (0 = défaut 8, plage 1-64)</string>
     <string name="xhttp_max_conns">Sessions max. (0 = défaut 2000)</string>
     <string name="xhttp_max_concurrent_poll_requests">Requêtes Poll simultanées max. (0 = défaut 8, plage 1-32)</string>
+    <string name="ecmp_race_count">Ports TCP ECMP en course (0 = désactivé, plage 2-16)</string>
+    <string name="ecmp_race_count_helper">Met en concurrence plusieurs ports source TCP à la connexion pour choisir le chemin ECMP le plus rapide</string>
+    <string name="error_ecmp_race_count">Saisir 0 pour désactiver, ou 2 à 16 ports (1 = désactivé)</string>
     <string name="error_xhttp_padding">Utiliser 400-600, des bandes BELOW:MIN-MAX, off, ou laisser vide</string>
     <string name="error_xhttp_window_size">Saisir 0 pour le défaut, ou une fenêtre de 1 à 64 Mio</string>
     <string name="error_xhttp_max_conns">Saisir 0 pour le défaut, ou une limite positive</string>

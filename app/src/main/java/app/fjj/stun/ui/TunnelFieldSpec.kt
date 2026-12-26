@@ -66,6 +66,8 @@ data class TunnelFieldSpec(
     val paddingOptions: Boolean = false,
     /** masque 独有 ALPN 选择 */
     val masqueAlpnOptions: Boolean = false,
+    /** TCP-based primary tunnel supports ECMP source-port racing (raw/websocket/http/h2/grpc/xhttp). */
+    val ecmpRace: Boolean = false,
     val disableStatusCheck: Boolean = false,
     /** 仅当 TLS 生效时才展示/校验 proxy_addr：myssh 608dec3 起 raw 关 TLS 直连
      *  ssh_addr（纯 SSH，无隧道），此时 proxy_addr 不被读取。 */
@@ -79,31 +81,31 @@ object TunnelFieldSpecs {
 
     fun forType(tunnelType: String): TunnelFieldSpec = when (tunnelType) {
         Profile.TUNNEL_TYPE_RAW -> TunnelFieldSpec(
-            tlsCapable = true, proxyAddrWhenTlsOnly = true
+            tlsCapable = true, proxyAddrWhenTlsOnly = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_WEBSOCKET -> TunnelFieldSpec(
             customHost = true, customPath = true,
             proxyAuth = ProxyAuthMode.USER_PASS,
-            tlsCapable = true
+            tlsCapable = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_HTTP -> TunnelFieldSpec(
             customHost = true, httpPayload = true,
             proxyAuth = ProxyAuthMode.USER_PASS,
-            disableStatusCheck = true
+            disableStatusCheck = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_H2 -> TunnelFieldSpec(
             customHost = true, customPath = true,
             proxyAuth = ProxyAuthMode.BEARER,
-            tlsCapable = true, heartbeat = true, paddingOptions = true
+            tlsCapable = true, heartbeat = true, paddingOptions = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_GRPC -> TunnelFieldSpec(
             customHost = true, customPath = true,
             proxyAuth = ProxyAuthMode.BEARER,
-            tlsCapable = true, heartbeat = true, paddingOptions = true
+            tlsCapable = true, heartbeat = true, paddingOptions = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_H3 -> TunnelFieldSpec(
@@ -133,7 +135,7 @@ object TunnelFieldSpecs {
             customHost = true, customPath = true,
             proxyAuth = ProxyAuthMode.BEARER,
             tlsCapable = true,
-            alpn = true, xhttpOptions = true, proxyAuthAlwaysRequired = true
+            alpn = true, xhttpOptions = true, proxyAuthAlwaysRequired = true, ecmpRace = true
         )
 
         Profile.TUNNEL_TYPE_KCP -> TunnelFieldSpec(

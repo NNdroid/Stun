@@ -141,10 +141,13 @@ active_route_direct: "直连", active_route_proxy: "代理", active_route_direct
     error_xhttp_window_size: "发送窗口只能是 0，或 1 到 64 MiB",
     error_xhttp_max_conns: "会话上限只能是 0 或正整数",
     error_xhttp_max_concurrent_poll_requests: "并发 Poll 请求数只能是 0（默认 8），或 1 到 32（1 = 串行）",
+    error_ecmp_race_count: "ECMP 竞速端口数只能是 0/1（关闭），或 2 到 16",
     label_edit_xhttp_padding: "帧填充规则（留空 = 默认 400-600）：",
     label_edit_xhttp_window_size: "发送窗口 MiB (0 = 默认 8，范围 1-64)：",
     label_edit_xhttp_max_conns: "并发会话上限 (0 = 默认 2000)：",
     label_edit_xhttp_max_concurrent_poll_requests: "Poll 并发请求数 (0 = 默认 8，范围 1-32)：",
+    label_edit_ecmp_race_count: "ECMP TCP 竞速端口数 (0 = 关闭，范围 2-16)：",
+    note_edit_ecmp_race_count: "TCP 隧道建连时并发竞速不同源端口，择优走更快的 ECMP 路径。",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
     xhttp_psk_required: "XHTTP v6 始终需要 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
     error_xhttp_psk_format: "请输入有效的 32 字节 PSK（64 位十六进制或 43 位无填充 Base64URL）",
@@ -748,10 +751,13 @@ active_route_direct: "直連", active_route_proxy: "代理", active_route_direct
     error_xhttp_window_size: "傳送視窗只能是 0，或 1 到 64 MiB",
     error_xhttp_max_conns: "工作階段上限只能是 0 或正整數",
     error_xhttp_max_concurrent_poll_requests: "並行 Poll 請求數只能是 0（預設 8），或 1 到 32（1 = 串行）",
+    error_ecmp_race_count: "ECMP 競速連接埠數只能是 0/1（關閉），或 2 到 16",
     label_edit_xhttp_padding: "訊框填充規則（留空 = 預設 400-600）：",
     label_edit_xhttp_window_size: "傳送視窗 MiB (0 = 預設 8，範圍 1-64)：",
     label_edit_xhttp_max_conns: "並行工作階段上限 (0 = 預設 2000)：",
     label_edit_xhttp_max_concurrent_poll_requests: "Poll 並行請求數 (0 = 預設 8，範圍 1-32)：",
+    label_edit_ecmp_race_count: "ECMP TCP 競速連接埠數 (0 = 關閉，範圍 2-16)：",
+    note_edit_ecmp_race_count: "TCP 隧道連線時並行競速不同來源連接埠，優先採用較快的 ECMP 路徑。",
     note_edit_xhttp_padding: "例如 400-600、23:120-200,400:400-600、off",
     xhttp_psk_required: "XHTTP v6 一律需要 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
     error_xhttp_psk_format: "請輸入有效的 32 位元組 PSK（64 位十六進位或 43 位無填充 Base64URL）",
@@ -1354,10 +1360,13 @@ active_route_direct: "DIRECT", active_route_proxy: "PROXY", active_route_direct_
     error_xhttp_window_size: "Window must be 0, or from 1 to 64 MiB",
     error_xhttp_max_conns: "Session cap must be 0 or a positive number",
     error_xhttp_max_concurrent_poll_requests: "Concurrent Poll requests must be 0 (default 8), or 1 to 32 (1 = serial)",
+    error_ecmp_race_count: "ECMP TCP race ports must be 0/1 (off), or 2 to 16",
     label_edit_xhttp_padding: "Frame Padding (blank = default 400-600):",
     label_edit_xhttp_window_size: "Send Window MiB (0 = default 8, range 1-64):",
     label_edit_xhttp_max_conns: "Max Sessions (0 = default 2000):",
     label_edit_xhttp_max_concurrent_poll_requests: "Max Concurrent Poll Requests (0 = default 8, range 1-32):",
+    label_edit_ecmp_race_count: "ECMP TCP Race Ports (0 = off, range 2-16):",
+    note_edit_ecmp_race_count: "Races TCP source ports on tunnel connect to pick the fastest ECMP path.",
     note_edit_xhttp_padding: "e.g. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 always requires a 32-byte PSK (64 hex chars or 43-char Base64URL)",
     error_xhttp_psk_format: "XHTTP v6 requires a 32-byte PSK (64 hex chars or 43-char unpadded Base64URL)",
@@ -1986,10 +1995,13 @@ active_route_direct: "直接", active_route_proxy: "プロキシ", active_route_
     error_xhttp_window_size: "送信ウィンドウは 0、または 1〜64 MiB にしてください",
     error_xhttp_max_conns: "最大セッション数は 0 または正の整数にしてください",
     error_xhttp_max_concurrent_poll_requests: "最大同時 Poll リクエスト数は 0（既定 8）、または 1〜32（1 = 直列）にしてください",
+    error_ecmp_race_count: "ECMP TCP 競合ポート数は 0/1（無効）、または 2〜16 にしてください",
     label_edit_xhttp_padding: "フレームパディング (空 = 既定 400-600)：",
     label_edit_xhttp_window_size: "送信ウィンドウ MiB (0 = 既定 8、範囲 1-64)：",
     label_edit_xhttp_max_conns: "最大セッション数 (0 = 既定 2000)：",
     label_edit_xhttp_max_concurrent_poll_requests: "最大同時 Poll リクエスト数 (0 = 既定 8、範囲 1-32)：",
+    label_edit_ecmp_race_count: "ECMP TCP 競合ポート数 (0 = 無効、範囲 2-16)：",
+    note_edit_ecmp_race_count: "TCP トンネル接続時に複数の送信元ポートで同時競合し、最速の ECMP 経路を選択します。",
     note_edit_xhttp_padding: "例: 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 には常に 32 バイト PSK（64 文字の hex または 43 文字の Base64URL）が必要です",
     error_xhttp_psk_format: "有効な 32 バイト PSK（64 文字の hex または 43 文字のパディングなし Base64URL）を入力してください",
@@ -2592,10 +2604,13 @@ active_route_direct: "Direkt", active_route_proxy: "Proxy", active_route_direct_
     error_xhttp_window_size: "Fenster muss 0 oder zwischen 1 und 64 MiB liegen",
     error_xhttp_max_conns: "Obergrenze muss 0 oder eine positive Zahl sein",
     error_xhttp_max_concurrent_poll_requests: "Gleichzeitige Poll-Anfragen müssen 0 (Standard 8) oder 1 bis 32 (1 = seriell) sein",
+    error_ecmp_race_count: "ECMP-TCP-Race-Ports müssen 0/1 (aus) oder 2 bis 16 sein",
     label_edit_xhttp_padding: "Frame-Padding (leer = Standard 400-600):",
     label_edit_xhttp_window_size: "Sendefenster MiB (0 = Standard 8, Bereich 1-64):",
     label_edit_xhttp_max_conns: "Max. Sitzungen (0 = Standard 2000):",
     label_edit_xhttp_max_concurrent_poll_requests: "Max. gleichzeitige Poll-Anfragen (0 = Standard 8, Bereich 1-32):",
+    label_edit_ecmp_race_count: "ECMP-TCP-Race-Ports (0 = aus, Bereich 2-16):",
+    note_edit_ecmp_race_count: "Testet beim TCP-Verbindungsaufbau mehrere Quellports parallel für den schnellsten ECMP-Pfad.",
     note_edit_xhttp_padding: "z. B. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 benötigt immer einen 32-Byte-PSK (64 Hex-Zeichen oder 43-stelliges Base64URL)",
     error_xhttp_psk_format: "Gültigen 32-Byte-PSK eingeben (64 Hex-Zeichen oder 43-stelliges Base64URL ohne Padding)",
@@ -3200,10 +3215,13 @@ active_route_direct: "Direct", active_route_proxy: "Proxy", active_route_direct_
     error_xhttp_window_size: "La fenêtre doit être 0, ou entre 1 et 64 Mio",
     error_xhttp_max_conns: "La limite doit être 0 ou un nombre positif",
     error_xhttp_max_concurrent_poll_requests: "Les requêtes Poll simultanées doivent être 0 (défaut 8), ou 1 à 32 (1 = séquentiel)",
+    error_ecmp_race_count: "Les ports TCP ECMP doivent être 0/1 (désactivé) ou 2 à 16",
     label_edit_xhttp_padding: "Remplissage de trame (vide = défaut 400-600) :",
     label_edit_xhttp_window_size: "Fenêtre d'envoi Mio (0 = défaut 8, plage 1-64) :",
     label_edit_xhttp_max_conns: "Sessions max. (0 = défaut 2000) :",
     label_edit_xhttp_max_concurrent_poll_requests: "Requêtes Poll simultanées max. (0 = défaut 8, plage 1-32) :",
+    label_edit_ecmp_race_count: "Ports TCP ECMP en course (0 = désactivé, plage 2-16) :",
+    note_edit_ecmp_race_count: "Met en concurrence plusieurs ports source TCP à la connexion pour choisir le chemin ECMP le plus rapide.",
     note_edit_xhttp_padding: "ex. 400-600, 23:120-200,400:400-600, off",
     xhttp_psk_required: "XHTTP v6 requiert toujours une PSK de 32 octets (64 caractères hexadécimaux ou 43 Base64URL)",
     error_xhttp_psk_format: "Saisir une PSK de 32 octets valide (64 caractères hexadécimaux ou 43 Base64URL sans remplissage)",
@@ -4042,6 +4060,10 @@ function applyI18n() {
   if (pskNote) pskNote.textContent = t('xhttp_psk_required');
   const bindIfaceLabel = document.getElementById('t-label-edit-bind-interface');
   if (bindIfaceLabel) bindIfaceLabel.textContent = t('label_edit_bind_interface');
+  const ecmpRaceLabel = document.getElementById('t-label-edit-ecmp-race-count');
+  if (ecmpRaceLabel) ecmpRaceLabel.textContent = t('label_edit_ecmp_race_count');
+  const ecmpRaceNote = document.getElementById('t-note-ecmp-race-count');
+  if (ecmpRaceNote) ecmpRaceNote.textContent = t('note_edit_ecmp_race_count');
   const outboundNetLabel = document.getElementById('t-label-edit-outbound-network');
   if (outboundNetLabel) outboundNetLabel.textContent = t('label_edit_outbound_network');
   const outboundNetNote = document.getElementById('t-note-outbound-network');
@@ -5446,6 +5468,7 @@ function renderProfiles(profiles) {
         <button class="fav-star ${p.favorite ? 'on' : ''}" onclick="toggleFavorite('${pid}')" title="${t(p.favorite ? 'fav_remove' : 'fav_add')}">${p.favorite ? '⭐' : '☆'}</button>
         <span class="profile-name">${escapeHtml(p.name)}</span>
         <span class="profile-badge">${badge}</span>
+        ${(Number(p.ecmpRaceCount) >= 2 && ['raw', 'http', 'websocket', 'h2', 'grpc', 'xhttp'].includes(p.tunnelType || 'raw')) ? `<span class="profile-badge">ECMP×${Number(p.ecmpRaceCount)}</span>` : ''}
         ${p.subName ? `<span class="profile-badge" title="${escapeHtml(p.subName)}">${t('badge_from_subscription')}</span>` : ''}
       </div>
       <div class="profile-addr">🌐 ${escapeHtml(p.sshAddr)}</div>
@@ -5630,19 +5653,20 @@ function tunnelFieldSpec(type) {
     dnsOptions: false, noise: false, heartbeat: false, xhttpOptions: false,
     kcpOptions: false, udpOptions: false, icmpOptions: false,
     paddingOptions: false, masqueAlpnOptions: false, proxyAddrWhenTlsOnly: false,
+    ecmpRace: false,
     // myssh 24195a2：xhttp 无条件读取 proxy_auth_token 作为 PSK，忽略开关
     proxyAuthAlwaysRequired: false
   };
   const t = (o) => Object.assign({}, base, o);
   switch (type) {
-    case 'raw': return t({ tlsCapable: true, proxyAddrWhenTlsOnly: true });
-    case 'websocket': return t({ customHost: true, customPath: true, proxyAuth: 'userpass', tlsCapable: true });
-    case 'http': return t({ customHost: true, httpPayload: true, proxyAuth: 'userpass', statusCheck: true });
-    case 'h2': case 'grpc': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsCapable: true, heartbeat: true, paddingOptions: true });
+    case 'raw': return t({ tlsCapable: true, proxyAddrWhenTlsOnly: true, ecmpRace: true });
+    case 'websocket': return t({ customHost: true, customPath: true, proxyAuth: 'userpass', tlsCapable: true, ecmpRace: true });
+    case 'http': return t({ customHost: true, httpPayload: true, proxyAuth: 'userpass', statusCheck: true, ecmpRace: true });
+    case 'h2': case 'grpc': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsCapable: true, heartbeat: true, paddingOptions: true, ecmpRace: true });
     case 'h3': case 'webtransport': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsFixed: true, heartbeat: true, paddingOptions: true });
     case 'masque': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsFixed: true, heartbeat: true, paddingOptions: true, masqueAlpnOptions: true });
     case 'quic': return t({ tlsFixed: true });
-    case 'xhttp': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsCapable: true, alpn: true, xhttpOptions: true, proxyAuthAlwaysRequired: true });
+    case 'xhttp': return t({ customHost: true, customPath: true, proxyAuth: 'bearer', tlsCapable: true, alpn: true, xhttpOptions: true, proxyAuthAlwaysRequired: true, ecmpRace: true });
     case 'kcptun': return t({ kcpOptions: true });
     case 'udp_custom': return t({ proxyAddr: 'range', udpOptions: true, noise: true });
     case 'dns_custom': return t({ proxyAddr: 'hidden', dnsOptions: true, noise: true });
@@ -5684,7 +5708,8 @@ const LV_KEY_TO_ID = {
   XHTTP_PADDING: 'edit-node-xhttp-padding',
   XHTTP_WINDOW_SIZE: 'edit-node-xhttp-window-size-mb',
   XHTTP_MAX_CONNS: 'edit-node-xhttp-max-conns',
-  XHTTP_MAX_CONCURRENT_POLL_REQUESTS: 'edit-node-xhttp-max-concurrent-poll-requests'
+  XHTTP_MAX_CONCURRENT_POLL_REQUESTS: 'edit-node-xhttp-max-concurrent-poll-requests',
+  ECMP_RACE_COUNT: 'edit-node-ecmp-race-count'
 };
 
 // 凭据框（见 SECRET_INPUT_IDS）在**显示态**是「空框 + hint」，服务端给的哨兵暂存在 `dataset.secret`。
@@ -5755,6 +5780,7 @@ function isXhttpPaddingJP(v){
 function isXhttpWindowSizeJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=64); }
 function isXhttpMaxConnsJP(v){ return v==='' || (isInt32JP(v) && +v>=0); }
 function isXhttpMaxConcurrentPollRequestsJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=32); }
+function isEcmpRaceCountJP(v){ return v==='' || (isInt32JP(v) && +v>=0 && +v<=16); }
 function isXhttpPskJP(v){ return /^[0-9a-fA-F]{64}$/.test(v) || /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(v); }
 // DNS 上游列表：与 Kotlin isDnsServerList 一致 —— 除了要有条目，
 // 每条在 scheme（udp/tcp/tls/dot/https）前缀之后还必须有 host（udp:// 会放行到 host 为空）
@@ -5797,6 +5823,7 @@ function readEditorSnapshot(){
     xhttpWindowSizeMB: lvVal('edit-node-xhttp-window-size-mb'),
     xhttpMaxConns: lvVal('edit-node-xhttp-max-conns'),
     xhttpMaxConcurrentPollRequests: lvVal('edit-node-xhttp-max-concurrent-poll-requests'),
+    ecmpRaceCount: lvVal('edit-node-ecmp-race-count'),
     sshPassFallbackAvailable: lvVal('edit-node-pass') !== ''
   };
 }
@@ -5976,6 +6003,7 @@ function computeFieldVerdict(s){
   if(s.spec.heartbeat) need('HEARTBEAT', intOrBlankOrZeroInJP(s.heartbeat,5000,300000), 'error_heartbeat_interval');
   if(s.spec.paddingOptions) need('PADDING_MIN_BYTES', intOrBlankInRangeJP(s.paddingMinBytes,-1,65535), 'error_invalid_number');
   if(s.spec.masqueAlpnOptions) need('MASQUE_ALPN', isMasqueAlpnJP(s.masqueAlpn), 'error_invalid_masque_alpn');
+  if(s.spec.ecmpRace) need('ECMP_RACE_COUNT', isEcmpRaceCountJP(s.ecmpRaceCount), 'error_ecmp_race_count');
   return {errors, warnings};
 }
 
@@ -6119,6 +6147,10 @@ function updateEditModalTunnelFields() {
   // 15. HTTP 状态检测开关（仅 http）
   const statusRow = document.getElementById('edit-group-disable-status-check');
   if (statusRow) statusRow.style.display = spec.statusCheck ? 'flex' : 'none';
+
+  // 15b. ECMP TCP 源端口竞速（TCP 类隧道）
+  const ecmpGroup = document.getElementById('edit-group-ecmp-race-count');
+  if (ecmpGroup) ecmpGroup.style.display = spec.ecmpRace ? 'block' : 'none';
 
   // 16. 显隐变化后刷新已触碰字段的校验（隐藏字段顺带清除错误）
   lvPaintAll(null, false);}
@@ -6520,6 +6552,7 @@ async function openEditModal(id) {
   document.getElementById('edit-node-xhttp-max-conns').value = p.xhttpMaxConns || '';
   document.getElementById('edit-node-xhttp-max-concurrent-poll-requests').value = p.xhttpMaxConcurrentPollRequests || '';
   document.getElementById('edit-node-bind-interface').value = p.bindInterface || '';
+  document.getElementById('edit-node-ecmp-race-count').value = p.ecmpRaceCount || '';
   await loadOutboundNetworkOptions(p.outboundNetworkMode || 'auto');
   document.getElementById('edit-node-heartbeat-interval').value = p.heartbeatIntervalMs || '';
   document.getElementById('edit-node-padding-min-bytes').value = p.paddingMinBytes || '';
@@ -7061,9 +7094,11 @@ async function submitEditProfileImpl() {
   const xhttpWindowRaw = document.getElementById('edit-node-xhttp-window-size-mb').value.trim();
   const xhttpConnsRaw = document.getElementById('edit-node-xhttp-max-conns').value.trim();
   const xhttpPollReqsRaw = document.getElementById('edit-node-xhttp-max-concurrent-poll-requests').value.trim();
+  const ecmpRaceRaw = document.getElementById('edit-node-ecmp-race-count').value.trim();
   const xhttpWindowSizeMB = xhttpWindowRaw === '' ? 0 : (Math.max(0, Number(xhttpWindowRaw)) || 0);
   const xhttpMaxConns = xhttpConnsRaw === '' ? 0 : (Math.max(0, Number(xhttpConnsRaw)) || 0);
   const xhttpMaxConcurrentPollRequests = xhttpPollReqsRaw === '' ? 0 : (Math.max(0, Number(xhttpPollReqsRaw)) || 0);
+  const ecmpRaceCount = ecmpRaceRaw === '' ? 0 : (Math.max(0, Number(ecmpRaceRaw)) || 0);
   const heartbeatIntervalMs = heartbeatRaw === '' ? 0 : Number(heartbeatRaw);
   const paddingMinBytes = parseInt(document.getElementById('edit-node-padding-min-bytes').value) || 0;
   const masqueAlpn = document.getElementById('edit-node-masque-alpn').value.trim();
@@ -7106,7 +7141,7 @@ async function submitEditProfileImpl() {
     icmpCustomPsk, icmpCustomMagic, icmpCustomPublicKey, icmpCustomMtuMode,
     icmpCustomMaxPayload, icmpCustomPaceMS, icmpCustomIdRange,
     xhttpChunkSizeKB, xhttpStreamMode, xhttpPadding, xhttpWindowSizeMB, xhttpMaxConns, xhttpMaxConcurrentPollRequests,
-    bindInterface, outboundNetworkMode, heartbeatIntervalMs, paddingMinBytes, masqueAlpn,
+    bindInterface, outboundNetworkMode, ecmpRaceCount, heartbeatIntervalMs, paddingMinBytes, masqueAlpn,
     dnsOverride, remoteDns, localDns, udpgwVersion, udpgwAddr, geositeDirect, geoipDirect,
     appFilterOverride, filterMode, filterApps
   };

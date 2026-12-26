@@ -116,6 +116,32 @@ class ProfileValidationTest {
     }
 
     @Test
+    fun ecmpRaceCountValidatedForTcpTunnelsAndSanitizedToZero() {
+        val badTcp = Profile(id = "bad-ecmp").apply {
+            tunnelType = Profile.TUNNEL_TYPE_RAW
+            ecmpRaceCount = 24
+        }
+        val errors = ProfileValidation.errorsOf(badTcp)
+        assertTrue(errors.any { it.startsWith("ecmpRaceCount") })
+
+        val cleaned = ProfileValidation.sanitize(badTcp)
+        assertEquals(0, cleaned.ecmpRaceCount)
+        assertTrue(ProfileValidation.errorsOf(cleaned).isEmpty())
+
+        // Non-TCP tunnels do not consume ecmp_race_count and must not fail save validation.
+        val nonTcp = badTcp.copy(tunnelType = Profile.TUNNEL_TYPE_QUIC)
+        assertTrue(ProfileValidation.errorsOf(nonTcp).isEmpty())
+
+        for (count in listOf(0, 1, 2, 4, 16)) {
+            val valid = Profile(id = "ok-ecmp-$count").apply {
+                tunnelType = Profile.TUNNEL_TYPE_H2
+                ecmpRaceCount = count
+            }
+            assertTrue("Expected ecmpRaceCount=$count valid", ProfileValidation.errorsOf(valid).isEmpty())
+        }
+    }
+
+    @Test
     fun sanitizeFallsBackToSdkDefaultsWithoutMutatingInput() {
         val bad = Profile(id = "x").apply {
             tunnelType = Profile.TUNNEL_TYPE_XHTTP

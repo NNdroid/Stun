@@ -594,6 +594,9 @@
     <string name="xhttp_window_size_mb">发送窗口 MiB（0 = 默认 8，范围 1-64）</string>
     <string name="xhttp_max_conns">并发会话上限（0 = 默认 2000）</string>
     <string name="xhttp_max_concurrent_poll_requests">Poll 并发请求数（0 = 默认 8，范围 1-32）</string>
+    <string name="ecmp_race_count">ECMP TCP 竞速端口数（0 = 关闭，范围 2-16）</string>
+    <string name="ecmp_race_count_helper">TCP 隧道建连时并发竞速不同源端口，择优走更快的 ECMP 路径</string>
+    <string name="error_ecmp_race_count">请输入 0 关闭，或输入 2 到 16 之间的端口数（1 = 关闭）</string>
     <string name="error_xhttp_padding">请填写 400-600、BELOW:MIN-MAX 分段、off，或留空</string>
     <string name="error_xhttp_window_size">请输入 0 使用默认值，或输入 1 到 64 MiB</string>
     <string name="error_xhttp_max_conns">请输入 0 使用默认值，或输入正整数上限</string>
