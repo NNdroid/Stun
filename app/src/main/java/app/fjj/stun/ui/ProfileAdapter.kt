@@ -842,6 +842,23 @@ class ProfileAdapter(
         }
     }
 
+    fun updateDelays(newDelays: Map<String, String>) {
+        if (newDelays.isEmpty()) return
+        val changedIds = mutableSetOf<String>()
+        newDelays.forEach { (id, delay) ->
+            if (delays[id] != delay) {
+                delays[id] = delay
+                changedIds.add(id)
+            }
+        }
+        if (changedIds.isEmpty()) return
+        currentList.forEachIndexed { index, profile ->
+            if (profile.id in changedIds) {
+                notifyItemChanged(index, PAYLOAD_DELAY)
+            }
+        }
+    }
+
     class ProfileDiffCallback : DiffUtil.ItemCallback<Profile>() {
         override fun areItemsTheSame(oldItem: Profile, newItem: Profile): Boolean {
             return oldItem.id == newItem.id

@@ -4531,27 +4531,193 @@ function drawQualityTrend(values) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border-hover').trim() || '#64748B';
-  ctx.lineWidth = 1;
-  for (let i = 1; i <= 2; i++) {
-    const y = height * i / 3;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+
+  const rootStyle = getComputedStyle(document.documentElement);
+  const borderColor = rootStyle.getPropertyValue('--border-hover').trim() || '#64748B';
+  const mutedColor = rootStyle.getPropertyValue('--text-muted').trim() || '#94A3B8';
+  const surfaceColor = rootStyle.getPropertyValue('--bg-card').trim() || '#0F172A';
+  const successColor = rootStyle.getPropertyValue('--success').trim() || '#10B981';
+  const warningColor = rootStyle.getPropertyValue('--warning').trim() || '#F59E0B';
+  const dangerColor = rootStyle.getPropertyValue('--danger').trim() || '#EF4444';
+
+  const colorWithAlpha = (hexOrColor, alpha) => {
+    const c = hexOrColor.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(c)) {
+      const r = parseInt(c.slice(1, 3), 16);
+      const g = parseInt(c.slice(3, 5), 16);
+      const b = parseInt(c.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return c;
+  };
+
+  if (samples.length === 0) {
+    ctx.strokeStyle = colorWithAlpha(borderColor, 0.35);
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 2; i++) {
+      const y = height * i / 3;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    }
+    return;
   }
-  if (samples.length < 2) return;
-  const min = Math.min(...samples);
-  const max = Math.max(...samples);
-  const range = Math.max(1, max - min);
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--success').trim() || '#10B981';
-  ctx.lineWidth = 2;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
+
+  const minRaw = Math.min(...samples);
+  const maxRaw = Math.max(...samples);
+  const avgRaw = Math.round(samples.reduce((sum, v) => sum + v, 0) / samples.length);
+  const latest = samples[samples.length - 1];
+  const accent = latest < 200 ? successColor : (latest < 500 ? warningColor : dangerColor);
+
+  const rawSpan = Math.max(12, maxRaw - minRaw);
+  const pad = Math.max(4, Math.round(rawSpan * 0.18));
+  const axisMin = Math.max(0, minRaw - pad);
+  const axisMax = Math.max(axisMin + 8, maxRaw + pad);
+  const axisRange = Math.max(1, axisMax - axisMin);
+
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  const maxLabel = `${axisMax} ms`;
+  const minLabel = `${axisMin} ms`;
+  const leftReserve = Math.ceil(Math.max(ctx.measureText(maxLabel).width, ctx.measureText(minLabel).width)) + 10;
+  const plotLeft = Math.min(width * 0.35, leftReserve);
+  const plotRight = Math.max(plotLeft + 1, width - 6);
+  const plotTop = 20;
+  const plotBottom = Math.max(plotTop + 1, height - 8);
+  const plotWidth = plotRight - plotLeft;
+  const plotHeight = plotBottom - plotTop;
+
+  ctx.strokeStyle = colorWithAlpha(borderColor, 0.35);
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 2; i++) {
+    const y = plotTop + (plotHeight * i) / 2;
+    ctx.beginPath(); ctx.moveTo(plotLeft, y); ctx.lineTo(plotRight, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = mutedColor;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  ctx.fillText(maxLabel, plotLeft - 6, plotTop);
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(minLabel, plotLeft - 6, plotBottom);
+
+  const mapY = (v) => {
+    const norm = Math.max(0, Math.min(1, (v - axisMin) / axisRange));
+    return plotBottom - norm * plotHeight;
+  };
+
+  const avgY = mapY(avgRaw);
+  ctx.save();
+  ctx.strokeStyle = colorWithAlpha(accent, 0.45);
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
   ctx.beginPath();
-  samples.forEach((value, index) => {
-    const x = width * index / (samples.length - 1);
-    const y = height - ((value - min) / range) * (height - 8) - 4;
-    if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
+  ctx.moveTo(plotLeft, avgY);
+  ctx.lineTo(plotRight, avgY);
   ctx.stroke();
+  ctx.restore();
+
+  const pts = samples.length === 1
+    ? [{ x: plotLeft + plotWidth / 2, y: mapY(samples[0]) }]
+    : samples.map((v, i) => ({
+        x: plotLeft + (plotWidth * i) / (samples.length - 1),
+        y: mapY(v),
+      }));
+
+  if (pts.length === 1) {
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(plotLeft, pts[0].y);
+    ctx.lineTo(plotRight, pts[0].y);
+    ctx.stroke();
+  } else {
+    const n = pts.length;
+    const dx = new Array(n - 1);
+    const slope = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      dx[i] = Math.max(0.001, pts[i + 1].x - pts[i].x);
+      slope[i] = (pts[i + 1].y - pts[i].y) / dx[i];
+    }
+    const tangents = new Array(n).fill(0);
+    tangents[0] = slope[0];
+    tangents[n - 1] = slope[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      tangents[i] = slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (slope[i] === 0) {
+        tangents[i] = 0;
+        tangents[i + 1] = 0;
+      } else {
+        const a = tangents[i] / slope[i];
+        const b = tangents[i + 1] / slope[i];
+        const sumSq = a * a + b * b;
+        if (sumSq > 9) {
+          const scale = 3 / Math.sqrt(sumSq);
+          tangents[i] = scale * a * slope[i];
+          tangents[i + 1] = scale * b * slope[i];
+        }
+      }
+    }
+
+    const traceCurve = () => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < n - 1; i++) {
+        const third = dx[i] / 3;
+        const c1x = pts[i].x + third;
+        const c1y = Math.max(plotTop, Math.min(plotBottom, pts[i].y + tangents[i] * third));
+        const c2x = pts[i + 1].x - third;
+        const c2y = Math.max(plotTop, Math.min(plotBottom, pts[i + 1].y - tangents[i + 1] * third));
+        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, pts[i + 1].x, pts[i + 1].y);
+      }
+    };
+
+    traceCurve();
+    ctx.lineTo(pts[n - 1].x, plotBottom);
+    ctx.lineTo(pts[0].x, plotBottom);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, plotTop, 0, plotBottom);
+    grad.addColorStop(0, colorWithAlpha(accent, 0.28));
+    grad.addColorStop(1, colorWithAlpha(accent, 0.02));
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    traceCurve();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  const last = pts[pts.length - 1];
+  ctx.fillStyle = colorWithAlpha(accent, 0.24);
+  ctx.beginPath(); ctx.arc(last.x, last.y, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.arc(last.x, last.y, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = surfaceColor;
+  ctx.beginPath(); ctx.arc(last.x, last.y, 1.4, 0, Math.PI * 2); ctx.fill();
+
+  const badgeText = samples.length === 1 ? `${latest} ms` : `avg ${avgRaw} · ${latest} ms`;
+  ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  const badgeW = ctx.measureText(badgeText).width + 14;
+  const badgeH = 15;
+  const bx = Math.max(plotLeft, plotRight - badgeW);
+  const by = 1;
+  ctx.fillStyle = colorWithAlpha(accent, 0.14);
+  ctx.strokeStyle = colorWithAlpha(accent, 0.42);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(bx, by, badgeW, badgeH, badgeH / 2);
+  } else {
+    ctx.rect(bx, by, badgeW, badgeH);
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, bx + badgeW / 2, by + badgeH / 2 + 0.5);
 }
 
 async function fetchStatus() {

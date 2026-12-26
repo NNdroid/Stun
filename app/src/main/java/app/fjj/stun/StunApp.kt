@@ -147,6 +147,10 @@ class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplicatio
         }
 
         startupStep("桌面快捷方式与小组件") {
+            // 进程冷启动先对齐一次持久化选中节点到内存流，保证多端/小组件立即可见
+            app.fjj.stun.repo.StunRepository.selectedProfileId.postValue(
+                SettingsManager.getSelectedProfileId(this@StunApp)
+            )
             // Initialize Dynamic Launcher Shortcuts & Desktop App Widget
             app.fjj.stun.util.DynamicShortcutManager.updateShortcuts(this@StunApp)
             app.fjj.stun.widget.StunWidgets.refreshAll(this@StunApp)
@@ -156,6 +160,21 @@ class StunApp : Application(), Configuration.Provider, UserUnlockAwareApplicatio
                     app.fjj.stun.widget.StunWidgets.refreshAll(this@StunApp)
                 } catch (t: Throwable) {
                     StunLogger.e(TAG, "Failed to refresh shortcuts/widgets on VPN state change", t)
+                }
+            }
+            app.fjj.stun.repo.StunRepository.selectedProfileId.observeForever {
+                try {
+                    app.fjj.stun.util.DynamicShortcutManager.updateShortcuts(this@StunApp)
+                    app.fjj.stun.widget.StunWidgets.refreshAll(this@StunApp)
+                } catch (t: Throwable) {
+                    StunLogger.e(TAG, "Failed to refresh shortcuts/widgets on profile selection change", t)
+                }
+            }
+            app.fjj.stun.repo.StunRepository.latencyMs.observeForever {
+                try {
+                    app.fjj.stun.widget.StunWidgets.refreshAll(this@StunApp)
+                } catch (t: Throwable) {
+                    StunLogger.e(TAG, "Failed to refresh widget on latency change", t)
                 }
             }
             // 连接期间速率回调约每秒一次，节流到 2s 驱动小组件的速度/柱状图/延迟刷新

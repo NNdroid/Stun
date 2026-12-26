@@ -824,7 +824,7 @@ class MyVpnService : VpnService() {
                 return
             }
         app.fjj.stun.util.LatencyProber.stop()
-        StunRepository.clearRateHistory()
+        StunRepository.resetSessionMetrics()
         try { myssh.Myssh.registerTrafficCallback(null) } catch (_: Exception) {}
         try { myssh.Myssh.registerSysInfoCallback(null) } catch (_: Exception) {}
         // Stop the Go engine before releasing its protector. cleanup can be

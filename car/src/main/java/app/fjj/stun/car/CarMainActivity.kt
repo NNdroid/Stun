@@ -12,6 +12,7 @@ import app.fjj.stun.car.databinding.ActivityCarMainBinding
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.remote.BluetoothSyncManager
+import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunLogger
@@ -39,6 +40,8 @@ class CarMainActivity : AppCompatActivity() {
     private var isVpnRunning = false
     private var isVpnTransitioning = false
     private var hasRootForTProxy = false
+    private var lastEngineError: String? = null
+    private var cachedProfiles: List<Profile> = emptyList()
 
     private fun localRuntime() = CarDeviceRuntime.localHost(
         isAutomotive = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE),
@@ -162,6 +165,24 @@ class CarMainActivity : AppCompatActivity() {
     }
 
     private fun observeData() {
+        ProfileManager.getProfilesLiveData(this).observe(this) { profiles ->
+            cachedProfiles = profiles
+            val selectedId = SettingsManager.getSelectedProfileId(this)
+            applyProfiles(profiles, selectedId)
+        }
+
+        StunRepository.selectedProfileId.observe(this) { selectedId ->
+            if (cachedProfiles.isNotEmpty() || selectedId == null) {
+                applyProfiles(cachedProfiles, selectedId)
+            } else {
+                loadProfiles()
+            }
+        }
+
+        StunRepository.nodeDelays.observe(this) { delays ->
+            if (delays.isNotEmpty()) adapter.updateDelays(delays)
+        }
+
         StunRepository.vpnState.observe(this) { state ->
             updateVpnUi(state)
         }
@@ -179,9 +200,15 @@ class CarMainActivity : AppCompatActivity() {
         }
 
         StunRepository.engineError.observe(this) { msg ->
-            if (!msg.isNullOrEmpty()) {
-                Snackbar.make(binding.carRoot, msg, Snackbar.LENGTH_LONG).show()
-                StunRepository.engineError.postValue(null)
+            val clean = msg?.takeIf { it.isNotBlank() }
+            if (clean != null && clean != lastEngineError) {
+                lastEngineError = clean
+                Snackbar.make(binding.carRoot, clean, Snackbar.LENGTH_LONG).show()
+            } else if (clean == null) {
+                lastEngineError = null
+            }
+            if (StunRepository.vpnState.value == VpnState.ERROR) {
+                binding.tvCarStatus.text = clean ?: lastEngineError ?: getString(CoreR.string.error_unknown)
             }
         }
 
@@ -211,13 +238,20 @@ class CarMainActivity : AppCompatActivity() {
         )
     }
 
+    private fun applyProfiles(profiles: List<Profile>, selectedId: String?) {
+        adapter.updateProfiles(profiles, selectedId)
+        val cachedDelays = StunRepository.nodeDelaysSnapshot()
+        if (cachedDelays.isNotEmpty()) adapter.updateDelays(cachedDelays)
+        binding.tvCarEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+    }
+
     private fun loadProfiles() {
         lifecycleScope.launch(Dispatchers.IO) {
             val profiles = ProfileManager.getProfiles(this@CarMainActivity)
             val selectedId = SettingsManager.getSelectedProfileId(this@CarMainActivity)
             withContext(Dispatchers.Main) {
-                adapter.updateProfiles(profiles, selectedId)
-                binding.tvCarEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+                cachedProfiles = profiles
+                applyProfiles(profiles, selectedId)
             }
         }
     }
@@ -227,6 +261,7 @@ class CarMainActivity : AppCompatActivity() {
             VpnState.CONNECTED -> {
                 isVpnRunning = true
                 isVpnTransitioning = false
+                lastEngineError = null
                 binding.btnCarPower.isEnabled = true
                 binding.ivCarPowerIcon.setImageResource(CoreR.drawable.ic_pause)
                 binding.tvCarPowerLabel.text = getString(CoreR.string.car_power_button_disconnect)
@@ -254,7 +289,9 @@ class CarMainActivity : AppCompatActivity() {
                 binding.tvCarPowerLabel.text = getString(CoreR.string.car_power_button_connect)
                 binding.carStatusDot.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(CoreR.color.status_disconnected))
                 binding.tvCarStatus.text =
-                    StunRepository.engineError.value?.takeIf { it.isNotBlank() } ?: getString(CoreR.string.error_unknown)
+                    StunRepository.engineError.value?.takeIf { it.isNotBlank() }
+                        ?: lastEngineError
+                        ?: getString(CoreR.string.error_unknown)
                 binding.layoutCarTraffic.visibility = View.GONE
                 resetTrafficLabels()
             }
@@ -375,6 +412,7 @@ class CarMainActivity : AppCompatActivity() {
                     val filled = profiles.associate { p ->
                         p.id to (results[p.id] ?: getString(CoreR.string.latency_network_error))
                     }
+                    StunRepository.updateNodeDelays(filled)
                     adapter.updateDelays(filled)
                     Toast.makeText(this@CarMainActivity, getString(CoreR.string.speed_test_completed), Toast.LENGTH_SHORT).show()
                 }

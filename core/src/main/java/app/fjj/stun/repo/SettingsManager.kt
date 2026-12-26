@@ -326,9 +326,21 @@ object SettingsManager {
     // 设备态：本机当前选中的节点，不参与云备份
     fun getSelectedProfileId(context: Context): String? = devicePrefs(context).getString(KEY_SELECTED_PROFILE_ID, null)
     fun setSelectedProfileId(context: Context, id: String): Boolean =
-        devicePrefs(context).edit().putString(KEY_SELECTED_PROFILE_ID, id).commit()
+        devicePrefs(context).edit().putString(KEY_SELECTED_PROFILE_ID, id).commit().also { ok ->
+            if (ok) publishSelectedProfileId(id)
+        }
     fun clearSelectedProfileId(context: Context): Boolean =
-        devicePrefs(context).edit().remove(KEY_SELECTED_PROFILE_ID).commit()
+        devicePrefs(context).edit().remove(KEY_SELECTED_PROFILE_ID).commit().also { ok ->
+            if (ok) publishSelectedProfileId(null)
+        }
+
+    private fun publishSelectedProfileId(id: String?) {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            StunRepository.selectedProfileId.value = id
+        } else {
+            StunRepository.selectedProfileId.postValue(id)
+        }
+    }
 
     fun isMcpServerEnabled(context: Context): Boolean = getPrefs(context).getBoolean(KEY_MCP_SERVER_ENABLED, false)
     fun setMcpServerEnabled(context: Context, enabled: Boolean) = getPrefs(context).edit { putBoolean(KEY_MCP_SERVER_ENABLED, enabled) }

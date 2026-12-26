@@ -42,6 +42,7 @@ import androidx.xr.compose.subspace.layout.resizable
 import androidx.lifecycle.lifecycleScope
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.platform.DeviceOperation
+import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
@@ -206,7 +207,27 @@ class XRMainActivity : AppCompatActivity() {
         }
     }
 
+    private var cachedProfiles: List<Profile> = emptyList()
+    private var lastEngineError: String? = null
+
     private fun observeData() {
+        ProfileManager.getProfilesLiveData(this).observe(this) { profiles ->
+            cachedProfiles = profiles
+            applyProfiles(profiles, SettingsManager.getSelectedProfileId(this))
+        }
+
+        StunRepository.selectedProfileId.observe(this) { selectedId ->
+            if (cachedProfiles.isNotEmpty() || selectedId == null) {
+                applyProfiles(cachedProfiles, selectedId)
+            } else {
+                loadProfiles()
+            }
+        }
+
+        StunRepository.nodeDelays.observe(this) { delays ->
+            if (delays.isNotEmpty()) adapter.updateDelays(delays)
+        }
+
         StunRepository.vpnState.observe(this) { state ->
             spatialVpnState = state ?: VpnState.DISCONNECTED
             updateVpnUi(state)
@@ -227,10 +248,16 @@ class XRMainActivity : AppCompatActivity() {
         }
 
         StunRepository.engineError.observe(this) { msg ->
-            spatialEngineError = msg?.takeIf { it.isNotBlank() }
-            if (!msg.isNullOrEmpty()) {
-                Snackbar.make(binding.xrRoot, msg, Snackbar.LENGTH_LONG).show()
-                StunRepository.engineError.postValue(null)
+            val clean = msg?.takeIf { it.isNotBlank() }
+            spatialEngineError = clean
+            if (clean != null && clean != lastEngineError) {
+                lastEngineError = clean
+                Snackbar.make(binding.xrRoot, clean, Snackbar.LENGTH_LONG).show()
+            } else if (clean == null) {
+                lastEngineError = null
+            }
+            if (spatialVpnState == VpnState.ERROR) {
+                binding.tvXrStatus.text = spatialEngineError ?: getString(CoreR.string.error_unknown)
             }
         }
 
@@ -260,15 +287,22 @@ class XRMainActivity : AppCompatActivity() {
         )
     }
 
+    private fun applyProfiles(profiles: List<Profile>, selectedId: String?) {
+        adapter.updateProfiles(profiles, selectedId)
+        val cachedDelays = StunRepository.nodeDelaysSnapshot()
+        if (cachedDelays.isNotEmpty()) adapter.updateDelays(cachedDelays)
+        spatialProfileName = profiles.firstOrNull { it.id == selectedId }?.name.orEmpty()
+        // 空列表提示（XR 没有添加节点的入口，首跑必须告诉用户去手机端推）
+        binding.tvXrEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+    }
+
     private fun loadProfiles() {
         lifecycleScope.launch(Dispatchers.IO) {
             val profiles = ProfileManager.getProfiles(this@XRMainActivity)
             val selectedId = SettingsManager.getSelectedProfileId(this@XRMainActivity)
             withContext(Dispatchers.Main) {
-                adapter.updateProfiles(profiles, selectedId)
-                spatialProfileName = profiles.firstOrNull { it.id == selectedId }?.name.orEmpty()
-                // 空列表提示（XR 没有添加节点的入口，首跑必须告诉用户去手机端推）
-                binding.tvXrEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+                cachedProfiles = profiles
+                applyProfiles(profiles, selectedId)
             }
         }
     }
@@ -278,6 +312,8 @@ class XRMainActivity : AppCompatActivity() {
             VpnState.CONNECTED -> {
                 isVpnRunning = true
                 isVpnTransitioning = false
+                lastEngineError = null
+                spatialEngineError = null
                 binding.btnXrPower.isEnabled = true
                 binding.btnXrPower.alpha = 1f
                 binding.ivXrPowerIcon.setImageResource(CoreR.drawable.ic_pause)
@@ -444,6 +480,7 @@ class XRMainActivity : AppCompatActivity() {
                     val filled = profiles.associate {
                         it.id to (results[it.id] ?: getString(CoreR.string.latency_network_error))
                     }
+                    StunRepository.updateNodeDelays(filled)
                     adapter.updateDelays(filled)
                     Toast.makeText(this@XRMainActivity, getString(CoreR.string.speed_test_completed), Toast.LENGTH_SHORT).show()
                 }
