@@ -944,6 +944,24 @@
                             android:inputType="none" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layout_ecmp_race_count"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_3"
+                        android:hint="@string/ecmp_race_count"
+                        app:endIconMode="clear_text"
+                        app:helperText="@string/ecmp_race_count_helper">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_ecmp_race_count"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionNext"
+                            android:inputType="number"
+                            android:singleLine="true" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <!--
                         Hidden on Android: myssh cannot use SO_BINDTODEVICE in an
                         unprivileged app process. The model field remains intact so

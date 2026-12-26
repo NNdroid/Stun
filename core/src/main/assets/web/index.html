@@ -1291,6 +1291,13 @@ Host: [host]
           <label id="t-label-edit-bind-interface" class="form-label">绑定网络接口 (如 wlan0，留空 = 默认)：</label>
           <input id="edit-node-bind-interface" class="text-input" type="text" placeholder="wlan0 / rmnet0">
         </div>
+
+        <!-- ECMP TCP 源端口竞速 (TCP 隧道类型) -->
+        <div class="form-group" id="edit-group-ecmp-race-count">
+          <label id="t-label-edit-ecmp-race-count" class="form-label">ECMP TCP 竞速端口数 (0 = 关闭，2-16)：</label>
+          <input id="edit-node-ecmp-race-count" class="text-input" type="number" min="0" max="16" placeholder="0">
+          <div id="t-note-ecmp-race-count" class="form-note" style="margin-top:4px;opacity:0.75;font-size:12px;"></div>
+        </div>
       </div>
 
       <!-- 3. 安全加密与指纹校验 -->

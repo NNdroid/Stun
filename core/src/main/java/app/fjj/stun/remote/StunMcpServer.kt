@@ -1332,6 +1332,7 @@ url = "$scheme://$targetHost/mcp"$headersBlock
                         addProperty("sshAddr", p.sshAddr)
                         addProperty("proxyAddr", p.proxyAddr)
                         addProperty("outboundNetworkMode", app.fjj.stun.repo.Profile.normalizeOutboundNetworkMode(p.outboundNetworkMode))
+                        addProperty("ecmpRaceCount", p.ecmpRaceCount)
                         addProperty("isSelected", p.id == selectedId)
                     })
                 }

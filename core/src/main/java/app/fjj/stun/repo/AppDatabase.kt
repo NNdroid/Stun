@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Profile::class, Subscription::class], version = 32, exportSchema = true)
+@Database(entities = [Profile::class, Subscription::class], version = 33, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
     abstract fun subscriptionDao(): SubscriptionDao
@@ -83,6 +83,12 @@ abstract class AppDatabase : RoomDatabase() {
             "$PROFILES_V31_COLUMN_DEFS, `outboundNetworkMode` TEXT NOT NULL"
         internal const val PROFILES_V32_COLUMN_NAMES =
             "$PROFILES_V31_COLUMN_NAMES, `outboundNetworkMode`"
+
+        // v33 persists ecmpRaceCount (0/1 = off, 2-16 = concurrent TCP source ports for ECMP racing).
+        internal const val PROFILES_V33_COLUMN_DEFS =
+            "$PROFILES_V32_COLUMN_DEFS, `ecmpRaceCount` INTEGER NOT NULL"
+        internal const val PROFILES_V33_COLUMN_NAMES =
+            "$PROFILES_V32_COLUMN_NAMES, `ecmpRaceCount`"
 
         /**
          * `subscriptions` 表的建表语句（v25 引入）。
@@ -256,6 +262,21 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE `profiles`")
                 db.execSQL("ALTER TABLE `profiles_new_v32` RENAME TO `profiles`")
+            }
+        }
+
+        /** v32 → v33: persist per-profile ECMP TCP source-port race count (0 = off, 2-16 = enabled). */
+        val MIGRATION_32_33 = object : Migration(32, 33) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE `profiles_new_v33` ($PROFILES_V33_COLUMN_DEFS, PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "INSERT INTO `profiles_new_v33` ($PROFILES_V33_COLUMN_NAMES) " +
+                        "SELECT $PROFILES_V32_COLUMN_NAMES, 0 FROM `profiles`"
+                )
+                db.execSQL("DROP TABLE `profiles`")
+                db.execSQL("ALTER TABLE `profiles_new_v33` RENAME TO `profiles`")
             }
         }
 
@@ -506,7 +527,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
                     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
                     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
-                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32
+                    MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33
                 )
                 .fallbackToDestructiveMigration(true)
                 .build()

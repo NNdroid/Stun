@@ -23,7 +23,8 @@ enum class FieldKey {
     SSH_FINGERPRINT, CERT_FINGERPRINT,
     SERVER_NAME, CUSTOM_PATH,
     CHUNK_SIZE, HEARTBEAT, PADDING_MIN_BYTES, MASQUE_ALPN,
-    XHTTP_PADDING, XHTTP_WINDOW_SIZE, XHTTP_MAX_CONNS, XHTTP_MAX_CONCURRENT_POLL_REQUESTS
+    XHTTP_PADDING, XHTTP_WINDOW_SIZE, XHTTP_MAX_CONNS, XHTTP_MAX_CONCURRENT_POLL_REQUESTS,
+    ECMP_RACE_COUNT
 }
 
 /** 编辑界面当前的字段快照（全部已 trim 的字符串；开关为布尔）。 */
@@ -74,6 +75,7 @@ data class FieldInputs(
     val xhttpWindowSizeMB: String,
     val xhttpMaxConns: String,
     val xhttpMaxConcurrentPollRequests: String = "",
+    val ecmpRaceCount: String = "",
     /** udp/icmp 的 PSK 允许回退到 SSH 密码（VpnConfigBuilder 有同回退） */
     val sshPassFallbackAvailable: Boolean
 )
@@ -191,6 +193,10 @@ object FieldRules {
     /** 0 = SDK 默认 8；显式范围 1-32（1 禁用 Poll 并发）。 */
     fun isXhttpMaxConcurrentPollRequests(value: String): Boolean =
         ProfileValidation.isXhttpMaxConcurrentPollRequests(value)
+
+    /** 0/1 = 关闭；显式范围 2-16（TCP 源端口 ECMP 竞速）。 */
+    fun isEcmpRaceCount(value: String): Boolean =
+        ProfileValidation.isEcmpRaceCount(value)
 
     /** @see ProfileValidation.isXhttpPsk */
     fun isXhttpPsk(value: String): Boolean = ProfileValidation.isXhttpPsk(value)
@@ -344,6 +350,11 @@ object FieldRules {
         // myssh 152c556：masque 独有 ALPN 选择（SDK 仅在 masque transport 上接受此字段）
         if (i.spec.masqueAlpnOptions) {
             require(FieldKey.MASQUE_ALPN, isMasqueAlpn(i.masqueAlpn), CoreR.string.error_invalid_masque_alpn)
+        }
+
+        // myssh ECMP TCP 源端口竞速（TCP 类主隧道可用）
+        if (i.spec.ecmpRace) {
+            require(FieldKey.ECMP_RACE_COUNT, isEcmpRaceCount(i.ecmpRaceCount), CoreR.string.error_ecmp_race_count)
         }
 
         return FieldVerdict(errors, warnings)

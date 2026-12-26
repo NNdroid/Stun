@@ -527,6 +527,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         liveWatch(binding.etXhttpWindowSizeMb, FieldKey.XHTTP_WINDOW_SIZE)
         liveWatch(binding.etXhttpMaxConns, FieldKey.XHTTP_MAX_CONNS)
         liveWatch(binding.etXhttpMaxConcurrentPollRequests, FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS)
+        liveWatch(binding.etEcmpRaceCount, FieldKey.ECMP_RACE_COUNT)
         liveWatch(binding.etHeartbeatInterval, FieldKey.HEARTBEAT)
         // myssh 152c556
         liveWatch(binding.etPaddingMinBytes, FieldKey.PADDING_MIN_BYTES)
@@ -625,6 +626,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             )
             etBindInterface.setText(profile.bindInterface)
             setupOutboundNetworkSelector(profile.outboundNetworkMode)
+            etEcmpRaceCount.setText(if (profile.ecmpRaceCount > 0) profile.ecmpRaceCount.toString() else "")
             etHeartbeatInterval.setText(if (profile.heartbeatIntervalMs > 0) profile.heartbeatIntervalMs.toString() else "")
             // myssh 152c556
             etPaddingMinBytes.setText(if (profile.paddingMinBytes != 0) profile.paddingMinBytes.toString() else "")
@@ -874,6 +876,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             layoutXhttpMaxConcurrentPollRequests.isVisible = spec.xhttpOptions
             layoutIcmpCustomContainer.isVisible = spec.icmpOptions
             layoutHeartbeatInterval.isVisible = spec.heartbeat
+            layoutEcmpRaceCount.isVisible = spec.ecmpRace
             // h2tunnel 出站帧最小填充（流量混淆）：h2 家族 + masque 才消费
             layoutPaddingMinBytes.isVisible = spec.paddingOptions
             // masque 独有 ALPN 选择
@@ -962,6 +965,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
         FieldKey.XHTTP_WINDOW_SIZE -> binding.layoutXhttpWindowSizeMb
         FieldKey.XHTTP_MAX_CONNS -> binding.layoutXhttpMaxConns
         FieldKey.XHTTP_MAX_CONCURRENT_POLL_REQUESTS -> binding.layoutXhttpMaxConcurrentPollRequests
+        FieldKey.ECMP_RACE_COUNT -> binding.layoutEcmpRaceCount
         FieldKey.HEARTBEAT -> binding.layoutHeartbeatInterval
         FieldKey.AUTH_USER -> binding.layoutAuthUser
         FieldKey.AUTH_PASS -> binding.layoutAuthPass
@@ -1048,6 +1052,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             xhttpWindowSizeMB = b.etXhttpWindowSizeMb.text.toString().trim(),
             xhttpMaxConns = b.etXhttpMaxConns.text.toString().trim(),
             xhttpMaxConcurrentPollRequests = b.etXhttpMaxConcurrentPollRequests.text.toString().trim(),
+            ecmpRaceCount = b.etEcmpRaceCount.text.toString().trim(),
             sshPassFallbackAvailable = b.etPass.text.toString().isNotEmpty() || currentProfile.pass.isNotEmpty()
         )
     }
@@ -1201,6 +1206,7 @@ class ProfileEditActivity : BaseActivity(), GeoTagsPickerBottomSheet.OnTagsConfi
             // use SO_BINDTODEVICE. Preserve imported/remote values verbatim.
             bindInterface = currentProfile.bindInterface,
             outboundNetworkMode = selectedOutboundNetworkMode,
+            ecmpRaceCount = binding.etEcmpRaceCount.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
             heartbeatIntervalMs = binding.etHeartbeatInterval.text.toString().toIntOrNull()?.coerceAtLeast(0) ?: 0,
             // myssh 152c556：h2tunnel 出站帧最小填充（负数=关闭，0=默认1420）
             paddingMinBytes = binding.etPaddingMinBytes.text.toString().toIntOrNull() ?: 0,

@@ -600,6 +600,9 @@
     <string name="xhttp_window_size_mb">Send Window MiB (0 = default 8, range 1-64)</string>
     <string name="xhttp_max_conns">Max Sessions (0 = default 2000)</string>
     <string name="xhttp_max_concurrent_poll_requests">Max Concurrent Poll Requests (0 = default 8, range 1-32)</string>
+    <string name="ecmp_race_count">ECMP TCP Race Ports (0 = off, range 2-16)</string>
+    <string name="ecmp_race_count_helper">Races TCP source ports on tunnel connect to pick the fastest ECMP path</string>
+    <string name="error_ecmp_race_count">Enter 0 to disable, or 2 to 16 ports (1 = off)</string>
     <string name="error_xhttp_padding">Use 400-600, BELOW:MIN-MAX bands, off, or leave blank</string>
     <string name="error_xhttp_window_size">Enter 0 for default, or a window from 1 to 64 MiB</string>
     <string name="error_xhttp_max_conns">Enter 0 for the default, or a positive session cap</string>

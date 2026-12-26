@@ -285,8 +285,15 @@ data class Profile(
     // Outbound network transport preference ("auto", "cellular", "wifi", "ethernet", "usb").
     // Non-"auto" values strictly lock outbound sockets to that transport with no silent fallback.
     @SerializedName("outboundNetworkMode")
-    var outboundNetworkMode: String = OUTBOUND_NETWORK_AUTO
+    var outboundNetworkMode: String = OUTBOUND_NETWORK_AUTO,
+
+    // ECMP TCP source-port racing count for TCP-based primary tunnels (0/1 = off, 2-16 = ports).
+    @SerializedName("ecmpRaceCount")
+    var ecmpRaceCount: Int = 0
 ) : java.io.Serializable {
+    /** Whether this profile's primary tunnel connection uses TCP (and supports ECMP source-port racing). */
+    fun isTcpTunnelType(): Boolean = isTcpTunnelType(tunnelType)
+
     companion object {
         // myssh 4735512：类型收敛为 13 个，TLS 由 tunnelTlsEnabled 开关控制。
         // 旧别名（base/tls/ws/wss/h2c/grpcc/xhttpc/wt）已从 myssh 删除，勿再使用。
@@ -384,6 +391,15 @@ data class Profile(
             TUNNEL_TYPE_KCP,
             TUNNEL_TYPE_UDP_CUSTOM,
             TUNNEL_TYPE_ICMP_CUSTOM
+        )
+
+        fun isTcpTunnelType(tunnelType: String?): Boolean = tunnelType in setOf(
+            TUNNEL_TYPE_RAW,
+            TUNNEL_TYPE_WEBSOCKET,
+            TUNNEL_TYPE_HTTP,
+            TUNNEL_TYPE_H2,
+            TUNNEL_TYPE_GRPC,
+            TUNNEL_TYPE_XHTTP,
         )
     }
 }

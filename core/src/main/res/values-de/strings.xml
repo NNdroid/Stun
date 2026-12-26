@@ -595,6 +595,9 @@
     <string name="xhttp_window_size_mb">Sendefenster MiB (0 = Standard 8, Bereich 1-64)</string>
     <string name="xhttp_max_conns">Max. Sitzungen (0 = Standard 2000)</string>
     <string name="xhttp_max_concurrent_poll_requests">Max. gleichzeitige Poll-Anfragen (0 = Standard 8, Bereich 1-32)</string>
+    <string name="ecmp_race_count">ECMP-TCP-Race-Ports (0 = aus, Bereich 2-16)</string>
+    <string name="ecmp_race_count_helper">Testet beim TCP-Verbindungsaufbau mehrere Quellports parallel für den schnellsten ECMP-Pfad</string>
+    <string name="error_ecmp_race_count">0 zum Deaktivieren oder 2 bis 16 Ports eingeben (1 = aus)</string>
     <string name="error_xhttp_padding">400-600, BELOW:MIN-MAX-Bänder, off oder leer eingeben</string>
     <string name="error_xhttp_window_size">0 für Standard eingeben, oder 1 bis 64 MiB</string>
     <string name="error_xhttp_max_conns">0 für Standard eingeben, oder eine positive Obergrenze</string>

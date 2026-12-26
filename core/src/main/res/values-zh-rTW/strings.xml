@@ -585,6 +585,9 @@
     <string name="xhttp_window_size_mb">傳送視窗 MiB（0 = 預設 8，範圍 1-64）</string>
     <string name="xhttp_max_conns">並行工作階段上限（0 = 預設 2000）</string>
     <string name="xhttp_max_concurrent_poll_requests">Poll 並行請求數（0 = 預設 8，範圍 1-32）</string>
+    <string name="ecmp_race_count">ECMP TCP 競速連接埠數（0 = 關閉，範圍 2-16）</string>
+    <string name="ecmp_race_count_helper">TCP 隧道連線時並行競速不同來源連接埠，優先採用較快的 ECMP 路徑</string>
+    <string name="error_ecmp_race_count">請輸入 0 關閉，或輸入 2 到 16 之間的連接埠數（1 = 關閉）</string>
     <string name="error_xhttp_padding">請填寫 400-600、BELOW:MIN-MAX 分段、off，或留空</string>
     <string name="error_xhttp_window_size">請輸入 0 使用預設值，或輸入 1 到 64 MiB</string>
     <string name="error_xhttp_max_conns">請輸入 0 使用預設值，或輸入正整數上限</string>
