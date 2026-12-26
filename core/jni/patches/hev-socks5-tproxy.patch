@@ -338,7 +338,7 @@ index 0000000..9b03fb9
 +
 +#endif /* __HEV_DOMAIN_SNIFF_H__ */
 diff --git a/src/hev-socks5-session-tcp.c b/src/hev-socks5-session-tcp.c
-index 55e05d3..76814a3 100644
+index 36f1f68..988b007 100644
 --- a/src/hev-socks5-session-tcp.c
 +++ b/src/hev-socks5-session-tcp.c
 @@ -7,15 +7,22 @@
@@ -521,7 +521,7 @@ index 55e05d3..76814a3 100644
  hev_socks5_session_tcp_splice (HevSocks5Session *base)
  {
 diff --git a/src/hev-socks5-session-tcp.h b/src/hev-socks5-session-tcp.h
-index 26a4b4b..49b905a 100644
+index 13846a9..95b54e0 100644
 --- a/src/hev-socks5-session-tcp.h
 +++ b/src/hev-socks5-session-tcp.h
 @@ -49,4 +49,33 @@ int hev_socks5_session_tcp_construct (HevSocks5SessionTCP *self,
@@ -559,7 +559,7 @@ index 26a4b4b..49b905a 100644
 +
  #endif /* __HEV_SOCKS5_SESSION_TCP_H__ */
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
-index 930b653..d7766dd 100644
+index 840b60a..1ca9b24 100644
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
 @@ -30,6 +30,7 @@
@@ -828,7 +828,7 @@ index 930b653..d7766dd 100644
  }
  
 diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
-index d8807d9..874c0a8 100644
+index 8c7a0b6..9be9a85 100644
 --- a/src/hev-socks5-session-udp.h
 +++ b/src/hev-socks5-session-udp.h
 @@ -16,6 +16,7 @@
@@ -849,7 +849,7 @@ index d8807d9..874c0a8 100644
      unsigned int stream_ts;
      unsigned int replied : 1;
 diff --git a/src/hev-socks5-worker.c b/src/hev-socks5-worker.c
-index 9101c2a..7ff980c 100644
+index 1e45b7e..d6cb412 100644
 --- a/src/hev-socks5-worker.c
 +++ b/src/hev-socks5-worker.c
 @@ -93,6 +93,19 @@ hev_socks5_tcp_session_task_entry (void *data)

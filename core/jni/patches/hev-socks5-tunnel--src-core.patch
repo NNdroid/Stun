@@ -1,8 +1,8 @@
 diff --git a/include/hev-socks5-misc.h b/include/hev-socks5-misc.h
-index 32a4afd..42e3df6 100644
+index b80e7a4..7db8e96 100644
 --- a/include/hev-socks5-misc.h
 +++ b/include/hev-socks5-misc.h
-@@ -44,6 +44,20 @@ int hev_socks5_addr_into_sockaddr6 (const HevSocks5Addr *addr,
+@@ -48,6 +48,20 @@ int hev_socks5_addr_into_sockaddr6 (const HevSocks5Addr *addr,
  int hev_socks5_name_into_sockaddr6 (const char *host, int port,
                                      struct sockaddr_in6 *saddr, int *family);
  
@@ -24,7 +24,7 @@ index 32a4afd..42e3df6 100644
  }
  #endif
 diff --git a/src/hev-socks5-client.c b/src/hev-socks5-client.c
-index 68a30d1..57a0f69 100644
+index d0fe0d8..37b6d24 100644
 --- a/src/hev-socks5-client.c
 +++ b/src/hev-socks5-client.c
 @@ -13,8 +13,11 @@
@@ -55,7 +55,7 @@ index 68a30d1..57a0f69 100644
  static int
  hev_socks5_client_write_auth_methods (HevSocks5Client *self, int flags)
  {
-@@ -269,61 +281,307 @@ hev_socks5_client_read_response (HevSocks5Client *self)
+@@ -275,61 +287,307 @@ hev_socks5_client_read_response (HevSocks5Client *self)
      return 0;
  }
  
@@ -391,10 +391,10 @@ index 68a30d1..57a0f69 100644
  hev_socks5_client_handshake_standard (HevSocks5Client *self)
  {
 diff --git a/src/hev-socks5-misc.c b/src/hev-socks5-misc.c
-index b628b56..c3a0fc3 100644
+index 3de7ce8..d0f9596 100644
 --- a/src/hev-socks5-misc.c
 +++ b/src/hev-socks5-misc.c
-@@ -286,24 +286,111 @@ hev_socks5_name_resolve_name (const char *name, struct sockaddr_in6 *saddr,
+@@ -331,25 +331,113 @@ hev_socks5_name_resolve_name (const char *name, struct sockaddr_in6 *saddr,
      if (!result)
          return -1;
  
@@ -442,6 +442,7 @@ index b628b56..c3a0fc3 100644
 +        if (v6) {
 +            struct sockaddr_in6 *sa = (struct sockaddr_in6 *)v6->ai_addr;
 +            memcpy (&saddr->sin6_addr, &sa->sin6_addr, 16);
++            saddr->sin6_scope_id = sa->sin6_scope_id;
 +            *family = HEV_SOCKS5_ADDR_FAMILY_IPV6;
 +            res = 0;
 +        } else {
@@ -451,6 +452,7 @@ index b628b56..c3a0fc3 100644
 -    case AF_INET6: {
 -        struct sockaddr_in6 *sa = (struct sockaddr_in6 *)result->ai_addr;
 -        memcpy (&saddr->sin6_addr, &sa->sin6_addr, 16);
+-        saddr->sin6_scope_id = sa->sin6_scope_id;
 -        *family = HEV_SOCKS5_ADDR_FAMILY_IPV6;
 -        break;
 +
@@ -515,6 +517,7 @@ index b628b56..c3a0fc3 100644
 +        if (want_family == AF_INET6 && ai->ai_family == AF_INET6) {
 +            struct sockaddr_in6 *sa = (struct sockaddr_in6 *)ai->ai_addr;
 +            memcpy (&saddr->sin6_addr, &sa->sin6_addr, 16);
++            saddr->sin6_scope_id = sa->sin6_scope_id;
 +            *family = HEV_SOCKS5_ADDR_FAMILY_IPV6;
 +            res = 0;
 +            break;
