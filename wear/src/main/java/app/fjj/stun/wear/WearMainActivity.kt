@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.platform.DeviceOperation
+import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
@@ -373,8 +374,22 @@ class WearMainActivity : AppCompatActivity() {
     }
 
     private var lastEngineError: String? = null
+    private var cachedProfiles: List<Profile> = emptyList()
 
     private fun observeData() {
+        ProfileManager.getProfilesLiveData(this).observe(this) { profiles ->
+            cachedProfiles = profiles
+            applyProfiles(profiles, SettingsManager.getSelectedProfileId(this))
+        }
+
+        StunRepository.selectedProfileId.observe(this) { selectedId ->
+            if (cachedProfiles.isNotEmpty() || selectedId == null) {
+                applyProfiles(cachedProfiles, selectedId)
+            } else {
+                loadProfiles()
+            }
+        }
+
         StunRepository.vpnState.observe(this) { state ->
             updateVpnUi(state)
         }
@@ -394,10 +409,16 @@ class WearMainActivity : AppCompatActivity() {
         }
 
         StunRepository.engineError.observe(this) { msg ->
+            val clean = msg?.takeIf { it.isNotBlank() }
             // 只在值变化时提示，避免引擎刷错误时连环 Toast
-            if (!msg.isNullOrEmpty() && msg != lastEngineError) {
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                lastEngineError = msg
+            if (clean != null && clean != lastEngineError) {
+                Toast.makeText(this, clean, Toast.LENGTH_LONG).show()
+                lastEngineError = clean
+            } else if (clean == null) {
+                lastEngineError = null
+            }
+            if (StunRepository.vpnState.value == VpnState.ERROR) {
+                binding.tvWearStatus.text = clean ?: lastEngineError ?: getString(CoreR.string.wear_tile_error)
             }
         }
 
@@ -429,20 +450,25 @@ class WearMainActivity : AppCompatActivity() {
         )
     }
 
+    private fun applyProfiles(profiles: List<Profile>, selectedId: String?) {
+        adapter.updateProfiles(profiles, selectedId)
+        val selectedName = profiles.firstOrNull { it.id == selectedId }?.name
+        binding.tvWearCurrentNode.text = selectedName?.let {
+            getString(CoreR.string.wear_current_node_format, it)
+        }.orEmpty()
+        binding.tvWearCurrentNode.visibility =
+            if (selectedName.isNullOrBlank()) View.GONE else View.VISIBLE
+        // 空列表提示：手表没有添加节点的入口，必须告诉用户去手机端推送
+        binding.tvWearEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+    }
+
     private fun loadProfiles() {
         lifecycleScope.launch(Dispatchers.IO) {
             val profiles = ProfileManager.getProfiles(this@WearMainActivity)
             val selectedId = SettingsManager.getSelectedProfileId(this@WearMainActivity)
             withContext(Dispatchers.Main) {
-                adapter.updateProfiles(profiles, selectedId)
-                val selectedName = profiles.firstOrNull { it.id == selectedId }?.name
-                binding.tvWearCurrentNode.text = selectedName?.let {
-                    getString(CoreR.string.wear_current_node_format, it)
-                }.orEmpty()
-                binding.tvWearCurrentNode.visibility =
-                    if (selectedName.isNullOrBlank()) View.GONE else View.VISIBLE
-                // 空列表提示：手表没有添加节点的入口，必须告诉用户去手机端推送
-                binding.tvWearEmptyHint.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
+                cachedProfiles = profiles
+                applyProfiles(profiles, selectedId)
             }
         }
     }
@@ -452,6 +478,7 @@ class WearMainActivity : AppCompatActivity() {
             VpnState.CONNECTED -> {
                 isVpnRunning = true
                 isVpnTransitioning = false
+                lastEngineError = null
                 binding.btnWearPower.isEnabled = true
                 binding.ivWearPowerIcon.setImageResource(CoreR.drawable.ic_pause)
                 binding.wearStatusDot.backgroundTintList =

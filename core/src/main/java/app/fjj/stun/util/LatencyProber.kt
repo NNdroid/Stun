@@ -94,6 +94,7 @@ object LatencyProber {
                                 latestSuccess = result
                                 lastBreakdown = result
                                 StunRepository.latencyMs.postValue(result.totalMs)
+                                StunRepository.updateNodeDelay(profile.id, "${result.totalMs} ms")
                             } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
                                 // Mark the current round unavailable only if every attempt failed.
                                 StunRepository.latencyMs.postValue(-1L)

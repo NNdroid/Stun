@@ -115,6 +115,12 @@ class ConnectionDetailsLayoutPreviewTest {
         )
         sheet.fill(R.id.tv_detail_up_rate, "↑ 0 B/s")
         sheet.fill(R.id.tv_detail_down_rate, "↓ 0 B/s")
+        sheet.fill(
+            R.id.tv_detail_quality_stats,
+            "Average RTT: 58 ms · Min: 38 ms · Max: 112 ms\nJitter: 9 ms · Loss: 0.0% · P95: 94 ms\nSamples: 24/24 (30 min)"
+        )
+        sheet.findViewById<app.fjj.stun.ui.view.LatencyTrendView>(R.id.iv_detail_latency_trend)
+            .setSamples(listOf(42L, 48L, 44L, 62L, 58L, 52L, 96L, 74L, 55L, 49L, 38L, 45L, 61L, 112L, 64L, 51L, 47L, 53L))
 
         // ── 拓扑卡身份头
         sheet.fill(R.id.tv_globe_avatar_letter, "G")

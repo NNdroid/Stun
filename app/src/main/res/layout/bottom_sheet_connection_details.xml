@@ -145,28 +145,29 @@
             app:cardCornerRadius="@dimen/corner_md"
             app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
-            <TextView
-                android:id="@+id/tv_detail_quality_stats"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="@dimen/space_4"
-                android:fontFamily="monospace"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:lineSpacingExtra="4dp"
-                tools:text="Average RTT: 52 ms · Min: 35 ms · Max: 96 ms\nJitter: 6 ms · Loss: 0.0% · P95: 82 ms\nSamples: 150/150 (30 min)" />
-        </com.google.android.material.card.MaterialCardView>
+                android:orientation="vertical"
+                android:padding="@dimen/space_4">
+                <TextView
+                    android:id="@+id/tv_detail_quality_stats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:lineSpacingExtra="4dp"
+                    tools:text="Average RTT: 52 ms · Min: 35 ms · Max: 96 ms\nJitter: 6 ms · Loss: 0.0% · P95: 82 ms\nSamples: 150/150 (30 min)" />
 
-        <app.fjj.stun.ui.view.LatencyTrendView
-            android:id="@+id/iv_detail_latency_trend"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="@dimen/space_2"
-            android:contentDescription="@string/connection_quality_trend_desc"
-            android:paddingStart="@dimen/space_1"
-            android:paddingEnd="@dimen/space_1"
-            android:paddingTop="@dimen/space_1"
-            android:paddingBottom="@dimen/space_1" />
+                <app.fjj.stun.ui.view.LatencyTrendView
+                    android:id="@+id/iv_detail_latency_trend"
+                    android:layout_width="match_parent"
+                    android:layout_height="96dp"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:contentDescription="@string/connection_quality_trend_desc" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
             style="@style/StunConnectionSectionTitle"

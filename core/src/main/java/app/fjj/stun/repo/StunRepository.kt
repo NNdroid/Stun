@@ -61,7 +61,10 @@ object StunRepository {
             // 重连是从已连接滑出去的中间态，会话并未结束，保留起点
             VpnState.RECONNECTING -> Unit
             // 其余状态都意味着会话终结：显式断开、初次连接中、致命错误
-            VpnState.DISCONNECTED, VpnState.CONNECTING, VpnState.ERROR -> sessionStartMs = 0L
+            VpnState.DISCONNECTED, VpnState.CONNECTING, VpnState.ERROR -> {
+                sessionStartMs = 0L
+                resetSessionMetrics()
+            }
         }
     }
 
@@ -78,6 +81,39 @@ object StunRepository {
             super.postValue(value)
         }
     }
+    // 当前选中的节点 ID 变更流，供手机/TV/车载/手表/XR/小组件同步选中态
+    val selectedProfileId = MutableLiveData<String?>(null)
+    // 节点列表测速缓存（profileId -> 展示文案），避免 Fragment 重建或切页后丢失延迟徽章
+    private val nodeDelayCache = LinkedHashMap<String, String>()
+    private val nodeDelayLock = Any()
+    val nodeDelays = MutableLiveData<Map<String, String>>(emptyMap())
+
+    fun updateNodeDelay(profileId: String, label: String?) {
+        if (profileId.isBlank()) return
+        val snapshot = synchronized(nodeDelayLock) {
+            if (label.isNullOrBlank()) nodeDelayCache.remove(profileId)
+            else nodeDelayCache[profileId] = label
+            nodeDelayCache.toMap()
+        }
+        nodeDelays.postValue(snapshot)
+    }
+
+    fun updateNodeDelays(delays: Map<String, String>) {
+        if (delays.isEmpty()) return
+        val snapshot = synchronized(nodeDelayLock) {
+            delays.forEach { (id, label) ->
+                if (id.isNotBlank()) {
+                    if (label.isBlank()) nodeDelayCache.remove(id)
+                    else nodeDelayCache[id] = label
+                }
+            }
+            nodeDelayCache.toMap()
+        }
+        nodeDelays.postValue(snapshot)
+    }
+
+    fun nodeDelaysSnapshot(): Map<String, String> =
+        synchronized(nodeDelayLock) { nodeDelayCache.toMap() }
     // 引擎上报的致命/连接错误，供主 UI 直接提示（解决“报错不知道”）
     val engineError = MutableLiveData<String?>(null)
     // 🌟 核心引擎崩溃/Panic 拦截事件（存放完整崩溃堆栈供 UI 弹窗展示）
@@ -90,6 +126,25 @@ object StunRepository {
     val rxTotal = MutableLiveData(0L)
     // 连接期 TCP 握手 RTT（ms），-1 = 未测得。由 LatencyProber 周期刷新，供小组件显示。
     val latencyMs = MutableLiveData(-1L)
+
+    private fun <T> publishLiveData(target: MutableLiveData<T>, value: T) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            target.value = value
+        } else {
+            target.postValue(value)
+        }
+    }
+
+    /** 清空单次隧道会话的实时指标（速率/累计/时延/图表/评分），防止断开后多端继续展示旧值。 */
+    fun resetSessionMetrics() {
+        publishLiveData(txRate, 0L)
+        publishLiveData(rxRate, 0L)
+        publishLiveData(txTotal, 0L)
+        publishLiveData(rxTotal, 0L)
+        publishLiveData(latencyMs, -1L)
+        clearRateHistory()
+        clearConnectionQuality()
+    }
     // 最近 N 个速率采样点，供小组件迷你柱状图绘制（仅内存，不落库）。
     private val rateHistory = ArrayDeque<Pair<Long, Long>>()
     private val rateHistoryLock = Any()
@@ -210,7 +265,13 @@ object StunRepository {
         ))
     }
     // Go 引擎对象句柄：gomobile 绑定的唯一公开入口，所有控制调用（load/start/stop/ping/回调）走它
-    val proxy: myssh.SshTProxy = myssh.Myssh.newSshTProxy()
+    // 放到独立私有 object 里延迟初始化，确保纯 JVM 单元测试访问 LiveData 时不会触发 JNI 加载。
+    private object NativeBridge {
+        val proxy: myssh.SshTProxy = myssh.Myssh.newSshTProxy()
+    }
+
+    val proxy: myssh.SshTProxy
+        get() = NativeBridge.proxy
 
     // ── SSH 握手信息（服务器标识，供连接详情面板展示）──────────────────────────
     // 由 Go 引擎在真实握手时记录（proxy.go 的 recordSSHHandshakeVersion / recordSSHHandshakeBanner），

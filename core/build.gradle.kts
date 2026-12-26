@@ -711,6 +711,7 @@ dependencies {
     // AAR with native .so at runtime. Use extracted classes.jar to avoid
     // AGP's "local .aar dependency not supported in library module" error.
     compileOnly(files("libs/myssh-classes.jar"))
+    testImplementation(files("libs/myssh-classes.jar"))
 
     implementation(libs.libsu.core)
     implementation(libs.libsu.service)

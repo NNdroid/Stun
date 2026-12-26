@@ -617,10 +617,11 @@ class HomeFragment : Fragment() {
             }
         } else null
         ProfileImageLoader.cancel(avatarImage)
-        avatarLetter.text = when (profile?.iconType) {
+        val avatarDisplayText = when (profile?.iconType) {
             Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
             else -> initial
         }
+        avatarLetter.text = avatarDisplayText
         if (cachedAvatar != null) {
             avatarImage.scaleType = if (ProfileIconManager.shouldFitCenter(cachedAvatar)) {
                 ImageView.ScaleType.FIT_CENTER
@@ -710,13 +711,20 @@ class HomeFragment : Fragment() {
             val latency = latestLatencyLabel
                 ?: StunRepository.latencyMs.value?.takeIf { it >= 0L }?.let { "$it ms" }
                 ?: EMPTY_VALUE
-            details.tvDetailAvatarLetter.text = initial
+            val avatarText = when (profile?.iconType) {
+                Profile.ICON_TYPE_EMOJI -> profile.iconValue.ifBlank { initial }
+                else -> initial
+            }
+            details.tvDetailAvatarLetter.text = avatarText
             details.tvDetailName.text = name
             details.tvDetailLatency.text = latency
             details.tvDetailExit.text = latestExitDisplayDual ?: EMPTY_VALUE
-            details.tvGlobeAvatarLetter.text = initial
+            details.tvGlobeAvatarLetter.text = avatarText
             details.tvGlobeName.text = name
             details.tvGlobeLatency.text = latency
+            if (profile != null) {
+                bindConnectionProfileDetails(details, profile)
+            }
             renderFavoriteState(details, profile)
             renderQuality(details)
             renderQualityStats(details, StunRepository.connectionQualityStats.value ?: ConnectionQualityStats.unknown)
@@ -1294,69 +1302,7 @@ class HomeFragment : Fragment() {
             applyGlobeMode(details, next)
         }
 
-        details.tvDetailServer.text = if (
-            profile.tunnelType == Profile.TUNNEL_TYPE_RAW || profile.proxyAddr.isBlank()
-        ) {
-            profile.sshAddr
-        } else {
-            "${profile.proxyAddr} → ${profile.sshAddr}"
-        }
-        details.tvDetailUser.text = profile.user.ifBlank { EMPTY_VALUE }
-        val protocol = profile.tunnelType.uppercase(Locale.ROOT)
-        details.tvDetailProtocol.text = protocol
-        //details.tvDetailMagic.text = profile.udpCustomMagic.ifBlank { "—" }
-        details.tvDetailNote.text = profile.note.ifBlank { EMPTY_VALUE }
-
-        // 拓扑卡的身份头与「节点详情」卡同源（同一个 profile），只是把最常用的几项提到球上方：
-        // 服务器地址直接复用上面算好的那份文案，不在这里拼第二遍。
-        details.tvGlobeServer.text = details.tvDetailServer.text
-        details.tvGlobeLast.text = getString(
-            R.string.connection_last_connected_short,
-            formatLastConnected(profile.lastConnectedAt)
-        )
-        // SSH 服务器标识（版本标识行 + 认证阶段提示）：由 Go 引擎在真实握手时记录。
-        // 只采纳来源地址与本节点一致的记录——引擎在地址无记录时会回退到「最近一次握手」，
-        // 若不核对地址，未连接时就可能把别的节点的信息显示出来。
-        val handshake = StunRepository.getSshHandshakeInfo(profile.sshAddr)
-            ?.takeIf { it.address.equals(profile.sshAddr, ignoreCase = true) }
-        details.tvDetailSshBanner.text =
-            handshake?.serverVersion?.trim()?.takeIf { it.isNotBlank() }
-                ?.let { SshBannerRenderer.render(it) } ?: EMPTY_VALUE
-        val sshNotice = handshake?.banner?.trim().orEmpty()
-        if (sshNotice.isNotBlank()) {
-            // banner 可含 ANSI 颜色与白名单 HTML（含 http(s) 链接），消毒与渲染交给 SshBannerRenderer
-            SshBannerRenderer.applyTo(details.tvDetailSshNotice, sshNotice)
-            // 虚线框跟着主题走，只能在运行时装（XML 里的 shape 颜色不吃 ?attr/），
-            // 放在这里与"把行设成 VISIBLE"绑在一起：框不存在没上色就先露出来的空窗。
-            ServerNoticeBox.applyTo(details.tvDetailSshNotice)
-            details.rowDetailSshNotice.visibility = View.VISIBLE
-            details.dividerDetailSshNotice.visibility = View.VISIBLE
-        } else {
-            details.rowDetailSshNotice.visibility = View.GONE
-            details.dividerDetailSshNotice.visibility = View.GONE
-        }
-
-        // 「辅助信息」两行：SNI / Host 的显示条件与节点列表（ProfileAdapter）用同一套规则，
-        // 两处口径必须一致，否则同一个节点在组件与面板里显示不同。
-        val detailIsTlsFixed = profile.tunnelType in listOf(
-            Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_H3, Profile.TUNNEL_TYPE_MASQUE,
-            Profile.TUNNEL_TYPE_WEBTRANSPORT
-        )
-        val detailIsTlsCapable = profile.tunnelType in listOf(
-            Profile.TUNNEL_TYPE_RAW, Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2,
-            Profile.TUNNEL_TYPE_GRPC, Profile.TUNNEL_TYPE_XHTTP
-        )
-        val detailIsTlsActive = detailIsTlsFixed || (detailIsTlsCapable && profile.tunnelTlsEnabled)
-        details.tvDetailSni.text = profile.serverName
-            .takeIf { detailIsTlsActive && it.isNotBlank() } ?: EMPTY_VALUE
-        // ICMP_CUSTOM 不支持自定义 Host（VpnConfigBuilder 不发 custom_host），对其隐藏
-        details.tvDetailHost.text = if (profile.tunnelType == Profile.TUNNEL_TYPE_ICMP_CUSTOM) {
-            EMPTY_VALUE
-        } else {
-            profile.customHost.ifBlank { EMPTY_VALUE }
-        }
-        // 累计流量与运行时长由 renderTrafficState() 填充（随速率一起刷新），不在这里写死
-        details.tvDetailLastConnected.text = formatLastConnected(profile.lastConnectedAt)
+        bindConnectionProfileDetails(details, profile)
 
         // ⭐ 收藏：原地切换并落库，不关闭面板；LiveData 回流后 renderConnectionIdentity 会再校准一次
         renderFavoriteState(details, profile)
@@ -1459,50 +1405,155 @@ class HomeFragment : Fragment() {
         details.btnGlobeReset.alpha = if (details.globeTopology.zoomRatio > 1.001f) 1f else 0.55f
     }
 
+    private fun isVpnLiveState(state: VpnState? = StunRepository.vpnState.value): Boolean =
+        state == VpnState.CONNECTED || state == VpnState.RECONNECTING
+
+    private fun bindConnectionProfileDetails(
+        details: BottomSheetConnectionDetailsBinding,
+        profile: Profile,
+    ) {
+        details.tvDetailServer.text = if (
+            profile.tunnelType == Profile.TUNNEL_TYPE_RAW || profile.proxyAddr.isBlank()
+        ) {
+            profile.sshAddr
+        } else {
+            "${profile.proxyAddr} → ${profile.sshAddr}"
+        }
+        details.tvDetailUser.text = profile.user.ifBlank { EMPTY_VALUE }
+        val protocol = profile.tunnelType.uppercase(Locale.ROOT)
+        details.tvDetailProtocol.text = protocol
+        details.tvDetailNote.text = profile.note.ifBlank { EMPTY_VALUE }
+
+        details.tvGlobeServer.text = details.tvDetailServer.text
+        details.tvGlobeLast.text = getString(
+            R.string.connection_last_connected_short,
+            formatLastConnected(profile.lastConnectedAt)
+        )
+        val handshake = StunRepository.getSshHandshakeInfo(profile.sshAddr)
+            ?.takeIf { it.address.equals(profile.sshAddr, ignoreCase = true) }
+        details.tvDetailSshBanner.text =
+            handshake?.serverVersion?.trim()?.takeIf { it.isNotBlank() }
+                ?.let { SshBannerRenderer.render(it) } ?: EMPTY_VALUE
+        val sshNotice = handshake?.banner?.trim().orEmpty()
+        if (sshNotice.isNotBlank()) {
+            SshBannerRenderer.applyTo(details.tvDetailSshNotice, sshNotice)
+            ServerNoticeBox.applyTo(details.tvDetailSshNotice)
+            details.rowDetailSshNotice.visibility = View.VISIBLE
+            details.dividerDetailSshNotice.visibility = View.VISIBLE
+        } else {
+            details.rowDetailSshNotice.visibility = View.GONE
+            details.dividerDetailSshNotice.visibility = View.GONE
+        }
+
+        val detailIsTlsFixed = profile.tunnelType in listOf(
+            Profile.TUNNEL_TYPE_QUIC, Profile.TUNNEL_TYPE_H3, Profile.TUNNEL_TYPE_MASQUE,
+            Profile.TUNNEL_TYPE_WEBTRANSPORT
+        )
+        val detailIsTlsCapable = profile.tunnelType in listOf(
+            Profile.TUNNEL_TYPE_RAW, Profile.TUNNEL_TYPE_WEBSOCKET, Profile.TUNNEL_TYPE_H2,
+            Profile.TUNNEL_TYPE_GRPC, Profile.TUNNEL_TYPE_XHTTP
+        )
+        val detailIsTlsActive = detailIsTlsFixed || (detailIsTlsCapable && profile.tunnelTlsEnabled)
+        details.tvDetailSni.text = profile.serverName
+            .takeIf { detailIsTlsActive && it.isNotBlank() } ?: EMPTY_VALUE
+        details.tvDetailHost.text = if (profile.tunnelType == Profile.TUNNEL_TYPE_ICMP_CUSTOM) {
+            EMPTY_VALUE
+        } else {
+            profile.customHost.ifBlank { EMPTY_VALUE }
+        }
+        details.tvDetailLastConnected.text = formatLastConnected(profile.lastConnectedAt)
+    }
+
+    private fun applySelectedProfileFromSync(profiles: List<Profile>, rawSelectedId: String?) {
+        if (_binding == null || !isAdded) return
+        val ctx = context ?: return
+        val effectiveSelectedId = rawSelectedId?.takeIf { id -> profiles.any { it.id == id } }
+            ?: profiles.firstOrNull()?.id
+        if (effectiveSelectedId != null && effectiveSelectedId != rawSelectedId) {
+            SettingsManager.setSelectedProfileId(ctx, effectiveSelectedId)
+        }
+        allProfiles = profiles
+        adapter.updateProfiles(profiles, effectiveSelectedId)
+        updateNodeTabCounts(profiles)
+        val previousId = activeBottomProfile?.id
+        activeBottomProfile = profiles.firstOrNull { it.id == effectiveSelectedId }
+        if (previousId != activeBottomProfile?.id) {
+            latestLatencyLabel = activeBottomProfile?.id?.let { StunRepository.nodeDelaysSnapshot()[it] }
+                ?.takeIf { it.isNotBlank() }
+        }
+        renderConnectionIdentity()
+        val vpnState = StunRepository.vpnState.value
+        if (vpnState == VpnState.DISCONNECTED || vpnState == VpnState.ERROR) {
+            renderDisconnectedIdentity(null)
+        }
+        app.fjj.stun.widget.StunWidgets.refreshAll(ctx)
+    }
+
     private fun observeViewModel() {
         val viewModel: app.fjj.stun.ui.viewmodel.MainViewModel by viewModels()
         viewModel.profilesLiveData.observe(viewLifecycleOwner) { profiles ->
             if (_binding == null || !isAdded) return@observe
             val ctx = context ?: return@observe
             binding.layoutEmpty.visibility = if (profiles.isEmpty()) View.VISIBLE else View.GONE
-            val selectedId = SettingsManager.getSelectedProfileId(ctx)
-            val effectiveSelectedId = selectedId?.takeIf { id -> profiles.any { it.id == id } }
-                ?: profiles.firstOrNull()?.id
-            if (effectiveSelectedId != null && effectiveSelectedId != selectedId) {
-                SettingsManager.setSelectedProfileId(ctx, effectiveSelectedId)
-            }
-            allProfiles = profiles
-            adapter.updateProfiles(profiles, effectiveSelectedId)
-            updateNodeTabCounts(profiles)
-            activeBottomProfile = profiles.firstOrNull { it.id == effectiveSelectedId }
-            renderConnectionIdentity()
-            // renderConnectionIdentity 只管头像字母与连接态文案；未连接态的身份行得单独刷，
-            // 否则列表刷新（加节点、改节点、导入）之后副文案还挂着旧节点名或旧时延。
-            val vpnState = StunRepository.vpnState.value
-            if (vpnState == VpnState.DISCONNECTED || vpnState == VpnState.ERROR) {
-                renderDisconnectedIdentity(null)
-            }
-            app.fjj.stun.widget.StunWidgets.refreshAll(ctx)
+            applySelectedProfileFromSync(profiles, SettingsManager.getSelectedProfileId(ctx))
+        }
+
+        StunRepository.selectedProfileId.observe(viewLifecycleOwner) { remoteSelectedId ->
+            if (_binding == null || !isAdded || allProfiles.isEmpty()) return@observe
+            if (remoteSelectedId == activeBottomProfile?.id) return@observe
+            applySelectedProfileFromSync(allProfiles, remoteSelectedId)
+        }
+
+        StunRepository.nodeDelays.observe(viewLifecycleOwner) { delays ->
+            if (_binding == null || !isAdded) return@observe
+            adapter.updateDelays(delays)
         }
 
         StunRepository.txRate.observe(viewLifecycleOwner) { _ ->
             if (_binding == null || !isAdded) return@observe
-            if (isVpnRunning) renderTrafficState()
+            if (isVpnLiveState()) renderTrafficState()
         }
 
         StunRepository.rxRate.observe(viewLifecycleOwner) { _ ->
             if (_binding == null || !isAdded) return@observe
-            if (isVpnRunning) renderTrafficState()
+            if (isVpnLiveState()) renderTrafficState()
+        }
+
+        StunRepository.txTotal.observe(viewLifecycleOwner) { _ ->
+            if (_binding == null || !isAdded) return@observe
+            if (isVpnLiveState()) renderTrafficState()
+        }
+
+        StunRepository.rxTotal.observe(viewLifecycleOwner) { _ ->
+            if (_binding == null || !isAdded) return@observe
+            if (isVpnLiveState()) renderTrafficState()
         }
 
         StunRepository.latencyMs.observe(viewLifecycleOwner) { latency ->
-            if (_binding == null || !isAdded || latency == null || latency < 0L) return@observe
-            latestLatencyLabel = "$latency ms"
-            if (isVpnRunning) {
+            if (_binding == null || !isAdded || latency == null) return@observe
+            val live = isVpnLiveState()
+            if (latency < 0L) {
+                if (live) {
+                    val stats = StunRepository.connectionQualityStats.value
+                    val allFailed = stats != null && stats.totalSamples > 0 && stats.successfulSamples == 0
+                    val err = if (allFailed) getString(CoreR.string.latency_network_error) else null
+                    latestLatencyLabel = err
+                    activeBottomProfile?.id?.takeIf { it.isNotEmpty() }?.let { id ->
+                        adapter.updateDelay(id, err.orEmpty())
+                        StunRepository.updateNodeDelay(id, err)
+                    }
+                    renderConnectionIdentity()
+                }
+                return@observe
+            }
+            val label = "$latency ms"
+            latestLatencyLabel = label
+            if (live) {
                 // 列表行的延迟与底栏同源：连接成功后只有首次探测写过行内延迟位，之后 LatencyProber
                 // 每 60s 的新值只进底栏，行上会一直留着旧数。
                 activeBottomProfile?.id?.takeIf { it.isNotEmpty() }?.let {
-                    adapter.updateDelay(it, "$latency ms")
+                    adapter.updateDelay(it, label)
+                    StunRepository.updateNodeDelay(it, label)
                 }
                 renderConnectionIdentity()
             }
@@ -1526,9 +1577,12 @@ class HomeFragment : Fragment() {
     ) {
         if (stats.totalSamples == 0) {
             details.tvDetailQualityStats.visibility = View.GONE
+            details.ivDetailLatencyTrend.setSamples(emptyList())
+            details.ivDetailLatencyTrend.visibility = View.VISIBLE
             return
         }
         details.tvDetailQualityStats.visibility = View.VISIBLE
+        details.ivDetailLatencyTrend.visibility = View.VISIBLE
         details.ivDetailLatencyTrend.setSamples(StunRepository.latencyTrend.value.orEmpty())
         details.tvDetailQualityStats.text = getString(
             R.string.connection_quality_stats_format,
@@ -1895,6 +1949,7 @@ class HomeFragment : Fragment() {
         // ⚠️ 列数按 **RecyclerView 自己的实际宽度**算（GridSpans 内部读 rv.width），
         // 不按屏宽 —— 分屏/多窗口下窗口宽不等于屏宽，按屏宽算会多切出几列。
         GridSpans.bind(binding.rvProfiles)
+        adapter.updateDelays(StunRepository.nodeDelaysSnapshot())
         binding.rvProfiles.adapter = adapter
         (binding.rvProfiles.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
 
@@ -2409,12 +2464,13 @@ class HomeFragment : Fragment() {
                 if (testConnected) {
                     val sample = PingResults.breakdown(response, profileId)
                     StunRepository.recordLatencyAttempt(sample)
-                    if (sample != null) StunRepository.latencyMs.postValue(sample.totalMs)
+                    StunRepository.latencyMs.postValue(sample?.totalMs ?: -1L)
                 }
                 val result = parsePingResults(response)[profileId]
                     ?: ctx.getString(CoreR.string.latency_network_error)
                 if (!isActive) return@launch
 
+                StunRepository.updateNodeDelay(profileId, result)
                 withContext(Dispatchers.Main) {
                     if (canApplyResult()) {
                         adapter.updateDelay(profileId, result)
@@ -2426,8 +2482,13 @@ class HomeFragment : Fragment() {
                 }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
+                if (testConnected) {
+                    StunRepository.recordLatencyAttempt(null)
+                    StunRepository.latencyMs.postValue(-1L)
+                }
                 val result = ctx.getString(CoreR.string.latency_network_error)
                 if (!isActive) return@launch
+                StunRepository.updateNodeDelay(profileId, result)
                 withContext(Dispatchers.Main) {
                     if (canApplyResult()) {
                         adapter.updateDelay(profileId, result)
@@ -2464,9 +2525,15 @@ class HomeFragment : Fragment() {
                 // 与“选定节点测速”走同一套 Go 测速，目标/超时/方法论完全一致
                 val jsonResStr = StunRepository.proxy.pingNodes(reqArray.toString(), "http://cp.cloudflare.com/generate_204", 8000L)
                 val results = parsePingResults(jsonResStr)
+                val fallback = requireContext().getString(CoreR.string.latency_network_error)
+                val filled = profiles.associate { p -> p.id to (results[p.id] ?: fallback) }
+                StunRepository.updateNodeDelays(filled)
                 withContext(Dispatchers.Main) {
-                    profiles.forEach { p ->
-                        adapter.updateDelay(p.id, results[p.id] ?: getString(CoreR.string.latency_network_error))
+                    adapter.updateDelays(filled)
+                    val activeId = activeBottomProfile?.id
+                    if (!isVpnLiveState() && activeId != null && filled.containsKey(activeId)) {
+                        latestLatencyLabel = filled[activeId]
+                        renderDisconnectedIdentity(null)
                     }
                     Toast.makeText(requireContext(), getString(CoreR.string.speed_test_completed), Toast.LENGTH_SHORT).show()
                 }
@@ -2475,7 +2542,14 @@ class HomeFragment : Fragment() {
                 withContext(Dispatchers.Main) {
                     if (_binding == null || !isAdded) return@withContext
                     val fallback = getString(CoreR.string.latency_network_error)
-                    profiles.forEach { adapter.updateDelay(it.id, fallback) }
+                    val filled = profiles.associate { it.id to fallback }
+                    StunRepository.updateNodeDelays(filled)
+                    adapter.updateDelays(filled)
+                    val activeId = activeBottomProfile?.id
+                    if (!isVpnLiveState() && activeId != null && filled.containsKey(activeId)) {
+                        latestLatencyLabel = filled[activeId]
+                        renderDisconnectedIdentity(null)
+                    }
                     UserFeedback.error(requireContext(), _binding?.root, getString(CoreR.string.speed_test_error, e.message))
                 }
             }

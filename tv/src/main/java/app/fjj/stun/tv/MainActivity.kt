@@ -1048,13 +1048,29 @@ class MainActivity : FragmentActivity() {
                     SettingsManager.setSelectedProfileId(this, replacementId)
                 }
                 adapter.updateSelectedId(replacementId)
+            } else {
+                adapter.updateSelectedId(storedSelectedId)
             }
             updateSelectedNodeUI()
+        }
+
+        StunRepository.selectedProfileId.observe(this) { selectedId ->
+            adapter.updateSelectedId(selectedId)
+            updateSelectedNodeUI()
+        }
+
+        StunRepository.latencyMs.observe(this) { _ ->
+            updateSelectedNodeUI()
+        }
+
+        StunRepository.nodeDelays.observe(this) { delays ->
+            delays.forEach { (id, label) -> adapter.updateDelay(id, label) }
         }
 
         StunRepository.vpnState.observe(this) { state ->
             currentVpnState = state
             updateVpnStatusUI(state)
+            updateTrafficUI()
         }
 
         // 引擎报错可见性：连不上/引擎异常时直接提示，避免 TV 无感知
@@ -1189,13 +1205,18 @@ class MainActivity : FragmentActivity() {
 
     private fun updateSelectedNodeUI() {
         val generation = ++selectedNodeUiGeneration
+        val latencySuffix = if (currentVpnState == VpnState.CONNECTED || currentVpnState == VpnState.RECONNECTING) {
+            StunRepository.latencyMs.value?.takeIf { it >= 0L }?.let { " · $it ms" }.orEmpty()
+        } else {
+            ""
+        }
         lifecycleScope.launch(Dispatchers.IO) {
             val selected = ProfileManager.getSelectedProfile(this@MainActivity)
             withContext(Dispatchers.Main) {
                 if (isFinishing || isDestroyed || generation != selectedNodeUiGeneration) return@withContext
                 binding.tvSelectedNodeTitle.text =
                     if (selected.id.isNotEmpty() && selected.name.isNotEmpty())
-                        "${selected.name} · ${profileTypeLabel(selected)}"
+                        "${selected.name} · ${profileTypeLabel(selected)}$latencySuffix"
                     else getString(CoreR.string.tv_select_node_hint)
             }
         }

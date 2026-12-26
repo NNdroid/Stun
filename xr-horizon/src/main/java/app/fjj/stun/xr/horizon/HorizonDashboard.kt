@@ -5,6 +5,8 @@ import app.fjj.stun.core.R as CoreR
 import app.fjj.stun.platform.DeviceOperation
 import app.fjj.stun.remote.TvStatusResponse
 import app.fjj.stun.remote.TvStatusSource
+import app.fjj.stun.repo.Profile
+import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.SettingsManager
 import app.fjj.stun.repo.StunRepository
 import app.fjj.stun.repo.VpnState
@@ -95,6 +97,23 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
     }
 
     DisposableEffect(context) {
+        val refreshFromRoom: () -> Unit = {
+            scope.launch {
+                try {
+                    val snapshot = withContext(Dispatchers.IO) { TvStatusSource.build(context) }
+                    status = snapshot.copy(
+                        vpnState = StunRepository.vpnState.value?.name ?: snapshot.vpnState,
+                        txRate = StunRepository.txRate.value ?: snapshot.txRate,
+                        rxRate = StunRepository.rxRate.value ?: snapshot.rxRate,
+                        txTotal = StunRepository.txTotal.value ?: snapshot.txTotal,
+                        rxTotal = StunRepository.rxTotal.value ?: snapshot.rxTotal
+                    )
+                    loadError = false
+                } catch (_: Exception) {
+                    loadError = true
+                }
+            }
+        }
         val vpnObserver = Observer<VpnState> { state ->
             status = status?.copy(vpnState = state.name)
         }
@@ -104,18 +123,39 @@ fun HorizonDashboard(context: Context, host: HorizonVpnHost) {
         val rxObserver = Observer<Long> { rate ->
             status = status?.copy(rxRate = rate)
         }
+        val txTotalObserver = Observer<Long> { total ->
+            status = status?.copy(txTotal = total)
+        }
+        val rxTotalObserver = Observer<Long> { total ->
+            status = status?.copy(rxTotal = total)
+        }
         val errObserver = Observer<String?> { err ->
             engineError = err?.takeIf { it.isNotBlank() }
+        }
+        val selectedObserver = Observer<String?> {
+            refreshFromRoom()
+        }
+        val profilesLiveData = ProfileManager.getProfilesLiveData(context)
+        val profilesObserver = Observer<List<Profile>> {
+            refreshFromRoom()
         }
         StunRepository.vpnState.observeForever(vpnObserver)
         StunRepository.txRate.observeForever(txObserver)
         StunRepository.rxRate.observeForever(rxObserver)
+        StunRepository.txTotal.observeForever(txTotalObserver)
+        StunRepository.rxTotal.observeForever(rxTotalObserver)
         StunRepository.engineError.observeForever(errObserver)
+        StunRepository.selectedProfileId.observeForever(selectedObserver)
+        profilesLiveData.observeForever(profilesObserver)
         onDispose {
             StunRepository.vpnState.removeObserver(vpnObserver)
             StunRepository.txRate.removeObserver(txObserver)
             StunRepository.rxRate.removeObserver(rxObserver)
+            StunRepository.txTotal.removeObserver(txTotalObserver)
+            StunRepository.rxTotal.removeObserver(rxTotalObserver)
             StunRepository.engineError.removeObserver(errObserver)
+            StunRepository.selectedProfileId.removeObserver(selectedObserver)
+            profilesLiveData.removeObserver(profilesObserver)
         }
     }
 
