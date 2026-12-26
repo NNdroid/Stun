@@ -383,7 +383,7 @@ index 0000000..c7d1b0e
 +
 +#endif /* __HEV_DOMAIN_SNIFF_H__ */
 diff --git a/src/hev-jni.c b/src/hev-jni.c
-index 6639837..e922d04 100644
+index 66322b1..bdf584c 100644
 --- a/src/hev-jni.c
 +++ b/src/hev-jni.c
 @@ -27,7 +27,7 @@
@@ -1501,7 +1501,7 @@ index 0000000..e83da4d
 +
 +#endif /* HEV_QUIC_SNIFF_H */
 diff --git a/src/hev-socks5-session-tcp.c b/src/hev-socks5-session-tcp.c
-index 45eda1f..01458b4 100644
+index 24e5072..8b770ae 100644
 --- a/src/hev-socks5-session-tcp.c
 +++ b/src/hev-socks5-session-tcp.c
 @@ -7,6 +7,8 @@
@@ -1521,7 +1521,7 @@ index 45eda1f..01458b4 100644
  #include "hev-logger.h"
  #include "hev-config-const.h"
  #include "hev-socks5-tunnel.h"
-@@ -272,6 +275,91 @@ tcp_splice_pending (HevSocks5SessionTCP *self, int res_f, int res_b)
+@@ -278,6 +281,91 @@ tcp_splice_pending (HevSocks5SessionTCP *self, int res_f, int res_b)
  
      return 0;
  }
@@ -1614,7 +1614,7 @@ index 45eda1f..01458b4 100644
  static void
  hev_socks5_session_tcp_splice (HevSocks5Session *base)
 diff --git a/src/hev-socks5-session-tcp.h b/src/hev-socks5-session-tcp.h
-index 12ad520..b03c158 100644
+index f6725b3..cde3d99 100644
 --- a/src/hev-socks5-session-tcp.h
 +++ b/src/hev-socks5-session-tcp.h
 @@ -50,4 +50,6 @@ int hev_socks5_session_tcp_construct (HevSocks5SessionTCP *self,
@@ -1625,7 +1625,7 @@ index 12ad520..b03c158 100644
 +
  #endif /* __HEV_SOCKS5_SESSION_TCP_H__ */
 diff --git a/src/hev-socks5-session-udp.c b/src/hev-socks5-session-udp.c
-index f3352a3..28a0058 100644
+index 6c6f001..97fa561 100644
 --- a/src/hev-socks5-session-udp.c
 +++ b/src/hev-socks5-session-udp.c
 @@ -29,6 +29,7 @@
@@ -1714,7 +1714,7 @@ index f3352a3..28a0058 100644
  
          if (n > 1)
              b = hev_socks5_session_udp_gso_buf (&msgv[i], n);
-@@ -294,7 +328,7 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+@@ -295,7 +329,7 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
          return;
      }
  
@@ -1723,8 +1723,8 @@ index f3352a3..28a0058 100644
          pbuf_free (p);
          return;
      }
-@@ -315,14 +349,13 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
-     }
+@@ -320,14 +354,13 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+                                       pcb->remote_port);
  
      alen = hev_socks5_addr_len (&saddr);
 -    frame = hev_malloc (offsetof (HevSocks5UDPFrame, addr) + alen);
@@ -1739,7 +1739,7 @@ index f3352a3..28a0058 100644
      memcpy (&frame->addr, &saddr, alen);
  
      if (saddr.atype == HEV_SOCKS5_ADDR_TYPE_NAME) {
-@@ -330,8 +363,40 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
+@@ -335,8 +368,40 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
          self->port = pcb->local_port;
      }
  
@@ -1782,7 +1782,7 @@ index f3352a3..28a0058 100644
      hev_task_wakeup (self->data.task);
  }
  
-@@ -375,6 +440,70 @@ hev_socks5_addr_get_port (const HevSocks5Addr *addr)
+@@ -380,6 +445,70 @@ hev_socks5_addr_get_port (const HevSocks5Addr *addr)
      return port;
  }
  
@@ -1853,7 +1853,7 @@ index f3352a3..28a0058 100644
  static int
  hev_socks5_session_udp_set_upstream_addr (HevSocks5Client *base,
                                            HevSocks5Addr *addr)
-@@ -403,6 +532,9 @@ udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
+@@ -408,6 +537,9 @@ udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
      for (;;) {
          HevTaskYieldType type;
  
@@ -1863,7 +1863,7 @@ index f3352a3..28a0058 100644
          if (*res_f >= 0)
              *res_f = hev_socks5_session_udp_fwd_f (self);
          if (*res_b >= 0)
-@@ -415,6 +547,15 @@ udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
+@@ -420,6 +552,15 @@ udp_splice_active (HevSocks5SessionUDP *self, unsigned int size,
          else
              break;
  
@@ -1879,7 +1879,7 @@ index f3352a3..28a0058 100644
          /* Nothing in flight, leave the frame to let the stack be released. */
          if (type == HEV_TASK_WAITIO)
              return 0;
-@@ -537,6 +678,7 @@ hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
+@@ -542,6 +683,7 @@ hev_socks5_session_udp_construct (HevSocks5SessionUDP *self,
      self->pcb = pcb;
      self->mutex = mutex;
      self->data.self = self;
@@ -1887,7 +1887,7 @@ index f3352a3..28a0058 100644
  
      return 0;
  }
-@@ -559,6 +701,20 @@ hev_socks5_session_udp_destruct (HevObject *base)
+@@ -564,6 +706,20 @@ hev_socks5_session_udp_destruct (HevObject *base)
          hev_free (frame);
      }
  
@@ -1909,7 +1909,7 @@ index f3352a3..28a0058 100644
      if (self->pcb) {
          udp_recv (self->pcb, NULL, NULL);
 diff --git a/src/hev-socks5-session-udp.h b/src/hev-socks5-session-udp.h
-index 0f12948..e9bf79d 100644
+index 10bcf03..a446e12 100644
 --- a/src/hev-socks5-session-udp.h
 +++ b/src/hev-socks5-session-udp.h
 @@ -11,6 +11,7 @@
@@ -1930,7 +1930,7 @@ index 0f12948..e9bf79d 100644
      int port;
  
 diff --git a/src/hev-socks5-tunnel.c b/src/hev-socks5-tunnel.c
-index 380bbef..fe7eb9a 100644
+index 79cd5fd..c218c33 100644
 --- a/src/hev-socks5-tunnel.c
 +++ b/src/hev-socks5-tunnel.c
 @@ -219,6 +219,15 @@ hev_socks5_session_task_entry (void *data)
