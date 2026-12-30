@@ -56,10 +56,8 @@ import java.util.UUID
 object LatencyProber {
 
     /**
-     * 探测间隔。
-     *
-     * 60s 对"感知连接质量变化"足够灵敏。活动节点的每轮探测复用 AutoSSH 会话，
-     * 不再产生重复 SSH 握手；HTTP 样本也在单轮 Transport 内复用 TCP keep-alive。
+     * 一轮完成后等待 60s。每轮 3 个样本、间隔 500ms；活动节点复用 AutoSSH 会话，
+     * 不会为每个样本重复执行 SSH 握手。
      */
     private const val INTERVAL_MS = 60_000L
     private const val SAMPLES_PER_ROUND = 3
@@ -137,6 +135,7 @@ object LatencyProber {
         StunRepository.latencyMs.postValue(-1L)
         StunRepository.clearConnectionQuality()
     }
+
     /**
      * 最近一次成功探测的分段耗时，供详情面板解释"慢在握手还是慢在链路"。
      *
