@@ -16,6 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 import java.util.UUID
 
 /**
@@ -68,14 +69,14 @@ object LatencyProber {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     // Track the owning Service instance: VPN and TProxy can hand over while teardown is async.
-    private var owner: Context? = null
+    private var owner: WeakReference<Context>? = null
     @Volatile private var activeProbeBatchId: String? = null
 
     @Synchronized
     fun start(context: Context) {
         // Ignore duplicate callbacks from the same Service, but let a new Service owner
         // supersede an old loop even if the old synchronous JNI probe has not returned.
-        if (job?.isActive == true && owner === context) {
+        if (job?.isActive == true && owner?.get() === context) {
             Log.d(TAG, "start ignored: owner already active, batch=$activeProbeBatchId")
             return
         }
@@ -84,7 +85,7 @@ object LatencyProber {
             Log.i(TAG, "replaced latency probe owner during service handover")
         }
 
-        owner = context
+        owner = WeakReference(context)
         val appContext = context.applicationContext
         val probeBatchId = UUID.randomUUID().toString()
         activeProbeBatchId = probeBatchId
@@ -122,7 +123,7 @@ object LatencyProber {
     @Synchronized
     fun stop(context: Context? = null) {
         // A late teardown from an old Service must never stop the new owner's probe loop.
-        if (context != null && owner !== context) {
+        if (context != null && owner?.get() !== context) {
             Log.d(TAG, "stop ignored: stale owner requested teardown")
             return
         }
