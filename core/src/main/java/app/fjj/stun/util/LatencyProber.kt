@@ -56,12 +56,10 @@ import java.util.UUID
 object LatencyProber {
 
     /**
-     * 一轮完成后等待 60s。每轮 3 个样本、间隔 500ms；活动节点复用 AutoSSH 会话，
-     * 不会为每个样本重复执行 SSH 握手。
+     * 一轮完成后等待 60s。每轮只调用一次 Go 探测；Go 侧在同一 SSH 会话中
+     * 发送 3 次 HTTP 请求并取中位数，避免 Kotlin 与 Go 两层重复采样。
      */
     private const val INTERVAL_MS = 60_000L
-    private const val SAMPLES_PER_ROUND = 3
-    private const val SAMPLE_GAP_MS = 500L
     private const val TAG = "LatencyProber"
 
     private const val TIMEOUT_MS = 8_000L
@@ -82,35 +80,27 @@ object LatencyProber {
         val appContext = context.applicationContext
         val probeBatchId = UUID.randomUUID().toString()
         activeProbeBatchId = probeBatchId
-        Log.i(TAG, "started batch=$probeBatchId samples=$SAMPLES_PER_ROUND gap_ms=$SAMPLE_GAP_MS interval_ms=$INTERVAL_MS")
+        Log.i(TAG, "started batch=$probeBatchId go_http_samples=3 interval_ms=$INTERVAL_MS")
         job = scope.launch {
             while (isActive) {
                 try {
                     val profile = ProfileManager.getSelectedProfile(appContext)
-                    var latestSuccess: PingResults.Breakdown? = null
-                    var successCount = 0
                     Log.d(TAG, "round started batch=$probeBatchId profile=${profile.id}")
-                    repeat(SAMPLES_PER_ROUND) { index ->
-                        if (!isActive) return@launch
-                        val result = probe(profile, appContext, probeBatchId)
-                        // The synchronous Go call may finish after coroutine cancellation.
-                        // Never publish a result belonging to an obsolete batch.
-                        synchronized(this@LatencyProber) {
-                            if (!isActive || activeProbeBatchId != probeBatchId) return@launch
-                            StunRepository.recordLatencyAttempt(result)
-                            if (result != null) {
-                                successCount++
-                                latestSuccess = result
-                                lastBreakdown = result
-                                StunRepository.latencyMs.postValue(result.totalMs)
-                                StunRepository.updateNodeDelay(profile.id, "${result.totalMs} ms")
-                            } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
-                                StunRepository.latencyMs.postValue(-1L)
-                            }
+                    val result = probe(profile, appContext, probeBatchId)
+                    // The synchronous Go call may finish after coroutine cancellation.
+                    // Never publish a result belonging to an obsolete batch.
+                    synchronized(this@LatencyProber) {
+                        if (!isActive || activeProbeBatchId != probeBatchId) return@launch
+                        StunRepository.recordLatencyAttempt(result)
+                        if (result != null) {
+                            lastBreakdown = result
+                            StunRepository.latencyMs.postValue(result.totalMs)
+                            StunRepository.updateNodeDelay(profile.id, "${result.totalMs} ms")
+                        } else {
+                            StunRepository.latencyMs.postValue(-1L)
                         }
-                        if (index < SAMPLES_PER_ROUND - 1) delay(SAMPLE_GAP_MS)
                     }
-                    Log.d(TAG, "round completed batch=$probeBatchId profile=${profile.id} success=$successCount/$SAMPLES_PER_ROUND")
+                    Log.d(TAG, "round completed batch=$probeBatchId profile=${profile.id} success=${result != null}")
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
