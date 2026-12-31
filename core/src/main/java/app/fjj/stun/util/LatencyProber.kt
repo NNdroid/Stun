@@ -67,16 +67,24 @@ object LatencyProber {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    // Track the owning Service instance: VPN and TProxy can hand over while teardown is async.
+    private var owner: Context? = null
     @Volatile private var activeProbeBatchId: String? = null
 
     @Synchronized
     fun start(context: Context) {
-        // Repeated service callbacks must not cancel the active batch and launch another burst.
-        if (job?.isActive == true) {
-            Log.d(TAG, "start ignored: probe loop already active, batch=$activeProbeBatchId")
+        // Ignore duplicate callbacks from the same Service, but let a new Service owner
+        // supersede an old loop even if the old synchronous JNI probe has not returned.
+        if (job?.isActive == true && owner === context) {
+            Log.d(TAG, "start ignored: owner already active, batch=$activeProbeBatchId")
             return
         }
+        if (job?.isActive == true) {
+            cancelActiveLoopLocked()
+            Log.i(TAG, "replaced latency probe owner during service handover")
+        }
 
+        owner = context
         val appContext = context.applicationContext
         val probeBatchId = UUID.randomUUID().toString()
         activeProbeBatchId = probeBatchId
@@ -112,7 +120,20 @@ object LatencyProber {
     }
 
     @Synchronized
-    fun stop() {
+    fun stop(context: Context? = null) {
+        // A late teardown from an old Service must never stop the new owner's probe loop.
+        if (context != null && owner !== context) {
+            Log.d(TAG, "stop ignored: stale owner requested teardown")
+            return
+        }
+        cancelActiveLoopLocked()
+        owner = null
+        lastBreakdown = null
+        StunRepository.latencyMs.postValue(-1L)
+        StunRepository.clearConnectionQuality()
+    }
+
+    private fun cancelActiveLoopLocked() {
         val stoppingBatchId = activeProbeBatchId
         job?.cancel()
         job = null
@@ -121,9 +142,6 @@ object LatencyProber {
         }
         activeProbeBatchId = null
         if (stoppingBatchId != null) Log.i(TAG, "stopped batch=$stoppingBatchId")
-        lastBreakdown = null
-        StunRepository.latencyMs.postValue(-1L)
-        StunRepository.clearConnectionQuality()
     }
 
     /**
