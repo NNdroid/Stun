@@ -638,7 +638,7 @@ class MyTransparentProxyService : Service() {
     }
 
     private fun stopTrafficMonitor() {
-        app.fjj.stun.util.LatencyProber.stop()
+        app.fjj.stun.util.LatencyProber.stop(this)
         StunRepository.resetSessionMetrics()
         try { myssh.Myssh.registerTrafficCallback(null) } catch (_: Exception) {}
         try { myssh.Myssh.registerSysInfoCallback(null) } catch (_: Exception) {}

@@ -167,8 +167,8 @@ object StunRepository {
     // 最近 N 个延迟样本（环形）+ 本会话出口变化次数，供 QualityCalculator 算 jitter / 出口稳定性。
     private val qualityLock = Any()
     private val latencyAttempts = ArrayDeque<PingResults.Breakdown?>()
-    // 5 attempts per round × 30 rounds = approximately 30 minutes of history.
-    private const val LATENCY_ATTEMPTS_MAX = 150
+    // One Go-aggregated attempt per minute × 30 rounds = approximately 30 minutes.
+    private const val LATENCY_ATTEMPTS_MAX = 30
     private var exitChangeCount = 0
     val connectionQuality = MutableLiveData(QualityScore.unknown)
     val connectionQualityStats = MutableLiveData(ConnectionQualityStats.unknown)

@@ -1,6 +1,7 @@
 package app.fjj.stun.util
 
 import android.content.Context
+import android.util.Log
 import app.fjj.stun.repo.Profile
 import app.fjj.stun.repo.ProfileManager
 import app.fjj.stun.repo.StunRepository
@@ -15,6 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 import java.util.UUID
 
 /**
@@ -55,56 +57,63 @@ import java.util.UUID
 object LatencyProber {
 
     /**
-     * 探测间隔。
-     *
-     * 60s 对"感知连接质量变化"足够灵敏。活动节点的每轮探测复用 AutoSSH 会话，
-     * 不再产生重复 SSH 握手；HTTP 样本也在单轮 Transport 内复用 TCP keep-alive。
+     * 一轮完成后等待 60s。每轮只调用一次 Go 探测；Go 侧在同一 SSH 会话中
+     * 发送 3 次 HTTP 请求并取中位数，避免 Kotlin 与 Go 两层重复采样。
      */
     private const val INTERVAL_MS = 60_000L
-    private const val SAMPLES_PER_ROUND = 5
-    private const val SAMPLE_GAP_MS = 300L
+    private const val TAG = "LatencyProber"
 
     private const val TIMEOUT_MS = 8_000L
     private const val PING_URL = "http://cp.cloudflare.com/generate_204"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    // Track the owning Service instance: VPN and TProxy can hand over while teardown is async.
+    private var owner: WeakReference<Context>? = null
     @Volatile private var activeProbeBatchId: String? = null
 
     @Synchronized
     fun start(context: Context) {
-        stop()
+        // Ignore duplicate callbacks from the same Service, but let a new Service owner
+        // supersede an old loop even if the old synchronous JNI probe has not returned.
+        if (job?.isActive == true && owner?.get() === context) {
+            Log.d(TAG, "start ignored: owner already active, batch=$activeProbeBatchId")
+            return
+        }
+        if (job?.isActive == true) {
+            cancelActiveLoopLocked()
+            Log.i(TAG, "replaced latency probe owner during service handover")
+        }
+
+        owner = WeakReference(context)
+        val appContext = context.applicationContext
         val probeBatchId = UUID.randomUUID().toString()
         activeProbeBatchId = probeBatchId
+        Log.i(TAG, "started batch=$probeBatchId go_http_samples=3 interval_ms=$INTERVAL_MS")
         job = scope.launch {
             while (isActive) {
                 try {
-                    val profile = ProfileManager.getSelectedProfile(context)
-                    var latestSuccess: PingResults.Breakdown? = null
-                    repeat(SAMPLES_PER_ROUND) { index ->
-                        if (!isActive) return@launch
-                        val result = probe(profile, context, probeBatchId)
-                        // pingNodes is synchronous and may finish after stop() cancelled this job.
-                        // Serialize publication with stop()/start(): a stale batch must never
-                        // repopulate quality state after its cancellation has been processed.
-                        synchronized(this@LatencyProber) {
-                            if (!isActive || activeProbeBatchId != probeBatchId) return@launch
-                            StunRepository.recordLatencyAttempt(result)
-                            if (result != null) {
-                                latestSuccess = result
-                                lastBreakdown = result
-                                StunRepository.latencyMs.postValue(result.totalMs)
-                                StunRepository.updateNodeDelay(profile.id, "${result.totalMs} ms")
-                            } else if (latestSuccess == null && index == SAMPLES_PER_ROUND - 1) {
-                                // Mark the current round unavailable only if every attempt failed.
-                                StunRepository.latencyMs.postValue(-1L)
-                            }
+                    val profile = ProfileManager.getSelectedProfile(appContext)
+                    Log.d(TAG, "round started batch=$probeBatchId profile=${profile.id}")
+                    val result = probe(profile, appContext, probeBatchId)
+                    // The synchronous Go call may finish after coroutine cancellation.
+                    // Never publish a result belonging to an obsolete batch.
+                    synchronized(this@LatencyProber) {
+                        if (!isActive || activeProbeBatchId != probeBatchId) return@launch
+                        StunRepository.recordLatencyAttempt(result)
+                        if (result != null) {
+                            lastBreakdown = result
+                            StunRepository.latencyMs.postValue(result.totalMs)
+                            StunRepository.updateNodeDelay(profile.id, "${result.totalMs} ms")
+                        } else {
+                            StunRepository.latencyMs.postValue(-1L)
                         }
-                        if (index < SAMPLES_PER_ROUND - 1) delay(SAMPLE_GAP_MS)
                     }
+                    Log.d(TAG, "round completed batch=$probeBatchId profile=${profile.id} success=${result != null}")
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(TAG, "round failed batch=$probeBatchId: ${e.message}")
                 }
                 delay(INTERVAL_MS)
             }
@@ -112,16 +121,28 @@ object LatencyProber {
     }
 
     @Synchronized
-    fun stop() {
+    fun stop(context: Context? = null) {
+        // A late teardown from an old Service must never stop the new owner's probe loop.
+        if (context != null && owner?.get() !== context) {
+            Log.d(TAG, "stop ignored: stale owner requested teardown")
+            return
+        }
+        cancelActiveLoopLocked()
+        owner = null
+        lastBreakdown = null
+        StunRepository.latencyMs.postValue(-1L)
+        StunRepository.clearConnectionQuality()
+    }
+
+    private fun cancelActiveLoopLocked() {
+        val stoppingBatchId = activeProbeBatchId
         job?.cancel()
         job = null
         activeProbeBatchId?.let { batchId ->
             runCatching { StunRepository.proxy.cancelPingBatch(batchId) }
         }
         activeProbeBatchId = null
-        lastBreakdown = null
-        StunRepository.latencyMs.postValue(-1L)
-        StunRepository.clearConnectionQuality()
+        if (stoppingBatchId != null) Log.i(TAG, "stopped batch=$stoppingBatchId")
     }
 
     /**
